@@ -34,7 +34,7 @@ def agg(rows, keyf):
             allyPct=round(g['allyDmg'] / ((g['dmgTot'] + g['allyDmg']) or 1) * 100, 1), allyAbs=round(g['allyAbs'] / n), taunt=round(g['taunt'] / n, 1), allyHeal=round(g['allyHeal'] / n),
             loc=dict(d['loc'].most_common(3)), c761={k: round(v / n, 1) for k, v in d['c761'].most_common(6)}, deaths=int(g['deaths']))
     return err, res
-cls = load('cls'); ally = load('ally')
+cls = load('cls') + load('cls2'); ally = load('ally')
 S = {}
 S['cls_err'], S['cls'] = agg(cls, lambda r, j: [(j, r['arg'], r['style'], r['tag']), (j, 'all', r['style'], r['tag']), ('ALL', r['style'], r['tag']), ('ALL', '*', r['tag'])])
 S['ally_err'], S['ally'] = agg(ally, lambda r, j: [(j, r['arg'], r['tag'], r['gear']), ('ALL', r['tag'], r['gear']), ('ALL', r['tag'], r['gear'], 'hi' if r['arg'] == 3 else 'lo')])
@@ -74,7 +74,7 @@ T['mp'] = '| 職業 | 副本 | 配置 | 缺魔率（MP 不夠改打基礎技） 
 B = S['ally']; rows = []
 for t in ['無同行', '露娜現行', '露娜A魔攻0.2代擋0', '露娜B魔攻0.2代擋10', '露娜C最高0.2代擋0', '露娜D最高0.2代擋10', '蓋爾現行', '蓋爾E物攻0.2代擋15', '蓋爾F物攻0.2代擋20', '蓋爾G最高0.2代擋15', '蓋爾H最高0.2代擋20']:
     o = B.get(f'ALL|{t}|rar1'); lo = B.get(f'ALL|{t}|rar1|lo'); hi = B.get(f'ALL|{t}|rar1|hi')
-    if not o: continue
+    if not o or not lo or not hi: continue
     rows.append(f"| {t} | {o['win']:.0f}% | {lo['win']:.0f}% | {hi['win']:.0f}% | {o['bt']} | {o['allyPct']}% | {o['allyAbs']} | {o['taunt']} | {o['allyHeal']} |")
 T['ally'] = '| 同行設定 | 通關率（全部） | 初中階 | 高階 | 戰鬥秒數 | 同行輸出占比 | 同行代擋承傷（／趟） | 嘲諷代擋（次／趟） | 同行治療（HP／趟） |\n|---|---|---|---|---|---|---|---|---|\n' + '\n'.join(rows)
 rows = []
