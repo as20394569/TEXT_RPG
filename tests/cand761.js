@@ -36,6 +36,7 @@ let CUR=null;/* {k,hits:[{f,r}],hp0,low} */
   if(k==='J08S8'){const n=stList(f).filter(id=>STX[id]&&STX[id].bad).length;if(n){o.amp=(o.amp||0)+Math.min(30,n*10);hit1('J08S8.amp')}}
   if(k==='J09S7'&&stHas(f,'MARK')){o.cr=(o.cr||0)+15;hit1('J09S7.crit')}
   if(k==='J10S8'&&stHas(f,'POISON')){o.cr=(o.cr||0)+15;hit1('J10S8.crit')}
+  if(k==='J10S7'&&stHas(f,'POISON')){o.amp=(o.amp||0)+15;hit1('J10S7.amp')}/* V762：飛刃改為每命中已中毒敵增傷 15%，不再加迴避 */
   if(k==='J11S8'&&stHas(f,'JUDGE')){o.amp=(o.amp||0)+30;hit1('J11S8.amp')}
   if(C.act&&stHas(f,'MARK')&&pierce7(k)>0){const v=effSum('markpen7');if(v){o.pen=(o.pen||0)+v;hit1('J09S14.mark')}}
   if(C.act&&B.c761f&&B.c761f.until>acOf('p')&&SK[k].tg==='單體'&&stHas(f,'MARK')){o.cr=(o.cr||0)+10;B.c761f=null;hit1('J09S11.crit')}
@@ -43,7 +44,7 @@ let CUR=null;/* {k,hits:[{f,r}],hp0,low} */
   if(C.act&&B.c761n&&SK[k].tg==='單體'&&SK[k].dmg){o.amp=(o.amp||0)+B.c761n;B.c761n=0;hit1('J01S8.next')}
   let r;try{r=_h.call(this,stat,pow,o)}finally{if(ev0!=null)f.eva=ev0}CUR.hits.push({f,r});return r}}
 {const _us=useSkill6;useSkill6=function(k,s){const rel=B&&B.chgRel===k;if(!C.act||!B)return _us.apply(this,arguments);
-  const x=SK[k],sv=CUR;CUR={k,hits:[],hp0:S.hp,low:S.hp<s.HP*.5};
+  const x=SK[k],sv=CUR;CUR={k,hits:[],hp0:S.hp,low:S.hp<s.HP*.5,pre:k==='J07S8'?new Set(aliveFoes7().filter(f=>SLOWK.some(id=>stHas(f,id)))):null};
   if(k==='J06S7'&&!rel){const c=Math.ceil(s.HP*.05);S.hp=Math.max(1,S.hp-c);hit1('J06S7.cost')}
   let ret;try{ret=_us.apply(this,arguments)}finally{const H=CUR;CUR=sv;try{post(k,s,H)}catch(e){console.error(e)}}return ret}}
 function post(k,s,H){if(!isC(k)||!H)return;const ok=H.hits.filter(h=>!h.r.miss),n=ok.length,tgts=[...new Set(ok.map(h=>h.f))];
@@ -58,12 +59,11 @@ function post(k,s,H){if(!isC(k)||!H)return;const ok=H.hits.filter(h=>!h.r.miss),
     case 'J05S7':if(n){sh(Math.min(12,3*n));hit1('J05S7.shield')}break;
     case 'J05S8':if(n){self('BLOCKUP',{v:10,dur:1});hit1('J05S8.block')}break;
     case 'J06S8':if(tgts.some(f=>f.hp<=0&&!f.summon7)){const h=Math.round(s.HP*.05),real=Math.min(h,s.HP-S.hp);S.hp+=real;hit1('J06S8.kill')}break;
-    case 'J07S8':for(const f of tgts)if(SLOW().some(id=>stHas(f,id))&&Math.random()<.2){if(stAdd(f,'STUN',{dur:1}))hit1('J07S8.stun');else hit1('J07S8.immune')}break;
+    case 'J07S8':for(const f of tgts)if(H.pre&&H.pre.has(f)&&Math.random()<.2)/* V762：已減速判定在施放前 */{if(stAdd(f,'STUN',{dur:1}))hit1('J07S8.stun');else hit1('J07S8.immune')}break;
     case 'J08S7':for(const f of tgts)if(stHas(f,'POISON')){f.p761=1}break;
     case 'J09S8':for(const f of tgts){stAdd(f,'MARK',{dur:1});hit1('J09S8.mark')}break;
     case 'J09S11':B.c761f={until:acOf('p')+2+1};hit1('J09S11.set');break;
     case 'J10S3':if(B){delete B.psx.EVAUP;self('EVAUP',{v:12+fxvOf6(k),dur:durOf6(k,2)});B.c761w=1;hit1('J10S3.ward')}break;
-    case 'J10S7':if(n){self('EVAUP',{v:10,dur:1});hit1('J10S7.eva')}break;
     case 'J11S7':if(n){sh(Math.min(8,2*n));hit1('J11S7.shield')}break;
     case 'J12S7':for(const f of tgts){stAdd(f,'ARMOR',{dur:1});hit1('J12S7.armor')}if(n)self('BLOCKUP',{v:10,dur:1});break;
     case 'J12S8':if(n){B.c761r={until:acOf('p')+1+1};hit1('J12S8.set')}break;
