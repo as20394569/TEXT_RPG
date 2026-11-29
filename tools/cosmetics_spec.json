@@ -27,7 +27,7 @@
    "file": "art/skin_azure_swordsman_m.webp",
    "ref": "art/class_swordsman_m.webp",
    "weapon": "單手長劍＋小圓盾",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -43,7 +43,7 @@
    "file": "art/skin_azure_swordsman_f.webp",
    "ref": "art/class_swordsman_f.webp",
    "weapon": "單手長劍＋小圓盾",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -59,7 +59,7 @@
    "file": "art/skin_azure_mage_m.webp",
    "ref": "art/class_mage_m.webp",
    "weapon": "水晶頭法杖",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -75,7 +75,7 @@
    "file": "art/skin_azure_mage_f.webp",
    "ref": "art/class_mage_f.webp",
    "weapon": "水晶頭法杖",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -91,7 +91,7 @@
    "file": "art/skin_azure_ranger_m.webp",
    "ref": "art/class_ranger_m.webp",
    "weapon": "輕型長弓＋箭袋",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -107,7 +107,7 @@
    "file": "art/skin_azure_ranger_f.webp",
    "ref": "art/class_ranger_f.webp",
    "weapon": "輕型長弓＋箭袋",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -123,7 +123,7 @@
    "file": "art/skin_azure_cleric_m.webp",
    "ref": "art/class_cleric_m.webp",
    "weapon": "單手戰錘＋聖典",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -139,7 +139,7 @@
    "file": "art/skin_azure_cleric_f.webp",
    "ref": "art/class_cleric_f.webp",
    "weapon": "單手戰錘＋聖典",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -155,7 +155,7 @@
    "file": "art/skin_azure_knight_m.webp",
    "ref": "art/class_knight_m.webp",
    "weapon": "長劍＋大型鳶盾",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -171,7 +171,7 @@
    "file": "art/skin_azure_knight_f.webp",
    "ref": "art/class_knight_f.webp",
    "weapon": "長劍＋大型鳶盾",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
