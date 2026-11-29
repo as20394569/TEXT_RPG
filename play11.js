@@ -1,1 +1,72 @@
-/* 伺服器權威探索：伺服器遊戲視窗驅動（子代理 A）。客戶端載入但只在 window.__AUTHW 時啟用。契約見 docs/AUTHORITATIVE_CONTRACT.md */
+/* 伺服器權威探索：伺服器遊戲視窗驅動（子代理 A）。客戶端載入但只在 window.__AUTHW 時啟用。契約見 docs/AUTHORITATIVE_CONTRACT.md
+   - 所有會改變狀態的事都以一筆紀錄經 authApply 執行（與客戶端播放完全相同的路徑），保證客戶端照紀錄重播得到同樣的 S
+   - 虛擬時鐘 V（毫秒，可為小數）：['a'] 與 ['w'] 取整數 ceil(V)；['t'] 記錄觸發當下的精確 V；['s',n] 每步 +50/rtSpd
+     open 重播時由紀錄重建同一條時鐘與計時器登記時間，所以斷線重建後的續推與從未中斷完全相同 */
+(function(){if(!window.__AUTHW||typeof AUTH==='undefined')return;
+const P=AUTH.play={};let V=0,lastW=-1e15,trk=0,used=0,short=null;
+const tipVis=()=>{try{const t=document.getElementById('tip');return !!(t&&!t.hidden)}catch(e){return false}};
+const canStep=()=>!!(B&&B.rt&&!B.rt.done&&!MODAL&&!STORY&&!tipVis()&&!B.rt.paused);
+const dtMs=()=>50/((S&&S.rtSpd)||1);
+/* 新登記的邏輯計時器：rt 改為登記當下的虛擬時間（到期＝rt+ms） */
+function mark(){for(const id in AUTH.T){const t=AUTH.T[id];if(!t.__v){t.__v=1;t.rt=V}}}
+function nextDue(){let b=null;for(const id in AUTH.T){const t=AUTH.T[id],d=t.rt+t.ms;if(!b||d<b.d||(d===b.d&&+id<b.id))b={id:+id,d}}return b}
+/* 確認框：只在執行玩家操作時檢查 cq 是否足夠 */
+{const _c=window.confirm,_p=window.prompt;
+  window.confirm=function(m){if(trk&&AUTH.on&&AUTH.inL>0&&AUTH.replay){if(!AUTH.cq||!AUTH.cq.length){if(short==null)short=String(m==null?'':m);return false}used++}return _c.call(window,m)};
+  window.prompt=function(m,d){if(trk&&AUTH.on&&AUTH.inL>0&&AUTH.replay){if(!AUTH.cq||!AUTH.cq.length){if(short==null)short=String(m==null?'':m);return null}used++}return _p.call(window,m,d)}}
+const nres=()=>({a:0,s:0,t:0,bad:0,gate:[],err:[]});
+function addErr(R,r){for(const x of (r.err||[]))if(R.err.length<10)R.err.push(x)}
+/* 執行一筆（'a' 可帶後續 'c'），並維護虛擬時鐘 */
+function run1(e,cs,R){const k=e[0];let r;
+  if(k==='a'){V=Math.max(V,+e[4]||0);r=authApply([e].concat(cs||[]));if(r.a)R.a++;else R.bad++}
+  else if(k==='s'){const n=e[1]|0;for(let i=0;i<n;i++){r=authApply([['s',1]]);if(r.s)R.s++;else R.bad++;V+=dtMs();mark();addErr(R,r)}return}
+  else if(k==='t'){V=Math.max(V,+e[2]||0);r=authApply([e]);if(r.t)R.t++;else R.bad++}
+  else if(k==='w'){V=Math.max(V,+e[1]||0);lastW=V;r=authApply([e]);if(!r.w)R.bad++}
+  else if(k==='c')return;
+  else{r=authApply([e]);if(r.bad)R.bad++}
+  mark();addErr(R,r)}
+function replay(log,R){for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;
+  if(e[0]==='a'){const cs=[];for(let j=i+1;j<log.length&&Array.isArray(log[j])&&log[j][0]==='c';j++)cs.push(log[j]);run1(e,cs,R)}else run1(e,null,R)}}
+const hs=()=>({h:authHash(JSON.stringify(S)),hcore:authHashCore(S)});
+P.open=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.cq=null;try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}
+  S=typeof j.S==='string'?JSON.parse(j.S):j.S;B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
+  authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;
+  V=+j.lastT||0;AUTH.now=V;AUTH.lastA=V;lastW=-1e15;
+  try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
+  const R=nres();replay(j.log||[],R);
+  return Object.assign(hs(),{quiet:authQuiet(),vt:V,inRun:!!(RUN||B),res:R})};
+P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(60000,+j.want||1000)),end=V0+want;
+  const rec=(e,t0)=>{log.push(e);tm.push(Math.round(t0-V0))};
+  const ke=['k',String(j.seed||''),String(j.dseed||'')];run1(ke,null,R);rec(ke,V);
+  /* 玩家操作：閘門 enforce；非法的不執行不記錄 */
+  for(const a of (j.acts||[])){if(!Array.isArray(a)||typeof a[0]!=='string'){R.gate.push('bad');continue}
+    const name=a[0],v0=a[1],vv=(v0==null||typeof v0==='object')?null:(typeof v0==='number'?v0:String(v0).slice(0,80));
+    const inp=(a[2]&&typeof a[2]==='object')?a[2]:0,cq=Array.isArray(a[3])?a[3]:[];
+    if(AUTH_SROLL.has(name)||AUTH_RUNSTART.has(name)&&(RUN||B||STORY)){R.gate.push((AUTH_SROLL.has(name)?'roll:':'')+name+':'+vv);continue}
+    const t=Math.ceil(V),e=['a',name,vv,inp,t],cs=cq.map(x=>['c',x]);
+    trk=1;used=0;short=null;let r;try{r=authApply([e].concat(cs),{gate:'enforce'})}finally{trk=0}
+    if(short!=null)return Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:'confirm',ask:short,res:R,view:{run:!!RUN,battle:!!B},rollback:1});
+    addErr(R,r);if(!r.a){for(const g of (r.gate||[name+':'+vv]))R.gate.push(g);continue}
+    V=t;R.a++;mark();rec(e,V);for(let i=0;i<used;i++)rec(cs[i],V)}
+  /* 推進虛擬時間 */
+  let endR='more',sN=0,sT0=0,guard=0;
+  const flushS=()=>{if(sN){rec(['s',sN],sT0);sN=0}};
+  while(guard++<200000){const d=nextDue();
+    if(d&&d.d<=V){flushS();const e=['t',d.id,V];rec(e,V);run1(e,null,R);continue}
+    if(authQuiet()){endR='quiet';break}
+    if(canStep()){const dt=dtMs();if(V+dt>end+1e-6){endR='more';break}
+      if(!sN)sT0=V;sN++;const r=authApply([['s',1]]);if(r.s)R.s++;else R.bad++;addErr(R,r);V+=dt;mark();continue}
+    flushS();
+    if(d){if(d.d<=end){V=Math.max(V,d.d);continue}V=Math.max(V,end);endR='more';break}
+    /* 戰鬥卡住保險（距上次操作 ≥9 秒、戰鬥中、沒有計時器也無法推進；兩次間隔 ≥10 秒） */
+    if(B&&!MODAL&&!STORY&&!(B.rt&&B.rt.paused)&&(B.rt?B.rt.done:B.busy)){const tw=Math.max(Math.ceil(V),Math.ceil((AUTH.lastA||0)+9000),Math.ceil(lastW+10000));
+      if(tw<=end){V=tw;const e=['w',tw];rec(e,V);run1(e,null,R);continue}V=Math.max(V,end);endR='more';break}
+    endR='input';break}
+  flushS();
+  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:endR,res:R,view:{run:!!RUN,battle:!!B}});
+  if(endR==='quiet'){const st={S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s.slice(),tseq:AUTH.tseq,lastT:Math.ceil(V)};st.info=authInfo();out.state=st}
+  return out};
+/* 測試／除錯：目前畫面上可按的按鈕與狀態 */
+P.view=function(full){const L=[];try{for(const sel of ['#tip','#modal','#main'])document.querySelectorAll(sel+' [data-a]').forEach(el=>{if(!el.disabled&&!(sel==='#tip'&&el.closest('#tip').hidden))L.push([el.dataset.a,el.dataset.v==null?null:el.dataset.v,sel])})}catch(e){}
+  return {btns:L,run:!!RUN,battle:!!B,auto:!!(B&&B.auto),rt:!!(B&&B.rt),done:!!(B&&B.rt&&B.rt.done),paused:!!(B&&B.rt&&B.rt.paused),story:!!STORY,modal:MODAL&&MODAL.k||null,tip:tipVis(),view:RUN&&RUN.view&&RUN.view.type||null,timers:Object.keys(AUTH.T).length,V,hp:S&&S.hp,lv:S&&S.lv,gold:S&&S.gold,S:full?JSON.stringify(S):undefined}};
+})();
