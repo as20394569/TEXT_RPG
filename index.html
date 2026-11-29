@@ -2017,7 +2017,8 @@ let EVT=0;
 function evView(){try{if(B)return 'battle:'+(RUN&&RUN.tower?'abyss':RUN&&RUN.dg?'dg'+RUN.dg.d:'a'+(RUN?RUN.area:''))+(B.kind==='boss'?':boss':'');if(RUN)return RUN.tower?'abyss':RUN.dg?'dg'+RUN.dg.d:'run:a'+RUN.area;if(MODAL)return 'm:'+MODAL.k;return TAB+(TAB==='town'&&typeof FAC!=='undefined'&&FAC?':'+FAC:'')}catch(e){return '?'}}
 async function evPing(first){try{if(!S||!S.created&&!S.name||document.hidden)return;if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10);try{localStorage.setItem('ao_pid',S.pid)}catch(e){}}const now=Date.now();if(!first&&now-EVT<280e3)return;const min=first?0:Math.min(5,Math.round((now-EVT)/60e3));EVT=now;const u=await rankUrl();if(!u)return;fetch(u+'/api/ev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.pid,ch:S.main.done?CH.length:S.main.ch,lv:S.lv,ab:(S.tower&&S.tower.best)||0,view:evView(),min}),keepalive:true}).catch(()=>{})}catch(e){}}
 setInterval(()=>evPing(false),60e3);setTimeout(()=>evPing(true),8000);document.addEventListener('visibilitychange',()=>{if(document.hidden){try{const u=RANKURL;if(u&&S&&S.pid&&EVT){const min=Math.min(5,Math.round((Date.now()-EVT)/60e3));EVT=Date.now();fetch(u+'/api/ev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.pid,ch:S.main.done?CH.length:S.main.ch,lv:S.lv,ab:(S.tower&&S.tower.best)||0,view:evView(),min}),keepalive:true}).catch(()=>{})}}catch(e){}}else EVT=EVT||Date.now()});
-async function rankUrl(){if(RANKURL)return RANKURL;try{const r=await fetch('rank.json?'+Date.now(),{cache:'no-store'});const j=await r.json();if(j&&j.url)RANKURL=j.url.replace(/\/$/,'')}catch(e){}return RANKURL}
+async function rankUrl(){if(RANKURL)return RANKURL;try{if(/[?&]beta=1/.test(location.search)){const o=localStorage.getItem('ao_api');if(o){RANKURL=o.replace(/\/$/,'');return RANKURL}}}catch(e){}   /* 私人封測：帳號、排行榜一律走封測伺服器，不碰正式伺服器 */
+try{const r=await fetch('rank.json?'+Date.now(),{cache:'no-store'});const j=await r.json();if(j&&j.url)RANKURL=j.url.replace(/\/$/,'')}catch(e){}return RANKURL}
 /* 玩家意見回報：與排行榜共用伺服器，資料分開 */
 let ACCOK=null;
 let RKTAB='power',RKCLS='all',XFC=null,XFOK=null;
@@ -2228,7 +2229,7 @@ function render(){try{bgmAuto()}catch(e){}try{faDraw()}catch(e){}setTimeout(()=>
   if(B&&TAB==='adv'&&!B.rt)afterBattle();
   if(MODAL)drawModal();
 }
-function vTitle(){const c=CLS[NEWCLS];return `<div class="title">${art('title_bg','標題主視覺')}
+function vTitle(){const c=CLS[NEWCLS];return `<div class="title">${art('title_bg','標題主視覺')}${typeof BETA!=='undefined'&&BETA?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>私人封測・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>私人封測：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳封測伺服器。</p></div>${accPanel()}`):''}
   <h1>蒼藍誓約</h1><p class="en">AZURE OATH ONLINE · 晨星 1 服</p>
   <div class="panel"><label for="nm">冒險者名稱</label><input id="nm" maxlength="8" value="${esc(NEWNAME)}" placeholder="最多 8 個字" autocomplete="off">
   <div class="lbl">選擇主角</div><div class="seg">${[['m','男主角','栗棕亂髮、直來直往的少年'],['f','女主角','短髮綁辮、倔強愛笑的少女']].map(([k,n,d])=>`<button class="${NEWSEX===k?'on':''}" data-a="pickSex" data-v="${k}">${n}<small>${d}</small></button>`).join('')}</div>
@@ -4479,10 +4480,11 @@ const ACT={
     if(!o){toast('存檔碼無效，請確認是否完整貼上');return}if(IMPOK!==t){IMPOK=t;toast(`讀到「${o.name}」Lv.${o.lv}。會覆蓋目前進度，確定的話再按一次`);return}
     IMPOK=null;S=o;migrate();RUN=null;B=null;checkDaily();save();closeM();TAB='town';render();toast('讀取成功')},
   async accReg(){const n=($('#acN').value||'').trim(),p=$('#acP').value||'';if(!/^[A-Za-z0-9_\u4e00-\u9fff]{3,16}$/.test(n)){toast('帳號要 3～16 字，只能用中文、英文、數字、底線');return}if(p.length<6){toast('密碼至少 6 個字');return}save();
-    try{const {st,j}=await accApi('register',{name:n,pw:p,data:saveCode(),dev:accDev()});if(st===200){ACC={n,tk:j.token,ts:j.ts,dirty:0};ACCST='已同步';accStore();toast('註冊成功，這台的進度已上傳');drawModal()}else toast(st===409?'這個帳號已經有人使用':st===429?'嘗試太多次，請 10 分鐘後再試':'註冊失敗')}catch(e){toast('連不上伺服器，請稍後再試')}},
+    try{const sc=S?saveCode():(()=>{const j=JSON.stringify({name:n,lv:1,v:3});let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return 'AO1.'+btoa(unescape(encodeURIComponent(j)))+'.'+(h>>>0).toString(36)})();   /* 尚未建立單機角色時（例如封測新玩家）也能註冊 */
+    const {st,j}=await accApi('register',{name:n,pw:p,data:sc,dev:accDev()});if(st===200){ACC={n,tk:j.token,ts:j.ts,dirty:0};ACCST='已同步';accStore();toast('註冊成功，這台的進度已上傳');if(typeof BETA!=='undefined'&&BETA){setTimeout(()=>location.reload(),600);return}drawModal()}else toast(st===409?'這個帳號已經有人使用':st===429?'嘗試太多次，請 10 分鐘後再試':'註冊失敗')}catch(e){toast('連不上伺服器，請稍後再試')}},
   async accLogin(){const n=($('#acN').value||'').trim(),p=$('#acP').value||'';if(!n||p.length<6){toast('請輸入帳號和密碼');return}
-    if(S&&ACCOK!==n){ACCOK=n;toast('登入後會用雲端進度覆蓋這台裝置的進度，確定的話再按一次「登入」');return}ACCOK=null;
-    try{const {st,j}=await accApi('login',{name:n,pw:p});if(st===200&&j.data&&accApply(j.data)){ACC={n,tk:j.token,ts:j.ts,dirty:0};ACCST='已下載雲端進度';accStore();MODAL=null;TAB='town';render();toast(`登入成功：${S.name} Lv.${S.lv}`)}else toast(st===404?'沒有這個帳號':st===403?'密碼錯誤':st===429?'嘗試太多次，請 10 分鐘後再試':'登入失敗')}catch(e){toast('連不上伺服器，請稍後再試')}},
+    if(S&&ACCOK!==n&&!(typeof BETA!=='undefined'&&BETA)){ACCOK=n;toast('登入後會用雲端進度覆蓋這台裝置的進度，確定的話再按一次「登入」');return}ACCOK=null;
+    try{const {st,j}=await accApi('login',{name:n,pw:p});if(st===200&&j.data&&accApply(j.data)){ACC={n,tk:j.token,ts:j.ts,dirty:0};ACCST='已下載雲端進度';accStore();if(typeof BETA!=='undefined'&&BETA){toast('登入成功');setTimeout(()=>location.reload(),600);return}MODAL=null;TAB='town';render();toast(`登入成功：${S.name} Lv.${S.lv}`)}else toast(st===404?'沒有這個帳號':st===403?'密碼錯誤':st===429?'嘗試太多次，請 10 分鐘後再試':'登入失敗')}catch(e){toast('連不上伺服器，請稍後再試')}},
   accSync(){if(!ACC)return;ACC.dirty=1;accPush().then(()=>toast(ACCST||'已同步'))},accPull(){accPull()},accForce(){accPush(true).then(()=>toast(ACCST||'已覆蓋'))},
   async accOut(){if(!ACC)return;if(ACC.dirty)await accPush();try{await accApi('logout',{name:ACC.n,token:ACC.tk})}catch(e){}ACC=null;ACCCONF=null;accStore();toast('已登出，這台的進度仍保留在本機');drawModal()},
   async xferUp(){const u=await rankUrl();if(!u){toast('轉移伺服器暫時連不上，請改用下方存檔碼');return}if(!S.pid){S.pid=Math.random().toString(36).slice(2,10)}save();

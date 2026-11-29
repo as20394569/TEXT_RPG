@@ -8,9 +8,9 @@
 if(typeof AUTH==='undefined'||AUTH.worker)return;
 const PR={starting:0,lastPlay:null,raf:0,lt:0,tick:0,inApply:0,el:null};
 AUTH.prx=PR;
-const PR_WANT=1000,PR_PREFETCH=600,PR_PRIO_MAX=2500;
+const PR_WANT=1000,PR_PREFETCH=1300,PR_PRIO_MAX=2500;   /* 封測實測：經 Cloudflare 通道每段往返約數百毫秒，緩衝不足 600ms 會停格；提早預取（只取已提交的段，不洩漏未來） */
 /* 預取門檻隨段長縮短（首領預告期間伺服器回 ~250ms 短段：門檻也縮到同量級，避免累積多段延遲操作） */
-const prPrefetch=pr=>Math.max(200,Math.min(PR_PREFETCH,pr.lastVt||PR_PREFETCH));
+const prPrefetch=pr=>PR_PREFETCH;
 /* 戰鬥手動操作（技能 rtCmd、道具、防禦／招架、rtAuto、rtPause…）：優先送出 */
 const prPrioAct=k=>/^rt/.test(k)||!!(typeof B!=='undefined'&&B&&B.rt);
 /* 純介面操作：本機執行、不送出；若動到 S 則本機還原並改為送出。rtSpd／tipOk／story*／rtAuto／rtPause 照常送出；closeM 另行處理 */
