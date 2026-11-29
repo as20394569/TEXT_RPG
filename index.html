@@ -2228,7 +2228,7 @@ function bar(k,v,m,cls=''){return `<div class="bar ${k} ${cls}"><i style="width:
 let WARM=0;function warm(){if(WARM||!S)return;WARM=1;try{preload(['','_hurt','_low','_win','_lose','_atk','_skill','_cast'].map(x=>HK()+x));preload(mySkills().map(k=>HK()+'_sk_'+k));preload([PKEY(),PKEY('smile'),PKEY('serious')]);const n=Math.min(S.main.ch,CH.length-1);preload([SKEY(n+1,'intro'),SKEY(n+1,'mid'),SKEY(n+1,'outro'),'atlas_ui','town_bg',...AREAS.map(a=>'area_'+a.id),...[...AREAS[n].mobs,AREAS[n].boss].flatMap(m=>['','_atk','_hurt','_low','_lose'].map(x=>'mob_'+m+x)),'portrait_npc_luna','portrait_npc_ria','battle_'+AREAS[n].id])}catch(e){}}
 function render(){try{bgmAuto()}catch(e){}try{faDraw()}catch(e){}setTimeout(()=>{try{pcDraw()}catch(e){}},0);if(!B)document.querySelectorAll('.spb').forEach(e=>e.remove());setTimeout(()=>{try{PFX.marks(B&&B.hp>0?B.cls.marks:[])}catch(e){}},280);if(!WARM)setTimeout(warm,400);setTimeout(()=>{try{tipCheck()}catch(e){}},60);
   const app=$('#app');
-  if(!S){app.className='pre';$('#main').innerHTML=vTitle();return}
+  if(!S||loginReq()){app.className='pre';$('#main').innerHTML=vTitle();return}
   app.className=(TAB==='town'?'':'nohud')+(B&&TAB==='adv'?' inb':'')+(B&&B.rt&&TAB==='adv'?' rt':'');clamp();const s=stats();
   $('#hud').innerHTML=`<button class="ava" data-a="tab" data-v="char" aria-label="角色">${art(PKEY(),clsName(),'r11','mini')}</button>
     <div class="hud-mid"><div class="hud-n"><b>${esc(S.name)}</b>${title()?`<span style="color:#ffd27a">「${title()}」</span>`:''}<span>Lv.${S.lv} ${clsName()}</span><span class="pw">戰力 ${power()}</span></div>${bar('hp',S.hp,s.HP)}${bar('mp',S.mp,s.MP)}${bar('exp',S.exp,need(S.lv))}</div>
@@ -2240,7 +2240,9 @@ function render(){try{bgmAuto()}catch(e){}try{faDraw()}catch(e){}setTimeout(()=>
   if(B&&TAB==='adv'&&!B.rt)afterBattle();
   if(MODAL)drawModal();
 }
-function vTitle(){const c=CLS[NEWCLS];return `<div class="title">${art('title_main','標題主視覺')}${typeof ONLT!=='undefined'&&ONLT?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>${BETA?'私人封測':'公開測試'}・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳伺服器。</p></div>${accPanel()}`):''}
+/* 正式站與封測網址：一定要登入才能玩（不提供單機） */
+function loginReq(){return typeof ONLT!=='undefined'&&ONLT&&!(typeof ACC!=='undefined'&&ACC)&&!(typeof AUTH!=='undefined'&&AUTH.on)}
+function vTitle(){const c=CLS[NEWCLS];if(loginReq())return `<div class="title">${art('title_main','標題主視覺')}<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先登入</b><p class="sub">用 Google 或帳號登入後建立角色，進度由伺服器保存。</p></div>${accPanel()}<h1>蒼藍誓約</h1><p class="en">AZURE OATH ONLINE · 晨星 1 服</p></div>`;return `<div class="title">${art('title_main','標題主視覺')}${typeof ONLT!=='undefined'&&ONLT?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>${BETA?'私人封測':'公開測試'}・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳伺服器。</p></div>${accPanel()}`):''}
   <h1>蒼藍誓約</h1><p class="en">AZURE OATH ONLINE · 晨星 1 服</p>
   <div class="panel"><label for="nm">冒險者名稱</label><input id="nm" maxlength="8" value="${esc(NEWNAME)}" placeholder="最多 8 個字" autocomplete="off">
   <div class="lbl">選擇主角</div><div class="seg">${[['m','男主角','栗棕亂髮、直來直往的少年'],['f','女主角','短髮綁辮、倔強愛笑的少女']].map(([k,n,d])=>`<button class="${NEWSEX===k?'on':''}" data-a="pickSex" data-v="${k}">${n}<small>${d}</small></button>`).join('')}</div>
@@ -4518,6 +4520,7 @@ document.addEventListener('click',e=>{
 let FA=null;
 /* 全自動掛機已廢除（v17.1 決定、v22.1 移除）；模擬用程式移至 tools/sim_fullauto.js。FA 永遠為 null，只留空殼避免舊引用出錯 */
 function faDraw(){const b=$('#fab');if(b)b.hidden=true}function faStop(){FA=null}
+{const _st=ACT.start;ACT.start=function(){if(loginReq()){toast('請先登入');render();return}return _st.apply(this,arguments)}}
 document.body.classList.toggle('noshake',SHAKEOFF);
 
 ACT.skOpen=v=>{SKOPEN=SKOPEN===v?null:v;const m=$('#main'),t=m?m.scrollTop:0;render();if(m)m.scrollTop=t};
