@@ -54,6 +54,7 @@ function authInputs(){const o={};try{document.querySelectorAll(AUTH_INPUTS).forE
 function authSetInputs(o){if(!o)return;for(const k in o){const el=document.getElementById(k);if(!el)continue;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]}}
 function authWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof f!=='function'||f.__auth)continue;
   const w=function(v,t){if(!AUTH.on&&AUTH.st==='boot'&&!AUTH.worker&&!/^(onl|acc|set|mute|bgm|shake|closeM|openM)/.test(k)){authBlocked();return}
+    if(!AUTH.on&&AUTH.mode==='create'&&AUTH_BLOCK.has(k)&&!/^(pickSex|pickCls|start)$/.test(k)){toast('請先建立線上角色（舊進度、存檔碼、轉移碼不會轉入）');return}   /* 重置後／新帳號建角中：禁止讀入本機或舊存檔 */
     if(!AUTH.on||AUTH.replay||AUTH.inL>0||AUTH_NOLOG.test(k)||AUTH_NOLOG2.test(k))return f.apply(this,arguments);
     if(AUTH_BLOCK.has(k)){toast('線上角色無法使用這個功能');return}
     if(AUTH_GEARACT.test(k)&&(AUTH.dropUsed||AUTH.dropPend||AUTH.q.some(b=>b.drop))){toast('戰利品待結算：伺服器確認前不能使用、出售或交易');return}
@@ -157,7 +158,7 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
     if(r.s!==200){AUTH.st=pv==='boot'?'':pv;return}
     if(r.j.gv&&r.j.gv!==NEWS[0].v){AUTH.st='version';AUTH.on=true;return}
     try{if(!localStorage.getItem('ao_local_backup')&&localStorage.getItem(KEY))localStorage.setItem('ao_local_backup',localStorage.getItem(KEY))}catch(e){}
-    if(!r.j.exists){AUTH.mode='create';AUTH.on=false;S=null;B=null;RUN=null;MODAL=null;STORY=null;TAB='town';AUTH.st='';render();toast('請建立線上角色（舊的單機進度不會轉入線上）');return}
+    if(!r.j.exists){try{localStorage.removeItem('ao_auth')}catch(e){}AUTH.mode='create';AUTH.on=false;S=null;B=null;RUN=null;MODAL=null;STORY=null;TAB='town';AUTH.st='';render();toast('請建立線上角色（舊的單機進度不會轉入線上）');return}
     AUTH.mode='';let pend=null;try{pend=JSON.parse(localStorage.getItem('ao_auth')||'null')}catch(e){}
     if(AUTH.claimed&&pend&&pend.sid&&pend.sid!==authSid&&pend.n===ACC.n){if(pend.q&&pend.q.length||pend.log&&pend.log.length)authOrphan({err:'claimed',why:'boot',sid:pend.sid,ver:pend.ver,q:pend.q||[],log:pend.log||[]});pend=null}   /* 接管時：另一個仍在使用的分頁未送出的紀錄不在這裡套用 */
     authAdopt(r.j,true,true);AUTH.st='ok';try{localStorage.setItem('ao_auth_on','1')}catch(e){}let restored=false;
