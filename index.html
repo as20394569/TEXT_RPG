@@ -1038,7 +1038,7 @@ Object.assign(SKM,{s_cut:{n:'影斬',pow:1.7,pierce:.3,fx:'claw',c:'#9a7aff',d:'
   s_light:{n:'偽聖光',mag:1,pow:1.6,fx:'beam',c:'#9a7aff',d:'扭曲的聖光'},
   s_mirror:{n:'鏡像分身',self:{atk:.3,def:.3,t:3},fx:'aura',c:'#9a7aff',d:'攻防 +30%，持續 9 秒'}});
 const SHADOW={swordsman:['brute',['s_cut','m_dread','s_mirror']],mage:['caster',['s_bolt','m_engulf','s_mirror']],ranger:['swift',['s_arrow','s_cut','s_mirror']],dual:['swift',['s_cut','s_cut','s_mirror']],cleric:['tank',['s_light','m_sap','s_mirror']]};
-const TRIAL={lv:30,gold:3000,items:{m_ore:5,m_ice:3}};
+const TRIAL={lv:30,gold:3000,items:{MAT031:5,MAT033:3}};/* v22：舊素材（魔像礦石、永凍冰晶）已無來源，改用岩石峽谷（Lv21～30）礦石（採集）與魔晶（魔物） */
 const AFF={rage:{n:'狂暴',d:'攻擊 +40%'},shell:{n:'堅殼',d:'防禦 +80%'},regen:{n:'再生',d:'每 3 秒回復 6% HP'},leech:{n:'吸血',d:'攻擊吸取 30% 傷害'},
   reflect:{n:'反射',d:'反彈 15% 受到的傷害'},swift:{n:'迅捷',d:'迴避 +15%、爆擊 +15%'},venom:{n:'劇毒',d:'攻擊附帶中毒'}};
 const HST={poison:'中毒',burn:'灼燒',bleed:'流血',weak:'虛弱',stun:'暈眩'};
@@ -1768,7 +1768,7 @@ function newGame(name,cls,sex){
   learn(true);const s=stats();S.hp=s.HP;S.mp=s.MP;checkDaily();save();
 }
 /* 舊存檔升級：三格裝備 → 六格、四階稀有度 → 五階 */
-function migrate(){if(!S)return;try{if(S.cleared&&S.main&&!S.main.done&&!S.fixTowerClr){for(const k in S.cleared){const i=+k,bi=(CH[i]&&CH[i].steps||[]).findIndex(x=>x.type==='boss'),ok=S.main.ch>i||(S.main.ch===i&&bi>=0&&S.main.step>bi);if(!ok)delete S.cleared[k]}S.fixTowerClr=1}}catch(e){}if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10)}try{localStorage.setItem('ao_pid',S.pid)}catch(e){}dexInit();if(!S.tut){S.tut={};if(S.lv>=5)for(const k in TIPS)if(k!=='tower'&&k!=='ally'&&k!=='adv20')S.tut[k]=1}if(!S.nst)S.nst={};if(S.gem){S.gold+=S.gem*5;S.gem=0}if(!S.sex)S.sex='m';if(!S.flags)S.flags={};if(S.bond==null)S.bond=0;if((S.v||1)>=2)return;
+function migrate(){if(!S)return;try{if(!S.expv2){if(S.lv<99&&S.exp>0)S.exp=Math.max(0,Math.min(need(S.lv)-1,Math.round(S.exp*need(S.lv)/needOld(S.lv))));S.expv2=1}}catch(e){}try{if(S.cleared&&S.main&&!S.main.done&&!S.fixTowerClr){for(const k in S.cleared){const i=+k,bi=(CH[i]&&CH[i].steps||[]).findIndex(x=>x.type==='boss'),ok=S.main.ch>i||(S.main.ch===i&&bi>=0&&S.main.step>bi);if(!ok)delete S.cleared[k]}S.fixTowerClr=1}}catch(e){}if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10)}try{localStorage.setItem('ao_pid',S.pid)}catch(e){}dexInit();if(!S.tut){S.tut={};if(S.lv>=5)for(const k in TIPS)if(k!=='tower'&&k!=='ally'&&k!=='adv20')S.tut[k]=1}if(!S.nst)S.nst={};if(S.gem){S.gold+=S.gem*5;S.gem=0}if(!S.sex)S.sex='m';if(!S.flags)S.flags={};if(S.bond==null)S.bond=0;if((S.v||1)>=2)return;
   const om=[0,1,3,4];
   for(const g of S.gear){if(g.id.startsWith('c_'))g.id='r_'+g.id.slice(2);g.r=om[g.r]??g.r;
     if(GEAR[g.id]){if(!g.sub)g.sub=rollSubs(GEAR[g.id].t,g.r);if(g.r>=4&&!g.sp)g.sp=pick(Object.keys(SPEC))}g.lock=!!g.lock}
@@ -1924,7 +1924,11 @@ document.addEventListener('visibilitychange',()=>{try{if(!document.hidden){windo
 ['pointerdown','keydown'].forEach(e=>document.addEventListener(e,()=>{if(!BGMOFF&&!BGMCUR&&typeof S!=='undefined')bgmAuto();else if(AC&&AC.state==='suspended')AC.resume()},{passive:true}));
 
 /* ============ 計算 ============ */
-const need=lv=>Math.round(40+18*Math.pow(lv,1.65));
+/* v22 封測成長曲線（GAME_DURATION_V2 B 方案）：Lv1～99 每級需求；舊公式保留給舊存檔換算 */
+const NEEDV2=[80, 150, 250, 380, 560, 770, 1020, 1320, 1670, 2060, 2710, 3470, 4360, 5370, 6520, 7810, 9250, 10840, 12590, 14510, 16600, 18870, 21320, 23960, 26800, 29840, 33080, 36530, 40210, 44100, 48370, 52890, 57660, 62690, 67990, 73550, 79390, 85510, 91920, 98610, 105600, 112890, 120490, 128390, 136610, 145150, 154010, 163200, 172730, 182600, 188640, 194760, 200960, 207220, 213580, 220010, 226510, 233080, 239740, 246450, 253260, 260120, 267070, 274080, 281160, 288310, 295550, 302850, 310210, 317650, 332410, 347600, 363190, 379190, 395600, 412450, 429730, 447440, 465570, 484170, 503190, 522670, 542600, 562990, 583840, 605150, 626950, 649200, 671920, 695150, 718520, 742360, 766710, 791520, 816820, 842620, 868910, 895700, 923000];
+setTimeout(()=>{try{const _ng=newGame;newGame=function(){const r=_ng.apply(this,arguments);if(S)S.expv2=1;return r}}catch(e){}},0);
+const needOld=lv=>Math.round(40+18*Math.pow(lv,1.65));
+const need=lv=>NEEDV2[Math.max(1,Math.min(99,Math.round(lv)))-1];
 const CHLV=[1,7,13,19,24,26];const chLvOk=()=>S.lv>=(CHLV[S.main.ch]||1);
 const xpPen=L=>{const d=S.lv-L-5;return d>0?Math.max(.2,1-d*.15):1};
 const clsName=()=>S.adv?ADV[S.adv].n:CLS[S.cls].n;
@@ -3118,6 +3122,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'22.0',d:'2026-11-29',t:'封測成長曲線與轉職修正',b:'①升級經驗需求調整：前期維持快速成長，中後期逐步增加，讓每個區域停留更久、裝備更有機會換新。②舊進度保留目前等級，經驗依新舊需求比例換算。③修正轉職試煉素材拿不到的問題：改為岩石峽谷礦石×5（採集）與岩石峽谷魔晶×3（魔物掉落），Lv30、3000 G、擊敗試煉之影的條件不變。④怪物、技能、金幣、裝備與素材掉落率都沒有變動。'},
 {v:'21.9',d:'2026-11-29',t:'線上社交功能上線',b:'①城鎮快捷列新增「線上」：世界聊天、好友、私訊、玩家公會。②好友用玩家代碼加入，可接受、刪除、封鎖；私訊只限好友。③玩家公會：Lv.20 可建立，上限 30 人，會長與幹部可管理成員與公告。④瑪莎可前往好友與世界聊天，莉雅可前往玩家公會。⑤設定可查看登入中的裝置並撤銷。⑥伺服器離線時只顯示提示，單機遊玩與存檔不受影響。⑦競爭排行榜在線上結算完成前暫停上榜。'},
 {v:'21.8',d:'2026-11-29',t:'晨星鎮的六位 NPC 全面整理',b:'①六位 NPC 都有自己的首頁：對話、功能分類、人物故事與「返回城鎮」。莉雅整合主線、支線、討伐委託、大型副本與排行榜，並新增怪物懸賞（同時最多 3 份）。②巴爾德：工坊分類整理，強化、精煉、分解、製作都會先顯示結果或機率；重鑄會列出可能的詞條與機率（按下後才抽）；新增每週製作訂單。③蜜可：武器、防具、道具、素材分頁，可一次買 5 或 10 個；新增素材商店、每日特殊商品、出售分頁與倉庫（裝備 100 格、素材不限）；自動補給可設定回城補藥數量與每次預算。④瑪莎：新增料理（下一次探索有效，同時只能一道）與旅人情報；魔物會掉落食材。⑤艾德溫：技能教學與推薦配置、職業試煉（首次通過得稱號）、戰鬥木樁（不消耗任何資源）。⑥占星師：稀有怪預報、掉落來源、特殊事件情報；圖鑑可依地區與部位篩選。⑦探索、大型副本與戰鬥途中不能交易、存取倉庫、加工裝備或料理。⑧戰鬥背景統一使用新畫風版本，移除舊版背景。⑨主畫面 App 圖示換成新版露娜。'},
 {v:'21.7',d:'2026-11-29',t:'鐵匠繼承、神殿重置、交易修正',b:'①鐵匠「繼承」改為 Lv.30 開放：把來源裝備的強化完整轉給同類型、等級不低於來源、+0 的裝備；來源保留、強化歸零；費用＝來源強化×目標等級×10 G；詞條、寶石與品質不轉移，鎖定或穿戴中的裝備不能用，執行前會顯示結果與費用。②屬性重置與天賦重置改為 Lv.10 開放，各自第一次免費、之後 Lv×20 G；轉職神殿的艾德溫也能重置；探索、副本與戰鬥中不能重置。③旅店只能在城鎮休息，冒險途中不能使用。④修正物品出售的數量檢查。'},
