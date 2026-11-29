@@ -128,6 +128,10 @@ def init_db():
     c = db()
     c.executescript(SCHEMA)
     c.executescript(SCHEMA2)
+    cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
+    for col in ('tbud', 'tbT'):                                       # security1：戰鬥時間預算（伺服器累計）
+        if col not in cols:
+            c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
     if not c.execute("SELECT v FROM meta WHERE k='migrated'").fetchone():
         migrate_json(c)
     if not c.execute("SELECT v FROM meta WHERE k='created'").fetchone():
@@ -1079,6 +1083,19 @@ def char_store(c, aid, r, S_str, ui, rng, tseq, ver, ep, seeds, lastT, info, kin
         items_sync(c, aid, ver, old, S, kind)
     c.execute('UPDATE accounts SET lv=? WHERE id=?', (int(S.get('lv') or 1), aid))
 
+# ---------- security1：戰鬥時間預算（伺服器累計，寬限只給一次） ----------
+TB_GRACE = 30000                  # 建角／首次啟用時給一次的寬限（毫秒）
+TB_CAP = 12 * 3600 * 1000         # 預算累積上限：離線最多存 12 小時，避免閒置囤積後一次灌入
+def tb_now(r, t):
+    """目前可用的戰鬥時間預算（毫秒，現實時間）"""
+    if r['tbT'] is None:          # 舊資料：以上次伺服器寫入時間起算，加一次寬限
+        base, since = TB_GRACE, (r['srvT'] or t)
+    else:
+        base, since = int(r['tbud'] or 0), int(r['tbT'])
+    return min(TB_CAP, base + max(0, t - since))
+def tb_cost(steps):
+    return steps * 50 / 3         # 每步 0.05 秒、最快 3 倍速
+
 def need_auth_flag():
     need(flags().get('auth'), 403, 'feature off')
 def char_get(d):
@@ -1086,13 +1103,15 @@ def char_get(d):
     r = char_row(db(), me['id'])
     if not r:
         return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
-    if d.get('fresh'):          # 沒有待送紀錄的重新進入：作廢已發但未用的種子，避免放棄結果後用同一顆種子重來
+    # security1：fresh 不再換發新種子。換發等於讓客戶端放棄不理想的結果後重抽一組新亂數；
+    # 保留同一顆種子時，重來得到的是同一串亂數，沒有重抽效果。只在沒有可用種子時補發。
+    if d.get('fresh') and not json.loads(r['seeds'] or '{}'):
         with acc_lock(me['id']):
             with tx() as c:
                 r = char_row(c, me['id']); seeds = json.loads(r['seeds'] or '{}')
-                mx = max([int(k) for k in seeds] + [r['ep']]) + 1
-                c.execute('UPDATE chars SET seeds=? WHERE acc_id=?', (json.dumps({str(mx): new_seed()}), me['id']))
-                r = char_row(c, me['id'])
+                if not seeds:
+                    c.execute('UPDATE chars SET seeds=? WHERE acc_id=?', (json.dumps({str(r['ep'] + 1): new_seed()}), me['id']))
+                    r = char_row(c, me['id'])
     return 200, dict(char_state(r), exists=True)
 def char_create(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
@@ -1176,6 +1195,8 @@ def char_sync(d, raw_len):
         if gv > SIM.ver:
             threading.Thread(target=game_update_check, daemon=True).start()
         return 426, {'error': 'game version', 'gv': SIM.ver}
+    if limited(('sync', me['id']), 120, 60):                         # security1：同步頻率上限（回 503，客戶端退避後保留這批重送）
+        return 503, {'error': 'busy'}
     with acc_lock(me['id']):
         r = char_row(db(), me['id']); need(r, 404, 'no character')
         if int(d.get('base') or -1) != r['ver']:
@@ -1188,7 +1209,8 @@ def char_sync(d, raw_len):
         else:
             return 409, dict(char_state(r), error='bad epoch')
         t = now_ms()
-        if steps * 50 / 3 > (t - (r['srvT'] or 0)) + 30000:            # 戰鬥最快 3 倍速：時間步總和不能超過實際經過時間
+        bud = tb_now(r, t); cost = tb_cost(steps)                      # security1：預算由伺服器累計，每批扣除，不再每次給 30 秒寬限
+        if cost > bud:
             return 429, dict(char_state(r), error='too fast')
         need(nx <= 20, 400, 'too many rolls')
         xseeds = [new_seed() for _ in range(nx)]                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
@@ -1197,6 +1219,10 @@ def char_sync(d, raw_len):
         need(res.get('ok'), 500, 'replay failed')
         S1 = json.loads(res['S']); S0 = json.loads(r['S'])
         need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
+        if (res.get('res') or {}).get('open'):                        # security1：批次結尾仍在探索／戰鬥：正常客戶端只在安靜時送出，
+            with tx() as c:                                            # 不採用（避免預知戰敗時中途送出、讓戰鬥被丟棄而逃過結果）
+                c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (me['id'], r['ver'], json.dumps({'reject': 'open', 'res': res.get('res')}, ensure_ascii=False)[:20000], now_ms()))
+            return 409, dict(char_state(r), error='open')
         ver = r['ver'] + 1; nep = ep
         mx = max([int(k) for k in seeds] + [nep]); seeds = {k: v for k, v in seeds.items() if int(k) > nep}; seeds[str(mx + 1)] = new_seed()
         acts = {}
@@ -1209,6 +1235,7 @@ def char_sync(d, raw_len):
             if cur['ver'] != r['ver']:                                     # 重播期間角色被交易所等改動：要求客戶端重新同步
                 return 409, dict(char_state(cur), error='stale')
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
+            c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
             row = char_row(c, me['id'])
     h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
     out = dict(char_state(row, full=not match), match=match, h=h, hcore=res.get('hcore'), res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
