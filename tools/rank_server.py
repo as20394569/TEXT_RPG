@@ -14,6 +14,8 @@ POST /api/chat/send /api/report                   世界／公會聊天、檢舉
 POST /api/friend/list|request|accept|decline|remove|block|unblock
 POST /api/dm/send|history                         私人訊息（僅限好友、封鎖優先）
 POST /api/guild/create|info|list|apply|cancel|approve|reject|leave|kick|promote|demote|transfer|disband|notice
+GET|POST /api/acct/cos   {owned, sel}            帳號外觀（GET 用標頭 X-Acc／Authorization: Bearer；POST 用 name＋token）
+POST /api/acct/cos/sel {cid|null}                切換外觀（必須已持有）；發放只能用伺服器工具 tools/db_admin.py cos-grant，沒有發放 API
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
 import json, os, re, sys, threading, time, sqlite3, hashlib, hmac, base64
@@ -689,7 +691,7 @@ class H(BaseHTTPRequestHandler):
         if o in ORIGINS:
             self.send_header('Access-Control-Allow-Origin', o); self.send_header('Vary', 'Origin')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Acc')
     def reply(self, code, obj):
         b = json.dumps(obj, ensure_ascii=False).encode('utf-8')
         self.send_response(code); self.cors()
@@ -740,12 +742,22 @@ class H(BaseHTTPRequestHandler):
                 if flags().get('auth'):                                # 只列伺服器權威角色（戰力由伺服器重播程式計算）
                     return self.reply(200, top_auth(max(1, min(300, int(q.get('n', ['50'])[0])))))
                 n = max(1, min(300, int(q.get('n', ['50'])[0])))
-                rows = [json.loads(r['row']) for r in db().execute('SELECT row FROM rank ORDER BY power DESC LIMIT ?', (n,))]
+                rs_ = db().execute('SELECT acc_id, row FROM rank ORDER BY power DESC LIMIT ?', (n,)).fetchall()
+                cos = cos_sel_map(db(), [r['acc_id'] for r in rs_])
+                rows = []
+                for r in rs_:
+                    o = json.loads(r['row'])
+                    if r['acc_id'] in cos:
+                        o['cos'] = cos[r['acc_id']]
+                    rows.append(o)
                 return self.reply(200, rows)
             if u.path == '/api/fb':
                 n = max(1, min(100, int(q.get('n', ['50'])[0])))
                 rows = db().execute('SELECT name,cls,lv,cat,text,ts,reply FROM feedback ORDER BY id DESC LIMIT ?', (n,)).fetchall()
                 return self.reply(200, [{k: r[k] for k in r.keys() if r[k] is not None} for r in rows])
+            if u.path == '/api/acct/cos':
+                h = self.headers.get('Authorization', '')
+                return self.reply(*acct_cos({'name': self.headers.get('X-Acc', ''), 'token': h[7:] if h.startswith('Bearer ') else ''}, 'get'))
             if u.path == '/api/ping':
                 return self.reply(200, {'ok': True, 'players': db().execute('SELECT COUNT(*) n FROM accounts').fetchone()['n']})
         except ValueError:
@@ -759,6 +771,8 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(*self.acc(path[len('/api/acc/'):], self.body(800000)))
             if path == '/api/poll':
                 return self.reply(*poll(self.body(2048)))
+            if path in ('/api/acct/cos', '/api/acct/cos/sel'):
+                return self.reply(*acct_cos(self.body(2048), 'get' if path == '/api/acct/cos' else 'sel'))
             k = path[len('/api/'):]
             if k in ONLINE:
                 return self.reply(*run_online(k, self.body(4096)))
@@ -1032,6 +1046,8 @@ CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver 
 CREATE TABLE IF NOT EXISTS play_runs(acc_id INTEGER PRIMARY KEY, run TEXT NOT NULL, ver0 INTEGER, S0 TEXT, ui0 TEXT, rng0 TEXT, seed0 TEXT, tseq0 INTEGER, lastT0 INTEGER,
   log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER);
 CREATE TABLE IF NOT EXISTS play_done(acc_id INTEGER PRIMARY KEY, run TEXT, k INTEGER, resp TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS acct_cos(acc_id INTEGER, cid TEXT, ts INTEGER, PRIMARY KEY(acc_id,cid));
+CREATE TABLE IF NOT EXISTS acct_cos_sel(acc_id INTEGER PRIMARY KEY, cid TEXT);
 """
 ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
 # ---------- Google 登入（Google Identity Services ID token；不需要 Client Secret） ----------
@@ -2014,9 +2030,60 @@ def settle_loop():
 def top_auth(n):
     rows = db().execute('SELECT acc_id, rankrow, power, lv, updated FROM chars WHERE rankrow IS NOT NULL ORDER BY power DESC LIMIT ?', (n,)).fetchall()
     out = []
+    cos = cos_sel_map(db(), [r['acc_id'] for r in rows])
     for r in rows:
-        o = json.loads(r['rankrow']); o.update({'id': 'o%d' % r['acc_id'], 'acc': 1, 'auth': 1, 'power': r['power'], 'lv': r['lv'], 'ts': r['updated']}); out.append(o)
+        o = json.loads(r['rankrow']); o.update({'id': 'o%d' % r['acc_id'], 'acc': 1, 'auth': 1, 'power': r['power'], 'lv': r['lv'], 'ts': r['updated']})
+        if r['acc_id'] in cos:
+            o['cos'] = cos[r['acc_id']]
+        out.append(o)
     return out
+
+# ---------------- 帳號外觀（限定立繪；純外觀：不寫進角色資料 S、不影響能力／戰力、不可交易、沒有發放 API） ----------------
+COS_SETS = {'azure': '蒼藍誓約'}                                   # 外觀系列 id → 名稱（tools/cosmetics_spec.json）
+def cos_get(c, aid):
+    owned = [r['cid'] for r in c.execute('SELECT cid FROM acct_cos WHERE acc_id=? ORDER BY ts', (aid,)) if r['cid'] in COS_SETS]
+    r = c.execute('SELECT cid FROM acct_cos_sel WHERE acc_id=?', (aid,)).fetchone()
+    return {'owned': owned, 'sel': r['cid'] if r and r['cid'] in owned else None}
+def cos_sel_map(c, ids):
+    """排行榜用：帳號 id → 目前選用且仍持有的外觀"""
+    ids = [int(i) for i in ids if i is not None]
+    if not ids:
+        return {}
+    q = ','.join('?' * len(ids))
+    return {r['acc_id']: r['cid'] for r in c.execute('SELECT s.acc_id, s.cid FROM acct_cos_sel s JOIN acct_cos o ON o.acc_id=s.acc_id AND o.cid=s.cid WHERE s.acc_id IN (%s)' % q, ids) if r['cid'] in COS_SETS}
+def cos_grant(name, cid='azure', revoke=False):
+    """伺服器工具專用（tools/db_admin.py cos-grant／cos-revoke）：依帳號名稱發放或收回外觀"""
+    if cid not in COS_SETS:
+        raise ValueError('unknown cosmetic: %s' % cid)
+    with tx() as c:
+        a = c.execute('SELECT id FROM accounts WHERE name=?', (name,)).fetchone()
+        if not a:
+            raise ValueError('no such account: %s' % name)
+        if revoke:
+            c.execute('DELETE FROM acct_cos WHERE acc_id=? AND cid=?', (a['id'], cid))
+            c.execute('DELETE FROM acct_cos_sel WHERE acc_id=? AND cid=?', (a['id'], cid))
+        else:
+            c.execute('INSERT OR IGNORE INTO acct_cos(acc_id,cid,ts) VALUES(?,?,?)', (a['id'], cid, now_ms()))
+        return dict(cos_get(c, a['id']), acc_id=a['id'])
+def acct_cos(d, act):
+    me = auth(d)
+    if not me:
+        return 403, {'error': 'login required'}
+    if act == 'get':
+        return 200, dict(cos_get(db(), me['id']), ok=True)
+    if limited(('cos', me['id']), 20, 60):
+        return 429, {'error': 'too fast'}
+    cid = d.get('cid')
+    if cid is not None and (not isinstance(cid, str) or cid not in COS_SETS):
+        return 400, {'error': 'bad cosmetic'}
+    with tx() as c:
+        if cid is None:
+            c.execute('DELETE FROM acct_cos_sel WHERE acc_id=?', (me['id'],))
+        else:
+            if not c.execute('SELECT 1 FROM acct_cos WHERE acc_id=? AND cid=?', (me['id'], cid)).fetchone():
+                return 403, {'error': 'not owned'}
+            c.execute('INSERT OR REPLACE INTO acct_cos_sel(acc_id,cid) VALUES(?,?)', (me['id'], cid))
+        return 200, dict(cos_get(c, me['id']), ok=True)
 
 # ---------------- 備份 ----------------
 def backup_now(dest=None):

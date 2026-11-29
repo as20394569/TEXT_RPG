@@ -35,7 +35,7 @@ window.clearTimeout=function(i){if(typeof i==='number'&&i<0){const t=AUTH.T[-i];
 /* ---------- 紀錄 ---------- */
 function authRec(e){if(!AUTH.on||AUTH.replay||AUTH.st==='taken')return;const L=AUTH.log;if(AUTH.dbg){if(e[0]==='s')e=['s',1];if(AUTH.rtrAll){if(AUTH.rtr)AUTH.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}AUTH.dbg.push(authTr());L.push(e);return}if(e[0]==='s'){const z=L[L.length-1];if(z&&z[0]==='s'){z[1]++;return}e=['s',1]}L.push(e);if(L.length%200===0)authPersist()}
 /* 不記錄（不影響角色資料）：社交、帳號、排行榜、回饋、廣播 */
-const AUTH_NOLOG=/^(copyArt|bcReload)$/;
+const AUTH_NOLOG=/^(copyArt|bcReload|cosSel)$/;   /* cosSel：帳號外觀，伺服器直接存選用，不改角色 S */
 /* 線上角色禁止：建立／重置／匯入存檔 */
 const AUTH_BLOCK=new Set(['pickSex','pickCls','start','importSave','reset','accPull','accForce','accSync','accReg','accLogin','xferUp','xferGet','fullAuto','rankAdd','rankDel']);
 /* 由伺服器擲骰的城鎮操作（強化、精煉、重鑄、製作、分解等）：客戶端不先算，送出後由伺服器用秘密種子決定結果 */
