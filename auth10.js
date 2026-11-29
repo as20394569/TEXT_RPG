@@ -43,6 +43,8 @@ const AUTH_SROLL=new Set(['enh','refine','reforge','inherit','gemMake','craft','
 /* 不需要對應按鈕的操作（程式內呼叫、提示框、劇情點擊） */
 const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd']);
 function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
+/* 掉落待結算時不能動的裝備操作 */
+const AUTH_GEARACT=/^(sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|inherit|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT)$/;
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
 function authInputs(){const o={};try{document.querySelectorAll(AUTH_INPUTS).forEach(el=>{if(el.type==='checkbox'){if(el.checked)o[el.id]=true}else if(el.value!=='')o[el.id]=String(el.value).slice(0,60)})}catch(e){}return Object.keys(o).length?o:0}
 function authSetInputs(o){if(!o)return;for(const k in o){const el=document.getElementById(k);if(!el)continue;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]}}
@@ -50,6 +52,7 @@ function authWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof
   const w=function(v,t){if(!AUTH.on&&AUTH.st==='boot'&&!AUTH.worker&&!/^(onl|acc|set|mute|bgm|shake|closeM|openM)/.test(k)){authBlocked();return}
     if(!AUTH.on||AUTH.replay||AUTH.inL>0||AUTH_NOLOG.test(k)||AUTH_NOLOG2.test(k))return f.apply(this,arguments);
     if(AUTH_BLOCK.has(k)){toast('線上角色無法使用這個功能');return}
+    if(AUTH_GEARACT.test(k)&&(AUTH.dropUsed||AUTH.q.some(b=>b.drop))){toast('戰利品待結算：伺服器確認前不能使用、出售或交易');return}
     if(AUTH.st==='offline'||AUTH.st==='stale'){authBlocked();return}
     const vv=(v==null||typeof v==='object')?null:(typeof v==='number'?v:String(v).slice(0,80));const t0=authNow();
     if(AUTH_SROLL.has(k)&&!AUTH.worker)return authSroll(k,vv,authInputs(),t0);

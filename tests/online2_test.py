@@ -136,6 +136,8 @@ async def main():
             rec(f'探索與即時戰鬥第 {i+1} 趟：伺服器重播與客戶端一致（正式獎勵由伺服器確認）', m and info['bad'] == 0, info)
         if os.environ.get('ONLYR'): info = (await srv_match(pg, 'playerA'))[1]
         if os.environ.get('ONLYRUNS'): return
+        r = await pg.evaluate("()=>{AUTH.dropUsed=1;const g=S.gear.find(x=>!Object.values(S.eq).includes(x.u));const n=S.gear.length,gold=S.gold;if(g)ACT.sellGear(String(g.u));const out={had:!!g,n0:n,n1:S.gear.length,g0:gold,g1:S.gold};AUTH.dropUsed=0;return out}")
+        rec('掉落待結算時不能出售、使用裝備', r['n0'] == r['n1'] and r['g0'] == r['g1'], r)
         L = q("SELECT kind, delta, ref FROM ledger WHERE acc_id=? ORDER BY id", (acc_id('playerA'),))
         it = q("SELECT COUNT(*) n FROM items WHERE acc_id=? AND state='own'", (acc_id('playerA'),))[0]['n']
         rec('金幣帳本與裝備唯一 ID 索引', any(x['kind'] == 'play' and x['delta'] > 0 for x in L) and it == info['gear'], {'ledger': len(L), 'items': it, 'gear': info['gear']})
