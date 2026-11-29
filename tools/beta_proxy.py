@@ -1,4 +1,4 @@
-"""本機私人封測：同一個網址同時提供遊戲網頁與 API（/api/* 轉送到本機封測伺服器 127.0.0.1:8788）。
+"""本機私人封測（可經免費 Cloudflare 通道給其他電腦連線）：同一個網址同時提供遊戲網頁與 API（/api/* 轉送到本機封測伺服器 127.0.0.1:8788）。
 網頁與 API 同源，瀏覽器不需要跨來源連線（避免 CORS／本機網路限制）。只聽 127.0.0.1。
 用法：python tools/beta_proxy.py <遊戲資料夾> [埠號=8765] [API埠號=8788]"""
 import http.client, http.server, os, sys, functools
@@ -13,7 +13,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
     def _proxy(self):
         n = int(self.headers.get('Content-Length') or 0); body = self.rfile.read(n) if n else None
-        hd = {k: v for k, v in self.headers.items() if k.lower() in ('content-type', 'origin', 'accept')}
+        hd = {k: v for k, v in self.headers.items() if k.lower() in ('content-type', 'origin', 'accept', 'cf-connecting-ip')}   # 經免費 Cloudflare 通道時保留玩家來源 IP（限流用）
         try:
             c = http.client.HTTPConnection('127.0.0.1', API, timeout=120)
             c.request(self.command, self.path, body, hd); r = c.getresponse(); data = r.read()

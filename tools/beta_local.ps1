@@ -13,6 +13,9 @@ foreach ($port in 8765, 8788) {
     if ($p -and $p.ProcessName -like 'python*') { Stop-Process -Id $p.Id -Force }
   }
 }
+$data0 = Join-Path $env:LOCALAPPDATA 'ao_beta'
+$pidf = Join-Path $data0 'tunnel.pid'
+if (Test-Path $pidf) { try { Stop-Process -Id ([int](Get-Content $pidf)) -Force -ErrorAction SilentlyContinue } catch {} }   # 上一次的封測通道（只停自己記錄的那一個）
 Start-Sleep 1
 $data = Join-Path $env:LOCALAPPDATA 'ao_beta'
 New-Item -ItemType Directory -Force -Path $data | Out-Null
@@ -34,6 +37,22 @@ if (-not $ok) { Write-Host '封測伺服器未就緒，請看' (Join-Path $data 
 $ok2 = $false
 for ($i = 0; $i -lt 15; $i++) { try { if ((Invoke-RestMethod 'http://127.0.0.1:8765/api/config' -TimeoutSec 3).sim) { $ok2 = $true; break } } catch {}; Start-Sleep 1 }
 if ($ok2) { Write-Host '檢查通過：網頁與 API（同源 /api/）都正常' } else { Write-Host '網頁代理未就緒，請看' (Join-Path $data 'proxy.stderr.log') }
+# 免費 Cloudflare 臨時通道：讓其他電腦也能連（網址每次啟動會變）
+$cf = Join-Path $env:USERPROFILE 'Documents\ChatGPT\cluade畫圖\azure-oath\rank_server\cloudflared.exe'
+$pub = ''
+if (Test-Path $cf) {
+  $tout = Join-Path $data 'tunnel.out.log'; $terr = Join-Path $data 'tunnel.err.log'
+  Remove-Item $tout, $terr -ErrorAction SilentlyContinue
+  $t = Start-Process -FilePath $cf -ArgumentList 'tunnel --url http://127.0.0.1:8765 --no-autoupdate' -WindowStyle Hidden -PassThru -RedirectStandardOutput $tout -RedirectStandardError $terr
+  Set-Content $pidf $t.Id
+  for ($i = 0; $i -lt 60 -and -not $pub; $i++) {
+    Start-Sleep 2
+    $m = [regex]::Match(((Get-Content -LiteralPath $tout, $terr -ErrorAction SilentlyContinue) -join "`n"), 'https://[a-z0-9-]+\.trycloudflare\.com\b')
+    if ($m.Success) { try { if ((Invoke-RestMethod ($m.Value + '/api/config') -TimeoutSec 8).sim) { $pub = $m.Value } } catch {} }
+  }
+}
+$share = Join-Path (Split-Path -Parent $root) 'beta_url.txt'
+if ($pub) { Set-Content -Encoding UTF8 $share ($pub + '/beta.html'); Write-Host '其他電腦封測網址：' ($pub + '/beta.html') } else { Write-Host '公開通道未就緒（只能本機遊玩）' }
 $url = 'http://127.0.0.1:8765/beta.html?t=' + [DateTimeOffset]::Now.ToUnixTimeSeconds()
 try { Start-Process msedge $url } catch { Start-Process $url }
 Write-Host '封測伺服器 127.0.0.1:8788、遊戲頁 http://127.0.0.1:8765/beta.html 已啟動（關閉兩個最小化的 python 視窗即可停止）'
