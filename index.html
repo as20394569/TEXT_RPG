@@ -2186,7 +2186,8 @@ const accStore=()=>{try{ACC?localStorage.setItem(ACCK,JSON.stringify(ACC)):local
 const accDev=()=>/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?'手機':'電腦';
 /* Google 登入（Google Identity Services）：伺服器設定了 Client ID 時才顯示按鈕；ID token 交給伺服器向 Google 驗證 */
 let GSI=0;async function gsiCfg(){try{const u=await rankUrl();if(!u)return null;const j=await fetch(u+'/api/config').then(r=>r.json());return j&&j.gcid||null}catch(e){return null}}
-async function gsiMount(){const el=document.getElementById('gsibtn');if(!el||el.dataset.on||ACC)return;el.dataset.on='1';const cid=await gsiCfg();if(!cid){return}
+async function gsiOriginOk(){if(/^(localhost|127\.0\.0\.1|as20394569\.github\.io)$/.test(location.hostname))return true;try{const L=await fetch('google_origins.json?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]);return Array.isArray(L)&&L.includes(location.origin)}catch(e){return false}}   /* 只在 Google 已登記的網址顯示 Google 登入（其他網址按了會被 Google 拒絕） */
+async function gsiMount(){const el=document.getElementById('gsibtn');if(!el||el.dataset.on||ACC)return;el.dataset.on='1';const cid=await gsiCfg();if(!cid){return}if(!await gsiOriginOk()){el.innerHTML='<p class="sub">這個網址暫不支援 Google 登入，請用帳號密碼註冊或登入。</p>';return}
   if(!window.google||!google.accounts){if(!GSI){GSI=1;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;document.head.appendChild(sc)}let n=0;while((!window.google||!google.accounts)&&n++<50)await new Promise(r=>setTimeout(r,200));if(!window.google||!google.accounts){el.textContent='Google 登入載入失敗';return}}
   google.accounts.id.initialize({client_id:cid,callback:gsiDone,ux_mode:'popup'});google.accounts.id.renderButton(el,{theme:'filled_blue',size:'large',text:'signin_with',locale:'zh-TW',width:260})}
 async function gsiDone(r){try{const u=await rankUrl();const res=await fetch(u+'/api/acc/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:r.credential,dev:accDev()})});const j=await res.json();
@@ -2238,7 +2239,7 @@ function render(){try{bgmAuto()}catch(e){}try{faDraw()}catch(e){}setTimeout(()=>
   if(B&&TAB==='adv'&&!B.rt)afterBattle();
   if(MODAL)drawModal();
 }
-function vTitle(){const c=CLS[NEWCLS];return `<div class="title">${art('title_bg','標題主視覺')}${typeof BETA!=='undefined'&&BETA?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>私人封測・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>私人封測：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳封測伺服器。</p></div>${accPanel()}`):''}
+function vTitle(){const c=CLS[NEWCLS];return `<div class="title">${art('title_main','標題主視覺')}${typeof BETA!=='undefined'&&BETA?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>私人封測・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>私人封測：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳封測伺服器。</p></div>${accPanel()}`):''}
   <h1>蒼藍誓約</h1><p class="en">AZURE OATH ONLINE · 晨星 1 服</p>
   <div class="panel"><label for="nm">冒險者名稱</label><input id="nm" maxlength="8" value="${esc(NEWNAME)}" placeholder="最多 8 個字" autocomplete="off">
   <div class="lbl">選擇主角</div><div class="seg">${[['m','男主角','栗棕亂髮、直來直往的少年'],['f','女主角','短髮綁辮、倔強愛笑的少女']].map(([k,n,d])=>`<button class="${NEWSEX===k?'on':''}" data-a="pickSex" data-v="${k}">${n}<small>${d}</small></button>`).join('')}</div>
@@ -2602,7 +2603,7 @@ const MV={
     <div class="panel"><h3>重新開始</h3><button class="btn" data-a="reset" data-v="${MODAL&&MODAL.v==='sure'?'go':'ask'}">${MODAL&&MODAL.v==='sure'?'確定刪除所有進度':'刪除存檔'}</button></div>${location.hash==='#dev'?`<div class="panel"><h3>插畫清單（給 Codex）</h3><p class="sub">把圖檔命名為下列檔名，放進 art/ 資料夾，預留框就會自動換成插畫。共 ${artList().length} 張。</p><button class="btn" data-a="copyArt">複製清單</button><textarea id="artTxt" class="mono" rows="6" readonly>${artList().map(a=>`art/${a[0]}.png\t${a[2]}\t${a[1]}`).join('\n')}</textarea></div>
     `:''}<p class="sub" style="text-align:center">遊戲會回傳匿名的進度（隨機代號、章節、等級），用來調整難度，不含個人資料。</p>`}}
 };
-function artList(){const L=[['title_bg','標題主視覺','1280×720'],['town_bg','晨星鎮全景','1280×720']];
+function artList(){const L=[['title_main','標題主視覺','1280×720'],['town_bg','晨星鎮全景','1280×720']];
   for(const k of [...Object.keys(CLS),...Object.keys(ADV)])for(const x of ['m','f'])L.push([`class_${k}_${x}`,(CLS[k]||ADV[k]).n+(x==='m'?' 男':' 女')+'立繪','768×1024']);
   for(const k in NPC)L.push([NPC[k],'NPC '+k,'768×1024']);
   AREAS.forEach(a=>{L.push(['area_'+a.id,'地圖 '+a.n,'1280×720']);L.push([bgBase(a.id),'戰鬥背景 '+a.n,'1280×960'])});
