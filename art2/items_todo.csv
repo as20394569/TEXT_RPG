@@ -1,0 +1,10 @@
+﻿ID,名稱,說明,輸出路徑,規格,優先級
+pot3,特級治療藥水,回復 800 HP,art/item_pot3.webp,128x128 透明,P1
+m_gear,雷擊齒輪,氣象機兵身上掉下來的零件，還帶著靜電,art/item_m_gear.webp,128x128 透明,P1
+m_page,泡水的檔案頁,字跡被水暈開，還能勉強讀出幾個名字,art/item_m_page.webp,128x128 透明,P1
+ING01,野菜,常見的野生蔬菜，可以煮湯,art/item_ING01.webp,128x128 透明,P1
+ING02,生肉,魔物身上切下的肉，可以燉煮,art/item_ING02.webp,128x128 透明,P1
+ING03,香草,香氣濃郁的草葉，可以泡茶,art/item_ING03.webp,128x128 透明,P1
+ING04,河魚,溪邊撈到的魚，可以烤來吃,art/item_ING04.webp,128x128 透明,P1
+ING05,麥穗,野生的麥子，可以烤成麵包,art/item_ING05.webp,128x128 透明,P1
+ING06,野菇,林間採到的菇，可以煮湯,art/item_ING06.webp,128x128 透明,P1
