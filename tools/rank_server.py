@@ -1199,35 +1199,16 @@ def tb_cost(steps):
 
 def need_auth_flag():
     need(flags().get('auth'), 403, 'feature off')
-# ---------- 探索票券：開始探索／副本／試煉前向伺服器登記，放棄未提交要付出戰敗代價 ----------
+# ---------- 探索票券：開始探索／副本／試煉前才發種子；票券存在伺服器，重新整理或換裝置都拿回同一張 ----------
 RUNSTART = {'startRun', 'startDg', 'startTower', 'trial', 'nstStart'}
-MGT = []
-def mob_gold(lv):
-    if not MGT:
-        try:
-            r = SIM.call({'op': 'mg'}); MGT.extend(r.get('mg') or [])
-        except Exception:
-            pass
-    return MGT[max(1, min(len(MGT), lv)) - 1] if MGT else 50 * lv
-def abandon(c, aid):
-    """票券開著卻沒有提交那趟探索（清掉本機紀錄、換裝置、中途送出被拒）：比照戰敗扣金幣（5%，上限同級怪金幣×10），作廢該期種子"""
-    r = char_row(c, aid)
-    if r is None or r['tick_ep'] is None:
-        return r
-    S = json.loads(r['S']); g = int(S.get('gold') or 0); lv = int(S.get('lv') or 1)
-    lost = min(round(g * .05), int(mob_gold(lv)) * 10); S['gold'] = g - lost
-    seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep'], r['tick_ep']]) + 1
-    char_store(c, aid, r, json.dumps(S, ensure_ascii=False, separators=(',', ':')), json.loads(r['ui'] or '{}'), json.loads(r['rng']), r['tseq'], r['ver'] + 1, r['ep'], {str(mx): new_seed()}, r['lastT'], None, 'abandon', 'run ticket ep %d abandoned, -%d' % (r['tick_ep'], lost), items=False)
-    c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL WHERE acc_id=?', (aid,))
-    return char_row(c, aid)
 def char_ticket(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     with acc_lock(me['id']):
         with tx() as c:
             r = char_row(c, me['id']); need(r, 404, 'no character')
-            if r['tick_ep'] is not None:                               # 上一張票沒結算就要新票：視為放棄
-                r = abandon(c, me['id'])
-                return 409, dict(char_state(r), error='abandoned')
+            seeds = json.loads(r['seeds'] or '{}')
+            if r['tick_ep'] is not None and str(r['tick_ep']) in seeds:   # 票券還沒用掉（重新整理、斷線、換裝置）：發回同一張，不重抽、不扣金
+                return 200, {'ep': r['tick_ep'], 'seed': seeds[str(r['tick_ep'])], 'ver': r['ver'], 'resume': True}
             if int(d.get('base') if d.get('base') is not None else -1) != r['ver']:
                 return 409, dict(char_state(r), error='stale')
             seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep']]) + 1; sd = new_seed()
@@ -1240,10 +1221,6 @@ def char_get(d):
         return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
     # security1：fresh 不再換發新種子。換發等於讓客戶端放棄不理想的結果後重抽一組新亂數；
     # 保留同一顆種子時，重來得到的是同一串亂數，沒有重抽效果。只在沒有可用種子時補發。
-    if d.get('fresh') and r['tick_ep'] is not None:                 # 沒有待送紀錄卻有未結算的探索票：放棄
-        with acc_lock(me['id']):
-            with tx() as c:
-                r = abandon(c, me['id'])
     if d.get('fresh') and not json.loads(r['seeds'] or '{}'):
         with acc_lock(me['id']):
             with tx() as c:
@@ -1353,14 +1330,10 @@ def char_sync(d, raw_len):
         else:
             return 409, dict(char_state(r), error='bad epoch')
         has_run = any(e[0] in ('a', 'x') and e[1] in RUNSTART for e in log)
-        if r['tick_ep'] is not None and ep != r['tick_ep'] and ep > r['ep']:   # 有未結算的票卻用別的種子送：那趟被放棄
-            with tx() as c:
-                r2 = abandon(c, me['id'])
-            return 409, dict(char_state(r2), error='abandoned')
-        if r['tick_ep'] is not None and ep == r['tick_ep'] and not has_run:   # 拿了票卻沒開局（試算後不玩）：視為放棄，不能換新票重抽
-            with tx() as c:
-                r2 = abandon(c, me['id'])
-            return 409, dict(char_state(r2), error='abandoned')
+        if r['tick_ep'] is not None and ep == r['tick_ep']:            # 票券種子只能用在開局：第一個動作必須是開始探索，不能先做別的事消耗亂數來挑結果
+            fa = next((e for e in log if e[0] in ('a', 'x')), None)
+            if not fa or fa[1] not in RUNSTART:
+                return 409, dict(char_state(r), error='illegal', res={'ticket': 'first'})
         if has_run and ep != r['tick_ep']:                             # 開始探索的批次必須用票券發的種子
             return 409, dict(char_state(r), error='illegal', res={'ticket': 'missing'})
         t = now_ms()
@@ -1575,13 +1548,17 @@ def run_econ(key, d):
     try:
         with acc_lock(me['id']):
             with tx() as c:
-                if rid:
-                    r = c.execute('SELECT code, resp FROM idem WHERE acc_id=? AND rid=?', (me['id'], rid)).fetchone()
+                api = 'econ/' + key
+                bh = hashlib.sha256(json.dumps({k: v for k, v in d.items() if k not in ('rid', 'token', 'name')}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
+                if rid:                                                # 冪等鍵綁定帳號＋API＋請求內容（與 hotfix1 同一張表、同一規則）
+                    r = c.execute('SELECT code, resp, api, bh FROM idem WHERE acc_id=? AND rid=?', (me['id'], rid)).fetchone()
                     if r:
+                        if (r['api'] or api) != api or (r['bh'] or bh) != bh:
+                            return 409, {'error': 'rid reused'}
                         return r['code'], dict(json.loads(r['resp']), replay=True)
                 code, obj = fn(c, me, d)
                 if rid and code == 200:
-                    c.execute('INSERT INTO idem VALUES(?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms()))
+                    c.execute('INSERT INTO idem(acc_id,rid,code,resp,ts,api,bh) VALUES(?,?,?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms(), api, bh))
     except Err as e:
         return e.code, {'error': e.msg}
     except sqlite3.IntegrityError:

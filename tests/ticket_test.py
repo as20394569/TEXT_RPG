@@ -28,15 +28,15 @@ try:
     if not tok: print('reg failed');raise SystemExit
     post('/api/char/create',{'name':'tkuser','token':tok,'cname':'票','cls':'swordsman','sex':'m'})
     st=post('/api/char/state',{'name':'tkuser','token':tok})[1]
-    s,tk=post('/api/char/ticket',{'name':'tkuser','token':tok,'base':st['ver']});print('ticket',s,tk.get('ep'))
-    # 不開局，直接用票的種子送一般批次 → 放棄
-    s,j=post('/api/char/sync',{'name':'tkuser','token':tok,'base':st['ver'],'ep':tk['ep'],'log':[['a','tab','town',0,0]],'h':'x','gv':st['gv'],'bid':'q1'})
-    st2=post('/api/char/state',{'name':'tkuser','token':tok})[1]
-    print('no-run with ticket ->',s,j.get('error'),'gold',json.loads(st['S'])['gold'],'->',st2['gold'],'ver',st['ver'],'->',st2['ver'])
-    # 再拿票 → 用一般種子開局 → 拒絕
-    s,tk2=post('/api/char/ticket',{'name':'tkuser','token':tok,'base':st2['ver']})
-    s3,j3=post('/api/char/sync',{'name':'tkuser','token':tok,'base':st2['ver'],'ep':st2['ep'],'log':[['a','tab','adv',0,0],['a','startRun','0',0,0]],'h':'x','gv':st2['gv'],'bid':'q2'})
-    print('run without ticket seed ->',s3,j3.get('error'))
-    st3=post('/api/char/state',{'name':'tkuser','token':tok,'fresh':1})[1];print('fresh with open ticket -> ver',st3['ver'],'gold',st3['gold'])
+    R=[]
+    def ok(n,c,i=''):R.append(c);print('PASS' if c else 'FAIL',n,i)
+    g0=st['gold']
+    s,tk=post('/api/char/ticket',{'name':'tkuser','token':tok,'base':st['ver']});ok('發票',s==200,tk.get('ep'))
+    st1=post('/api/char/state',{'name':'tkuser','token':tok,'fresh':1})[1];ok('重新整理不扣金',st1['gold']==g0 and st1['ver']==st['ver'])
+    s,tk2=post('/api/char/ticket',{'name':'tkuser','token':tok,'base':st['ver']});ok('重領同一張',s==200 and tk2['seed']==tk['seed'] and tk2.get('resume'))
+    s,j=post('/api/char/sync',{'name':'tkuser','token':tok,'base':st['ver'],'ep':tk['ep'],'log':[['a','tab','town',0,0]],'h':'x','gv':st['gv'],'bid':'q1'});ok('票券種子不能先做別的事',s==409 and j.get('error')=='illegal')
+    s,j=post('/api/char/sync',{'name':'tkuser','token':tok,'base':st['ver'],'ep':st['ep'],'log':[['a','startRun','0',0,0]],'h':'x','gv':st['gv'],'bid':'q2'});ok('開局沒用票券種子',s==409 and j.get('error')=='illegal')
+    st2=post('/api/char/state',{'name':'tkuser','token':tok})[1];ok('全程不扣金',st2['gold']==g0)
+    print('%d/%d'%(sum(R),len(R)))
 finally:
     P.terminate();shutil.rmtree(tmp,ignore_errors=True)
