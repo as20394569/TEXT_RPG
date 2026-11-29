@@ -3,6 +3,19 @@
 import asyncio, json, os, shutil, subprocess, sys, tempfile, time, base64, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, setup_char, ROOT
+def _h36(j):
+    h = 0
+    b = j.encode('utf-16-le')
+    for i in range(0, len(b), 2):
+        h = (h * 31 + (b[i] | (b[i + 1] << 8))) & 0xffffffff
+    o = ''
+    while True:
+        h, r = divmod(h, 36); o = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + o
+        if not h: return o
+def _code(o):
+    j = json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+    return 'AO1.' + base64.b64encode(j.encode('utf-8')).decode() + '.' + _h36(j)
+
 R = {}
 def rec(k, ok, info=None):
     R[k] = {'ok': bool(ok), 'info': info}; print(('PASS ' if ok else 'FAIL ') + k, json.dumps(info, ensure_ascii=False, default=str)[:260], flush=True)
@@ -16,7 +29,7 @@ def post(path, body):
     try:
         with urllib.request.urlopen(req, timeout=20) as r: return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e: return e.code, json.loads(e.read() or b'{}')
-code = lambda n, lv: 'AO1.' + base64.b64encode(json.dumps({'name': n, 'lv': lv, 'v': 3}).encode()).decode() + '.x'
+code = lambda n, lv: _code({'name': n, 'lv': lv, 'v': 3})
 async def main():
     srv = start(); time.sleep(1.2)
     _, a = post('/api/acc/register', {'name': 'alice01', 'pw': 'secret1', 'data': code('艾莉絲', 40)})

@@ -16,7 +16,20 @@ def post(path, body):
 def get(path):
     with urllib.request.urlopen(f'http://127.0.0.1:{PORT}{path}') as r: return json.loads(r.read())
 def code(name, lv):
-    return 'AO1.' + base64.b64encode(json.dumps({'name': name, 'lv': lv, 'v': 3}).encode()).decode() + '.x'
+    return _code({'name': name, 'lv': lv, 'v': 3})
+def _h36(j):
+    h = 0
+    b = j.encode('utf-16-le')
+    for i in range(0, len(b), 2):
+        h = (h * 31 + (b[i] | (b[i + 1] << 8))) & 0xffffffff
+    o = ''
+    while True:
+        h, r = divmod(h, 36); o = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + o
+        if not h: return o
+def _code(o):
+    j = json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+    return 'AO1.' + base64.b64encode(j.encode('utf-8')).decode() + '.' + _h36(j)
+
 R = []
 def chk(n, ok, info=''):
     R.append((n, ok)); print(('PASS ' if ok else 'FAIL ') + n, info)
