@@ -4,8 +4,8 @@ import json, os, shutil, subprocess, sys, tempfile, time, base64, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tmp = tempfile.mkdtemp(); shutil.copy(os.path.join(ROOT, 'tools', 'rank_server.py'), tmp)
 open(os.path.join(tmp, 'fb_token.txt'), 'w').write('devkey123')
-open(os.path.join(tmp, 'flags.json'), 'w').write('{"rank": true}')  # v22：競爭排行榜預設關閉，這組舊測試在測排行榜本身，所以開啟
-PORT = '8799'; env = dict(os.environ, RANK_PORT=PORT)
+open(os.path.join(tmp, 'flags.json'), 'w').write('{"rank": true, "auth": false}')  # v22：競爭排行榜預設關閉，這組舊測試在測排行榜本身，所以開啟
+PORT = '8799'; env = dict(os.environ, RANK_GAME_DIR=ROOT, RANK_WORKERS='1', RANK_PORT=PORT)
 p = subprocess.Popen([sys.executable, os.path.join(tmp, 'rank_server.py')], env=env, stdout=subprocess.DEVNULL, stderr=open("/tmp/rs_err.txt","w"))
 time.sleep(1.2)
 def post(path, body):

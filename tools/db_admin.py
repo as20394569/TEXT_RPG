@@ -2,7 +2,9 @@
 python3 tools/db_admin.py backup [檔名]     立即備份 game.db（SQLite 線上備份 API）
 python3 tools/db_admin.py restore <備份檔>  以備份覆蓋 game.db（先把目前的庫另存為 game.db.before-restore）
 python3 tools/db_admin.py check             完整性檢查與各表筆數
-python3 tools/db_admin.py migrate           重新嘗試匯入舊 JSON（只補不覆蓋）"""
+python3 tools/db_admin.py migrate           重新嘗試匯入舊 JSON（只補不覆蓋）
+python3 tools/db_admin.py settle [日期]      立即執行伺服器日期結算（交易所到期退回、每日統計）
+python3 tools/db_admin.py audit             資產稽核：金幣帳本與角色金幣、裝備唯一性"""
 import os, sys, shutil, sqlite3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rank_server as rs
@@ -22,10 +24,29 @@ def main(a):
             if os.path.exists(rs.DBP + ext):
                 os.remove(rs.DBP + ext)
         shutil.copy2(src, rs.DBP); print('restored', src, '->', rs.DBP); return 0
+    if a[0] == 'settle':
+        rs.init_db(); day = a[1] if len(a) > 1 else rs.tw_day()
+        with rs.tx() as c:
+            c.execute('DELETE FROM settle WHERE day=?', (day,)); rs.settle_once(c, day)
+        print(rs.db().execute('SELECT stats FROM settle WHERE day=?', (day,)).fetchone()[0]); return 0
+    if a[0] == 'audit':
+        rs.init_db(); c = rs.db(); bad = 0
+        for r in c.execute('SELECT acc_id, gold, S FROM chars'):
+            import json as _j
+            S = _j.loads(r['S']); L = c.execute('SELECT gold FROM ledger WHERE acc_id=? ORDER BY id DESC LIMIT 1', (r['acc_id'],)).fetchone()
+            if int(S.get('gold') or 0) != r['gold'] or (L and L['gold'] != r['gold']):
+                bad += 1; print('gold mismatch', r['acc_id'])
+            us = [g.get('u') for g in S.get('gear') or []]
+            if len(us) != len(set(us)):
+                bad += 1; print('dup u', r['acc_id'])
+            own = {x['u'] for x in c.execute("SELECT u FROM items WHERE acc_id=? AND state='own'", (r['acc_id'],))}
+            if own != set(us):
+                bad += 1; print('items index mismatch', r['acc_id'], len(own), len(us))
+        print('audit', 'ok' if not bad else 'issues=%d' % bad); return 0 if not bad else 3
     if a[0] == 'check':
         rs.init_db(); c = rs.db()
         print('integrity', c.execute('PRAGMA integrity_check').fetchone()[0])
-        for t in ('accounts', 'sessions', 'rank', 'xfer', 'feedback', 'stats', 'rel', 'messages', 'events', 'guilds', 'gmembers', 'gapps', 'idem', 'reports'):
+        for t in ('accounts', 'sessions', 'rank', 'xfer', 'feedback', 'stats', 'rel', 'messages', 'events', 'guilds', 'gmembers', 'gapps', 'idem', 'reports', 'chars', 'ledger', 'items', 'item_log', 'market', 'mail', 'daily', 'settle', 'legacy'):
             print(t, c.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0])
         return 0
     if a[0] == 'migrate':

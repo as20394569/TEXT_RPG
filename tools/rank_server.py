@@ -26,12 +26,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DBP = os.environ.get('RANK_DB') or os.path.join(HERE, 'game.db')
 PORT = int(os.environ.get('RANK_PORT', '8787'))
 ORIGINS = {'https://as20394569.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'}
-VER = 'online-1'
+VER = 'online-2'
 SESS_DAYS = 30
 LOCK = threading.Lock()          # 只保護記憶體中的限流表
 EVC = threading.Condition()      # 長輪詢喚醒
 DEFAULT_FLAGS = {'chat': True, 'friends': True, 'dm': True, 'guild': True, 'poll': True,
-                 'rank': False, 'market': False, 'worldboss': False}  # 競爭排行榜、交易所、世界首領：可信結算前關閉
+                 'auth': True, 'market': True, 'daily': True, 'guildfee': True, 'rank': True,   # 第二階段：伺服器權威角色與經濟（重播驗證完成）
+                 'worldboss': False}                                                          # 世界首領：尚未實作可信結算，保持關閉
 
 def flags():
     f = dict(DEFAULT_FLAGS)
@@ -125,6 +126,7 @@ def new_tag(c):
 def init_db():
     c = db()
     c.executescript(SCHEMA)
+    c.executescript(SCHEMA2)
     if not c.execute("SELECT v FROM meta WHERE k='migrated'").fetchone():
         migrate_json(c)
     if not c.execute("SELECT v FROM meta WHERE k='created'").fetchone():
@@ -368,13 +370,21 @@ def f_guild(c, me, d, act):
         return 200, {'guilds': [{'id': r['id'], 'name': r['name'], 'n': r['n'], 'max': GMAX} for r in rows]}
     if act == 'create':
         need(not mg, 409, 'already in guild')
-        need(me['lv'] >= 20, 403, 'need lv20')                         # 等級取自雲端存檔，只作門檻（非經濟用途）
         name = text_clean(d.get('gname'), 12); need(re.fullmatch(r'[A-Za-z0-9_一-鿿]{2,12}', name or ''), 400, 'bad name')
         need(not c.execute('SELECT 1 FROM guilds WHERE name=?', (name,)).fetchone(), 409, 'name taken')
+        st = None
+        if flags().get('auth'):                                        # 線上權威角色：等級以伺服器角色為準，並收建立費用
+            ch = char_row(c, aid); need(ch, 403, 'no character'); need(ch['lv'] >= 20, 403, 'need lv20')
+            if flags().get('guildfee'):
+                def fee(S):
+                    need(int(S.get('gold') or 0) >= GFEE, 409, 'not enough gold'); S['gold'] = int(S['gold']) - GFEE
+                st = char_mutate(c, aid, d.get('base'), fee, 'guild_fee', 'guild %s' % name)
+        else:
+            need(me['lv'] >= 20, 403, 'need lv20')                     # 舊模式：等級取自雲端存檔，只作門檻
         cur = c.execute('INSERT INTO guilds(name,leader,notice,created) VALUES(?,?,?,?)', (name, aid, '', now_ms()))
         c.execute("INSERT INTO gmembers VALUES(?,?,'leader',?)", (aid, cur.lastrowid, now_ms()))
         c.execute('DELETE FROM gapps WHERE acc_id=?', (aid,))
-        return 200, {'ok': True, 'guild': ginfo(c, cur.lastrowid, aid)}
+        return 200, {'ok': True, 'guild': ginfo(c, cur.lastrowid, aid), 'char': st}
     if act == 'apply':
         need(not mg, 409, 'already in guild')
         gid = int(d.get('gid') or 0); need(c.execute('SELECT 1 FROM guilds WHERE id=?', (gid,)).fetchone(), 404, 'no guild')
@@ -616,10 +626,13 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); q = parse_qs(u.query)
         try:
             if u.path == '/api/config':
-                return self.reply(200, {'ok': True, 'ver': VER, 'time': now_ms(), 'day': tw_day(), 'flags': flags()})
+                return self.reply(200, {'ok': True, 'ver': VER, 'time': now_ms(), 'day': tw_day(), 'flags': flags(), 'gv': SIM.ver, 'sim': SIM.ok,
+                                        'fee': {'guild': GFEE, 'market': MFEE, 'list': MLIST, 'days': MDAYS}})
             if u.path == '/api/top':
                 if not flags().get('rank'):
                     return self.reply(200, [])
+                if flags().get('auth'):                                # 只列伺服器權威角色（戰力由伺服器重播程式計算）
+                    return self.reply(200, top_auth(max(1, min(300, int(q.get('n', ['50'])[0])))))
                 n = max(1, min(300, int(q.get('n', ['50'])[0])))
                 rows = [json.loads(r['row']) for r in db().execute('SELECT row FROM rank ORDER BY power DESC LIMIT ?', (n,))]
                 return self.reply(200, rows)
@@ -643,6 +656,12 @@ class H(BaseHTTPRequestHandler):
             k = path[len('/api/'):]
             if k in ONLINE:
                 return self.reply(*run_online(k, self.body(4096)))
+            if k in ECON:
+                return self.reply(*run_econ(k, self.body(8192)))
+            if k in ('char/state', 'char/create', 'char/sync'):
+                ln = int(self.headers.get('Content-Length', '0'))
+                d = self.body(LOG_MAX)
+                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln)}[k]())
             fn = {'/api/xfer': self.xfer, '/api/xfer/get': self.xfer_get, '/api/fb': self.fb, '/api/ev': self.ev, '/api/stats': self.stats,
                   '/api/gm/login': self.gm, '/api/gm/check': self.gm, '/api/fb/reply': self.fb_reply, '/api/submit': self.submit}.get(path)
             if not fn:
@@ -823,7 +842,7 @@ class H(BaseHTTPRequestHandler):
     def submit(self, path):
         """競爭排行榜：可信結算完成前預設關閉（功能開關 rank）"""
         d = self.body(4096)
-        if not flags().get('rank'):
+        if not flags().get('rank') or flags().get('auth'):           # 線上權威模式：不接受客戶端上傳的戰力
             return 403, {'error': 'feature off'}
         a = auth(d)
         if not a:
@@ -857,6 +876,479 @@ class H(BaseHTTPRequestHandler):
             total = c.execute('SELECT COUNT(*) n FROM rank').fetchone()['n']
         return 200, {'rank': rank, 'total': total}
 
+# ================= 線上第二階段：伺服器權威角色、經濟、交易所 =================
+# 角色資料只存在伺服器。客戶端送「操作紀錄」（點擊、戰鬥時間步、計時器），伺服器用同一份遊戲程式（Node＋jsdom，tools/sim_worker.js）
+# 以伺服器發的亂數種子重播，得到正式結果；客戶端算出的數字只用來顯示，不一致時以伺服器為準。
+import subprocess, queue, shutil, urllib.request
+GAME_DIR = os.environ.get('RANK_GAME_DIR') or os.path.join(HERE, 'game')
+RAW = os.environ.get('RANK_RAW') or 'https://raw.githubusercontent.com/as20394569/TEXT_RPG/main/'
+NODE = os.environ.get('RANK_NODE') or shutil.which('node') or r'C:\Program Files\nodejs\node.exe'
+NWORK = int(os.environ.get('RANK_WORKERS', '2'))
+GFEE = 3000                      # 公會建立費用（金幣）
+MFEE = 0.05                      # 交易所手續費 5%（賣出時從售價扣除，金幣回收）
+MLIST, MDAYS = 10, 3             # 每人同時上架 10 件、3 天到期
+LOG_MAX, ENT_MAX = 2_000_000, 80_000
+SCHEMA2 = """
+CREATE TABLE IF NOT EXISTS chars(acc_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, S TEXT NOT NULL, ui TEXT, rng TEXT, tseq INTEGER,
+  ver INTEGER NOT NULL, ep INTEGER NOT NULL, seeds TEXT, lastT INTEGER, srvT INTEGER, lv INTEGER, gold INTEGER, power INTEGER, name TEXT, cls TEXT,
+  rankrow TEXT, gv TEXT, created INTEGER, updated INTEGER);
+CREATE INDEX IF NOT EXISTS ix_chars_pow ON chars(power);
+CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, kind TEXT, delta INTEGER, gold INTEGER, ref TEXT, ts INTEGER);
+CREATE INDEX IF NOT EXISTS ix_ledger_acc ON ledger(acc_id, id);
+CREATE TABLE IF NOT EXISTS items(gid TEXT PRIMARY KEY, acc_id INTEGER, u INTEGER, code TEXT, r INTEGER, lv INTEGER, state TEXT, bind INTEGER DEFAULT 0, created INTEGER, updated INTEGER);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_items_au ON items(acc_id, u) WHERE state IN ('own','market');
+CREATE TABLE IF NOT EXISTS item_log(id INTEGER PRIMARY KEY, gid TEXT, from_acc INTEGER, to_acc INTEGER, action TEXT, ver INTEGER, ts INTEGER);
+CREATE TABLE IF NOT EXISTS market(id INTEGER PRIMARY KEY, seller INTEGER, gid TEXT UNIQUE, item TEXT, code TEXT, r INTEGER, lv INTEGER, price INTEGER, state TEXT, buyer INTEGER, created INTEGER, expires INTEGER, closed INTEGER);
+CREATE INDEX IF NOT EXISTS ix_market_open ON market(state, expires);
+CREATE TABLE IF NOT EXISTS mail(id INTEGER PRIMARY KEY, acc_id INTEGER, kind TEXT, gold INTEGER DEFAULT 0, item TEXT, gid TEXT, note TEXT, state TEXT, created INTEGER, claimed INTEGER);
+CREATE INDEX IF NOT EXISTS ix_mail_acc ON mail(acc_id, state);
+CREATE TABLE IF NOT EXISTS daily(acc_id INTEGER, day TEXT, gold INTEGER, streak INTEGER, ts INTEGER, PRIMARY KEY(acc_id, day));
+CREATE TABLE IF NOT EXISTS settle(day TEXT PRIMARY KEY, ts INTEGER, stats TEXT);
+CREATE TABLE IF NOT EXISTS legacy(acc_id INTEGER PRIMARY KEY, data TEXT, lv INTEGER, name TEXT, ts INTEGER);
+"""
+ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
+def acc_lock(aid):
+    with ACC_LOCKS_L:
+        return ACC_LOCKS.setdefault(aid, threading.Lock())
+
+def js_hash(s):
+    """與 auth10.js authHash 相同：UTF-16 碼元 FNV-1a＋長度"""
+    h = 0x811c9dc5; b = s.encode('utf-16-le'); n = len(b) // 2
+    for i in range(0, len(b), 2):
+        h ^= b[i] | (b[i + 1] << 8); h = (h * 0x01000193) & 0xffffffff
+    return '%08x%x' % (h, n)
+
+# ---------- 遊戲檔案（伺服器重播用，從 GitHub 自動下載，與玩家同版本） ----------
+GAME_LOCK = threading.Lock(); GAME_T = [0]
+def game_files_sync(force=False):
+    if os.environ.get('RANK_GAME_DIR'):
+        return False
+    with GAME_LOCK:
+        if not force and time.time() - GAME_T[0] < 300:
+            return False
+        GAME_T[0] = time.time()
+        def get(p):
+            with urllib.request.urlopen(RAW + p + '?t=%d' % int(time.time()), timeout=30) as r:
+                return r.read()
+        try:
+            idx = get('index.html')
+            files = {'index.html': idx}
+            for src in re.findall(rb'<script src="([^"?]+)', idx):
+                s = src.decode()
+                if re.fullmatch(r'[A-Za-z0-9_./-]+\.js', s) and '..' not in s:
+                    files[s] = get(s)
+            files['art/list.json'] = get('art/list.json')
+            for p in ('tools/sim_worker.js', 'tools/jsdom_bundle.js'):
+                files[p] = get(p)
+        except Exception:
+            return False
+        changed = False
+        for p, b in files.items():
+            f = os.path.join(GAME_DIR, *p.split('/'))
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            if os.path.exists(f) and open(f, 'rb').read() == b:
+                continue
+            with open(f + '.tmp', 'wb') as fp:
+                fp.write(b)
+            os.replace(f + '.tmp', f); changed = True
+        return changed
+
+# ---------- 重播程式（Node 子程序池） ----------
+class Worker:
+    def __init__(self):
+        self.p = None; self.q = queue.Queue(); self.n = 0; self.ver = ''
+    def start(self):
+        wjs = os.path.join(GAME_DIR, 'tools', 'sim_worker.js')
+        self.p = subprocess.Popen([NODE, wjs, GAME_DIR], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  text=True, encoding='utf-8', bufsize=1, cwd=os.path.join(GAME_DIR, 'tools'))
+        self.q = queue.Queue()
+        def rd(p, q):
+            for line in p.stdout:
+                q.put(line)
+            q.put(None)
+        threading.Thread(target=rd, args=(self.p, self.q), daemon=True).start()
+        first = self.q.get(timeout=60)
+        if not first:
+            raise RuntimeError('worker failed')
+        self.ver = json.loads(first).get('ver', '')
+    def call(self, job, timeout):
+        if not self.p or self.p.poll() is not None:
+            self.start()
+        self.n += 1; job = dict(job, id=self.n)
+        self.p.stdin.write(json.dumps(job, ensure_ascii=False) + '\n'); self.p.stdin.flush()
+        while True:
+            line = self.q.get(timeout=timeout)
+            if line is None:
+                self.p = None; raise RuntimeError('worker exited')
+            r = json.loads(line)
+            if r.get('id') == self.n:
+                return r
+    def stop(self):
+        try:
+            if self.p:
+                self.p.kill()
+        except Exception:
+            pass
+        self.p = None
+class Sim:
+    def __init__(self):
+        self.free = queue.Queue(); self.all = []; self.ver = ''; self.ok = False; self.err = ''
+    def start(self):
+        try:
+            if not os.path.exists(os.path.join(GAME_DIR, 'index.html')):
+                game_files_sync(True)
+            for _ in range(NWORK):
+                w = Worker(); w.start(); self.all.append(w); self.free.put(w)
+            self.ver = self.all[0].ver; self.ok = True
+        except Exception as e:
+            self.ok = False; self.err = str(e)[:200]
+    def call(self, job, timeout=40):
+        if not self.ok:
+            raise Err(503, 'sim unavailable')
+        w = self.free.get(timeout=60)
+        try:
+            r = w.call(job, timeout)
+            self.ver = w.ver or self.ver
+            return r
+        except Exception:
+            w.stop()
+            raise Err(503, 'sim error')
+        finally:
+            self.free.put(w)
+    def reload(self):
+        """遊戲更新後重新載入（逐一換掉，不中斷服務）"""
+        for _ in range(len(self.all)):
+            w = self.free.get(timeout=120)
+            try:
+                w.stop(); w.start(); self.ver = w.ver
+            except Exception:
+                pass
+            self.free.put(w)
+SIM = Sim()
+def game_update_check():
+    if game_files_sync() and SIM.ok:
+        SIM.reload()
+
+# ---------- 角色 ----------
+def char_row(c, aid):
+    return c.execute('SELECT * FROM chars WHERE acc_id=?', (aid,)).fetchone()
+def new_seed():
+    return _sec.token_hex(16)
+def char_state(r, full=True):
+    seeds = json.loads(r['seeds'] or '{}'); ne = max(int(k) for k in seeds) if seeds else r['ep']
+    o = {'ver': r['ver'], 'ep': r['ep'], 'next': {'ep': ne, 'seed': seeds.get(str(ne))} if seeds else None, 'gv': SIM.ver, 'lv': r['lv'], 'gold': r['gold']}
+    if full:
+        o.update({'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'tseq': r['tseq'], 'h': js_hash(r['S'])})
+    return o
+def gear_of(S):
+    return {int(g['u']): g for g in (S.get('gear') or []) if isinstance(g, dict) and isinstance(g.get('u'), int)}
+def items_sync(c, aid, ver, old_S, new_S, why):
+    """裝備唯一 ID：每件裝備 gid＝G帳號-u，記錄新增、消耗（販售、分解、材料）"""
+    og, ng = gear_of(old_S), gear_of(new_S); t = now_ms()
+    for u, g in ng.items():
+        if u not in og:
+            r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
+            if r:
+                continue
+            gid = 'G%d-%d' % (aid, u)
+            if c.execute('SELECT 1 FROM items WHERE gid=?', (gid,)).fetchone():
+                gid = 'G%d-%d-%d' % (aid, u, ver)
+            c.execute("INSERT INTO items VALUES(?,?,?,?,?,?,'own',?,?,?)", (gid, aid, u, str(g.get('id'))[:24], int(g.get('r') or 0), int(g.get('lv') or 0), 1 if g.get('bind') else 0, t, t))
+            c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (gid, None, aid, 'obtain:' + why, ver, t))
+    for u in og:
+        if u not in ng:
+            r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
+            if r:
+                c.execute("UPDATE items SET state='gone', updated=? WHERE gid=?", (t, r['gid']))
+                c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (r['gid'], aid, None, 'consume:' + why, ver, t))
+def char_store(c, aid, r, S_str, ui, rng, tseq, ver, ep, seeds, lastT, info, kind, why, items=True):
+    old = json.loads(r['S']) if r else {}
+    S = json.loads(S_str)
+    g0, g1 = int(old.get('gold') or 0), int(S.get('gold') or 0)
+    rowj = json.dumps(info.get('row'), ensure_ascii=False) if info and info.get('row') else (r['rankrow'] if r else None)
+    c.execute('''INSERT INTO chars(acc_id,S,ui,rng,tseq,ver,ep,seeds,lastT,srvT,lv,gold,power,name,cls,rankrow,gv,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(acc_id) DO UPDATE SET S=excluded.S,ui=excluded.ui,rng=excluded.rng,tseq=excluded.tseq,ver=excluded.ver,ep=excluded.ep,seeds=excluded.seeds,lastT=excluded.lastT,
+      srvT=excluded.srvT,lv=excluded.lv,gold=excluded.gold,power=excluded.power,name=excluded.name,cls=excluded.cls,rankrow=excluded.rankrow,gv=excluded.gv,updated=excluded.updated''',
+              (aid, S_str, json.dumps(ui, ensure_ascii=False), json.dumps(rng), tseq, ver, ep, json.dumps(seeds), lastT, now_ms(), int(S.get('lv') or 1), g1,
+               int((info or {}).get('power') or (r['power'] if r else 0) or 0), clean(S.get('name'), 16), clean(S.get('cls'), 16), rowj, SIM.ver, r['created'] if r else now_ms(), now_ms()))
+    if g1 != g0 or kind != 'play':
+        c.execute('INSERT INTO ledger(acc_id,ver,kind,delta,gold,ref,ts) VALUES(?,?,?,?,?,?,?)', (aid, ver, kind, g1 - g0, g1, why[:200], now_ms()))
+    if items:
+        items_sync(c, aid, ver, old, S, kind)
+    c.execute('UPDATE accounts SET lv=? WHERE id=?', (int(S.get('lv') or 1), aid))
+
+def need_auth_flag():
+    need(flags().get('auth'), 403, 'feature off')
+def char_get(d):
+    need_auth_flag(); me = auth(d); need(me, 403, 'login required')
+    r = char_row(db(), me['id'])
+    if not r:
+        return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
+    return 200, dict(char_state(r), exists=True)
+def char_create(d):
+    need_auth_flag(); me = auth(d); need(me, 403, 'login required')
+    name = text_clean(d.get('cname'), 8); need(re.fullmatch(r'[A-Za-z0-9_一-鿿]{1,8}', name or ''), 400, 'bad name')
+    cls = str(d.get('cls') or ''); need(cls in ('swordsman', 'mage', 'ranger', 'cleric'), 400, 'bad class')
+    sex = 'f' if d.get('sex') == 'f' else 'm'
+    with acc_lock(me['id']):
+        need(not char_row(db(), me['id']), 409, 'exists')
+        seed = new_seed(); t = now_ms()
+        r = SIM.call({'op': 'new', 'name': name, 'cls': cls, 'sex': sex, 'seed': seed, 't': t, 'pid': 'o' + me['tag']})
+        need(r.get('ok'), 500, 'create failed')
+        with tx() as c:
+            need(not char_row(c, me['id']), 409, 'exists')
+            if me['data']:     # 舊雲端存檔：只保存快照供日後補償判斷，不轉成任何線上資產
+                nm, lv = save_meta(me['data'])
+                c.execute('INSERT OR IGNORE INTO legacy VALUES(?,?,?,?,?)', (me['id'], me['data'], lv or 1, nm or '', t))
+            seeds = {'1': new_seed()}
+            char_store(c, me['id'], None, r['S'], r['ui'], r['rng'], r['tseq'], 1, 0, seeds, t, r.get('info'), 'create', 'new character')
+            row = char_row(c, me['id'])
+    return 200, dict(char_state(row), exists=True)
+def char_sync(d, raw_len):
+    need_auth_flag(); me = auth(d); need(me, 403, 'login required')
+    need(raw_len <= LOG_MAX, 413, 'log too large')
+    log = d.get('log'); need(isinstance(log, list) and len(log) <= ENT_MAX, 400, 'bad log')
+    for e in log:
+        need(isinstance(e, list) and e and e[0] in ('a', 's', 't', 'c', 'b'), 400, 'bad log')
+    gv = str(d.get('gv') or '')
+    if SIM.ok and gv != SIM.ver:
+        if gv > SIM.ver:
+            threading.Thread(target=game_update_check, daemon=True).start()
+        return 426, {'error': 'game version', 'gv': SIM.ver}
+    with acc_lock(me['id']):
+        r = char_row(db(), me['id']); need(r, 404, 'no character')
+        if int(d.get('base') or -1) != r['ver']:
+            return 409, dict(char_state(r), error='stale')
+        ep = int(d.get('ep') or 0); seeds = json.loads(r['seeds'] or '{}')
+        if ep == r['ep']:
+            rng, seed = json.loads(r['rng']), None
+        elif str(ep) in seeds and ep > r['ep']:
+            rng, seed = None, seeds[str(ep)]
+        else:
+            return 409, dict(char_state(r), error='bad epoch')
+        steps = sum(int(e[1]) for e in log if e[0] == 's' and len(e) > 1 and str(e[1]).isdigit())
+        t = now_ms()
+        if steps * 50 / 3 > (t - (r['srvT'] or 0)) + 30000:            # 戰鬥最快 3 倍速：時間步總和不能超過實際經過時間
+            return 429, dict(char_state(r), error='too fast')
+        res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1})
+        need(res.get('ok'), 500, 'replay failed')
+        S1 = json.loads(res['S']); S0 = json.loads(r['S'])
+        need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
+        ver = r['ver'] + 1; nep = ep
+        mx = max([int(k) for k in seeds] + [nep]); seeds = {k: v for k, v in seeds.items() if int(k) > nep}; seeds[str(mx + 1)] = new_seed()
+        acts = {}
+        for e in log:
+            if e[0] == 'a':
+                acts[str(e[1])] = acts.get(str(e[1]), 0) + 1
+        why = ','.join('%s×%d' % kv for kv in sorted(acts.items(), key=lambda x: -x[1])[:6]) + (' steps=%d' % steps if steps else '')
+        with tx() as c:
+            cur = char_row(c, me['id'])
+            if cur['ver'] != r['ver']:                                     # 重播期間角色被交易所等改動：要求客戶端重新同步
+                return 409, dict(char_state(cur), error='stale')
+            char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
+            row = char_row(c, me['id'])
+    h = js_hash(res['S']); match = h == str(d.get('h') or '')
+    out = dict(char_state(row, full=not match), match=match, h=h, res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open') if k in res['res']})
+    if not match and isinstance(d.get('dbgS'), str) and len(d['dbgS']) < 400000:   # 除錯：客戶端附上自己的資料時回報差異欄位
+        try:
+            cS = json.loads(d['dbgS'])
+            out['diffk'] = {k: [str(cS.get(k))[:200], str(S1.get(k))[:200]] for k in set(cS) | set(S1) if json.dumps(cS.get(k), sort_keys=True) != json.dumps(S1.get(k), sort_keys=True)}
+            out['diffk']['_res'] = res['res']
+        except Exception:
+            pass
+    return 200, out
+
+def char_mutate(c, aid, base, fn, kind, why):
+    """伺服器端改動角色（交易所、信箱、每日獎勵、公會費用）：客戶端必須已同步（base＝目前版本）"""
+    r = char_row(c, aid); need(r, 404, 'no character')
+    need(int(base if base is not None else -1) == r['ver'], 409, 'stale')
+    S = json.loads(r['S'])
+    extra = fn(S) or {}
+    s = json.dumps(S, ensure_ascii=False, separators=(',', ':'))
+    seeds = json.loads(r['seeds'] or '{}')
+    char_store(c, aid, r, s, json.loads(r['ui'] or '{}'), json.loads(r['rng']), r['tseq'], r['ver'] + 1, r['ep'], seeds, r['lastT'], None, kind, why, items=False)   # 裝備移動由呼叫端明確記錄
+    row = char_row(c, aid)
+    return dict(char_state(row), **extra)
+
+def gear_take(S, u):
+    L = S.get('gear') or []
+    for i, g in enumerate(L):
+        if isinstance(g, dict) and g.get('u') == u:
+            need(u not in (S.get('eq') or {}).values(), 409, 'equipped')
+            need(not g.get('lock'), 409, 'locked')
+            need(not g.get('bind'), 409, 'bound')
+            return L.pop(i)
+    raise Err(404, 'no item')
+def gear_give(S, g):
+    need(len(S.get('gear') or []) < 300, 409, 'bag full')
+    g = dict(g); S['uid'] = int(S.get('uid') or 1); g['u'] = S['uid']; S['uid'] += 1
+    S.setdefault('gear', []).append(g); return g
+def item_move(c, gid, from_acc, to_acc, u, state, action):
+    t = now_ms()
+    c.execute('UPDATE items SET acc_id=?, u=?, state=?, updated=? WHERE gid=?', (to_acc, u, state, t, gid))
+    c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (gid, from_acc, to_acc, action, None, t))
+def gid_of(c, aid, u):
+    r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
+    need(r, 404, 'no item'); return r['gid']
+
+def m_pub(r):
+    return {'id': r['id'], 'item': json.loads(r['item']), 'price': r['price'], 'expires': r['expires'], 'seller': pub(acc_by_id(db(), r['seller'])) if r['seller'] else None, 'state': r['state']}
+def f_market(c, me, d, act):
+    aid = me['id']
+    if act == 'list':
+        q = []; a = []
+        if d.get('code'):
+            q.append('code LIKE ?'); a.append(re.sub(r'[^A-Za-z0-9_]', '', str(d['code']))[:16].upper() + '%')
+        if d.get('r') not in (None, ''):
+            q.append('r>=?'); a.append(int(d['r']))
+        if d.get('lv'):
+            q.append('lv BETWEEN ? AND ?'); a += [int(d['lv']) - 5, int(d['lv']) + 5]
+        page = max(0, int(d.get('page') or 0))
+        rows = c.execute("SELECT * FROM market WHERE state='open' AND expires>? %s ORDER BY %s LIMIT 30 OFFSET ?" % (''.join(' AND ' + x for x in q), 'price' if d.get('sort') == 'price' else 'id DESC'),
+                         [now_ms()] + a + [page * 30]).fetchall()
+        return 200, {'list': [m_pub(r) for r in rows]}
+    if act == 'mine':
+        rows = c.execute("SELECT * FROM market WHERE seller=? AND (state='open' OR closed>?) ORDER BY id DESC LIMIT 40", (aid, now_ms() - 7 * 86400000)).fetchall()
+        return 200, {'list': [m_pub(r) for r in rows]}
+    if act == 'sell':
+        price = int(d.get('price') or 0); need(1 <= price <= 99_999_999, 400, 'bad price')
+        need(c.execute("SELECT COUNT(*) n FROM market WHERE seller=? AND state='open'", (aid,)).fetchone()['n'] < MLIST, 409, 'too many listings')
+        u = int(d.get('u') or 0); box = {}
+        def fn(S):
+            box['g'] = gear_take(S, u)
+        gid = gid_of(c, aid, u)
+        st = char_mutate(c, aid, d.get('base'), fn, 'market_list', 'list %s @%d' % (gid, price))
+        g = box['g']; t = now_ms()
+        cur = c.execute("INSERT INTO market(seller,gid,item,code,r,lv,price,state,created,expires) VALUES(?,?,?,?,?,?,?,'open',?,?)",
+                        (aid, gid, json.dumps(g, ensure_ascii=False), str(g.get('id'))[:24].upper(), int(g.get('r') or 0), int(g.get('lv') or 0), price, t, t + MDAYS * 86400000))
+        item_move(c, gid, aid, aid, None, 'market', 'list')
+        return 200, dict(st, listing=cur.lastrowid)
+    if act == 'cancel':
+        m = c.execute('SELECT * FROM market WHERE id=?', (int(d.get('id') or 0),)).fetchone()
+        need(m and m['seller'] == aid, 404, 'no listing'); need(m['state'] == 'open', 409, 'closed')
+        c.execute("UPDATE market SET state='cancel', closed=? WHERE id=? AND state='open'", (now_ms(), m['id']))
+        mail_put(c, aid, 'market_return', 0, m['item'], m['gid'], '下架退回')
+        return 200, {'ok': True}
+    if act == 'buy':
+        m = c.execute('SELECT * FROM market WHERE id=?', (int(d.get('id') or 0),)).fetchone()
+        need(m, 404, 'no listing'); need(m['state'] == 'open' and m['expires'] > now_ms(), 409, 'sold out'); need(m['seller'] != aid, 409, 'self')
+        need(int(d.get('price') or -1) == m['price'], 409, 'price changed')
+        box = {}
+        def fn(S):
+            need(int(S.get('gold') or 0) >= m['price'], 409, 'not enough gold')
+            S['gold'] = int(S['gold']) - m['price']
+            box['g'] = gear_give(S, json.loads(m['item']))
+        st = char_mutate(c, aid, d.get('base'), fn, 'market_buy', 'buy %s from %d' % (m['gid'], m['seller']))
+        n = c.execute("UPDATE market SET state='sold', buyer=?, closed=? WHERE id=? AND state='open'", (aid, now_ms(), m['id'])).rowcount
+        need(n == 1, 409, 'sold out')
+        item_move(c, m['gid'], m['seller'], aid, box['g']['u'], 'own', 'trade')
+        fee = int(m['price'] * MFEE); mail_put(c, m['seller'], 'market_sold', m['price'] - fee, None, m['gid'], '售出（手續費 %d）' % fee)
+        emit(c, 'a:%d' % m['seller'], 'mail', {'kind': 'market_sold'}, aid)
+        return 200, st
+    raise Err(404, 'not found')
+
+def mail_put(c, aid, kind, gold, item, gid, note):
+    c.execute("INSERT INTO mail(acc_id,kind,gold,item,gid,note,state,created) VALUES(?,?,?,?,?,?,'new',?)", (aid, kind, int(gold or 0), item, gid, note, now_ms()))
+def f_mail(c, me, d, act):
+    aid = me['id']
+    if act == 'list':
+        rows = c.execute("SELECT * FROM mail WHERE acc_id=? AND state='new' ORDER BY id LIMIT 50", (aid,)).fetchall()
+        return 200, {'list': [{'id': r['id'], 'kind': r['kind'], 'gold': r['gold'], 'item': json.loads(r['item']) if r['item'] else None, 'note': r['note'], 'ts': r['created']} for r in rows]}
+    if act == 'claim':
+        rows = c.execute("SELECT * FROM mail WHERE acc_id=? AND state='new' ORDER BY id LIMIT 20", (aid,)).fetchall()
+        need(rows, 404, 'empty'); got = []
+        def fn(S):
+            for r in rows:
+                if r['gold']:
+                    S['gold'] = int(S.get('gold') or 0) + r['gold']
+                if r['item']:
+                    g = gear_give(S, json.loads(r['item'])); got.append((r, g))
+        st = char_mutate(c, aid, d.get('base'), fn, 'mail', 'claim %d' % len(rows))
+        for r, g in got:
+            if r['gid']:
+                item_move(c, r['gid'], aid, aid, g['u'], 'own', 'mail')
+        c.execute("UPDATE mail SET state='done', claimed=? WHERE id IN (%s)" % ','.join(str(r['id']) for r in rows), (now_ms(),))
+        return 200, dict(st, n=len(rows))
+    raise Err(404, 'not found')
+
+def f_daily(c, me, d, act):
+    aid = me['id']; day = tw_day()
+    if act == 'info':
+        r = c.execute('SELECT * FROM daily WHERE acc_id=? AND day=?', (aid, day)).fetchone()
+        return 200, {'day': day, 'claimed': bool(r)}
+    need(not c.execute('SELECT 1 FROM daily WHERE acc_id=? AND day=?', (aid, day)).fetchone(), 409, 'claimed')
+    prev = c.execute('SELECT streak FROM daily WHERE acc_id=? AND day=?', (aid, day_add(day, -1))).fetchone()
+    streak = (prev['streak'] if prev else 0) % 7 + 1; box = {}
+    def fn(S):
+        g = (50 + int(S.get('lv') or 1) * 10) * (2 if streak == 7 else 1)
+        S['gold'] = int(S.get('gold') or 0) + g; box['g'] = g
+    st = char_mutate(c, aid, d.get('base'), fn, 'daily', 'day %s streak %d' % (day, streak))
+    c.execute('INSERT INTO daily VALUES(?,?,?,?,?)', (aid, day, box['g'], streak, now_ms()))
+    return 200, dict(st, reward=box['g'], streak=streak)
+
+def run_econ(key, d):
+    flag, fn = ECON[key]
+    if not flags().get('auth') or not flags().get(flag):
+        return 403, {'error': 'feature off'}
+    me = auth(d)
+    if not me:
+        return 403, {'error': 'login required'}
+    rid = str(d.get('rid'))[:40] if d.get('rid') else None
+    try:
+        with acc_lock(me['id']):
+            with tx() as c:
+                if rid:
+                    r = c.execute('SELECT code, resp FROM idem WHERE acc_id=? AND rid=?', (me['id'], rid)).fetchone()
+                    if r:
+                        return r['code'], dict(json.loads(r['resp']), replay=True)
+                code, obj = fn(c, me, d)
+                if rid and code == 200:
+                    c.execute('INSERT INTO idem VALUES(?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms()))
+    except Err as e:
+        return e.code, {'error': e.msg}
+    except sqlite3.IntegrityError:
+        return 409, {'error': 'conflict'}
+    wake()
+    return code, obj
+ECON = {}
+for a in ('list', 'mine', 'sell', 'cancel', 'buy'):
+    ECON['market/' + a] = ('market', (lambda a: lambda c, me, d: f_market(c, me, d, a))(a))
+for a in ('list', 'claim'):
+    ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))
+for a in ('info', 'claim'):
+    ECON['daily/' + a] = ('daily', (lambda a: lambda c, me, d: f_daily(c, me, d, a))(a))
+
+# ---------- 伺服器日期結算（台灣時間每日 00:00） ----------
+def settle_once(c, day):
+    if c.execute('SELECT 1 FROM settle WHERE day=?', (day,)).fetchone():
+        return False
+    t = now_ms(); n = 0
+    for m in c.execute("SELECT * FROM market WHERE state='open' AND expires<=?", (t,)).fetchall():
+        c.execute("UPDATE market SET state='expired', closed=? WHERE id=?", (t, m['id']))
+        mail_put(c, m['seller'], 'market_return', 0, m['item'], m['gid'], '到期退回'); n += 1
+    st = {'expired': n, 'chars': c.execute('SELECT COUNT(*) n FROM chars').fetchone()['n'],
+          'gold': c.execute('SELECT COALESCE(SUM(gold),0) g FROM chars').fetchone()['g'],
+          'open': c.execute("SELECT COUNT(*) n FROM market WHERE state='open'").fetchone()['n'],
+          'active': c.execute('SELECT COUNT(*) n FROM chars WHERE updated>?', (t - 86400000,)).fetchone()['n']}
+    c.execute('INSERT INTO settle VALUES(?,?,?)', (day, t, json.dumps(st)))
+    return True
+def settle_loop():
+    while True:
+        try:
+            with tx() as c:
+                settle_once(c, tw_day())
+            game_update_check()
+        except Exception:
+            pass
+        time.sleep(60)
+def top_auth(n):
+    rows = db().execute('SELECT acc_id, rankrow, power, lv, updated FROM chars WHERE rankrow IS NOT NULL ORDER BY power DESC LIMIT ?', (n,)).fetchall()
+    out = []
+    for r in rows:
+        o = json.loads(r['rankrow']); o.update({'id': 'o%d' % r['acc_id'], 'acc': 1, 'auth': 1, 'power': r['power'], 'lv': r['lv'], 'ts': r['updated']}); out.append(o)
+    return out
+
 # ---------------- 備份 ----------------
 def backup_now(dest=None):
     bdir = os.path.join(HERE, 'backups'); os.makedirs(bdir, exist_ok=True)
@@ -888,5 +1380,9 @@ if __name__ == '__main__':
     init_db()
     print(f'rank server on 127.0.0.1:{PORT}  db={DBP}', flush=True)
     threading.Thread(target=backup_loop, daemon=True).start()
+    def _sim():
+        SIM.start(); print('sim', SIM.ok, SIM.ver, SIM.err, flush=True)
+    threading.Thread(target=_sim, daemon=True).start()
+    threading.Thread(target=settle_loop, daemon=True).start()
     ThreadingHTTPServer.daemon_threads = True
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
