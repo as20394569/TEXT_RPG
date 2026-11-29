@@ -1725,6 +1725,8 @@ def play_gate(d):
     f = flags(); need(f.get('auth') and f.get('play'), 403, 'feature off')
     me = auth(d); need(me, 403, 'login required')
     return me
+PLAY_SROLL = {'enh', 'refine', 'reforge', 'inherit', 'gemMake', 'craft', 'craft6', 'dis', 'disAll', 'disSel', 'sockOut', 'lbuy', 'cook8', 'fortune', 'ordDo8'}   # 與 auth10.js AUTH_SROLL 相同
+PLAY_RETREAT = {'retreat', 'retreatAsk'}                              # 撤退：沿用遊戲本身的撤退（finish(false)：保留已入帳戰利品、不給完成獎勵、不扣金幣）
 def _cq_ok(cq):
     return isinstance(cq, list) and len(cq) <= PLAY_CQ and all(x is None or (type(x) is int and x in (0, 1)) or (type(x) is str and len(x) <= 40) for x in cq)
 def play_act(a, start=False):
@@ -1733,7 +1735,7 @@ def play_act(a, start=False):
     log_check([['a', a[0], a[1], a[2], 0]])
     cq = a[3] if len(a) == 4 else []
     need(cq is None or _cq_ok(cq), 400, 'bad confirm')
-    need(a[0] != 'AUTH_SROLL', 400, 'bad action')
+    need(a[0] not in PLAY_SROLL, 400, 'bad action')                 # 伺服器擲骰的城鎮操作不能在探索中執行
     if start:
         need(a[0] in RUNSTART, 400, 'not run start')
     return [a[0], a[1], a[2], cq or []]
@@ -1877,6 +1879,10 @@ def play_step(d):
             return 409, {'error': 'order', 'play': {'run': pr['run'], 'k': pr['k']}}
         if r['ver'] != pr['ver0']:
             return 409, dict(char_state(r), error='stale', play={'run': pr['run'], 'k': pr['k']})
+        if any(x[0] in PLAY_RETREAT for x in acts):                    # 撤退只能在戰鬥外：戰鬥中不能用撤退逃過正在進行的戰鬥結果
+            lv = (json.loads(pr['last']).get('chunk') or {}).get('view') if pr['last'] else None
+            if not lv or lv.get('battle') or not lv.get('run'):
+                return 409, {'error': 'in battle', 'play': {'run': pr['run'], 'k': pr['k']}}
         t = now_ms(); left = (t - pr['started']) + PLAY_SLACK - int(pr['vt'] or 0)
         if left < 50 and want > 0:
             return 429, {'error': 'too fast', 'wait': 50 - left, 'play': {'run': pr['run'], 'k': pr['k']}}

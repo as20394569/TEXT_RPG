@@ -67,7 +67,7 @@ try:
         c, j = post('/api/market/sell', A(base=ver0, u=gear[0]['u'], price=10)); ok('探索中交易所上架 → in run', c == 409 and j.get('error') == 'in run', (c, j))
     c, j = post('/api/play/step', A(run=run, k=2, acts=[], want=1000)); ok('跳段 → order', c == 409 and j.get('error') == 'order', (c, j))
     c, j = post('/api/play/step', A('tB', run=run, k=1, acts=[], want=1000)); ok('step 其他工作階段 → session', c == 409 and j.get('error') == 'session', (c, j))
-    c, j = post('/api/play/step', A(run=run, k=1, acts=[['AUTH_SROLL', None, 0]], want=1000)); ok('step 拒絕 AUTH_SROLL', c == 400, (c, j))
+    c, j = post('/api/play/step', A(run=run, k=1, acts=[['enh', '1', 0]], want=1000)); ok('step 拒絕伺服器擲骰操作（enh）', c == 400, (c, j))
     c, s1 = post('/api/play/step', A(run=run, k=1, acts=[], want=1000)); ok('step k=1', c == 200 and s1['k'] == 1 and s1['chunk']['vt'] == 1000, (c, s1))
     c, s1b = post('/api/play/step', A(run=run, k=1, acts=[['goHome', None, 0]], want=1000))
     ok('重送 k=1 → 原回應（不重算）', c == 200 and s1b.get('replay') and s1b['chunk'] == s1['chunk'], (c, s1b))

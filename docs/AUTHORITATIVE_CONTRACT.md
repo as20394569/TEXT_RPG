@@ -64,3 +64,9 @@
 | C 恢復與資產 | tools/rank_server.py、tests/play_server_*.py |
 | D 測試 | tests/play_it_*.py、tests/fixtures/play/* |
 其他檔案（auth10.js、index.html、sw.js、maint.json、遊戲資料、美術）一律不改；需要時回報主代理。
+
+## 7. 契約變更（v1.1，主代理）
+- 開啟 `play` 時舊票券流程停用（char/ticket → 409 `use play`），避免繞過伺服器權威探索。
+- 結算段回應存於 `play_done`，結算後重送同一段回傳原回應，不再結算。
+- 撤退：沿用遊戲本身的 `retreatAsk`／`retreat` 操作，經 play/step 送出（retreatAsk 會要求確認 → end:'confirm' → 客戶端帶 cq 重送同一段）。伺服器在上一段結尾仍在戰鬥中、或不在探索中時拒絕（409 `in battle`）。效果＝finish(false)：已入帳的金幣、經驗、戰利品保留；不給完成獎勵；已消耗資源不退；不額外扣金幣；同一段原子提交並可冪等重送。斷線不自動撤退；暫不做逾時。
+- 探索中拒絕伺服器擲骰的城鎮操作（PLAY_SROLL，與 AUTH_SROLL 同表）。
