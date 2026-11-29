@@ -91,12 +91,16 @@ function gearLvNow(){let L=S.lv;try{if(B&&B.L)L=B.L;else if(RUN&&AREAS[RUN.area]
 const DROP_EQK=EQK.slice();
 function pickDrop6(){return pick(DROP_EQK)}
 function pickType6(){if(Math.random()<.8){const J=jobEq(),c=[TYK[J.main],'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'];if(!['空','占用'].includes(J.off))c.push(TYK[J.off]);return pick(c)}return pick(DROP_EQK)}
-function rollRar6(rank,bonus){const row=V6.DROP[{N:0,E:1,B:2}[rank]||0].r.slice();let up=1+Math.min(20,(S?stats().DROP:0))/100;if(S&&typeof fortK==='function'&&fortK('drop'))up*=1.3;if(bonus)up*=bonus;for(let i=2;i<6;i++)row[i]*=up;const tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw;for(let i=0;i<6;i++){x-=row[i];if(x<0)return i}return 0}
+/* 幸運：每點總 LUK 讓稀有以上（index 2..5）權重 +0.2%，上限 +20%；與裝備「掉寶」、運勢 ×1.3 相乘後重新正規化。權重 0 的稀有度維持 0；不影響掉落機率 */
+const luckUp6=()=>{try{return 1+Math.min(20,Math.max(0,((S&&stats().A||{}).LUK||0)*.2))/100}catch(e){return 1}};
+function rollRar6(rank,bonus){const row=V6.DROP[{N:0,E:1,B:2}[rank]||0].r.slice();let up=(1+Math.min(20,(S?stats().DROP:0))/100)*(S?luckUp6():1);if(S&&typeof fortK==='function'&&fortK('drop'))up*=1.3;if(bonus)up*=bonus;for(let i=2;i<6;i++)row[i]*=up;const tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw;for(let i=0;i<6;i++){x-=row[i];if(x<0)return i}return 0}
 let DROPS6=[];
-/* 依掉落機率表產生裝備（rank: N 普通 E 精英 B 首領）。opt.extra＝額外判定次數（終局難度用），opt.force＝必掉 */
-function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const row=V6.DROP[{N:0,E:1,B:2}[rank]||0],got=[];let n=0;const tries=1+(opt.extra||0);for(let i=0;i<tries;i++)if(opt.force||Math.random()*100<row.p)n++;
+/* 裝備掉落機率（%，每次判定一次；稀有度、詞條另外判定）。各來源由呼叫端以 opt.p 指定：
+   普通 12、精英 40、稀有怪 60（精英稀有度表）、中段強敵 50（首領表）、區域首領 70（首領表）、副本最終寶箱 80、商人／寶箱事件 40、祭壇詛咒 40 */
+const GDROP6={N:12,E:40,RARE:60,MID:50,B:70,CHEST:80,EVT:40,CURSE:40};
+/* 依掉落機率表產生裝備（rank: N 普通 E 精英 B 首領＝稀有度表）。opt.p＝掉落機率%（預設依 rank），opt.extra＝額外判定次數（終局難度用），opt.force＝必掉（只給任務固定獎勵用） */
+function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const p=opt.p!=null?opt.p:GDROP6[rank]!=null?GDROP6[rank]:GDROP6.N,got=[];let n=0;const tries=1+(opt.extra||0);for(let i=0;i<tries;i++)if(opt.force||Math.random()*100<p)n++;
   for(let i=0;i<n;i++){const glv=rank==='B'?lv:Math.max(1,Math.min(100,lv+R(-2,2))),k=pickDrop6();let r=rollRar6(rank,opt.bonus);if(opt.rar)r=Math.max(r,{N:0,U:1,R:2,E:3}[opt.rar]||0);
-    if(rank==='B'){const z=zoneOf(lv);S.pity=S.pity||{};S.pity[z]=(S.pity[z]||0)+1;if(r>=4)S.pity[z]=0;else if(S.pity[z]>=20){r=4;S.pity[z]=0}}
     const g=genGear(k,glv,r);if(rank==='B'&&slotsOfType(k).some(s=>SETSL.has(s))&&Math.random()<.2)g.set=pick(zoneSets(zoneOf(lv)));
     bagAdd(g);got.push(g);if(r>=2||g.set)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`)}
   lootMat6(lv,rank);return got}
@@ -104,7 +108,8 @@ function lootMat6(lv,rank){const z=zoneOf(lv),add=(k,n)=>{if(n>0)addItem(matId(z
   if(rank==='B'){add(6,2);add(3,1+(r()<.5?1:0));add(4,2)}else if(rank==='E'){add(4,1+(r()<.5?1:0));if(r()<.6)add(3,1)}else{if(r()<.3)add(4,1);if(r()<.12)add(3,1)}}
 function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2;let n=1;if(Math.random()*100<stats().MAT)n++;addItem(matId(z,k),n);return [matId(z,k),n]}
 /* 舊程式的掉寶入口：保留名字，改用新規則 */
-function rollGear(tier,minR,bonus){const r=Math.max(minR||0,rollRar6('N',bonus)),g=genGear(pickDrop6(),gearLvNow(),r);bagAdd(g);if(r>=2)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`);return g}
+/* 舊入口；p（%）有給時先判定一次掉落，沒掉回傳 null */
+function rollGear(tier,minR,bonus,hard,p){if(p!=null&&!(Math.random()*100<p))return null;const r=Math.max(minR||0,rollRar6('N',bonus)),g=genGear(pickDrop6(),gearLvNow(),r);bagAdd(g);if(r>=2)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`);return g}
 function makeGear(tier,r){const g=genGear(pickType6(),gearLvNow(),r||0);bagAdd(g);return g}
 function addGear(id,r){const t=tplOf(id);let g;if(t)g=genGear(t.k,t.lv,r||0);else{const J=jobEq(),k=/^w_/.test(id||'')?TYK[J.main]:/^a_/.test(id||'')?'B_'+ARMK[J.armor]:/^f_/.test(id||'')?'F_'+ARMK[J.armor]:/^h_/.test(id||'')?'H_'+ARMK[J.armor]:pickType6();g=genGear(k,id?1:gearLvNow(),r||0)}return bagAdd(g)}
 const minG=g=>g,shine=g=>g,rollQ=()=>1,rollSubs=()=>[];
