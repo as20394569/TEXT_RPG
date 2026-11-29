@@ -103,12 +103,74 @@ function msk2skm6(t){const fx=t.fx||'',k={n:t.n,v6:t.id,cd:t.cd||0,cat:t.cat,min
   else if(/自身狂怒/.test(fx))k.cond='selfRage';else if(/自身已行動5次/.test(fx))k.cond='acts5';
   return k}
 for(const t of V6.MSK)SKM['v6'+t.id]=msk2skm6(t);
-/* 純物理怪物（如野牛王）抽到魔法系首領招式時，只換招式名稱與特效外觀（傷害、效果、冷卻完全不變） */
-{const ALT6={M139:['烈焰踐踏','slam'],M140:['寒霜猛撞','slam'],M141:['雷鳴蹄擊','slam'],M142:['蠻力衝鋒','slam'],M145:['嗜血咆哮','roar'],M146:['狂暴旋風','claw'],M147:['冰原踐踏','slam'],M149:['猛獸撲殺','claw']};
-  const physB=()=>{try{const e=B&&typeof MEL!=='undefined'&&MEL[B.id];return !!(e&&e.length&&e.every(x=>x==='phys'))}catch(_){return false}};
-  for(const id in ALT6){const o=SKM['v6'+id];if(!o)continue;const n0=o.n,f0=o.fx,[n1,f1]=ALT6[id];
-    Object.defineProperty(o,'n',{get(){return physB()?n1:n0},set(v){},enumerable:true,configurable:true});
-    Object.defineProperty(o,'fx',{get(){return physB()?f1:f0},set(v){},enumerable:true,configurable:true})}}
+/* 招式外觀（只改名稱、特效類型、顏色；傷害、效果、冷卻、預告完全不變）
+   1) 依招式名稱給本身的特效（首領招不再全部同一道光束）
+   2) 野獸系怪物（狼、豬牛、蜘蛛、蠍、蟲、蛇蜥、鳥、一般野獸）出招時，依種族換成咬、撲、爪、嚎、獠牙、衝撞、踐踏、毒液、蛛網等動作與名稱
+   3) 其他純物理怪物（傀儡、騎士等）抽到魔法系首領招：沿用原本的物理外觀 */
+{const FXI6={M02:['orb','#b9a8ff'],M03:['slam'],M04:['bite','#9ae05a'],M05:['breath','#ff7a2a'],M06:['aura'],M07:['roar'],M08:['wave','#ffcf8a'],M09:['slam','#ff6a4a'],
+  M010:['slam'],M011:['bite','#ff7a6a'],M012:['tail'],M013:['tusk'],M014:['claw'],M015:['slam','#d6b25a'],M016:['wing'],M017:['claw'],M018:['rock','#d8c08a'],M019:['pounce'],M020:['slam'],M021:['sting'],M022:['stomp','#d6b25a'],M023:['slam'],
+  M024:['orb','#8fdcff'],M025:['orb','#ffe45a'],M026:['orb','#b06cff'],M027:['beam','#ffe68a'],M028:['gale','#cfe8ff'],M029:['orb','#6ab8ff'],M030:['orb','#ff7a2a'],M031:['frost','#8fdcff'],M032:['bolt','#ffe45a'],M033:['orb','#9ae0ff'],M034:['storm','#d6b25a'],M035:['meteor','#ffe08a'],M036:['spore','#9ae05a'],M037:['wave','#c08cff'],
+  M038:['claw'],M039:['claw'],M040:['peck'],M041:['claw'],M042:['rock','#d8c08a'],M043:['bite'],M044:['claw'],M045:['needles'],M046:['sting'],M047:['wing'],
+  M048:['claw','#ff4a5a'],M049:['claw','#ff4a5a'],M050:['sting','#9ae05a'],M051:['spore','#c04a6a'],M052:['claw','#ff7a2a'],M053:['frost','#8fdcff'],M054:['venom','#b0e04a'],M055:['orb','#9a5aff'],M056:['spore','#9ae05a'],M057:['drain','#b06cff'],
+  M058:['hex'],M059:['hex','#ffa040'],M060:['hex','#6ab0ff'],M061:['spore','#a8a8b8'],M062:['hex','#7fb8ff'],M063:['hex','#7a3aaa'],M064:['hex','#c03040'],M065:['hex','#a0a0a0'],M066:['hex','#9a9ab8'],M067:['hex','#6ab0ff'],M068:['howl','#b06cff'],M069:['hex','#8bc85a'],M070:['hex','#ff4a6a'],M071:['hex','#ff5a5a'],M072:['wave','#ffe45a'],
+  M073:['slam'],M074:['hex','#7fb8ff'],M075:['rush'],M076:['wave','#8fdcff'],M077:['frost','#8fdcff'],M078:['rush','#cfe8ff'],M079:['wave','#6ab8ff'],M080:['slam'],M081:['hex','#ffe45a'],M082:['rush','#cfe8ff'],
+  M094:['drain','#ff4a6a'],M099:['drain','#b06cff'],M100:['drain','#ff4a6a'],
+  M137:['quake','#d6b25a'],M138:['howl','#ff6a4a'],M139:['flamerain','#ff7a2a'],M140:['frost','#8fdcff'],M141:['bolt','#ffe45a'],M142:['pillar','#ffe68a'],M143:['void','#9a5aff'],M144:['rockfall','#d8c08a'],
+  M145:['hex','#ff3a4a'],M146:['storm','#c08cff'],M147:['void','#5a8aff'],M148:['slam','#ffffff'],M149:['wave','#ffe45a'],M150:['quake','#c08cff']};
+  for(const id in FXI6){const o=SKM['v6'+id];if(!o)continue;o.fx=FXI6[id][0];if(FXI6[id][1])o.c=FXI6[id][1]}
+  /* 種族外觀 */
+  const ARCH6=(mid)=>{if(!mid||mid==='shadow'||mid==='dummy8')return null;const m=MOBS[mid]||{},n=m.n||'',r=typeof raceOf==='function'?raceOf(mid):'';
+    if(m.ty==='caster'||/龍|守衛|傀儡|像/.test(n)||!['beast','insect','flyer'].includes(r))return null;
+    for(const [a,re] of [['spider',/蛛/],['scorp',/蠍/],['bug',/蜂|蚊|蛾|甲蟲|蠹/],['reptile',/蛇|蜥|鱷|蛙|蟾|魚|蟲|蛭/],['wolf',/狼|犬|獒|狐/],['boar',/豬|牛|羊|鹿|犀|兔/],['bird',/鴉|鷹|鳥|蝙蝠/]])if(re.test(n))return a;
+    return 'beast'};
+  const P=(s)=>Object.fromEntries(s.split(' ').map(x=>{const [id,nm,fx]=x.split(':');return [id,[nm==='='?null:nm,fx]]}));
+  const AR={
+    wolf:{c:'#ffd2a8',v:[['撲咬','bite'],['飛撲','pounce'],['撕爪','claw']],dn:['嚎','howl'],bv:[['撲殺','pounce'],['狂咬','bite'],['之嚎','howl']],
+      p:P('M03:飛撲重擊:pounce M04:=:bite M08:震懾狼嚎:howl M010:=:pounce M011:=:bite M012:迴身撲咬:bite M013:獠牙突刺:bite M014:=:claw M015:裂地爪:claw M016:飛身撲擊:pounce M017:旋身爪擊:claw M018:迅影突襲:pounce M019:=:pounce M020:破盾猛咬:bite M021:獠牙穿刺:bite M022:撲倒:pounce M023:巨爪揮擊:claw M038:=:claw M039:=:claw M040:連環撕咬:bite M041:亂爪:claw M042:連環撲咬:bite M043:狼牙連咬:bite M044:疾風連爪:claw M045:群狼亂咬:bite M046:連咬:bite M047:旋爪連斬:claw')},
+    boar:{c:'#f0d8b0',v:[['獠牙','tusk'],['衝撞','rush'],['踐踏','stomp']],dn:['踏','stomp'],bv:[['衝鋒','rush'],['踐踏','stomp'],['突刺','tusk']],
+      p:P('M03:猛力衝撞:rush M04:毒牙突刺:tusk M08:震地踐踏:stomp M010:=:rush M011:獠牙撕扯:tusk M012:甩頭頂撞:tusk M013:=:tusk M014:裂甲獠牙:tusk M015:地裂踐踏:stomp M016:猛力衝鋒:rush M017:旋身撞擊:rush M018:踢石:rock M019:猛撲衝撞:rush M020:破盾衝撞:rush M021:獠牙穿刺:tusk M022:=:stomp M023:巨力頂撞:tusk M038:雙蹄踢:stomp M039:三連蹄擊:stomp M040:連環頂撞:tusk M041:亂蹄踐踏:stomp M042:=:rock M043:連環獠牙:tusk M044:疾風蹄擊:stomp M045:鬃刺亂射:needles M046:連環衝撞:rush M047:旋身連撞:rush')},
+    spider:{c:'#b8e07a',v:[['毒咬','bite'],['噴毒','venom'],['蛛網','web']],dn:['網','web'],bv:[['毒噬','bite'],['巨網','web'],['毒霧','venom']],
+      p:P('M03:毒顎重咬:bite M04:=:bite M08:纏絲蛛網:web M010:毒顎咬擊:bite M011:=:bite M012:吐絲纏擊:web M013:螯牙突刺:bite M014:裂甲螯牙:bite M015:蛛足重踏:stomp M016:蛛網撲擊:web M017:蛛足橫掃:claw M018:吐絲網縛:web M019:伏擊撲咬:pounce M020:破盾毒咬:bite M021:毒牙穿刺:bite M022:蛛足踐踏:stomp M023:巨顎咬擊:bite M038:雙顎咬:bite M039:三連蛛足:claw M040:連環毒咬:bite M041:蛛足亂舞:claw M042:連射毒液:venom M043:毒牙連咬:bite M044:疾風蛛足:claw M045:毒刺雨:needles M046:腹刺連擊:sting M047:旋足連斬:claw')},
+    scorp:{c:'#ffb060',v:[['尾刺','sting'],['巨鉗','claw'],['噴毒','venom']],dn:['毒','venom'],bv:[['毒螫','sting'],['巨鉗','claw'],['毒霧','venom']],
+      p:P('M03:巨鉗重擊:claw M04:毒尾螫刺:sting M08:震懾鉗擊:claw M010:鉗擊:claw M011:巨鉗撕扯:claw M012:=:tail M013:尾針突刺:sting M014:裂甲鉗:claw M015:重鉗砸地:slam M016:甲殼衝撞:rush M017:旋尾橫掃:tail M018:掀石投擲:rock M019:伏擊鉗擊:claw M020:破盾巨鉗:claw M021:毒針穿刺:sting M022:甲足踐踏:stomp M023:巨鉗揮擊:claw M038:雙鉗夾擊:claw M039:三連鉗擊:claw M040:連環尾刺:sting M041:亂鉗:claw M042:=:rock M043:毒尾連刺:sting M044:疾風鉗擊:claw M045:毒針雨:needles M046:=:sting M047:旋尾連斬:tail')},
+    bug:{c:'#e8e070',v:[['螫刺','sting'],['啃咬','bite'],['振翅','wing']],dn:['螫','sting'],bv:[['毒螫','sting'],['蜂擁','needles'],['振翅','wing']],
+      p:P('M03:俯衝螫擊:sting M04:=:bite M08:振翅震懾:wing M010:衝撞:rush M011:=:bite M012:尾針甩擊:sting M013:=:tusk M014:裂甲顎:bite M015:甲殼重壓:slam M016:甲翼拍擊:wing M017:旋飛斬:wing M018:俯衝撞擊:rush M019:俯衝撲擊:pounce M020:破盾螫刺:sting M021:=:sting M022:振翅重壓:slam M023:巨顎咬擊:bite M038:雙顎咬:bite M039:三連螫刺:sting M040:連環螫刺:sting M041:亂螫:sting M042:連環衝撞:rush M043:連環啃咬:bite M044:疾風振翅:wing M045:=:needles M046:=:sting M047:=:wing')},
+    reptile:{c:'#a8e0a0',v:[['撕咬','bite'],['甩尾','tail'],['毒涎','venom']],dn:['涎','venom'],bv:[['吞噬','bite'],['甩尾','tail'],['毒霧','venom']],
+      p:P('M03:甩尾重擊:tail M04:=:bite M08:威嚇嘶鳴:howl M010:猛咬:bite M011:=:bite M012:=:tail M013:毒牙突刺:bite M014:裂甲咬:bite M015:甩尾砸地:tail M016:甩尾拍擊:tail M017:旋身甩尾:tail M018:噴吐泥彈:venom M019:伏擊撲咬:pounce M020:破盾重咬:bite M021:毒牙穿刺:bite M022:翻身重壓:slam M023:巨口吞咬:bite M038:雙咬:bite M039:三連咬:bite M040:連環撕咬:bite M041:亂咬:bite M042:連吐泥彈:venom M043:=:bite M044:疾風甩尾:tail M045:毒涎噴灑:venom M046:連環甩尾:tail M047:旋尾連擊:tail')},
+    bird:{c:'#d8e8ff',v:[['猛啄','peck'],['翼擊','wing'],['利爪','claw']],dn:['嘯','howl'],bv:[['俯衝','pounce'],['風暴','wing'],['尖嘯','howl']],
+      p:P('M03:俯衝重擊:pounce M04:=:bite M08:尖嘯震懾:howl M010:猛啄:peck M011:=:bite M012:迴旋翼擊:wing M013:尖喙突刺:peck M014:=:claw M015:俯衝爪擊:claw M016:=:wing M017:旋翼斬:wing M018:=:rock M019:俯衝撲擊:pounce M020:破盾猛啄:peck M021:尖喙穿刺:peck M022:翼風重壓:wing M023:利爪揮擊:claw M038:=:claw M039:=:claw M040:=:peck M041:亂羽:wing M042:連環擲石:rock M043:連環撕咬:bite M044:疾風爪擊:claw M045:羽刃雨:needles M046:連環猛啄:peck M047:=:wing')},
+    beast:{c:'#ffd2a8',v:[['利爪','claw'],['撕咬','bite'],['猛擊','slam']],dn:['吼','howl'],bv:[['猛擊','slam'],['撲殺','pounce'],['咆哮','howl']],
+      p:P('M03:=:slam M04:=:bite M08:震懾咆哮:howl M010:=:slam M011:=:bite M012:=:tail M013:=:tusk M014:=:claw M015:地裂掌:slam M016:巨掌拍擊:slam M017:旋身爪擊:claw M018:=:rock M019:=:pounce M020:破盾猛擊:slam M021:利爪穿刺:claw M022:=:stomp M023:=:slam M038:=:claw M039:=:claw M040:連環撕咬:bite M041:亂爪:claw M042:=:rock M043:連環猛咬:bite M044:疾風連擊:claw M045:亂刺:needles M046:連環甩尾:tail M047:旋爪連斬:claw')}};
+  /* 魔法、持續、首領招換成野獸版：元素前綴＋種族動作，顏色保留元素 */
+  const ELC={火:'#ff7a2a',冰:'#8fdcff',雷:'#ffe45a',暗:'#b06cff',光:'#ffe68a',風:'#cfe8ff',水:'#6ab8ff',土:'#d6b25a',毒:'#9ae05a',血:'#ff4a5a',魔:'#c08cff'};
+  const MAGE6={M02:['','魔'],M05:['烈焰','火'],M024:['寒霜','冰'],M025:['雷鳴','雷'],M026:['暗影','暗'],M027:['閃光','光'],M028:['疾風','風'],M029:['激流','水'],M030:['熔岩','火'],M031:['霜爆','冰'],M032:['雷霆','雷'],M033:['幽火','暗'],M034:['沙塵','土'],M035:['星光','光'],M036:['酸蝕','毒'],M037:['靈波','魔'],
+    M053:['霜蝕','冰'],M055:['黑炎','暗'],M056:['疫病','毒'],M057:['噬魂','暗'],M094:['嗜血','血']};
+  const BOSS6={M137:['震地',1,'土'],M138:['震天',2,''],M139:['烈焰',0,'火'],M140:['寒霜',1,'冰'],M141:['雷鳴',0,'雷'],M142:['閃光',1,'光'],M143:['吞天',0,'暗'],M144:['崩岩',1,'土'],M145:['嗜血',2,'血'],M146:['狂暴',2,'魔'],M147:['暗影',1,'水'],M148:['破盾',0,''],M149:['獵殺',2,'雷'],M150:['震鳴',0,'魔']};
+  const DEB6=t=>({盲霧:'致盲',魔力擾動:'擾魔',沉重枷鎖:'沉重'}[t.n]||t.n.replace(/[咒印波霧]$/,''));
+  const hs=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+  function alt6(arch,t,bi){const A=AR[arch],id=t.id;if(!A)return null;
+    if(A.p[id]){const [n,fx]=A.p[id];return [n||t.n,fx,null]}
+    if(BOSS6[id]){const [pre,i,e]=BOSS6[id],[v,fx]=A.bv[bi&&bi[id]!=null?bi[id]:i];return [pre+v,fx,ELC[e]||A.c]}
+    if(MAGE6[id]){const [pre,e]=MAGE6[id],[v,fx]=A.v[hs(id)%A.v.length];return [(pre||'')+(pre?v:'猛'+v),id==='M094'?'drain':fx,ELC[e]||A.c]}
+    if(t.cat==='弱化'){const [v,fx]=A.dn;return [DEB6(t)+'之'+v,fx,null]}
+    if(id==='M09')return [t.n,A.bv[0][1],null];
+    if(t.cat==='持續傷害'||t.cat==='反制'||t.cat==='條件'||id==='M01'){const [,fx]=A.v[hs(id)%2];return [t.n,fx,null]}
+    if(t.cat==='ATB')return [t.n,/SLOW/.test(t.fx||'')?A.dn[1]:A.v[hs(id)%2][1],null];
+    return null}
+  const LEG6={M139:['烈焰踐踏','slam'],M140:['寒霜猛撞','slam'],M141:['雷鳴蹄擊','slam'],M142:['蠻力衝鋒','slam'],M145:['嗜血咆哮','roar'],M146:['狂暴旋風','claw'],M147:['冰原踐踏','slam'],M149:['猛獸撲殺','claw']};
+  const physOnly=mid=>{const e=typeof MEL!=='undefined'&&MEL[mid];return !!(e&&e.length&&e.every(x=>x==='phys'))};
+  /* 同一隻首領抽到的首領招盡量用不同動作（強力衝擊固定用第一個） */
+  const bossIdx=(mid)=>{const bi={},used=new Set([0]);let L=[];try{L=skills6(mid,role6Of(mid),'B').map(x=>x.slice(2)).filter(x=>BOSS6[x])}catch(_){}if(!L.includes('M150'))L.push('M150');
+    for(const x of L){let i=BOSS6[x][1];for(let k=0;k<3&&used.has(i);k++)i=(i+1)%3;if(used.size>=3)i=BOSS6[x][1];bi[x]=i;used.add(i)}return bi};
+  const AC={};const altOf=(mid)=>{if(mid in AC)return AC[mid];const arch=ARCH6(mid),po=physOnly(mid),o={},bi=arch?bossIdx(mid):null;
+    for(const t of V6.MSK){const r=arch?alt6(arch,t,bi):(po&&LEG6[t.id]?[LEG6[t.id][0],LEG6[t.id][1],null]:null);if(r)o[t.id]=r}
+    return AC[mid]={arch,o}};
+  const cur=()=>{try{return B&&B.id?altOf(B.id).o:null}catch(_){return null}};
+  globalThis.ALT6={arch:ARCH6,of:altOf,alt:alt6};
+  for(const t of V6.MSK){const o=SKM['v6'+t.id];if(!o)continue;const n0=o.n,f0=o.fx,c0=o.c,id=t.id;
+    Object.defineProperty(o,'n',{get(){const a=cur();return a&&a[id]?a[id][0]:n0},set(v){},enumerable:true,configurable:true});
+    Object.defineProperty(o,'fx',{get(){const a=cur();return a&&a[id]?a[id][1]:f0},set(v){},enumerable:true,configurable:true});
+    Object.defineProperty(o,'c',{get(){const a=cur();return a&&a[id]&&a[id][2]?a[id][2]:c0},set(v){},enumerable:true,configurable:true})}}
 /* 新的出招預告規則：只有標示「預告」的模板放紅圈大招；舊技能照舊規則 */
 function isDng(k){return !!k&&(k.v6?!!k.tele:!!k.pow&&((k.pow||0)>=1.6||(k.h||1)>=3))}
 function chgDue(){return false}

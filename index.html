@@ -2423,13 +2423,13 @@ function v2Over(fx,sk,fk,theirs,s,pp,AL,aHit,aH,aD){let h='';try{const mB=AK(),i
   if(sk&&fx.by==='me'&&fx.skill){const ks=battleSkills(),i=ks.indexOf(fx.skill),n=(SK[fx.skill]&&SK[fx.skill].ult)||i%2?2:1,g=im(mB+'_s'+n);if(g)h+=`<div class="posein p${n}"><i></i>${g}<b>${esc(SK[fx.skill]?SK[fx.skill].n:'')}</b></div>`}
   if(AL&&(aH||(aD&&(B.turn||0)%3===0))&&!sk&&!fk){const g=im('an_'+AL.id+'_s'+(aH||AL.id!=='luna'?2:1));if(g)h+=`<div class="posein lu"><i></i>${g}<b>${esc(AL.n)}</b></div>`}
   if(theirs&&!fk&&!fx.stun&&B&&B.m){const ty={brute:'slam',tank:'slam',swift:'claw',caster:'orb'}[B.m.ty]||'claw',hit=fx.d>0,lu=!hit&&aHit;h+=`<div class="fhit t-${ty} ${hit||lu?'hit':'miss'} ${lu?'lu':''} ${hit&&fx.d>=s.HP*.2?'hv':''}"><u></u><i></i><i></i><i></i><em></em></div>`}
-  if(fk){const k=SKM[fx.fsk]||{},t={claw:'claw',slam:'slam',roar:'roar',orb:'orb',spore:'orb',drain:'orb'}[k.fx]||'flash',dg=fx.d>0&&fx.d>=s.HP*.22;h+=`<div class="fskin t-${t} ${dg?'dg':''}"><u></u><i></i><i></i><i></i><b>${esc(k.n||'')}</b></div>`}
+  if(fk){const k=SKM[fx.fsk]||{},t={claw:'claw',bite:'claw',pounce:'claw',tail:'claw',sting:'claw',peck:'claw',wing:'claw',slam:'slam',tusk:'slam',rush:'slam',stomp:'slam',quake:'slam',rock:'slam',rockfall:'slam',roar:'roar',howl:'roar',orb:'orb',spore:'orb',drain:'orb',venom:'orb',web:'orb',needles:'orb',breath:'orb',frost:'orb',flamerain:'orb',void:'orb',hex:'orb',storm:'orb',gale:'orb',wave:'orb',meteor:'orb'}[k.fx]||'flash',dg=fx.d>0&&fx.d>=s.HP*.22;h+=`<div class="fskin t-${t} ${dg?'dg':''}"><u></u><i></i><i></i><i></i><b>${esc(k.n||'')}</b></div>`}
   if(theirs&&fx.d>0&&S.hp>0&&(fx.d>=s.HP*.3||((pp??100)>30&&B.php<=30))&&(B.dmc||0)<2){const g=im(mB+'_dm');if(g){B.dmc=(B.dmc||0)+1;h+=`<div class="dmgin ${fk?'late':''}"><i></i>${g}<b>重創</b></div>`}}
   else if(AL&&AL.id==='luna'&&aHit&&AL.hp>0&&aHit>=AL.max*.35&&!B.ldmc){const g=im('an_luna_dm');if(g){B.ldmc=1;h+=`<div class="dmgin lu"><i></i>${g}<b>重創</b></div>`}}
   }catch(e){}return h}
 function skillFx(t,n){return '<div class="fxl"><div class="dim"></div><div class="mc"><i></i><i></i></div></div>'}
 function foeSkillFx(id){return '<div class="fxl"><div class="dim"></div></div>'}
-const MELEE={claw:1,slam:1};
+const MELEE={claw:1,slam:1,bite:1,pounce:1,tusk:1,rush:1,stomp:1,sting:1,tail:1,peck:1};
 function v2Fit(){try{const st=document.querySelector('.stage.v2');if(!st)return;const fo=st.querySelector('.spr.foe'),ib=st.querySelector('.foe-i'),me=st.querySelector('.me-i');if(!fo||!ib||!me)return;fo.style.width='';fo.style.left='';fo.style.top='';fo.style.bottom='';const W=st.clientWidth,top=ib.offsetTop+ib.offsetHeight+6,bot=me.offsetTop-10,av=bot-top;if(av<40)return;const sz=Math.max(90,Math.min(fo.offsetWidth,av,W*.74));fo.style.width=sz+'px';fo.style.left=(W-sz)/2+'px';fo.style.top=Math.max(top-sz*.06,bot-sz)+'px';fo.style.bottom='auto'}catch(e){}}
 function afterBattle(){v2Fit();const el=$('#msg');if(!el||!B)return;if(B.pfx){const f=B.pfx;B.pfx=null;const go=()=>{if(B)f.by==='me'?PFX.me(f):PFX.foe(f)};if(f.by==='me'&&B.pd)setTimeout(go,B.pd);else requestAnimationFrame(go)}
   const upd=()=>document.querySelectorAll('.bbar i').forEach(i=>i.style.width=i.dataset.w+'%');if(B.delayBar)setTimeout(upd,950+(B.pd||0));else requestAnimationFrame(()=>requestAnimationFrame(upd));
@@ -4187,6 +4187,42 @@ const PFX=(()=>{let bv,bx,HS=0,cv,cx,P=[],Q=[],raf=0,W=0,Hh=0,t0=0,SR={x:0,y:0,w
     m_lightning(){tint('rgba(20,20,50,.35)',.5);charge(up2(F,.25),'#ffe45a',{R:.1,life:.4});later(380,()=>{zapB(H,'#ffe45a',{w:.024});flash(H,'#fff3a0',.3,.35);shock(H,'#ffe45a',.3,.5,.32,{gy:.12});tint('rgba(255,250,200,.35)',.12)})},
     m_recalib(){castPose('foe');multi(3,120,()=>shock(F,'#ffe45a',.2,.4));later(200,()=>bubble(F,'#ffe45a',{R:.17}))},
   };
+  /* 魔物招式的動作類型（依招式名稱／種族外觀選用）：咬、撲、嚎、獠牙、衝撞、踐踏、毒液、蛛網、螫刺、甩尾、翼擊、啄、投石、落石、地震、火雨、吐息、冰爆、落雷、光柱、暗噬、詛咒、風暴、風刃、波動、針雨、星落 */
+  {const webNet=(f,col)=>cel(1,(c,k)=>{const [x,y]=P2(f),u=U(),R=u*.13*eo(Math.min(1,k*4)),fd=k<.7?1:1-(k-.7)/.3;c.globalAlpha=fd*.85;c.strokeStyle=col;c.lineWidth=Math.max(1,u*.003);c.translate(x,y);
+      c.beginPath();for(let i=0;i<8;i++){const a=i/8*6.283;c.moveTo(0,0);c.lineTo(Math.cos(a)*R,Math.sin(a)*R*.8)}c.stroke();for(let j=1;j<=3;j++){const r=R*j/3;c.beginPath();for(let i=0;i<=8;i++){const a=i/8*6.283;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.8):c.moveTo(Math.cos(a)*r,Math.sin(a)*r*.8)}c.stroke()}});
+    const mid=t=>[F[0]+(H[0]-F[0])*t,F[1]+(H[1]-F[1])*t],jit=(a,b)=>[H[0]+rnd2(-a,a),H[1]+rnd2(-b,b)];
+    Object.assign(MT,{
+      bite:(c)=>{lunge('foe',36);later(150,()=>{bite(H,c);later(140,()=>hitFx(H,c,1))})},
+      pounce:(c)=>{hop('foe');later(160,()=>lunge('foe',50));later(300,()=>{claw(H,c,{n:4,ang:-2.3});bite(H,c,{W:.2});later(110,()=>{hitFx(H,c,1.1);shock(H,c,.2,.35,.32,{gy:.12})})})},
+      howl:(c)=>{castPose('foe');flash([F[0]+.06,F[1]-.18],c,.1,.6);multi(3,130,()=>shock(F,c,.34,.55));later(380,()=>multi(3,90,i=>shock(mid((i+1)/3),c,.07+i*.04,.35)));later(640,()=>hitFx(H,c,.8))},
+      tusk:(c)=>{lunge('foe',46);later(140,()=>{streak(F,H,c,{w:.05,life:.22});later(90,()=>{hitFx(H,c,1.1);spark(H,'#ffffff',.18,10)})})},
+      rush:(c)=>{lunge('foe',56);for(let i=0;i<4;i++)later(i*45,()=>fog([F[0]-.02-i*.02,F[1]+.12],'#c9b490',{R:.04,a:.45,life:.5,n:4}));later(200,()=>{shock(H,c,.28,.45,.32,{gy:.12});hitFx(H,c,1.2)})},
+      stomp:(c)=>{hop('foe');later(280,()=>{tint('rgba(90,70,30,.15)',.3);multi(3,100,i=>shock(H,c,.2+i*.1,.5,.3,{gy:.13}));crystals(H,'#a08a6a',{n:5,h:.08,sp:.12,life:.6});hitFx(H,c,1)})},
+      venom:(c)=>{castPose('foe');comet(FMp,H,c,.014,.34,{arc:.12,hit:()=>{fog(H,c,{R:.1,a:.55,life:.8});twinkle(H,c,4,{life:.6});hitFx(H,c,.7)}})},
+      web:(c)=>{castPose('foe');comet(FMp,H,'#f4f4f8',.016,.3,{arc:.08,hit:()=>{webNet(H,'#eef0f6');hitFx(H,'#ffffff',.6)}})},
+      sting:(c)=>{lunge('foe',40);later(150,()=>{streak(F,H,c,{w:.022,life:.18});later(80,()=>{spark(H,c,.12,8);hitFx(H,c,.9)})})},
+      tail:(c)=>{lunge('foe',30);later(170,()=>{cut(H,.5,.24,c,{dir:-1,span:2.8});later(100,()=>hitFx(H,c,1))})},
+      wing:(c)=>{castPose('foe');multi(2,120,()=>wind(H,c,{dir:-1,n:4,life:.35}));later(200,()=>{cut(H,-.2,.22,c,{dir:-1});hitFx(H,c,.9)})},
+      peck:(c)=>{lunge('foe',34);multi(3,80,()=>later(150,()=>spark(jit(.03,.03),c,.08,6)));later(400,()=>hitFx(H,c,.9))},
+      rock:(c)=>{castPose('foe');comet(FMp,H,c,.024,.36,{arc:.16,hit:()=>{hitFx(H,c,1);crystals(H,'#a08a6a',{n:4,h:.07,sp:.1,life:.5})}})},
+      rockfall:(c)=>{castPose('foe');multi(4,90,()=>{const t=jit(.05,.03);comet([t[0]+.04,-.1],t,c,.03,.36,{lin:true,tail:8,hit:()=>shock(t,c,.14,.35,.32,{gy:.12})})});later(520,()=>{hitFx(H,'#fff0c8',1.1);crystals(H,'#a08a6a',{n:6,h:.1,sp:.14,life:.6})})},
+      quake:(c)=>{castPose('foe');tint('rgba(80,60,20,.2)',.4);multi(3,110,i=>shock(H,c,.2+i*.1,.5,.3,{gy:.13}));crystals(H,'#c9a46a',{n:7,h:.12,sp:.16});later(60,()=>hitFx(H,'#fff0c8',1.1))},
+      flamerain:(c)=>{rune(F,c,{R:.14,life:.7});multi(5,80,()=>{const t=jit(.05,.03);comet([t[0]+.06,-.12],t,c,.02,.3,{lin:true,tail:10,hit:()=>flames(t,c,{n:4,h:.08,sp:.03,life:.5})})});later(560,()=>{hitFx(H,'#ffb04a',1.1);tint('rgba(255,90,20,.15)',.25)})},
+      breath:(c)=>{castPose('foe');streak(FMp,H,c,{w:.06,life:.4,over:1.05});later(200,()=>{flames(H,c,{n:10,h:.16,sp:.1});hitFx(H,c,1)})},
+      frost:(c)=>{charge(FMp,c,{R:.08,life:.3});later(260,()=>{flash(H,'#e8f8ff',.26,.35);crystals(H,c,{n:7,h:.15,sp:.13});fog(H,'#d8f2ff',{R:.1,a:.45,life:.8});hitFx(H,'#ffffff',1)})},
+      bolt:(c)=>{tint('rgba(20,20,50,.3)',.4);charge([F[0],F[1]-.22],c,{R:.09,life:.35});later(340,()=>{zapB(H,c,{w:.02});flash(H,'#fff3a0',.26,.3);shock(H,c,.26,.45,.32,{gy:.12})})},
+      pillar:(c)=>{rune(H,c,{R:.13,life:.8});later(300,()=>{column(H,c,{w:.09,life:.6});later(150,()=>hitFx(H,'#ffffff',1.1))})},
+      void:(c)=>{tint('rgba(10,0,30,.35)',.5);castPose('foe');swirl(H,c,{R:.14,life:.9});fog(H,'#2a0a4a',{R:.13,a:.7,n:8,life:1});later(420,()=>{hitFx(H,c,1);multi(3,80,()=>comet(H,F,c,.009,.35,{arc:rnd2(-.08,.08),hit:false}))})},
+      hex:(c)=>{castPose('foe');rune(H,c,{R:.12,life:.8});later(250,()=>{swirl(H,c,{R:.1,life:.6});hitFx(H,c,.7)})},
+      storm:(c)=>{castPose('foe');swirl(H,c,{R:.15,life:1});multi(4,120,()=>wind(H,c,{dir:-1,n:4,life:.35}));later(300,()=>multi(3,120,()=>hitFx(jit(.04,.04),c,.6)))},
+      gale:(c)=>{castPose('foe');multi(3,70,i=>streak(FMp,[H[0],H[1]+(i-1)*.03],c,{w:.02,life:.25}));later(260,()=>{wind(H,c,{dir:-1,n:5});hitFx(H,c,.8)})},
+      wave:(c)=>{castPose('foe');multi(4,90,i=>{const t=(i+1)/4;shock(mid(t),c,.06+t*.07,.35)});later(380,()=>hitFx(H,c,.9))},
+      needles:(c)=>{castPose('foe');multi(6,50,()=>comet(FMp,jit(.05,.04),c,.008,.22,{arrow:true,tail:7,pow:.3}));later(380,()=>hitFx(H,c,.7))},
+      meteor:(c)=>{castPose('foe');multi(4,110,()=>{const t=jit(.06,.03);comet([t[0]+.08,-.12],t,c,.016,.3,{lin:true,tail:12,hit:()=>{flash(t,c,.08,.2);twinkle(t,'#ffffff',3,{life:.4})}})});later(560,()=>hitFx(H,c,.9))}})}
+  /* 命中碎屑用的手繪特效名稱：依招式動作類型 */
+  const FXT2N={claw:'claw_red',bite:'claw_red',pounce:'claw_red',tail:'slash_white',wing:'wind_gust',peck:'impact_hit',sting:'impact_hit',tusk:'impact_hit',rush:'impact_hit',slam:'rock_burst',stomp:'rock_burst',quake:'rock_burst',rock:'rock_burst',rockfall:'rock_burst',
+    venom:'poison_cloud',spore:'poison_cloud',web:'smoke_puff',needles:'impact_hit',howl:'wind_gust',roar:'wind_gust',orb:'magic_burst',beam:'magic_burst',wave:'magic_burst',hex:'dark_burst',void:'dark_burst',drain:'dark_burst',
+    flamerain:'fire_pillar',breath:'fire_burst',frost:'ice_shatter',bolt:'lightning_strike',pillar:'holy_pillar',storm:'wind_gust',gale:'wind_gust',meteor:'meteor'};
   const CM=new Proxy({},{get:(o,id)=>{if(CMX[id])return CMX[id];const k=typeof SKM!=='undefined'&&SKM[id];if(!k)return undefined;const f=MT[k.fx];return f?()=>f(k.c||'#ff6a6a'):undefined}});
   /* 舊介面相容 */
   const hitStar=(f,col)=>hitFx(f,col||'#fff3c0',.6),boom=(f,R,c1)=>{flash(f,c1,R*1.4,.35);spark(f,c1,R*1.1,10)},puff=(f,col,o)=>fog(f,col,o),gust=(f,col,o)=>wind(f,col,o),claws=(f,col,o)=>claw(f,col,o),swipe=(f,ang,r,col,o)=>cut(f,ang,r,col,o);
@@ -4370,7 +4406,7 @@ const PFX=(()=>{let bv,bx,HS=0,cv,cx,P=[],Q=[],raf=0,W=0,Hh=0,t0=0,SR={x:0,y:0,w
   const HFXO={pshot:'poison_cloud',explo:'explosion',firestorm:'fire_pillar',missiles:'magic_burst',collapse:'explosion',wrath:'lightning_strike',bash:'impact_hit',holycharge:'impact_hit',skyslash:'slash_gold',feast:'dark_burst',reap:'dark_burst',drain:'dark_burst',curse:'dark_burst',stab:'slash_purple',thousand:'slash_white',hammer:'holy_burst'};
   const FFXN={m_goo:'water_splash',m_horn:'impact_hit',m_sneak:'slash_white',m_rock:'rock_burst',m_cleave:'slash_purple',m_spore:'poison_cloud',m_sleep:'star_stun',m_bite:'claw_red',m_root:'rock_burst',m_rotmist:'poison_cloud',m_rootcage:'rock_burst',m_sonic:'wind_gust',m_suck:'claw_red',m_bone:'slash_white',m_boulder:'rock_burst',m_quake:'rock_burst',m_devour:'dark_burst',m_frostfang:'ice_shatter',m_icicle:'ice_spike',m_avalanche:'ice_shatter',m_zero:'ice_shatter',m_wingshard:'ice_spike',m_darkblade:'slash_purple',m_soul:'dark_burst',m_hellfire:'fire_pillar',m_end:'dark_burst',m_engulf:'dark_burst',s_cut:'slash_purple',s_bolt:'magic_burst',s_arrow:'impact_hit',s_light:'holy_pillar',m_knife:'impact_hit',m_smoke:'smoke_puff',m_oldoath:'slash_gold',m_shieldbash:'impact_hit',m_thunderdive:'lightning_strike',m_storm:'wind_gust',m_lightning:'lightning_strike',m_cleave2:''};
   const heroFxn=fx=>fx.skill?(HFXO[fx.skill]||HFXN[(SKA[fx.skill]||[])[0]]||'impact_hit'):({swordsman:'slash_white',dual:'slash_white',ranger:'impact_hit',mage:'magic_burst',cleric:'holy_burst'}[S_CLS()]||'impact_hit');
-  const foeFxn=fx=>fx.fsk?(FFXN[fx.fsk]||'impact_hit'):'claw_red';
+  const foeFxn=fx=>fx.fsk?(FFXN[fx.fsk]||FXT2N[(SKM[fx.fsk]||{}).fx]||'impact_hit'):'claw_red';
   const SELF={heal:'heal_sparkle',buff:'buff_aura',shield:'shield_bubble'};
   const kit={cel,P2,U,F,H,AL,HP_,FMp,SKY,later,multi,flash,shock,spark,hitFx,phys,debris,cut,streak,comet,ray,column,zapB,rune,charge,vine,flames,crystals,fog,auraUp,bubble,claw,bite,wind,swirl,twinkle,lunge,hop,castPose,tint,run,locate,rg,ADD,eo,rnd2,GY,emit,reduce,SR:()=>SR,T0,n:()=>[P.length,Q.length]};
   return{kit,
