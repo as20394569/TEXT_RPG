@@ -31,7 +31,7 @@ async def main():
             r2 = await pg.evaluate(RUN, [{'mp763': 2}, jn and {'騎士': 'J05S2', '雙劍士': 'J13S2', '刺客': 'J10S2', '聖殿騎士': 'J12S2', '主教': 'J11S2'}[jn], [], 6, []])
             rec(f'方案A {jn}：耗MP技能不觸發', 'err' not in r2 and sum(x['c'] for x in r2['out']) == 0, {'cnt': [x['c'] for x in r2.get('out', [])], 'err': r2.get('err')})
             r3 = await pg.evaluate(RUN, [{}, 'base', [], 6, []])
-            rec(f'方案A {jn}：開關關閉時不觸發', sum(x['c'] for x in r3['out']) == 0, {})
+            rec(f'方案A {jn}：v21.6 起為正式常駐效果（關閉測試開關仍觸發）', sum(x['c'] for x in r3['out']) >= 4, {'cnt': [x['c'] for x in r3['out']]})
         # 2 法系保留既有機制
         for cls, adv, jn in [('mage', '', '法師'), ('mage', 'archmage', '大魔導士'), ('mage', 'warlock', '咒術師')]:
             await prep(pg, cls, adv, 30 if not adv else 100)
@@ -50,8 +50,8 @@ async def main():
           const s=rtS6();S.hp=Math.round(s.HP*.5);S.mp=10;B.inAtk=null;onEvade6('passive');B.acP++;B.actor='p';useSkill6(baseSk7().id,rtS6());B.actor=null;return {heal:SIM.M.an.j10s6heal||0,mp:SIM.M.an.mp763||0}}""")
         rec('相容：刺客 影步（迴避後回血2%）＋方案A 同次基礎技皆觸發', r['heal'] > 0 and r['mp'] > 0, r)
         # 刺客 影襲：一次性減傷 15%，與方案A無衝突
-        r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c761:1};SIM.preRun();C761.on();BT2({pas:[]});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0}S.mp=999;B.pcd6={};B.actor='p';useSkill6('J10S3',rtS6());B.actor=null;const w=B.c761w;return {ward:w,log:Object.assign({},C761.log)}}""")
-        rec('相容：刺客 影襲 施放後掛一次性減傷', r['ward'] == 1 and r['log'].get('J10S3.ward', 0) >= 1, r)
+        r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c761:1};SIM.preRun();C761.on();BT2({pas:[]});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0}S.mp=999;B.pcd6={};B.actor='p';useSkill6('J10S3',rtS6());B.actor=null;const w=B.ward216||B.c761w;return {ward:w,ev:B.psx.EVAUP&&B.psx.EVAUP.v,log:Object.assign({},C761.log)}}""")
+        rec('相容：刺客 影襲 施放後掛一次性減傷（v21.6 正式）', r['ward'] == 1 and r['ev'] == 12, r)
         # 刺客 飛刃毒傷銜接：已中毒敵增傷15%
         r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c761:1};SIM.preRun();C761.on();BT2({pas:[],adds:1});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0;stAdd(f,'POISON',{src:{atk:5},dur:5})}S.mp=999;B.pcd6={};C761.log={};B.actor='p';useSkill6('J10S7',rtS6());B.actor=null;return Object.assign({},C761.log)}""")
         rec('相容：刺客 飛刃對中毒敵增傷（毒傷銜接）', r.get('J10S7.amp', 0) >= 1, r)
@@ -63,8 +63,8 @@ async def main():
         # 6 法師 冰縛護盾（第二輪優先驗證前期）
         await prep(pg, 'mage', '', 5)
         r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c761:1};SIM.preRun();C761.on();BT2({pas:[]});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0}S.mp=999;B.pcd6={};C761.log={};B.actor='p';useSkill6('J02S3',rtS6());B.actor=null;
-          const sh=(B.p6&&B.p6.sh)||(B.psx&&B.psx.SHIELD&&B.psx.SHIELD.v)||S.sh||0;return {log:Object.assign({},C761.log),slow:SLOWK.some(t=>stHas(B,t)),sh}}""")
-        rec('冰縛（Lv5）：減速保留＋施放後自身護盾', r['slow'] and any('J02S3' in k for k in r['log']), r)
+          const sh=(B.psx&&B.psx.SHIELD&&B.psx.SHIELD.amt)||0;return {log:Object.assign({},C761.log),slow:SLOWK.some(t=>stHas(B,t)),sh}}""")
+        rec('冰縛（Lv5）：減速保留＋施放後自身護盾（v21.6 正式）', r['slow'] and r['sh'] > 0, r)
         # 7 神官 聖光波：每命中回 1%（上限 4%），走 heal6 一次
         await prep(pg, 'cleric', '', 30)
         r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c761:1};SIM.preRun();C761.on();BT2({pas:[],adds:2});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0}const s=rtS6();S.hp=Math.round(s.HP*.5);const h0=S.hp;let n=0,amt=0,other=0;const _h=heal6;heal6=function(k){const r=_h.apply(this,arguments);if(k==='J04S7'){n++;amt+=r||0}else other++;return r};
@@ -77,10 +77,10 @@ async def main():
         # 9 c763：只開確認保留的候選（冰縛、聖光波、影襲、影步回血），其餘（飛刃毒傷等）關閉
         await prep(pg, 'ranger', 'assassin')
         r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c763:1};SIM.preRun();C761.on(C761.KEEP763);BT2({pas:['J10S6'],adds:1});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0;stAdd(f,'POISON',{src:{atk:5},dur:5})}
-          S.mp=999;B.pcd6={};C761.log={};B.actor='p';useSkill6('J10S7',rtS6());useSkill6('J10S8',rtS6());B.pcd6={};useSkill6('J10S3',rtS6());B.actor=null;const lg=Object.assign({},C761.log);
+          S.mp=999;B.pcd6={};C761.log={};B.actor='p';useSkill6('J10S7',rtS6());useSkill6('J10S8',rtS6());B.pcd6={};useSkill6('J10S3',rtS6());B.actor=null;const lg=Object.assign({},C761.log),ward=B.ward216||B.c761w;
           SIM.M={an:SIM.anNew()};const s=rtS6();S.hp=Math.round(s.HP*.5);B.inAtk=null;onEvade6('passive');B.acP++;B.actor='p';useSkill6(baseSk7().id,rtS6());B.actor=null;
-          const out={lg,heal:SIM.M.an.j10s6heal||0,only:C761.only,j10s14:JSON.stringify(PSV.J10S14)};C761.off();return out}""")
-        rec('c763：影襲、影步回血開啟；飛刃毒傷、毒針爆擊、流血精通維持關閉', r['lg'].get('J10S3.ward', 0) >= 1 and not r['lg'].get('J10S7.amp') and not r['lg'].get('J10S8.crit') and r['heal'] > 0 and 'POISON' not in r['j10s14'], r)
+          const out={lg,ward,heal:SIM.M.an.j10s6heal||0,only:C761.only,j10s14:JSON.stringify(PSV.J10S14)};C761.off();return out}""")
+        rec('c763：影襲、影步回血開啟（v21.6 正式）；飛刃毒傷、毒針爆擊、流血精通維持關閉', r['ward'] == 1 and not r['lg'].get('J10S7.amp') and not r['lg'].get('J10S8.crit') and r['heal'] > 0 and 'POISON' not in r['j10s14'], r)
     ok = sum(v['ok'] for v in R.values()); print(f'{ok}/{len(R)}')
     json.dump(R, open('/tmp/v763_skill_unit.json', 'w'), ensure_ascii=False)
 asyncio.run(main())

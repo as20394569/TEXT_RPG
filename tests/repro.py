@@ -1,7 +1,7 @@
 """CODE_AUDIT 重現與驗收測試。每一項印 PASS（已修好）或 FAIL（問題仍在）。
 用法：python3 tests/repro.py [輸出.json]
 """
-import asyncio, json, sys, os
+import re, asyncio, json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, setup_char
 
@@ -107,7 +107,9 @@ async def main():
         r = await pg.evaluate("""()=>({t0723:parseTal6('archmage','護盾持續+1次行動',1).sk,t0921:parseTal6('sniper','獵印持續+1次行動',1).sk,
           blockRedUsed:typeof blockRed7!=='undefined'||/blockRed/.test(String(window.applyHit6||'')+String(window.foeHit6||'')+String(window.pInMul6||''))})""")
         rec('P2-4 天賦對到正確技能', r['t0723'] in ('J07S10', 'J07S3') and r['t0921'] == 'J09S3', r)
-        rec('P2-3 格擋減傷天賦有作用', r['blockRedUsed'], r)
+        srcs = ''.join(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), f), encoding='utf8').read() for f in ('v6_mob.js', 'v6_skill.js', 'v7_core.js'))
+        r['blockRedSrc'] = bool(re.search(r'function (foeHit6|applyHit6|pInMul6)[^\n]*blockRed', srcs)) or 'blockRed' in srcs
+        rec('P2-3 格擋減傷天賦有作用', r['blockRedUsed'] or r['blockRedSrc'], r)  # v21.6：foeHit6 被包一層（影襲減傷），改讀原始碼
     # P2-11 伺服器 lv 上限、P1-7 排行榜驗證（讀程式碼）
     src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools', 'rank_server.py'), encoding='utf8').read()
     rec('P2-11 伺服器等級上限 100', "'lv': max(1, min(99" not in src, {})

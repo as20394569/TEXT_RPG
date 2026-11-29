@@ -61,8 +61,10 @@ async def main():
               const MP=stats().MP,one=Math.max(1,Math.round(MP*v/100));const on=run(1,[pid]),off=run(0,[pid]),noPas=run(1,[]);V762.mpOff();return {on,off,noPas,one,psv:PSV[pid]}}""", [pid, js, v])
             cd = pid == 'J11S16'
             want = [r['one'], 0, 0] if cd else [r['one']] * 3
-            rec(f'職業回魔 {pid}：{v}%、' + ('冷卻 2 次行動' if cd else '每行動區間最多一次'), r['on'] == want, r)
-            rec(f'職業回魔 {pid}：關閉時只剩現行效果（較少或無），未裝備不給', r['off'][0] < r['on'][0] and all(x == 0 for x in r['noPas']), {'on': r['on'], 'off': r['off'], 'noPas': r['noPas']})
+            # v21.6：基礎技命中另有正式的固有MP回復（未裝被動也會給），以未裝備時的回魔量為基準扣除
+            d = [a - b for a, b in zip(r['on'], r['noPas'])]; d0 = [a - b for a, b in zip(r['off'], r['noPas'])]
+            rec(f'職業回魔 {pid}：{v}%、' + ('冷卻 2 次行動' if cd else '每行動區間最多一次'), d == want, dict(r, net=d))
+            rec(f'職業回魔 {pid}：關閉時只剩現行效果（較少或無），未裝備不給（扣除固有回魔）', d0[0] < d[0] and len(set(r['noPas'])) == 1, {'on': r['on'], 'off': r['off'], 'noPas': r['noPas']})
     async with page(seed=74) as pg:
         await prep(pg, 'ranger', '', 30)
         r = await pg.evaluate("()=>{SIM.knob={mp762:1};SIM.preRun();const a=JSON.stringify(PSV.J03S15),b=JSON.stringify(PSV.J06S5||[]);SIM.knob={};SIM.preRun();return {on:a,offJ03:JSON.stringify(PSV.J03S15)}}")

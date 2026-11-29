@@ -60,10 +60,13 @@ let CK=null;
 {const _hl=heal6;heal6=function(){const r=_hl.apply(this,arguments);try{if(V.act.mp&&r>0)for(const id of ['J04S16','J11S16'])if(on(id))mpGive(id,RULE[id])}catch(e){}return r}}
 {const _t=trig6;trig6=function(ev){const r=_t.apply(this,arguments);try{if(V.act.mp&&ev==='cleanse'&&on('J11S16'))mpGive('J11S16',RULE.J11S16)}catch(e){}return r}}
 
-/* ================= V763 固有MP循環（方案A=2%、B=4%）：零MP基礎技直接命中，每次自身行動最多一次；同源 zmp 被動取高不相加 ================= */
-{const _h2=hitFoe;hitFoe=function(stat,pow,o){const r=_h2.apply(this,arguments);try{const v=K().mp763;if(v&&CK&&o&&o.skill&&r&&!r.miss&&B&&B.p6&&!['法師','大魔導士','咒術師'].includes(JOBN[job6()])){const base=baseSk7().id;
+/* ================= V763 固有MP循環：v21.6 起正式實作（v7_core.js）；此處只記錄回魔量。舊版（無正式實作）時才由 mp763 開關模擬 ================= */
+const F216=typeof MPX216!=='undefined';
+{const _h2=hitFoe;hitFoe=function(stat,pow,o){const pm=B&&B.m216,m0=S.mp,pj=B&&B.j10hT216,h0=S.hp;const r=_h2.apply(this,arguments);try{
+  if(F216){const a=an();if(a&&B&&B.m216!==pm&&S.mp>m0){add(a,'mp763',S.mp-m0);a.mp763n=(a.mp763n||0)+1}if(a&&B&&B.j10hT216!==pj)add(a,'j10s6heal',Math.max(0,S.hp-h0));return r}
+  const v=K().mp763;if(v&&CK&&o&&o.skill&&r&&!r.miss&&B&&B.p6&&!['法師','大魔導士','咒術師'].includes(JOBN[job6()])){const base=baseSk7().id;
   if(CK.k===base&&!(SK[base].mp>0)){const P=B.p6,now=acOf('p');if(P.m763!==now){P.m763=now;const z=effSum('zmp')||0,g=Math.max(0,v-z);
-    if(g>0){const s=rtS6(),m0=S.mp;S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*g/100)));const a=an();if(a){add(a,'mp763',S.mp-m0);a.mp763n=(a.mp763n||0)+1}}}}}}catch(e){SIM.err(e)}return r}}
+    if(g>0){const s=rtS6(),m1=S.mp;S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*g/100)));const a=an();if(a){add(a,'mp763',S.mp-m1);a.mp763n=(a.mp763n||0)+1}}}}}}catch(e){SIM.err(e)}return r}}
 /* ================= 天賦增量：T1034／T1035 各自 CD2，不互斥 ================= */
 {const _ef=effs6;effs6=function(){const L=_ef.apply(this,arguments);if(!K().tal762)return L;return L.map(e=>e.from==='T1034'&&e.k==='evmp'?Object.assign({},e,{k:'evmp762'}):e.from==='T1035'&&e.k==='gauge'?Object.assign({},e,{k:'gauge762'}):e)}}
 {const _oe=onEvade6;onEvade6=function(src){const n0=B&&B.p6?(B.p6.e762n||0):0;const g=B&&!B.evBusy;const r=_oe.apply(this,arguments);try{if(K().tal762&&g&&B&&B.p6){const P=B.p6,now=acOf('p');P.t762=P.t762||{};
@@ -71,8 +74,8 @@ let CK=null;
     if(e.k==='evmp762'){const m0=S.mp;S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*e.v/100)));const a=an();if(a)add(a,'tal762mp',S.mp-m0)}else if(B.rt){B.rt.pgB=(B.rt.pgB||0)+e.v;const a=an();if(a)add(a,'tal762g',e.v)}}}}catch(err){SIM.err(err)}return r}}
 /* ================= 第二輪候選 ================= */
 {const _mc=mpCost6;mpCost6=function(k){const c=_mc.apply(this,arguments);try{if(K().c762r2&&k==='J10S11'&&lastOk7('evade'))return Math.max(1,Math.round(c*12/16))}catch(e){}return c}}
-{const _oe2=onEvade6;onEvade6=function(){const r=_oe2.apply(this,arguments);try{if((K().c762r2||K().c763)&&B&&B.p6&&on('J10S6'))B.p6.j10h=1}catch(e){}return r}}
-{const _h2=hitFoe;hitFoe=function(stat,pow,o){const r=_h2.apply(this,arguments);try{if((K().c762r2||K().c763)&&B&&B.p6&&B.p6.j10h&&o&&o.skill&&r&&!r.miss&&CK){const P=B.p6,now=acOf('p');if(P.j10hT!==now){P.j10hT=now;P.j10h=0;const s=rtS6(),h=Math.round(s.HP*.02*healInM6()),re=Math.min(h,s.HP-S.hp);S.hp+=re;const a=an();if(a)add(a,'j10s6heal',re)}}}catch(e){}return r}}
+{const _oe2=onEvade6;onEvade6=function(){const r=_oe2.apply(this,arguments);try{if(!F216&&(K().c762r2||K().c763)&&B&&B.p6&&on('J10S6'))B.p6.j10h=1}catch(e){}return r}}
+{const _h2=hitFoe;hitFoe=function(stat,pow,o){const r=_h2.apply(this,arguments);try{if(!F216&&(K().c762r2||K().c763)&&B&&B.p6&&B.p6.j10h&&o&&o.skill&&r&&!r.miss&&CK){const P=B.p6,now=acOf('p');if(P.j10hT!==now){P.j10hT=now;P.j10h=0;const s=rtS6(),h=Math.round(s.HP*.02*healInM6()),re=Math.min(h,s.HP-S.hp);S.hp+=re;const a=an();if(a)add(a,'j10s6heal',re)}}}catch(e){}return r}}
 {const _fh=foeHit6;foeHit6=function(f,k,s,o){const r=_fh.apply(this,arguments);try{if(K().c762r2&&B&&B.chg7==='J07S13'&&!B.j713used&&r&&!r.miss&&r.d>0){r.d=Math.max(1,Math.round(r.d*.8));B.j713used=1;const a=an();if(a)add(a,'j713',1)}}catch(e){}return r}}
 {const _us2=useSkill6;useSkill6=function(k){const rel=B&&B.chgRel===k;const r=_us2.apply(this,arguments);try{if(B&&(rel||!B.chg7))B.j713used=0}catch(e){}return r}}
 {const _lr=ls7Rate;ls7Rate=function(r){if(K().c762r2&&CK&&CK.k==='J08S3'&&CK.corr)r=r+5;return _lr.call(this,r)}}

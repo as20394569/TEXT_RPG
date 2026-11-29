@@ -48,7 +48,8 @@ let CUR=null;/* {k,hits:[{f,r}],hp0,low} */
   const x=SK[k],sv=CUR;CUR={k,hits:[],hp0:S.hp,low:S.hp<s.HP*.5,pre:k==='J07S8'?new Set(aliveFoes7().filter(f=>SLOWK.some(id=>stHas(f,id)))):null};
   if(isC('J06S7')&&k==='J06S7'&&!rel){const c=Math.ceil(s.HP*.05);S.hp=Math.max(1,S.hp-c);hit1('J06S7.cost')}
   let ret;try{ret=_us.apply(this,arguments)}finally{const H=CUR;CUR=sv;try{post(k,s,H)}catch(e){console.error(e)}}return ret}}
-function post(k,s,H){if(!isC(k)||!H)return;const ok=H.hits.filter(h=>!h.r.miss),n=ok.length,tgts=[...new Set(ok.map(h=>h.f))];
+const F216=['J02S3','J04S7','J10S3'];/* v21.6 已正式實作：模擬器不再重複套用 */
+function post(k,s,H){if(!isC(k)||!H)return;if(typeof post216==='function'&&F216.includes(k))return;const ok=H.hits.filter(h=>!h.r.miss),n=ok.length,tgts=[...new Set(ok.map(h=>h.f))];
   const self=(id,o)=>buff761(id,o.v,o.dur),sh=(pct)=>shield761(s.HP*pct/100,2);
   switch(k){
     case 'J01S7':for(const f of tgts)if(f!==B){stAdd(f,'ARMOR',{dur:1});hit1('J01S7.armor2')}break;

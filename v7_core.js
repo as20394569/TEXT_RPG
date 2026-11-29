@@ -287,7 +287,7 @@ function supPanel7(){const C=supCfg7(),o=S.sup7||{},pc=v=>Math.round(v*100),kp=s
   return `<div class="panel"><h3>自動補給</h3><p class="sub">自動／全自動戰鬥時的喝藥規則。會先防禦大招、先用有效的治療技能，最後才喝藥。</p>
     <div class="row wrap">${SUP7M.map(m=>`<button class="btn grow${C.mode===m?' pri':''}" data-a="supMode" data-v="${m}">${m}</button>`).join('')}</div>
     <p class="sub">${C.off?'不自動喝藥（治療技能仍會在危急時使用）。':`生命藥：HP 低於 ${pc(C.hp)}%（冷卻 ${C.cd} 次行動）・魔力藥：${C.mp?`MP 低於 ${pc(C.mp)}%（冷卻 10 次行動）`:'關閉'}`}</p>
-    ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="6" max="10" value="${C.cd}" style="width:52px"></label></div>`:''}
+    ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="6" max="10" value="${C.cd}" style="width:64px"></label></div>`:''}
     <div class="row" style="margin-top:6px"><label class="grow">最低金幣保留（全自動補藥不會花到低於此數）<input id="supKeep" type="number" min="0" value="${kp}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div>
     ${o.keep==null?`<p class="sub">目前為預設值（等級×12）。</p>`:''}</div>`}
 {const _st=MV.settings;MV.settings=function(){const o=_st.apply(this,arguments);try{o.b=supPanel7()+o.b}catch(e){}return o}}
@@ -295,3 +295,28 @@ ACT.supMode=function(v){if(!SUP7M.includes(v))return;S.sup7=Object.assign({},S.s
 ACT.supSet=function(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};const o=Object.assign({},S.sup7||{});
   if(o.mode==='自訂'){const h=g('supHp'),m=g('supMp'),c=g('supCd');if(h!=null)o.hp=supCl7(h/100,.1,.9,.45);if(m!=null)o.mp=supCl7(m/100,0,.9,.15);if(c!=null)o.cd=Math.round(supCl7(c,6,10,10))}
   const k=g('supKeep');if(k!=null&&k!==''){o.keep=Math.max(0,Math.floor(+k)||0)}S.sup7=o;save();toast('自動補給已儲存');drawModal()};
+
+/* ---------- v21.6：固有MP回復（零MP基礎技直接命中回最大MP 2%，每次自身行動最多一次；同源回魔取高不疊加；法師／大魔導士／咒術師沿用原機制） ---------- */
+const MPX216=['法師','大魔導士','咒術師'];
+let CUR216=null;/* 目前施放中的技能與命中紀錄 */
+{const _us=useSkill6;useSkill6=function(k,s){const sv=CUR216;CUR216={k,hits:[]};let r;try{r=_us.apply(this,arguments)}finally{const H=CUR216;CUR216=sv;try{post216(k,s||rtS6(),H)}catch(e){console.error(e)}}return r}}
+{const _h=hitFoe;hitFoe=function(stat,pow,o){const r=_h.apply(this,arguments);try{if(CUR216&&o&&o.skill&&r&&B){CUR216.hits.push({f:o.tgt||B,miss:!!r.miss});
+  if(!r.miss){const k=CUR216.k,now=acOf('p');
+    /* 固有MP回復 */
+    if(!MPX216.includes(JOBN[job6()])){const base=baseSk7();if(base&&k===base.id&&!(SK[k].mp>0)&&B.m216!==now){B.m216=now;const g=Math.max(0,2-(effSum('zmp')||0));if(g>0){const s=rtS6();S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*g/100)))}}}
+    /* J10S6 影步：成功迴避後的下一次直接攻擊回最大HP 2%（每次自身行動一次） */
+    if(B.j10h216&&B.j10hT216!==now){B.j10hT216=now;B.j10h216=0;const s=rtS6(),h=Math.round(s.HP*.02*healInM6()),re=Math.max(0,Math.min(h,s.HP-S.hp));S.hp+=re}}}}catch(e){console.error(e)}return r}}
+{const _oe=onEvade6;onEvade6=function(){const r=_oe.apply(this,arguments);try{if(B&&skOk6('J10S6')&&pasOn7('J10S6'))B.j10h216=1}catch(e){}return r}}
+/* 同類護盾保留較高剩餘吸收量，不相加 */
+function shield216(amt,dur){const c=B.psx&&B.psx.SHIELD;if(c&&c.e>acOf('p')&&(c.amt||0)>=amt)return false;return stAdd('p','SHIELD',{amt,dur})}
+function post216(k,s,H){if(!B||!H)return;const ok=H.hits.filter(h=>!h.miss);
+  switch(k){
+    case 'J02S3':if(ok.some(h=>h.f===B))shield216(Math.round(s.HP*.05),2);break;/* 冰縛護盾 */
+    case 'J04S7':if(ok.length)heal6(k,Math.min(4,ok.length)/100,0,s,[]);break;/* 聖光波：每命中一敵 1%，最多 4%，一次治療事件 */
+    case 'J10S3':if(B.psx)delete B.psx.EVAUP;stAdd('p','EVAUP',{v:12+fxvOf6(k),dur:durOf6(k,2)});B.ward216=1;break;/* 影襲：迴避+12、一次性減傷 15% */
+  }}
+{const _fh=foeHit6;foeHit6=function(f,k,s,o){const r=_fh.apply(this,arguments);try{if(B&&B.ward216&&!(o&&o.sure)&&r&&!r.miss&&r.d>0){r.d=Math.max(1,Math.round(r.d*.85));B.ward216=0}}catch(e){}return r}}
+/* 說明文字與實際效果同步 */
+{const T={J02S3:'敵行動速度降低15%，2次行動；命中後自身獲得最大HP 5%護盾，2次行動',J04S7:'附加WEAK，機率50%；每命中一個敵人回復自身最大HP 1%，最多4%',
+  J10S3:'自身迴避+12百分點，2次行動；首次未迴避的直接傷害減少15%',J10S6:'成功迴避後下次直接攻擊增傷20%並回復最大HP 2%，不疊加'};
+  for(const k in T)if(SK[k]){const x=SK[k];x.fx=T[k];x.d=x.act&&x.pow?`${x.dt==='物'?'物理':'魔法'} ${Math.round(x.pow*100)}%，${T[k]}`:T[k];if(x.tg==='雙體'||x.tg==='全體')x.d+=`・${x.tg==='全體'?'全體':'兩個目標'}`}}
