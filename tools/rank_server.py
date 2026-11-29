@@ -170,7 +170,7 @@ def init_db():
     c.executescript(SCHEMA)
     c.executescript(SCHEMA2)
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
-    for col in ('tbud', 'tbT'):                                       # security1：戰鬥時間預算（伺服器累計）
+    for col in ('tbud', 'tbT', 'tick_ep', 'tick_ver'):                # security1：戰鬥時間預算；探索票券（開局即登記）
         if col not in cols:
             c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
     for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
@@ -753,10 +753,10 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(*run_online(k, self.body(4096)))
             if k in ECON:
                 return self.reply(*run_econ(k, self.body(8192)))
-            if k in ('char/state', 'char/create', 'char/sync', 'char/mismatch'):
+            if k in ('char/state', 'char/create', 'char/sync', 'char/mismatch', 'char/ticket'):
                 ln = int(self.headers.get('Content-Length', '0'))
                 d = self.body(LOG_MAX)
-                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln), 'char/mismatch': lambda: char_mismatch(d)}[k]())
+                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln), 'char/mismatch': lambda: char_mismatch(d), 'char/ticket': lambda: char_ticket(d)}[k]())
             fn = {'/api/xfer': self.xfer, '/api/xfer/get': self.xfer_get, '/api/fb': self.fb, '/api/ev': self.ev, '/api/stats': self.stats,
                   '/api/gm/login': self.gm, '/api/gm/check': self.gm, '/api/fb/reply': self.fb_reply, '/api/submit': self.submit}.get(path)
             if not fn:
@@ -1199,6 +1199,40 @@ def tb_cost(steps):
 
 def need_auth_flag():
     need(flags().get('auth'), 403, 'feature off')
+# ---------- 探索票券：開始探索／副本／試煉前向伺服器登記，放棄未提交要付出戰敗代價 ----------
+RUNSTART = {'startRun', 'startDg', 'startTower', 'trial', 'nstStart'}
+MGT = []
+def mob_gold(lv):
+    if not MGT:
+        try:
+            r = SIM.call({'op': 'mg'}); MGT.extend(r.get('mg') or [])
+        except Exception:
+            pass
+    return MGT[max(1, min(len(MGT), lv)) - 1] if MGT else 50 * lv
+def abandon(c, aid):
+    """票券開著卻沒有提交那趟探索（清掉本機紀錄、換裝置、中途送出被拒）：比照戰敗扣金幣（5%，上限同級怪金幣×10），作廢該期種子"""
+    r = char_row(c, aid)
+    if r is None or r['tick_ep'] is None:
+        return r
+    S = json.loads(r['S']); g = int(S.get('gold') or 0); lv = int(S.get('lv') or 1)
+    lost = min(round(g * .05), int(mob_gold(lv)) * 10); S['gold'] = g - lost
+    seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep'], r['tick_ep']]) + 1
+    char_store(c, aid, r, json.dumps(S, ensure_ascii=False, separators=(',', ':')), json.loads(r['ui'] or '{}'), json.loads(r['rng']), r['tseq'], r['ver'] + 1, r['ep'], {str(mx): new_seed()}, r['lastT'], None, 'abandon', 'run ticket ep %d abandoned, -%d' % (r['tick_ep'], lost), items=False)
+    c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL WHERE acc_id=?', (aid,))
+    return char_row(c, aid)
+def char_ticket(d):
+    need_auth_flag(); me = auth(d); need(me, 403, 'login required')
+    with acc_lock(me['id']):
+        with tx() as c:
+            r = char_row(c, me['id']); need(r, 404, 'no character')
+            if r['tick_ep'] is not None:                               # 上一張票沒結算就要新票：視為放棄
+                r = abandon(c, me['id'])
+                return 409, dict(char_state(r), error='abandoned')
+            if int(d.get('base') if d.get('base') is not None else -1) != r['ver']:
+                return 409, dict(char_state(r), error='stale')
+            seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep']]) + 1; sd = new_seed()
+            c.execute('UPDATE chars SET seeds=?, tick_ep=?, tick_ver=? WHERE acc_id=?', (json.dumps({str(mx): sd}), mx, r['ver'], me['id']))
+    return 200, {'ep': mx, 'seed': sd, 'ver': r['ver']}
 def char_get(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     r = char_row(db(), me['id'])
@@ -1206,6 +1240,10 @@ def char_get(d):
         return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
     # security1：fresh 不再換發新種子。換發等於讓客戶端放棄不理想的結果後重抽一組新亂數；
     # 保留同一顆種子時，重來得到的是同一串亂數，沒有重抽效果。只在沒有可用種子時補發。
+    if d.get('fresh') and r['tick_ep'] is not None:                 # 沒有待送紀錄卻有未結算的探索票：放棄
+        with acc_lock(me['id']):
+            with tx() as c:
+                r = abandon(c, me['id'])
     if d.get('fresh') and not json.loads(r['seeds'] or '{}'):
         with acc_lock(me['id']):
             with tx() as c:
@@ -1314,6 +1352,17 @@ def char_sync(d, raw_len):
             rng, seed = None, seeds[str(ep)]
         else:
             return 409, dict(char_state(r), error='bad epoch')
+        has_run = any(e[0] in ('a', 'x') and e[1] in RUNSTART for e in log)
+        if r['tick_ep'] is not None and ep != r['tick_ep'] and ep > r['ep']:   # 有未結算的票卻用別的種子送：那趟被放棄
+            with tx() as c:
+                r2 = abandon(c, me['id'])
+            return 409, dict(char_state(r2), error='abandoned')
+        if r['tick_ep'] is not None and ep == r['tick_ep'] and not has_run:   # 拿了票卻沒開局（試算後不玩）：視為放棄，不能換新票重抽
+            with tx() as c:
+                r2 = abandon(c, me['id'])
+            return 409, dict(char_state(r2), error='abandoned')
+        if has_run and ep != r['tick_ep']:                             # 開始探索的批次必須用票券發的種子
+            return 409, dict(char_state(r), error='illegal', res={'ticket': 'missing'})
         t = now_ms()
         bud = tb_now(r, t); cost = tb_cost(steps)                      # security1：預算由伺服器累計，每批扣除，不再每次給 30 秒寬限
         if cost > bud:
@@ -1357,6 +1406,8 @@ def char_sync(d, raw_len):
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
             if bid:
                 c.execute('INSERT OR IGNORE INTO batches VALUES(?,?,?,?)', (me['id'], bid, ver, now_ms()))
+            if r['tick_ep'] is not None and ep == r['tick_ep']:
+                c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL WHERE acc_id=?', (me['id'],))
             c.execute('DELETE FROM batches WHERE acc_id=? AND ts<?', (me['id'], now_ms() - 7 * 86400000))
             c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
             row = char_row(c, me['id'])

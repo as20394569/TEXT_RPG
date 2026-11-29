@@ -42,6 +42,7 @@ function run(j) {
   W.__J = j;
   if (j.op === 'job') return Object.assign({ ok: true, ver: VER }, W.eval('AUTH.job(window.__J)'));
   if (j.op === 'new') { W.eval('AUTH.__pid=__J.pid'); return Object.assign({ ok: true, ver: VER }, W.eval('AUTH.newChar(__J.name,__J.cls,__J.sex,__J.seed,__J.t)')); }
+  if (j.op === 'mg') return { ok: true, ver: VER, mg: W.eval('V6.MLV.map(r=>r[12])') };
   if (j.op === 'info') return Object.assign({ ok: true, ver: VER }, W.eval('AUTH.info(__J.S)'));
   return { ok: false, error: 'bad op' };
 }

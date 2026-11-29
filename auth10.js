@@ -47,6 +47,8 @@ function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+na
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|inherit|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT)$/;
 /* security1：會產生或消耗金幣、道具、裝備的城鎮操作：探索、戰鬥、劇情中也必須對應畫面上可按的按鈕 */
 const AUTH_TOWNECO=/^(buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|inherit|sockIn|sockOut|dis|disAll|disSel)$/;
+/* 開始探索／副本／試煉：先向伺服器領票券（伺服器登記開局，放棄要付出戰敗代價） */
+const AUTH_RUNSTART=new Set(['startRun','startDg','startTower','trial','nstStart']);
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
 function authInputs(){const o={};try{document.querySelectorAll(AUTH_INPUTS).forEach(el=>{if(el.type==='checkbox'){if(el.checked)o[el.id]=true}else if(el.value!=='')o[el.id]=String(el.value).slice(0,60)})}catch(e){}return Object.keys(o).length?o:0}
 function authSetInputs(o){if(!o)return;for(const k in o){const el=document.getElementById(k);if(!el)continue;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]}}
@@ -58,6 +60,7 @@ function authWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof
     if(AUTH.st==='offline'||AUTH.st==='stale'){authBlocked();return}
     const vv=(v==null||typeof v==='object')?null:(typeof v==='number'?v:String(v).slice(0,80));const t0=authNow();
     if(AUTH_SROLL.has(k)&&!AUTH.worker)return authSroll(k,vv,authInputs(),t0);
+    if(AUTH_RUNSTART.has(k)&&!AUTH.worker){const inp=authInputs(),self=this;return authTicket().then(ok=>{if(!ok)return;const t1=authNow();authRec(['a',k,vv,inp,t1]);AUTH.now=t1;return authLogic(f,self,[vv==null?v:vv,t])})}
     authRec(['a',k,vv,authInputs(),t0]);AUTH.now=t0;
     if(AUTH.rtrAct===k)AUTH.rtr=[];try{return authLogic(f,this,[vv==null?v:vv,t])}finally{if(AUTH.rtrAct===k&&AUTH.rtr){AUTH.rtrOut=AUTH.rtr;AUTH.rtr=null}}};w.__auth=1;w.__f=f;ACT[k]=w}}
 /* 戰鬥：固定 0.05 秒時間步，每一步都記錄 */
@@ -192,6 +195,10 @@ function authTick(){if(AUTH.worker||AUTH.hold)return;
   if(AUTH.q.length&&!AUTH.infl&&AUTH.st!=='version'&&Date.now()>=(AUTH.retryAt||0))authSend();
   if(AUTH.st==='offline'&&!AUTH.infl&&!AUTH.q.length&&Date.now()-(AUTH.lastTry||0)>8000){AUTH.lastTry=Date.now();onlCfg(true).then(()=>{if(ONL.flags){AUTH.st='ok';authBar()}})}}
 async function authIdle(ms){const t0=Date.now();while(Date.now()-t0<(ms||10000)){authTick();if(!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet())return true;await new Promise(r=>AUTH_ST(r,150))}return false}
+async function authTicket(){if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return false}if(AUTH.tkBusy)return false;AUTH.tkBusy=1;
+  try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return false}
+    const r=await onlApi('char/ticket',{base:AUTH.ver});if(r.s!==200){if(r.j&&r.j.S)authAdopt(r.j,true);else await authResync();toast(r.j&&r.j.error==='abandoned'?'上一趟探索沒有完成結算，已比照戰敗處理':'伺服器忙碌，請再試一次');return false}
+    AUTH.ep=r.j.ep;AUTH.rng=authSeed(r.j.seed);AUTH.next=null;AUTH.b0={ep:AUTH.ep,rng0:AUTH.rng.s.slice(),tseq0:AUTH.tseq};authStore();return true}finally{AUTH.tkBusy=0}}
 /* 伺服器擲骰：先把前面的紀錄送完，再單獨送這一筆，等伺服器回傳結果後採用 */
 async function authSroll(k,v,inp,t){if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return}if(AUTH.srBusy)return;AUTH.srBusy=1;
   try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return}
