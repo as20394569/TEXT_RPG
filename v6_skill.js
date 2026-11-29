@@ -219,8 +219,11 @@ const MSTH=[0,30,100,250,500],WPTH=[0,20,60,150,300];
 const thLv=(n,T)=>{let l=1;for(let i=0;i<T.length;i++)if(n>=T[i])l=i+1;return l};
 const skmLv6=k=>thLv((S.skm||{})[k]||0,MSTH);
 const wpKey6=()=>jobEq6(job6()).main||'武器';
+/* 顯示名稱：狂戰士可用巨斧與雙手劍，顯示「雙手武器」；存檔鍵（S.wpm）仍用 wpKey6，進度不變 */
+const WPLBL6={berserker:'雙手武器'};
+const wpLbl6=()=>WPLBL6[job6()]||wpKey6();
 const wpnLv6=()=>thLv((S.wpm||{})[wpKey6()]||0,WPTH);
-function wpnBase6(){try{const u=S.eq.main||S.eq.weapon,g=u&&gearBy(u);if(!g)return {};if(typeof gearBase6==='function')return gearBase6(g);const o=typeof gearStat==='function'?gearStat(g):{};return {atk:o.atk||0,mag:o.mag||0,def:0}}catch(e){return {}}}
+function wpnBase6(){try{const u=S.eq.main||S.eq.weapon,g=u&&gearBy(u);if(!g)return {};if(typeof wornOk6==='function'&&g.k&&!wornOk6(g,'main'))return {};if(typeof gearBase6==='function')return gearBase6(g);const o=typeof gearStat==='function'?gearStat(g):{};return {atk:o.atk||0,mag:o.mag||0,def:0}}catch(e){return {}}}
 
 /* ---------- 成本、冷卻 ---------- */
 function mpCost6(k){const x=SK[k];if(!x||!x.mp)return 0;const s=rtS6();let c=x.mp*(.5+S.lv/100)*(1-Math.min(50,s.MPCUT||0)/100);
@@ -363,7 +366,7 @@ function onHurt6(d,sh0){if(!B||!B.p6)return;const s=rtS6(),P=B.p6;
   for(const e of effK('lowgauge'))if(S.hp>0&&S.hp<s.HP*e.th/100&&!P.once[e.from]){P.once[e.from]=1;B.rt.pg=Math.min(100,B.rt.pg+e.v)}}
 /* 勝利：回 5% HP、8% MP（企劃表）＋被動；武器熟練 +1 */
 function onWin6(){if(!S)return;const s=stats();let hp=5;for(const e of effK('winhp'))hp+=e.v;S.hp=Math.min(s.HP,S.hp+Math.round(s.HP*hp/100));S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*.08));
-  S.wpm=S.wpm||{};const k=wpKey6(),l0=wpnLv6();S.wpm[k]=(S.wpm[k]||0)+1;if(wpnLv6()>l0)toast(`${k}熟練提升到 Lv.${wpnLv6()}`)}
+  S.wpm=S.wpm||{};const k=wpKey6(),l0=wpnLv6();S.wpm[k]=(S.wpm[k]||0)+1;if(wpnLv6()>l0)toast(`${wpLbl6()}熟練提升到 Lv.${wpnLv6()}`)}
 
 /* ---------- 掛到戰鬥流程 ---------- */
 try{if(Array.isArray(FK)&&!FK.includes('sx'))FK.push('sx')}catch(e){}
@@ -444,7 +447,7 @@ function skTab6(){const j=job6(),L=jobSk6(j,null);const row=k=>{const ok=skOk6(k
     return `<div class="item cy-sk ${ok?'':'off'}"><span class="ico c2">${icon(skIcK6(k.id),ic('skill'))}</span><span class="grow"><b>${esc(k.n)}${k.act?'':'<small class="tag off">被動</small>'}${ok?(k.act?`　<small>熟練 Lv.${ml}${nx?` ${mc}/${nx}`:''}</small>`:''):`　<small class="tag red">Lv.${k.lv}</small>`}</b><span class="sub">${k.act?`${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}${k.cd?`・冷卻 ${cdOf6(k.id)} 秒`:''}・`:''}${esc(k.d||k.fx)}</span></span></div>`};
   const wl=wpnLv6(),wc=(S.wpm||{})[wpKey6()]||0;
   return `<div class="panel"><h3>技能　<small class="sub">${JOBN[j]||''}</small></h3><div class="list">${L.filter(k=>k.act).map(row).join('')}</div><h3 style="margin-top:8px">被動</h3><div class="list">${L.filter(k=>!k.act).map(row).join('')}</div>
-   <p class="sub">${esc(wpKey6())}熟練 Lv.${wl}${WPTH[wl]?`（${wc}/${WPTH[wl]}）`:''}：武器攻擊 +${wl-1}%。技能用越多次越熟練，每級傷害 +1%。</p></div>`}
+   <p class="sub">${esc(wpLbl6())}熟練 Lv.${wl}${WPTH[wl]?`（${wc}/${WPTH[wl]}）`:''}：武器攻擊 +${wl-1}%。技能用越多次越熟練，每級傷害 +1%。</p></div>`}
 function talTab6(){const T=TALS(),br=[...new Set(T.map(t=>t.br))],free=talFree6();if(!T.length)return '<div class="panel"><p class="sub">沒有天賦。</p></div>';
   const sel=T.find(t=>t.id===TALSEL)||null;
   const col=b=>`<div class="tal-c"><b class="tal-h">${esc(b)}</b>${T.filter(t=>t.br===b).map(t=>{const n=(S.tal||{})[t.id]||0,can=talCan6(t);return `<button class="tal-n ${n?'on':''} ${can?'can':''} ${TALSEL===t.id?'sel':''}" data-a="talSel" data-v="${t.id}"><span>${esc(t.n)}</span><small>${n}/${t.max}${S.lv<t.lv?`・Lv${t.lv}`:''}</small></button>`}).join('')}</div>`;

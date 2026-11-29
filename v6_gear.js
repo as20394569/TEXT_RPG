@@ -71,11 +71,16 @@ const jobName=()=>S.adv&&ADV[S.adv]?ADV[S.adv].n:CLS[S.cls].n;
 const jobEq=()=>V6.JOBEQ.find(j=>j.job===jobName())||V6.JOBEQ.find(j=>j.job===CLS[S.cls].n)||V6.JOBEQ[0];
 const dexMain=()=>jobEq().main_attr==='敏';
 /* 主手的第二種武器：狂戰士可用雙手巨斧或雙手劍（Excel 未指定雙手劍職業；同為斬擊、雙手占用） */
-const MAINALT={'狂戰士':['GREATSWORD']};
+/* 劍士：單手劍或雙手劍；狂戰士：巨斧或雙手劍 */
+const MAINALT={'劍士':['GREATSWORD'],'狂戰士':['GREATSWORD']};
+/* 副手的額外選擇：Excel 劍士副手為「空」，改為主手是單手武器時可拿盾牌（雙手武器一律占用副手） */
+const OFFALT={'劍士':['SHIELD']};
+const offTypes6=J=>[...(['空','占用'].includes(J.off)?[]:[TYK[J.off]]),...(OFFALT[J.job]||[])];
 function canUseType(k,sl){const J=jobEq();if(/^[HBF]_/.test(k))return k.endsWith('_'+ARMK[J.armor])&&(!sl||slotsOfType(k).includes(sl));if(k==='NECK'||k==='RING')return !sl||slotsOfType(k).includes(sl);
-  if(sl==='off')return !['空','占用'].includes(J.off)&&TYK[J.off]===k;if(sl==='main'||!sl)return TYK[J.main]===k||(MAINALT[J.job]||[]).includes(k)||(!sl&&TYK[J.off]===k);return false}
+  if(sl==='off')return offTypes6(J).includes(k);if(sl==='main'||!sl)return TYK[J.main]===k||(MAINALT[J.job]||[]).includes(k)||(!sl&&offTypes6(J).includes(k));return false}
 function equipSlots(g){return slotsOfType(g.k).filter(sl=>canUseType(g.k,sl))}
-const offBlocked=()=>{const J=jobEq();if(['空','占用'].includes(J.off))return true;const m=gearBy(S.eq.main);return !!(m&&V6.EQ[m.k].occ===2)};
+/* 副手是否被擋：職業沒有副手，或身上（合法）主手是雙手武器 */
+const offBlocked=()=>{const J=jobEq();if(!offTypes6(J).length)return true;const m=gearBy(S.eq.main);return !!(m&&m.k&&V6.EQ[m.k]&&V6.EQ[m.k].occ===2&&canUseType(m.k,'main'))};
 function canEquip(g,sl){if(!g)return false;sl=sl||equipSlots(g)[0];if(!sl||!canUseType(g.k,sl))return false;if(g.lv>S.lv)return false;if(sl==='off'&&offBlocked())return false;return true}
 /* ---------- 裝備實例 ---------- */
 function genGear(k,lv,r){lv=Math.max(1,Math.min(100,Math.round(lv)));const e=V6.EQ[k];const n=(RAR[r].a||0)+(r>=1&&e.occ===2?1:0);
@@ -298,7 +303,7 @@ Object.assign(MV,{
 });
 function eqSet(g,sl){if(!canEquip(g,sl))return false;if(sl==='main'&&V6.EQ[g.k].occ===2)S.eq.off=null;for(const s of SL6)if(S.eq[s]===g.u)S.eq[s]=null;S.eq[sl]=g.u;clamp();return true}
 Object.assign(ACT,{
-  equip(v){const [u,sl0]=String(v).split('|'),g=gearBy(+u);if(!g)return;const sl=sl0||equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl)){toast(g.lv>S.lv?`需要 Lv.${g.lv}`:'目前無法裝備');return}toast(`裝備了 ${gearName(g)}`);save();closeM();render()},
+  equip(v){const [u,sl0]=String(v).split('|'),g=gearBy(+u);if(!g)return;const sl=sl0||equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl)){toast(g.lv>S.lv?`需要 Lv.${g.lv}`:sl==='off'&&canUseType(g.k,'off')&&offBlocked()?'雙手武器不能搭配副手':'目前無法裝備');return}toast(`裝備了 ${gearName(g)}`);save();closeM();render()},
   dropEq(u,el){const g=gearBy(+u);if(!g||!dropUp(g))return;const sl=equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl))return;if(el&&el.closest){const d=el.closest('.drop');if(d){d.classList.add('done');el.remove()}}save();toast(`換上 ${gearName(g)}`)},
   unequip(sl){S.eq[sl]=null;clamp();save();closeM();render()},
   gboxTake(){let n=0;while((S.gbox||[]).length&&S.gear.length<100){S.gear.push(S.gbox.shift());n++}toast(n?`領取 ${n} 件`:'背包已滿');save();render()},
