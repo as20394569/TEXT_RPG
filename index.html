@@ -2140,7 +2140,8 @@ async function gmCheck(){try{
   const s=sessionStorage.getItem('ao_gms');if(!s)return;const j=await gmApi('/api/gm/check',{sess:s});if(j&&j.gm)gmOn();else sessionStorage.removeItem('ao_gms')}catch(e){}}
 setTimeout(gmCheck,300);
 FXLAB=/[?&]fxlab=1/.test(location.search);/* 特效工作室：不存檔，不需要管理員 */
-async function maintCheck(){try{const r=await fetch('maint.json?'+Date.now(),{cache:'no-store'});const j=await r.json();const on=!!(j&&j.on)&&!GM&&!FXLAB;if(on!==MAINT){MAINT=on;maintDraw(j)}}catch(e){}}
+const BETA=/[?&]beta=1/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);/* 本機私人封測（beta.html）：只在本機網址略過停服遮罩，正式網站不受影響 */
+async function maintCheck(){try{const r=await fetch('maint.json?'+Date.now(),{cache:'no-store'});const j=await r.json();const on=!!(j&&j.on)&&!GM&&!FXLAB&&!BETA;if(on!==MAINT){MAINT=on;maintDraw(j)}}catch(e){}}
 function maintDraw(j){let el=document.getElementById('maint');if(!MAINT){if(el)el.remove();return}try{if(S)save();if(FA)faStop()}catch(e){}if(!el){el=document.createElement('div');el.id='maint';document.body.appendChild(el)}
   el.innerHTML=`<div class="mt-box"><div class="mt-ic">🔧</div><h2>停服維修中</h2><p>${esc((j&&j.msg)||'蒼藍誓約 Online 正在進行維修，開服時間另行公告。')}</p><p class="sub">你的存檔已安全保存，維修期間不會有任何變動。</p><button class="btn" onclick="location.reload()">重新整理</button></div>`}
 setInterval(maintCheck,60e3);maintCheck();
