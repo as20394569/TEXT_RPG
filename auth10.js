@@ -94,6 +94,7 @@ function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.repl
     else if(k==='s'){if(!Number.isInteger(e[1])||e[1]<1||e[1]>200000||e.length!==2){res.bad++;continue}const n=e[1];for(let j=0;j<n;j++){if(B&&B.rt&&!B.rt.done){try{rtStep(.05)}catch(x){if(res.err.length<5)res.err.push('step: '+String(x&&x.message||x).slice(0,120))}res.s++}else{res.bad++;break}}}
     else if(k==='t'){if(o.clampT&&!(typeof e[2]==='number'&&isFinite(e[2]))){res.bad++;continue}const t=AUTH.T[e[1]];if(t&&o.clampT){const tf=o.clampT(+e[2]||0);if(tf<t.rt+t.ms*.8-100){res.bad++;(res.early=res.early||0);res.early++;continue}}if(t){delete AUTH.T[e[1]];try{authLogic(t.fn,null,t.a)}catch(x){if(res.err.length<5)res.err.push('timer: '+String(x&&x.message||x).slice(0,120))}res.t++}else res.bad++}
     else if(k==='w'){const tw=o.clampT?o.clampT(+e[1]||0):(+e[1]||AUTH.now);if(B&&tw-(AUTH.lastA||0)>=9000){AUTH.now=tw;try{authLogic(wdAct.__f||wdAct,null,[])}catch(x){}res.w=(res.w||0)+1}else res.bad++}
+    else if(k==='k'){if(typeof e[1]!=='string'||typeof e[2]!=='string'){res.bad++;continue}AUTH.rng=authSeed(e[1]);AUTH.rngD=authSeed(e[2]);res.k=(res.k||0)+1}   /* 伺服器權威探索：每段開頭換新的秘密種子 */
     else if(k==='b'){AUTH.T={}}
     else res.bad++}}
   finally{AUTH.replay=!!AUTH.worker;AUTH.cq=null}return res}

@@ -35,7 +35,8 @@ EVC = threading.Condition()      # 長輪詢喚醒
 DEFAULT_FLAGS = {'chat': True, 'friends': True, 'dm': True, 'guild': True, 'poll': True,
                  'auth': False, 'daily': False, 'guildfee': False,    # 第二階段：重播一致性未通過驗收，預設關閉（測試時以 flags.json 開啟）
                  'market': False, 'rank': False,                      # 交易所、競爭排行榜：安全驗收通過前不開放
-                 'worldboss': False}                                  # 世界首領：尚未實作可信結算
+                 'worldboss': False,                                  # 世界首領：尚未實作可信結算
+                 'play': False}                                       # 伺服器權威探索（authoritative1）：驗收前關閉                                  # 世界首領：尚未實作可信結算
 
 def flags():
     f = dict(DEFAULT_FLAGS)
