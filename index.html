@@ -2307,7 +2307,7 @@ function vTowerCard(){if(!towerOpen())return `<div class="panel area lock"><div 
 /* 首領前哨的戰前準備：三選一，各有代價 */
 const PREP={scout:{n:'🔭 偵察動向',d:'摸清首領的習慣，開戰時首領 HP -12%'},trap:{n:'🪤 布置陷阱',d:'用一瓶治療藥水當誘餌，首領開場中毒 12 秒、攻擊下降 6 秒'},camp:{n:'🔥 營火調息',d:'免費回復 30% HP／MP，但火光驚動首領：攻擊 +12%'}};
 const prepCost=L=>20+L*8;
-const BBOX={gold:{n:'👑 金冠寶箱',d:'穩穩到手：大把金幣＋強化石×1'},blue:{n:'💠 蒼紋寶箱',d:'一件稀有以上裝備，12% 升為史詩'},seal:{n:'⛓️ 封印寶箱',d:'賭一把：17% 史詩裝備，否則落空'}};
+const BBOX={gold:{n:'👑 金冠寶箱',d:'穩穩到手：大把金幣＋強化石×1'},blue:{n:'💠 蒼紋寶箱',d:'45% 一件稀有以上裝備（12% 升為史詩），否則強化石×2'},seal:{n:'⛓️ 封印寶箱',d:'賭一把：17% 史詩裝備，否則落空'}};
 /* 霧核：中段強敵掉落，三選一，本趟冒險生效（RUN.core）。改變打法而不是單純加數值 */
 const MCORE={fang:{i:'⚡',n:'獵牙霧核',d:'敵人 HP 高於 70% 時，你的傷害 +30%',tip:'開場爆發、疾風流',d2:'敵人 HP 高於 70% 時，你的傷害 +45%'},
   exec:{i:'🗡',n:'斷罪霧核',d:'敵人 HP 低於 35% 時，你的傷害 +40%',tip:'收尾、連擊流',d2:'敵人 HP 低於 35% 時，你的傷害 +60%'},
@@ -2356,7 +2356,7 @@ function corePick(k){const v=RUN&&RUN.view;if(!v||!v.core||RUN.core||!MCORE[k]||
 function bossBoxHtml(v){if(v.box===2)return v.boxR||'';return `<div class="lbl">首領的寶物堆（只能帶走一箱）</div><div class="list">${Object.keys(BBOX).map(k=>`<button class="btn" style="text-align:left" data-a="bossBox" data-v="${k}"><b>${BBOX[k].n}</b><br><span class="sub">${BBOX[k].d}</span></button>`).join('')}</div>`}
 function bossBox(k){const v=RUN&&RUN.view;if(!v||v.box!==1||!BBOX[k])return;const L=v.boxL||S.lv,t=dropTier(RUN.area);let x='';DROPS=[];
   if(k==='gold'){const g=Math.round((40+L*25)*(.9+Math.random()*.2));S.gold+=g;RUN.loot.gold+=g;addItem('stone',1);x=`箱裡塞滿了金幣：獲得 ${g} G、強化石×1。`}
-  else if(k==='blue'){const g=minG(rollGear(t,Math.random()<.125?3:2,2));RUN.loot.items.push(gearName(g));x=`蒼紋在掌心亮起：獲得【${gearName(g)}】。`}
+  else if(k==='blue'){if(Math.random()<.45){const g=minG(rollGear(t,Math.random()<.125?3:2,2));RUN.loot.items.push(gearName(g));x=`蒼紋在掌心亮起：獲得【${gearName(g)}】。`}else{addItem('stone',2);x='蒼紋閃了一下就暗了，只剩強化石×2。'}}   /* V7.7：取消必掉 */
   else{if(Math.random()<.175){const g=rollGear(t,3,2,true);RUN.loot.items.push(gearName(g));x=`封印應聲碎裂——獲得【${gearName(g)}】！`}else{const g=10+L*5;S.gold+=g;RUN.loot.gold+=g;x=`鎖鏈落下，裡面只有灰塵和幾枚銅幣（${g} G）。下次運氣會更好。`}}
   v.box=2;v.boxR=`${dropFx()}<p class="sub" style="color:var(--exp)">${BBOX[k].n}：${x}</p>`;try{SFX.holy(0)}catch(e){}save();render()}
 function gatePrep(L){if(RUN.prep)return `<p class="sub" style="color:var(--exp)">已完成準備：${PREP[RUN.prep].n}</p>`;const g=prepCost(L),pot=potCount('hp');
@@ -2385,7 +2385,7 @@ function vRun(){if(RUN.tower)return vTower();const a=AREAS[RUN.area],v=RUN.view,
   else if(v.type==='event'){const e=v.ev;
     body=`<div class="panel">${art(e.img||'event_'+e.id,e.n)}<h3>${e.n}${v.fate?' <span class="tag red">🎲 命運之地</span>':''}</h3><p>${e.t}</p>`;
     if(v.phase==='ask')body+=`<div class="list">${e.o.map((o,i)=>`<button class="btn opt" data-a="evPick" data-v="${i}"${evLack(o)?' disabled':''}><span>${o.l}</span>${o.safe?evCostTag(o):(()=>{const md=Math.floor(S.attr[o.a]/4),dc=o.dc+RUN.area*3,p=Math.max(5,Math.min(95,(21-(dc-md))*5));return `<span class="tag ${p>=60?'ok':p<40?'bad':''}">${ATTR[o.a]} 成功率 ${p}%</span>`})()}</button>`).join('')}</div><p class="sub">檢定：d20 + 屬性修正 ≥ 難度（DC）即成功。骰出 20 必定大成功，1 必定失敗。</p>`;
-    else if(v.phase==='roll')body+=`<div class="die" id="die">?</div><p class="calc sub">擲骰中…</p>`;
+    else if(v.phase==='roll'||(EVANIM&&EVANIM.st===RUN.step&&Date.now()<EVANIM.t))body+=`<div class="die" id="die">?</div><p class="calc sub">擲骰中…</p>`;
     else body+=(v.r?`<div class="die ${v.r.ok?'ok':'ng'}">${v.r.d}</div><p class="calc">d20 <b>${v.r.d}</b> + ${ATTR[v.r.a]}修正 <b>${v.r.mod}</b> = <b>${v.r.d+v.r.mod}</b>　／　DC ${v.r.dc}<br><b style="color:var(--${v.r.ok?'exp':'hp'})">${v.r.d===20?'大成功！':v.r.d===1?'大失敗…':v.r.ok?'檢定成功':'檢定失敗'}</b></p>`:'')+
       `<p>${v.text}</p>${v.gain.length?`<div class="chips">${v.gain.map(g=>`<span class="chip">${g}</span>`).join('')}</div>`:''}${v.amb?'<button class="btn pri big" data-a="evFight">迎戰！</button>':`<button class="btn pri big" data-a="${last?'finish':'runNext'}">${last?'完成冒險':'繼續前進'}</button>`}`;
     body+='</div>'}
@@ -2945,9 +2945,10 @@ function evCostTag(o){if(o.need){const h=itemCount(o.need[0]);return `<span clas
 function evPick(i){const v=RUN.view,o=v.ev.o[i];if(!o||v.phase!=='ask'||evLack(o))return;if(o.need)addItem(o.need[0],-o.need[1]);
   if(o.safe){v.phase='done';v.r=null;v.text=you(o.ok.t);v.gain=applyOut(o.ok,false);if(v.ev.w){const e=wanderDone(v.ev,o);if(e){v.text=you(e);const g=applyOut({gold:4,exp:4,stone:2},false);v.gain=v.gain.concat(g)}}save();render();return}
   const d=R(1,20),mod=Math.floor(S.attr[o.a]/4),dc=o.dc+RUN.area*3,ok=d===20||(d!==1&&d+mod>=dc);
-  v.phase='roll';render();let n=0;
-  const tm=setInterval(()=>{const el=$('#die');if(el)el.textContent=R(1,20);
-    if(++n>=10){clearInterval(tm);if(!RUN||RUN.view!==v)return;const out=ok?o.ok:o.ng;v.phase='done';v.r={d,mod,dc,ok,a:o.a};v.text=you(out.t);v.gain=applyOut(out,ok&&d===20,v.fate);evTwist(v,ok,d);if(ok)track('check');save();render()}},70)}
+  /* 結果當場結算（伺服器重播沒有計時器，舊版用 setInterval 結算會讓線上獎勵不入帳）；擲骰動畫只是畫面效果 */
+  const out=ok?o.ok:o.ng;v.phase='done';v.r={d,mod,dc,ok,a:o.a};v.text=you(out.t);v.gain=applyOut(out,ok&&d===20,v.fate);evTwist(v,ok,d);if(ok)track('check');save();
+  EVANIM={st:RUN.step,t:Date.now()+700};render();try{if(typeof AUTH==='undefined'||!AUTH.worker)setTimeout(()=>{EVANIM=null;if(RUN&&RUN.view&&RUN.view.type==='event')render()},720)}catch(e){}}
+var EVANIM=null;
 function evTwist(v,ok,d){const T=['atk','def','luck'],N={atk:'劍之紋',def:'盾之紋',luck:'星之紋'};
   if(d===20){const x=rollGear(dropTier(RUN.area),2,undefined,undefined,GDROP6.EVT);if(x){minG(x);v.gain.push('大成功獎勵：'+gearName(x));RUN.loot.items.push(gearName(x))}}
   if(ok&&!RUN.bless&&Math.random()<(v.fate?.5:.25)){RUN.bless=pick(T);v.gain.push(`✨ 旅途祝福：${N[RUN.bless]}（本趟生效）`);v.text+='<br><span class="sub">離開時，你感覺有股溫暖的力量跟著你。</span>'}
@@ -2991,7 +2992,7 @@ function vDg(){return DG.map((D,d)=>{
   <div class="list">${D.segs.map((ar,k)=>{const a=AREAS[ar],open=areaOpen6(ar)&&(k===0||S.cleared[D.segs[k-1]]),u=BOSSU[a.boss]&&GEAR[BOSSU[a.boss]];
     return `<div class="item"><span class="grow"><b>第 ${k+1} 段　${a.n}</b>　<span class="sub">Lv ${a.lv}・首領 ${MOBS[a.boss].n}${S.cleared[ar]?'・已通關':''}</span>${u?`<span class="sub">首領專屬：<b class="c4">${u.n}</b></span>`:''}</span>${open?`<button class="btn ${k===0?'pri':''} sm" data-a="startDg" data-v="${d}:${k}">${k===0?'從頭挑戰':'從這段開始'}</button>`:`<span class="sub">${k===0?'主線到這裡後解鎖':'打倒上一段首領後解鎖'}</span>`}</div>`}).join('')}</div></div>`}).join('')}
 function finish(done){const l=RUN.loot,a=AREAS[RUN.area];let extra='';if(done&&RUN.dg){const D=DG[RUN.dg.d];if(RUN.dg.k===D.segs.length-1&&RUN.nodes[RUN.nodes.length-1]==='boss'&&S.cleared[RUN.area]){S.dgc=S.dgc||{};const df=RUN.dg.diff||0;if(df===2)try{wkSt().hell++}catch(e){}if((S.dgc[RUN.dg.d]||0)<df+1){S.dgc[RUN.dg.d]=df+1;if(df<2)extra+=`<p style="color:var(--exp)">「${D.n}」${DGDN[df]}難度通關！解鎖${DGDN[df+1]}難度。</p>`}}}if(done&&!RUN.tower)bondGain(.25,'一起完成冒險');
-  if(done){const bonus=Math.round((12+a.base*6)*2);S.gold+=bonus;track('run');extra+=`<p>完成獎勵：${bonus} G</p>`}
+  if(done){track('run');if(!RUN.done7){const bonus=Math.round((12+a.base*6)*2);S.gold+=bonus;extra+=`<p>完成獎勵：${bonus} G</p>`}}   /* 一般探索的完成獎勵已由 v7 結算（RUN.done7），不再重複發金幣 */
   RUN=null;B=null;save();TAB='adv';render();
   openM('msg',{t:done?'冒險完成':'撤退回城',b:`<div class="panel"><h3>${a.n}　結算</h3><p>金幣 ${l.gold} G　／　經驗 ${l.exp} EXP</p>${l.items.length?`<p>戰利品：${l.items.join('、')}</p>`:''}${extra}</div><button class="btn pri big" data-a="closeM">確定</button>`})}
 
@@ -3204,6 +3205,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'22.2',d:'2026-11-30',t:'第二階段公開測試',b:'①全服進度重置：帳號、Google 登入、好友、聊天與意見回饋保留；角色、裝備、金幣、道具、任務、掛機收益、信箱、公會與排行榜清除。②第一階段帳號獲得永久稱號「蒼藍先驅者」與「蒼藍誓約」限定職業外觀 26 款（製作中的外觀完成後自動開放），稱號與外觀沒有戰力加成。③稱號系統：8 大分類，可切換或隱藏，顯示於角色資訊、排行榜與聊天。④外觀系統：角色頁可切換普通／限定職業外觀。⑤雙手劍與盾牌開放；掉落與幸運規則調整；困難／煉獄副本經驗、金幣提高並有額外掉落；霧淵經驗依玩家等級上限計算；可重接委託每條每天最多 3 次；首領蒼紋寶箱不再必出裝備；事件擲骰獎勵修正；探索完成金幣不再重複發放。'},
 {v:'22.1.1',d:'2026-11-29',t:'惡夢模式停用',b:'惡夢模式（怪物 +10 級、經驗與金幣 ×2.5）會繞過正式成長曲線，先行停用並移除入口；進行中的惡夢探索會改為一般難度。已獲得的等級與物品不受影響。'},
 {v:'22.1',d:'2026-11-29',t:'開服前整理',b:'①裝備掉落改為全職業均等，總掉落率與稀有度不變；雙手劍暫不掉落。②轉職後新職業穿不了的裝備會自動卸下放回背包，不再計入屬性。③一鍵出售／分解預設保護其他職業裝備，可在背包切換「含他職裝備」。④修正事件寶物最低稀有度沒有生效。⑤全自動掛機正式移除；戰鬥自動、自動喝藥、背景掛機保留，道具商店新增「一鍵補給藥水」。⑥線上角色的設定頁移除存檔碼、裝置轉移與舊雲端同步。'},
 {v:'22.0.1',d:'2026-11-29',t:'安全性修正',b:'①雲端存檔加入格式與數值檢查（合法舊存檔照常可用）。②轉移碼只能使用一次，預覽不再傳送存檔內容，並加強嘗試次數限制。③登入嘗試同時依帳號與來源限制。④公會會長需先轉讓才能離開，只剩自己時才能解散。⑤即時通知、意見回報加入連線與頻率上限。遊戲內容與數值沒有變動。'},

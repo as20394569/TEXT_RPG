@@ -5,7 +5,9 @@
 (function(){'use strict';})();
 const ZN6=V6.ZONE;
 /* 平衡（主線）：企劃表的經驗基準要打上百隻才升一級，改成同級普通怪約 8～20 隻升一級 */
-const expBase6=L=>Math.max(V6.MLV[Math.max(1,Math.min(100,Math.round(L)))-1][11],Math.round(need(Math.max(1,Math.min(99,Math.round(L))))/(8+.12*L)));
+/* V7.7：怪物 EXP 改為固定表（Lv1～100），與升級需求 need()/NEEDV2 完全脫鉤；數值＝V22.1 實際生效值，調整升級曲線不再連帶放大怪物 EXP */
+const MEXP6=[10,18,30,45,65,88,115,147,184,224,291,368,456,555,665,787,921,1067,1225,1395,1578,1773,1981,2202,2436,2683,2943,3216,3503,3802,4127,4467,4821,5190,5573,5970,6382,6808,7249,7704,8173,8657,9156,9668,10195,10736,11291,11860,12445,13043,13360,13677,13994,14311,14629,14946,15263,15580,15898,16214,16531,16847,17164,17480,17795,18110,18426,18741,19055,19369,20122,20889,21670,22464,23271,24092,24926,25774,26634,27510,28397,29298,30212,31139,32079,33032,33999,34978,35970,36976,37977,38989,40016,41054,42104,43167,44242,45329,46429,46150];
+const expBase6=L=>MEXP6[Math.max(1,Math.min(100,Math.round(L)))-1];
 const MLV6=lv=>V6.MLV[Math.max(1,Math.min(100,Math.round(lv)))-1];/* [lv,hp低,hp高,攻低,攻高,防低,防高,抗低,抗高,秒低,秒高,EXP,金幣] */
 const RANK6={N:V6.MRANK[0],E:V6.MRANK[1],B:V6.MRANK[2]};
 const ROLE6=Object.fromEntries(V6.MROLE.map(r=>[r.id,r]));
@@ -441,8 +443,10 @@ function gearDrop6(L,rk,got,opt){try{if(typeof dropGear6==='function'){const gs=
 function zst6(z){S.z6=S.z6||{};return S.z6[z]||(S.z6[z]={ex:0,kN:0,kE:0,kB:0,ch:0,ga:0})}
 function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind==='elite'?'E':'N'),T=B.tot||(B.tot={exp:0,gold:0,got:[],names:[]}),got=T.got,s=stats();
   const row=MLV6(L),R=RANK6[rk],xm=(B.nm?2.5:1)*(B.xmul||1),z=zoneOf6();
-  const exp=Math.round(expBase6(L)*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(L)*(1+(s.EXP||0)/100));
-  const gold=Math.round(row[12]*R.gold*(B.gmul||1)*(B.nm?2.5:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
+  const dgD=RUN&&RUN.dg?(RUN.dg.diff||0):0,dgK=[1,1.25,1.6][dgD]||1;   /* V7.7：困難／煉獄副本 EXP、金幣 ×1.25／×1.6，另有額外裝備掉落判定 */
+  const EL=RUN&&RUN.tower?Math.min(L,S.lv+3):L;   /* V7.7：霧淵怪物等級固定，EXP 最多以「玩家等級＋3」計算，防止低等刷高層 */
+  const exp=Math.round(expBase6(EL)*dgK*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(L)*(1+(s.EXP||0)/100));
+  const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?2.5:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
   S.gold+=gold;T.exp+=exp;T.gold+=gold;T.names.push(B.name);
   if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),1,got);if(bs)give6(zmat6(z,5),1,got)}
   if(Math.random()<.04)give6(zcons6(z,0),1,got);
@@ -451,7 +455,8 @@ function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind
     const gp=B.rare6||B.hoard&&rk!=='B'?GDROP6.RARE:rk==='B'?(B.mid7?GDROP6.MID:GDROP6.B):GDROP6[rk]!=null?GDROP6[rk]:GDROP6.N;
     gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z});
     if(B.bonusGear6)gearDrop6(L,'N',got,{p:GDROP6.CURSE,nomul:1,zone:z});
-    if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})}
+    if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})
+    if(dgD&&Math.random()<[0,.25,.5][dgD])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})}
   if(B.bonus6){const b=B.bonus6;if(b.mat!=null)give6(zmat6(z,b.mat),b.n||1,got)}
   got.push(...liveDrop(bs));
   track('kill',B.id);S.st.kills++;if(S.dex){S.dex.m[B.id]=(S.dex.m[B.id]||0)+1}if(bs&&B.nm)S.st.nmboss=(S.st.nmboss||0)+1;
@@ -525,10 +530,13 @@ function q6Rw(q,doit){const z=q6Z(q),row=MLV6(zMid6(z)),out=[];let m;const r=q.r
   const rg=/稀有裝備1/.test(r);if(rg)out.push('稀有裝備');
   if(doit){if(gd)S.gold+=gd;mats.forEach(([id,n])=>addItem(id,n));if(rg){const got=[];gearDrop6(zMid6(z),'E',got,{force:1,rar:'R',zone:z});if(got.length)out.push(...got)}if(ex)gainExp(ex)}
   return out.join('、')}
+/* V7.7：可重接委託每條每天最多回報 Q6CAP 次（一次性委託不受影響） */
+const Q6CAP=3;
+function q6Cap(q,use){if(/一次性/.test(q.rep))return true;const d=today();if(!S.q6d||S.q6d.d!==d)S.q6d={d,n:{}};const c=S.q6d.n[q.id]||0;if(c>=Q6CAP)return false;if(use)S.q6d.n[q.id]=c+1;return true}
 function vBoard6(){const op=AREAS.map((_,i)=>i).filter(i=>i<ZN6.length&&areaOpen6(i));if(BZ6==null||!op.includes(BZ6))BZ6=op[op.length-1]||0;const z=BZ6,Z=ZN6[z],a=AREAS[z];S.q6=S.q6||{};
   const tabs=`<div class="chips">${op.map(i=>`<button class="chip ${i===z?'on':''}" data-a="bz6" data-v="${i}">${AREAS[i].n}</button>`).join('')}</div>`;
   const qs=V6.QUEST.filter(q=>q6Z(q)===z).map(q=>{const st=S.q6[q.id]||{},[k,n]=q6Need(q),p=q6Prog(q),once=/一次性/.test(q.rep),done=once&&st.done;
-    const btn=done?'<span class="tag ok">完成</span>':!st.acc?`<button class="btn sm" data-a="q6acc" data-v="${q.id}">接受</button>`:p>=n?`<button class="btn pri sm" data-a="q6done" data-v="${q.id}">回報</button>`:`<span class="tag">${p}/${n}</span>`;
+    const cap=!once&&S.q6d&&S.q6d.d===today()&&(S.q6d.n[q.id]||0)>=Q6CAP;const btn=done?'<span class="tag ok">完成</span>':cap?'<span class="tag off">今日已達上限</span>':!st.acc?`<button class="btn sm" data-a="q6acc" data-v="${q.id}">接受</button>`:p>=n?`<button class="btn pri sm" data-a="q6done" data-v="${q.id}">回報</button>`:`<span class="tag">${p}/${n}</span>`;
     return `<div class="item"><span class="grow"><b>${esc(q.n)}</b><span class="sub">${esc(q.cond.replace('區域',''))}${once?'・一次':''}</span><span class="sub">獎勵：${q6Rw(q)}</span></span>${btn}</div>`}).join('');
   const rec=(S.brec6||{})[a.boss];
   const brec=`<div class="gsec"><b>首領紀錄　${MOBS[a.boss].n}</b><span class="sub">${rec?`勝利 ${rec.w} 次・最快 ${rec.t} 秒・最低承傷 ${rec.dm}`:'還沒有紀錄'}</span></div>`;
@@ -538,7 +546,7 @@ Object.assign(ACT,{
   ev6(v){if(RUN&&RUN.view&&RUN.view.type==='ev6')ev6Do(v)},
   bz6(v){BZ6=+v;render()},
   q6acc(id){const q=V6.QUEST.find(x=>x.id===id);if(!q)return;S.q6=S.q6||{};const [k]=q6Need(q),z=q6Z(q);S.q6[id]={acc:1,b:k==='herb'?0:zst6(z)[k]};save();render()},
-  q6done(id){const q=V6.QUEST.find(x=>x.id===id);if(!q)return;const st=(S.q6||{})[id];const [k,n]=q6Need(q);if(!st||!st.acc||q6Prog(q)<n)return;if(k==='herb')addItem(zmat6(q6Z(q),1),-n);const t=q6Rw(q,true);S.q6[id]={done:/一次性/.test(q.rep)?1:0};toast(`委託完成：${t}`);save();render()},
+  q6done(id){const q=V6.QUEST.find(x=>x.id===id);if(!q)return;const st=(S.q6||{})[id];const [k,n]=q6Need(q);if(!st||!st.acc||q6Prog(q)<n)return;if(!q6Cap(q,1)){toast(`這條委託今天已回報 ${Q6CAP} 次，明天再來`);return}if(k==='herb')addItem(zmat6(q6Z(q),1),-n);const t=q6Rw(q,true);S.q6[id]={done:/一次性/.test(q.rep)?1:0};toast(`委託完成：${t}`);save();render()},
   diff6(v){if(B||RUN)return;S.diff6=+v;save();render()},
   mark6(v){if((S.items.mark6||0)<1)return;addItem('mark6',-1);const z=ZN6.length-1;if(+v===0)addItem(zmat6(z,2),5);else addItem(zmat6(z,5),2);toast('已兌換');save();render()}});
 
