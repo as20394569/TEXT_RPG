@@ -2947,7 +2947,7 @@ function evPick(i){const v=RUN.view,o=v.ev.o[i];if(!o||v.phase!=='ask'||evLack(o
   const d=R(1,20),mod=Math.floor(S.attr[o.a]/4),dc=o.dc+RUN.area*3,ok=d===20||(d!==1&&d+mod>=dc);
   /* 結果當場結算（伺服器重播沒有計時器，舊版用 setInterval 結算會讓線上獎勵不入帳）；擲骰動畫只是畫面效果 */
   const out=ok?o.ok:o.ng;v.phase='done';v.r={d,mod,dc,ok,a:o.a};v.text=you(out.t);v.gain=applyOut(out,ok&&d===20,v.fate);evTwist(v,ok,d);if(ok)track('check');save();
-  EVANIM={st:RUN.step,t:Date.now()+700};render();try{if(typeof AUTH==='undefined'||!AUTH.worker)setTimeout(()=>{EVANIM=null;if(RUN&&RUN.view&&RUN.view.type==='event')render()},720)}catch(e){}}
+  EVANIM={st:RUN.step,t:Date.now()+700};render();try{if(typeof AUTH==='undefined'||!AUTH.worker)(typeof AUTH_ST==='function'?AUTH_ST:setTimeout)(()=>{EVANIM=null;try{if(RUN&&RUN.view&&RUN.view.type==='event')render()}catch(e){}},720)}catch(e){}}   /* 只用原生計時器（AUTH_ST）：不得登記成邏輯計時器，否則線上客戶端重播時計時器編號與伺服器錯開而卡住 */
 var EVANIM=null;
 function evTwist(v,ok,d){const T=['atk','def','luck'],N={atk:'劍之紋',def:'盾之紋',luck:'星之紋'};
   if(d===20){const x=rollGear(dropTier(RUN.area),2,undefined,undefined,GDROP6.EVT);if(x){minG(x);v.gain.push('大成功獎勵：'+gearName(x));RUN.loot.items.push(gearName(x))}}
@@ -3205,6 +3205,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'22.2.1',d:'2026-11-30',t:'緊急修正',b:'修正：事件擲骰後接著戰鬥時，敵人倒下卻不結算、卡在戰鬥畫面的問題。若仍卡住，重新整理頁面即可恢復，進度不受影響。'},
 {v:'22.2',d:'2026-11-30',t:'第二階段公開測試',b:'①全服進度重置：帳號、Google 登入、好友、聊天與意見回饋保留；角色、裝備、金幣、道具、任務、掛機收益、信箱、公會與排行榜清除。②第一階段帳號獲得永久稱號「蒼藍先驅者」與「蒼藍誓約」限定職業外觀 26 款（製作中的外觀完成後自動開放），稱號與外觀沒有戰力加成。③稱號系統：8 大分類，可切換或隱藏，顯示於角色資訊、排行榜與聊天。④外觀系統：角色頁可切換普通／限定職業外觀。⑤雙手劍與盾牌開放；掉落與幸運規則調整；困難／煉獄副本經驗、金幣提高並有額外掉落；霧淵經驗依玩家等級上限計算；可重接委託每條每天最多 3 次；首領蒼紋寶箱不再必出裝備；事件擲骰獎勵修正；探索完成金幣不再重複發放。'},
 {v:'22.1.1',d:'2026-11-29',t:'惡夢模式停用',b:'惡夢模式（怪物 +10 級、經驗與金幣 ×2.5）會繞過正式成長曲線，先行停用並移除入口；進行中的惡夢探索會改為一般難度。已獲得的等級與物品不受影響。'},
 {v:'22.1',d:'2026-11-29',t:'開服前整理',b:'①裝備掉落改為全職業均等，總掉落率與稀有度不變；雙手劍暫不掉落。②轉職後新職業穿不了的裝備會自動卸下放回背包，不再計入屬性。③一鍵出售／分解預設保護其他職業裝備，可在背包切換「含他職裝備」。④修正事件寶物最低稀有度沒有生效。⑤全自動掛機正式移除；戰鬥自動、自動喝藥、背景掛機保留，道具商店新增「一鍵補給藥水」。⑥線上角色的設定頁移除存檔碼、裝置轉移與舊雲端同步。'},
