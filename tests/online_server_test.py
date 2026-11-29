@@ -7,11 +7,24 @@ tmp = tempfile.mkdtemp()
 for f in ('rank_server.py', 'db_admin.py'):
     shutil.copy(os.path.join(ROOT, 'tools', f), tmp)
 PORT = '8798'
+def _h36(j):
+    h = 0
+    b = j.encode('utf-16-le')
+    for i in range(0, len(b), 2):
+        h = (h * 31 + (b[i] | (b[i + 1] << 8))) & 0xffffffff
+    o = ''
+    while True:
+        h, r = divmod(h, 36); o = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + o
+        if not h: return o
+def _code(o):
+    j = json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+    return 'AO1.' + base64.b64encode(j.encode('utf-8')).decode() + '.' + _h36(j)
+
 R = []
 def chk(n, ok, info=''):
     R.append((n, bool(ok))); print(('PASS ' if ok else 'FAIL ') + n, str(info)[:220], flush=True)
 def code(name, lv):
-    return 'AO1.' + base64.b64encode(json.dumps({'name': name, 'lv': lv, 'v': 3}).encode()).decode() + '.x'
+    return _code({'name': name, 'lv': lv, 'v': 3})
 def post(path, body, raw=None):
     data = raw if raw is not None else json.dumps(body).encode()
     req = urllib.request.Request(f'http://127.0.0.1:{PORT}{path}', data=data, headers={'Content-Type': 'application/json'})
@@ -28,7 +41,7 @@ old = {'name': 'oldhero', 'salt': salt, 'hash': h, 'toks': ['tokOLD123'], 'data'
 json.dump(old, open(os.path.join(tmp, 'accounts', 'x.json'), 'w'))
 json.dump({'aold': {'id': 'aold', 'name': '老勇者', 'power': 777, 'ts': 1}}, open(os.path.join(tmp, 'rank_data.json'), 'w'))
 json.dump({'ABCDEF': {'id': 'p1234', 'd': code('轉移', 5), 'exp': time.time() + 3600, 'n': '轉移', 'lv': 5}}, open(os.path.join(tmp, 'xfer_data.json'), 'w'))
-json.dump([{'pid': 'p1234', 'name': 'x', 'cls': 'c', 'lv': 1, 'cat': 'bug', 'text': '舊回報內容', 'ts': 5}], open(os.path.join(tmp, 'feedback_data.json'), 'w'))
+json.dump([{'pid': 'p1234', 'name': 'x', 'cls': 'c', 'lv': 1, 'cat': 'bug', 'text': '舊回報內容', 'ts': int(time.time() * 1000) - 86400000}], open(os.path.join(tmp, 'feedback_data.json'), 'w'))
 json.dump({'p1234': {'f': '20261101', 'd': ['20261101'], 'm': {}}}, open(os.path.join(tmp, 'stats_data.json'), 'w'))
 open(os.path.join(tmp, 'fb_token.txt'), 'w').write('devkey123')
 env = dict(os.environ, RANK_PORT=PORT)

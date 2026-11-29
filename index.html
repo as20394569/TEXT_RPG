@@ -4488,6 +4488,7 @@ const ACT={
       if(j.code){XFC=j;S.lastExport=Date.now();save();toast('轉移碼已產生，24 小時內有效');drawModal()}else toast(r.status===429?'太頻繁了，請 30 秒後再試':'產生失敗，請改用存檔碼')}catch(e){toast('連線失敗，請改用存檔碼')}},
   async xferGet(){const code=($('#xfIn').value||'').toUpperCase().replace(/\s/g,'');if(!/^[A-Z0-9]{6}$/.test(code)){toast('請輸入 6 碼轉移碼');return}const u=await rankUrl();if(!u){toast('轉移伺服器暫時連不上');return}
     const take=XFOK===code;try{const r=await fetch(u+'/api/xfer/get',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,take:take?1:0})});const j=await r.json();
+      if(!take&&j.preview){XFOK=code;toast(`找到「${j.name}」Lv.${j.lv}。會覆蓋這台裝置的進度，確定的話再按一次「接收」`);return}
       if(!j.data){toast(r.status===429?'嘗試太多次，請 10 分鐘後再試':'轉移碼無效或已過期');return}const o=loadCode(j.data);if(!o){toast('存檔資料損毀，請重新產生');return}
       if(!take){XFOK=code;toast(`找到「${o.name}」Lv.${o.lv}。會覆蓋這台裝置的進度，確定的話再按一次「接收」`);return}
       XFOK=null;S=o;migrate();RUN=null;B=null;checkDaily();save();closeM();TAB='town';render();toast(`轉移成功！歡迎回來，${o.name}`)}catch(e){toast('連線失敗，請稍後再試')}},

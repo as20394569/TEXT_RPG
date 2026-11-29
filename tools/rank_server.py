@@ -111,8 +111,47 @@ def save_meta(code):
         return None, None
 def acc_ok_name(n):
     return isinstance(n, str) and re.fullmatch(r'[A-Za-z0-9_一-鿿]{3,16}', n) is not None
+def save_hash36(j):
+    h = 0
+    b = j.encode('utf-16-le')
+    for i in range(0, len(b), 2):
+        h = (h * 31 + (b[i] | (b[i + 1] << 8))) & 0xffffffff
+    n, out = h, ''
+    while True:
+        n, r = divmod(n, 36); out = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + out
+        if not n:
+            return out
+def _num(o, k, lo, hi, intonly=False):
+    if k not in o or o[k] is None:
+        return True
+    v = o[k]
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or (intonly and not isinstance(v, int)):
+        return False
+    return lo <= v <= hi
 def acc_ok_data(d):
-    return isinstance(d, str) and d.startswith('AO1.') and len(d) <= 780000
+    """雲端存檔驗證：格式 AO1.<base64 JSON>.<校驗碼>、容量、必要欄位型別與數值範圍（舊存檔缺欄位可通過）"""
+    if not isinstance(d, str) or not d.startswith('AO1.') or len(d) > 780000:
+        return False
+    p = d.split('.')
+    if len(p) != 3 or not re.fullmatch(r'[A-Za-z0-9+/=]+', p[1]) or not re.fullmatch(r'[0-9a-z]{1,8}', p[2]):
+        return False
+    try:
+        j = base64.b64decode(p[1], validate=True).decode('utf-8'); o = json.loads(j)
+    except Exception:
+        return False
+    if not isinstance(o, dict) or save_hash36(j) != p[2]:
+        return False
+    if not isinstance(o.get('name', ''), str) or len(o.get('name', '')) > 16:
+        return False
+    if not (_num(o, 'lv', 1, 100, True) and _num(o, 'exp', 0, 1e9) and _num(o, 'gold', 0, 2e9) and _num(o, 'v', 0, 1000) and _num(o, 'uid', 0, 1e9)):
+        return False
+    g = o.get('gear', [])
+    if not isinstance(g, list) or len(g) > 2000 or any(not isinstance(x, dict) or not _num(x, 'lv', 0, 200) or not _num(x, 'p', 0, 30) or not _num(x, 'r', 0, 10) for x in g):
+        return False
+    it = o.get('items', {})
+    if not isinstance(it, dict) or len(it) > 3000 or any(not isinstance(v, (int, float)) or isinstance(v, bool) or not (-1e6 <= v <= 1e7) for v in it.values()):
+        return False
+    return True
 def acc_hash(pw, salt):
     return hashlib.pbkdf2_hmac('sha256', pw.encode('utf-8'), bytes.fromhex(salt), 120000).hex()
 TAGCH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -125,6 +164,11 @@ def new_tag(c):
 def init_db():
     c = db()
     c.executescript(SCHEMA)
+    for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
+        try:
+            c.execute('ALTER TABLE idem ADD COLUMN ' + col)
+        except sqlite3.OperationalError:
+            pass
     if not c.execute("SELECT v FROM meta WHERE k='migrated'").fetchone():
         migrate_json(c)
     if not c.execute("SELECT v FROM meta WHERE k='created'").fetchone():
@@ -210,6 +254,15 @@ def prune(c):
     c.execute('DELETE FROM events WHERE ts<?', (lim,))
     c.execute("DELETE FROM messages WHERE ch='world' AND id < (SELECT COALESCE(MAX(id),0)-2000 FROM messages WHERE ch='world')")
     c.execute('DELETE FROM idem WHERE ts<?', (now_ms() - 2 * 86400000,))
+    c.execute('DELETE FROM xfer WHERE exp<?', (time.time(),))                       # 過期轉移碼
+    c.execute("DELETE FROM feedback WHERE ts<?", (now_ms() - 180 * 86400000,))
+    for r in c.execute('SELECT pid, j FROM stats').fetchall():                       # 統計：180 天沒出現就刪
+        try:
+            dd = json.loads(r['j']).get('d') or []
+            if dd and dd[-1] < day_add(tw_day(), -180):
+                c.execute('DELETE FROM stats WHERE pid=?', (r['pid'],))
+        except Exception:
+            pass
 
 # ---------------- 限流 ----------------
 RL = {}
@@ -404,7 +457,7 @@ def f_guild(c, me, d, act):
     if act == 'leave':
         if role() == 'leader':
             others = c.execute("SELECT acc_id, role FROM gmembers WHERE gid=? AND acc_id<>? ORDER BY CASE role WHEN 'officer' THEN 0 ELSE 1 END, joined", (gid, aid)).fetchall()
-            need(not others or d.get('force'), 409, 'transfer leadership first')
+            need(not others, 409, 'transfer leadership first')            # 會長要先合法轉讓才能離開
             if not others:
                 c.execute('DELETE FROM guilds WHERE id=?', (gid,))
                 return 200, {'ok': True, 'disbanded': True}
@@ -431,6 +484,7 @@ def f_guild(c, me, d, act):
         return 200, {'ok': True}
     if act == 'disband':
         need(role() == 'leader', 403, 'no permission')
+        need(not c.execute('SELECT 1 FROM gmembers WHERE gid=? AND acc_id<>?', (gid, aid)).fetchone(), 409, 'members remain')   # 沒有其他成員才能解散
         for r in c.execute('SELECT acc_id FROM gmembers WHERE gid=?', (gid,)).fetchall():
             emit(c, 'a:%d' % r['acc_id'], 'g_disband', {'gid': gid}, aid)
         c.execute('DELETE FROM guilds WHERE id=?', (gid,))
@@ -462,13 +516,16 @@ def run_online(key, d):
     rid = str(rid)[:40] if rid else None
     try:
         with tx() as c:
-            if rid and key not in READONLY:
-                r = c.execute('SELECT code, resp FROM idem WHERE acc_id=? AND rid=?', (me['id'], rid)).fetchone()
+            bh = hashlib.sha256(json.dumps({k: v for k, v in d.items() if k not in ('rid', 'token', 'name')}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
+            if rid and key not in READONLY:                             # 冪等鍵綁定帳號＋API＋請求內容
+                r = c.execute('SELECT code, resp, api, bh FROM idem WHERE acc_id=? AND rid=?', (me['id'], rid)).fetchone()
                 if r:
+                    if (r['api'] or key) != key or (r['bh'] or bh) != bh:
+                        return 409, {'error': 'rid reused'}
                     return r['code'], dict(json.loads(r['resp']), replay=True)
             code, obj = fn(c, me, d)
             if rid and key not in READONLY:
-                c.execute('INSERT INTO idem VALUES(?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms()))
+                c.execute('INSERT INTO idem(acc_id,rid,code,resp,ts,api,bh) VALUES(?,?,?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms(), key, bh))
     except Err as e:
         return e.code, {'error': e.msg}
     except sqlite3.IntegrityError:
@@ -495,6 +552,20 @@ def poll(d):
         blk = {r['b'] for r in c.execute("SELECT b FROM rel WHERE a=? AND state='block'", (me['id'],))}
         msgs = [{'mid': r['id'], 'ch': 'world', 'from': {'id': r['aid'], 'tag': r['tag'], 'name': r['disp'] or r['aname'], 'lv': r['lv']}, 'text': r['text'], 'ts': r['ts']} for r in hist if r['aid'] not in blk][::-1]
         return 200, {'since': last, 'events': [], 'world': msgs, 'time': now_ms(), 'day': tw_day()}
+    with LOCK:                                                          # 長輪詢連線上限：每帳號 2、全服 300
+        n_me = POLLN.get(me['id'], 0)
+        if wait > 0 and (n_me >= 2 or POLLN.get('*', 0) >= 300):
+            return 429, {'error': 'too many connections'}
+        POLLN[me['id']] = n_me + 1; POLLN['*'] = POLLN.get('*', 0) + 1
+    try:
+        return poll_wait(c, me, since, wait)
+    finally:
+        with LOCK:
+            POLLN[me['id']] = POLLN.get(me['id'], 1) - 1; POLLN['*'] = POLLN.get('*', 1) - 1
+            if POLLN[me['id']] <= 0:
+                POLLN.pop(me['id'], None)
+POLLN = {}
+def poll_wait(c, me, since, wait):
     end = time.time() + wait
     while True:
         g = my_guild(c, me['id'])
@@ -608,7 +679,15 @@ class H(BaseHTTPRequestHandler):
             raise ValueError('bad json')
         return d
     def ip(self):
-        return self.headers.get('CF-Connecting-IP') or self.client_address[0]
+        """限流用的來源：IPv6 以 /64 網段計算，避免換位址繞過"""
+        a = (self.headers.get('CF-Connecting-IP') or self.client_address[0] or '').strip()
+        if ':' in a:
+            try:
+                import ipaddress
+                return str(ipaddress.ip_network(a + '/64', strict=False).network_address) + '/64'
+            except Exception:
+                return a
+        return a
     def log_message(self, *a):
         pass
 
@@ -658,7 +737,7 @@ class H(BaseHTTPRequestHandler):
         if not acc_ok_name(name):
             return 400, {'error': 'bad name'}
         if act in ('register', 'login'):
-            if limited(('acc', ip), 12, 600):
+            if limited(('acc', ip), 12, 600) or limited(('accn', name.lower()), 10, 600):   # 帳號＋來源雙重限流
                 return 429, {'error': 'too many tries'}
             pw = d.get('pw')
             if not isinstance(pw, str) or not (6 <= len(pw) <= 64):
@@ -731,11 +810,16 @@ class H(BaseHTTPRequestHandler):
         d = self.body(800000); pid = str(d.get('id', '')); data = d.get('data')
         if not re.fullmatch(r'[a-z0-9]{4,16}', pid) or not acc_ok_data(data):
             return 400, {'error': 'bad data'}
-        if limited(('xf', pid), 1, 30):
+        if d.get('acc') or d.get('token'):                              # 有帶帳號就必須是有效登入
+            if not auth({'name': d.get('acc'), 'token': d.get('token')}):
+                return 403, {'error': 'bad token'}
+        if limited(('xf', pid), 1, 30) or limited(('xfip', self.ip()), 5, 3600):
             return 429, {'error': 'too fast'}
         now = time.time()
         with tx() as c:
             c.execute('DELETE FROM xfer WHERE pid=? OR exp<?', (pid, now))
+            if c.execute('SELECT COUNT(*) n FROM xfer').fetchone()['n'] >= 5000:   # 全服容量上限
+                return 503, {'error': 'busy'}
             while True:
                 code = ''.join(_sec.choice(XF_CH) for _ in range(6))
                 if not c.execute('SELECT 1 FROM xfer WHERE code=?', (code,)).fetchone():
@@ -744,14 +828,19 @@ class H(BaseHTTPRequestHandler):
         return 200, {'code': code, 'exp': int((now + 86400) * 1000)}
     def xfer_get(self, path):
         d = self.body(200); code = str(d.get('code', '')).upper().replace(' ', '')
-        if limited(('xg', self.ip()), 10, 600):
+        if not re.fullmatch(r'[A-Z0-9]{6}', code):
+            return 400, {'error': 'bad code'}
+        if limited(('xg', self.ip()), 10, 600) or limited(('xgall',), 300, 600):   # 單一來源＋全服（防分散猜碼）
             return 429, {'error': 'too many tries'}
         with tx() as c:
             v = c.execute('SELECT * FROM xfer WHERE code=? AND exp>?', (code, time.time())).fetchone()
             if not v:
                 return 404, {'error': 'not found'}
-            if d.get('take'):
-                c.execute('DELETE FROM xfer WHERE code=?', (code,))
+            if not d.get('take'):                                       # 預覽只回名稱與等級，不給存檔內容
+                return 200, {'name': v['n'] or '', 'lv': v['lv'], 'preview': True}
+            n = c.execute('DELETE FROM xfer WHERE code=? AND exp>?', (code, time.time())).rowcount   # 原子單次使用
+            if n != 1:
+                return 404, {'error': 'not found'}
         return 200, {'data': v['data'], 'name': v['n'] or '', 'lv': v['lv']}
     def fb(self, path):
         d = self.body(4096); pid = str(d.get('id', ''))
@@ -760,7 +849,7 @@ class H(BaseHTTPRequestHandler):
         text = re.sub(r'[\x00-\x09\x0b-\x1f<>`]', '', str(d.get('text') or '')).strip()[:300]
         if len(text) < 4:
             return 400, {'error': 'too short'}
-        if limited(('fb', pid), 1, 60):
+        if limited(('fb', pid), 1, 60) or limited(('fbip', self.ip()), 5, 3600) or limited(('fball',), 200, 3600):
             return 429, {'error': 'too fast'}
         cat = str(d.get('cat', 'other'))
         with tx() as c:
@@ -768,7 +857,7 @@ class H(BaseHTTPRequestHandler):
             while c.execute('SELECT 1 FROM feedback WHERE ts=?', (ts,)).fetchone():
                 ts += 1
             c.execute('INSERT INTO feedback(pid,name,cls,lv,cat,text,ts) VALUES(?,?,?,?,?,?,?)', (pid, clean(d.get('name'), 16) or '冒險者', clean(d.get('cls'), 10), max(1, min(100, int(d.get('lv', 1)))), cat if cat in FB_CATS else 'other', text, ts))
-            c.execute('DELETE FROM feedback WHERE id < (SELECT COALESCE(MAX(id),0)-1000 FROM feedback)')
+            c.execute('DELETE FROM feedback WHERE id < (SELECT COALESCE(MAX(id),0)-1000 FROM feedback) OR ts<?', (now_ms() - 180 * 86400000,))   # 最多 1000 筆、保留 180 天
         return 200, {'ok': True}
     def fb_reply(self, path):
         d = self.body(4096); tok = fb_token()
@@ -781,7 +870,7 @@ class H(BaseHTTPRequestHandler):
         d = self.body(1024); pid = str(d.get('id', ''))
         if not re.fullmatch(r'[a-z0-9]{4,16}', pid):
             return 400, {'error': 'bad id'}
-        if limited(('ev', pid), 1, 30):
+        if limited(('ev', pid), 1, 30) or limited(('evip', self.ip()), 120, 3600):
             return 200, {'ok': True}
         day = tw_day()
         with tx() as c:
