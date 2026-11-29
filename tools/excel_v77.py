@@ -1,0 +1,438 @@
+"""V7.7 設計表產生器
+用法：
+  node tools/export_runtime.js                       # 先匯出執行期資料 → tools/out/runtime.json
+  python3 tools/excel_v77.py [V7.6.4.xlsx] [輸出.xlsx] [runtime.json]
+預設：讀 /mnt/user-data/uploads/1cb3ed25-MMORPG___ATB_______V7.6.4.xlsx（不修改原檔），
+     寫 /tmp/v77/MMORPG_自動ATB完整遊戲設計_V7.7.xlsx（無法寫入時改寫 tools/out/）。
+保留 V7.6.4 全部工作表與結構；只更新指定工作表並新增 V7.7 工作表。
+未確認資料以黃底＋「待確認／待整合」標示。
+"""
+import json, os, sys, glob, shutil
+import openpyxl
+from openpyxl.styles import PatternFill, Font, Alignment
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = sys.argv[1] if len(sys.argv) > 1 else '/mnt/user-data/uploads/1cb3ed25-MMORPG___ATB_______V7.6.4.xlsx'
+OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp/v77/MMORPG_自動ATB完整遊戲設計_V7.7.xlsx'
+RT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, 'out', 'runtime.json')
+
+YEL = PatternFill('solid', fgColor='FFF3B0')
+RED = PatternFill('solid', fgColor='FFD6D6')
+GRN = PatternFill('solid', fgColor='DFF5DF')
+HDR = PatternFill('solid', fgColor='DCE6F1')
+BOLD = Font(bold=True)
+PENDING = ('待確認', '待整合', '待匯入', '未確認', 'D ')
+
+rt = json.load(open(RT, encoding='utf-8'))
+wb = openpyxl.load_workbook(SRC)
+src_wb = openpyxl.load_workbook(SRC, read_only=True)
+log = []
+
+
+def mark(c):
+    v = str(c.value or '')
+    if any(v.startswith(p) or p in v for p in PENDING):
+        c.fill = YEL
+
+
+def rewrite(ws, header, rows, widths=None, keep_header=False):
+    """覆寫整張表：第 1 列表頭、第 2 列起資料；刪除多餘舊列與舊欄。"""
+    old_r, old_c = ws.max_row, ws.max_column
+    if old_r > 1:
+        ws.delete_rows(2, old_r)
+    if not keep_header:
+        for j in range(1, max(old_c, len(header)) + 1):
+            ws.cell(1, j).value = None
+    for j, h in enumerate(header, 1):
+        c = ws.cell(1, j, h)
+        c.font = BOLD
+        c.fill = HDR
+    for i, r in enumerate(rows, 2):
+        for j, v in enumerate(r, 1):
+            c = ws.cell(i, j, v)
+            if isinstance(v, str):
+                mark(c)
+    if widths:
+        for j, w in enumerate(widths, 1):
+            ws.column_dimensions[openpyxl.utils.get_column_letter(j)].width = w
+    ws.freeze_panes = 'A2'
+    log.append(f'更新 {ws.title}: {len(rows)} 列')
+
+
+def new_sheet(name, header, rows, widths=None):
+    if name in wb.sheetnames:
+        del wb[name]
+    ws = wb.create_sheet(name)
+    rewrite(ws, header, rows, widths)
+    log[-1] = f'新增 {name}: {len(rows)} 列'
+    return ws
+
+
+def src_rows(name):
+    ws = src_wb[name]
+    return [list(r) for r in ws.iter_rows(values_only=True)]
+
+
+# ------------------------------------------------------------ 使用說明（版本列）
+ws = wb['使用說明']
+for r in range(1, ws.max_row + 1):
+    if ws.cell(r, 1).value == '版本':
+        ws.cell(r, 2).value = 'V7.7｜遊戲 v%s（authoritative1 %s）；以執行期匯出為準，V7.6.4 原內容保留於未更新工作表' % (
+            rt['meta']['news0']['v'], (rt['meta'].get('commit') or '')[:7])
+        break
+log.append('更新 使用說明: 版本列')
+
+# ------------------------------------------------------------ 職業裝備（含穿戴規則）
+TYN = {v: k for k, v in rt['TYK'].items()}
+V77_RULE = {
+    '劍士': ('單手劍／雙手劍；盾牌（僅單手劍時）', ({'SWORD', 'GREATSWORD'}, {'SHIELD'})),
+    '狂戰士': ('雙手劍／巨斧（雙手，副手封鎖）', ({'GREATSWORD', 'AXE'}, set())),
+}
+rows = []
+for j in rt['jobs']:
+    J = j['jobeq']
+    mains = [TYN.get(k, k) for k, r in j['types'].items() if r.get('main')]
+    offs = [TYN.get(k, k) for k, r in j['types'].items() if r.get('off')]
+    rule, want = V77_RULE.get(j['job'], ('沿用 JOBEQ；雙手武器占用副手', None))
+    st = '一致'
+    if want:
+        cm = {k for k, r in j['types'].items() if r.get('main')}; co = {k for k, r in j['types'].items() if r.get('off')}
+        st = '一致（runtime 已符合）' if (cm, co) == want else '待整合：runtime 主手 %s／副手 %s' % ('、'.join(TYN.get(x, x) for x in sorted(cm)), '、'.join(TYN.get(x, x) for x in sorted(co)) or '無')
+    rows.append([j['job'], J['armor'], J['main'], J['off'], J['hp'], J['def'], J['main_attr'],
+                 '、'.join(mains) or '—', '、'.join(offs) or '—', rule, st])
+rewrite(wb['職業裝備'], ['職業', '防具', '主手', '副手', 'HP倍率', '防禦倍率', '主屬性',
+                         '現行可用主手（runtime canUseType）', '現行可用副手（runtime）', 'V7.7 穿戴規則', '狀態'], rows,
+        [10, 8, 10, 8, 8, 8, 8, 28, 22, 34, 44])
+
+# ------------------------------------------------------------ 裝備資料（2200）
+old = {r[0]: r for r in src_rows('裝備資料')[1:] if r and r[0]}
+rows, ndiff = [], 0
+for e in rt['eq']:
+    nr = [e['id'], e['n'], e['lv'], e['slot'], e['type'], e['occ'], e['atk'], e['mag'], e['def'], e['mres'], e['hp'], e['mp']]
+    o = old.get(e['id'])
+    if o is None:
+        d = '新增'
+    else:
+        diffs = [h for h, a, b in zip(['名稱', '需求等級', '欄位', '類型', '占用', '物攻', '魔攻', '防禦', '魔抗', 'HP', 'MP'], o[1:12], nr[1:12])
+                 if str(a) != str(b)]
+        d = '、'.join(diffs) if diffs else ''
+    if d:
+        ndiff += 1
+    rows.append(nr + [d])
+rewrite(wb['裝備資料'], ['裝備ID', '名稱', '需求等級', '欄位', '類型', '占用欄位數', '物攻', '魔攻', '防禦', '魔抗', 'HP', 'MP', '與V7.6.4差異'], rows)
+log[-1] += f'（與 V7.6.4 不同 {ndiff} 列）'
+
+# ------------------------------------------------------------ 掉落機率（V7.7 新表）
+R = {d['k']: d['r'] for d in rt['DROP']}
+G = rt.get('GDROP6') or {}
+ENDX = '50%／80%' if '.8]' in (rt.get('endX') or '') else ('待確認：' + str(rt.get('endX')))
+spec = [  # 來源、V7.7 規格%、稀有度表、GDROP6 鍵
+    ('普通', 12, '普通', 'N'), ('精英', 40, '精英', 'E'), ('稀有怪', 60, '精英', 'RARE'), ('中段強敵', 50, '首領', 'MID'),
+    ('區域首領', 70, '首領', 'B'), ('副本寶箱', 80, '首領', 'CHEST'), ('商人／寶箱事件', 40, '普通', 'EVT'), ('祭壇詛咒', 40, '普通', 'CURSE'),
+    ('終局（英雄）', 50, '依原階級', None), ('終局（傳奇）', 80, '依原階級', None)]
+spec = [(k, p, tbl, (f"{G.get(g)}%（GDROP6.{g}）" if g else '額外判定 ' + ENDX),
+         ('一致' if (g and G.get(g) == p) or (not g and ENDX == '50%／80%') else '待整合：現行 ' + (str(G.get(g)) if g else ENDX)))
+        for k, p, tbl, g in spec]
+rows = []
+for k, p, tbl, now, st in spec:
+    r = R.get(tbl, ['依原階級'] * 6)
+    rows.append([k, p] + list(r) + [f'稀有度表：{tbl}（沿用 V7.6.4，對應待確認）' if tbl != k and tbl != '依原階級' else f'稀有度表：{tbl}', now, st])
+rows += [
+    [], ['規則', '設定'],
+    ['強制掉落', '無（V7.7 取消 force 掉落；opt.force 只留給任務固定獎勵）。例外：舊首領寶箱三選一（index.html bossBox）仍必得 → 待確認'],
+    ['保底', '無（V7.7 取消）；現行程式' + ('仍有 pity → 待整合' if rt.get('pity') else '已無保底')],
+    ['多怪', '每怪獨立判定×群體倍率 1／0.8／0.65／0.55（1～4 隻）；現行 V6.GRPM.drop 一致'],
+    ['幸運', '每點 LUK 使稀有以上權重 +0.2%，上限 +20%，之後重新正規化；與 DROP 詞條（上限20%）、占卜×1.3 相乘' + ('（現行 luckUp6 已實作）' if rt.get('luck') else ' → 待整合')],
+    ['舊資料', 'V6.DROP 每次擊殺裝備率 12／65／100 為舊值，已由 GDROP6 取代（稀有度分布仍用 V6.DROP.r）'],
+    ['稀有度表', '普通／精英／首領三列不變（V7.6.4）'],
+]
+rewrite(wb['掉落機率'], ['來源類型', '每次擊殺裝備率%', '普通%', '精良%', '稀有%', '史詩%', '傳說%', '神話%', '稀有度表', '現行程式（runtime）', '狀態'], rows,
+        [16, 14, 8, 8, 8, 8, 8, 8, 30, 36, 26])
+
+# 裝備經濟：保底列加註
+ws = wb['裝備經濟']
+for r in range(1, ws.max_row + 1):
+    if ws.cell(r, 1).value == '保底':
+        ws.cell(r, 2).value = '【V7.7 取消保底】原：' + str(ws.cell(r, 2).value) + ('｜現行程式仍有 → 待整合' if rt.get('pity') else '｜現行程式已移除')
+        if rt.get('pity'): ws.cell(r, 2).fill = YEL
+
+# ------------------------------------------------------------ 職業技能（208）
+def pct(v):
+    try:
+        v = float(v)
+    except Exception:
+        return v
+    return round(v * 100) if v < 10 else round(v)
+
+rows = []
+for s in rt['skills']:
+    rows.append([s['id'], s['job'], s['n'], s['kind'], s['lv'], s['dt'], pct(s['pow']), s['mp'], s['cd'], s['d'] or s['fxTbl'],
+                 s['tags'], s['tg'], s['mx'], s['minE'], s['pick'],
+                 ('表 Lv%s→現行 %s' % (s['tblLv'], s['lv'])) if str(s['tblLv']) != str(s['lv']) else ''])
+rewrite(wb['職業技能'], ['技能ID', '職業', '名稱', '分類', '解鎖Lv', '傷害類型', '倍率%', '基礎MP', '冷卻行動數', '效果（現行文字）', '技能標籤', '目標類型', '最大目標數', '推薦最低敵數', '預設目標', '與原表差異'], rows)
+
+# ------------------------------------------------------------ 職業天賦（195）
+rows = [[t['id'], t['job'], t['br'], t['n'], t['lv'], t['max'], t['pre'], t['fx'], t['calc'], t['lim'], t['tag'], t['parse']] for t in rt['tals']]
+rewrite(wb['職業天賦'], ['ID', '職業', '分支', '名稱', '解鎖Lv', '最大等級', '前置ID', '效果', '數值計算', '觸發限制', '適用標籤', '程式解析（parseTal6 Lv1）'], rows)
+
+# ------------------------------------------------------------ 戰鬥規則（現行公式）
+FORM = [
+    ('HP', '(60+體×14+Lv×8)×職業HP倍率＋固定HP，×(1+min(30,HP%)/100)', 'v6_gear.js:140 stats()'),
+    ('MP', '(20+智×5+Lv×3+固定MP)×(1+min(30,MP%)/100)', 'v6_gear.js:143'),
+    ('物攻', '(主屬性×2.5+固定物攻)×(1+min(30,物攻%)/100)；遊俠／神射手主屬性＝敏', 'v6_gear.js:144'),
+    ('魔攻', '(智×2.5+固定魔攻)×(1+min(30,魔攻%)/100)', 'v6_gear.js:144'),
+    ('防禦', '(體×1.4×職業防禦倍率+裝備防禦)×(1+min(30,防禦%)/100)', 'v6_gear.js:145'),
+    ('魔抗', '(智×0.8+體×0.4+Lv+裝備魔抗)×(1+min(30,魔抗%)/100)', 'v6_gear.js:145'),
+    ('爆擊', 'min(75, 5+幸×0.45+詞條+占卜8)', 'v6_gear.js:146'),
+    ('爆傷', 'min(250, 150+幸×0.6+詞條)', 'v6_gear.js:146'),
+    ('迴避', 'min(45, 敏×0.35+詞條)', 'v6_gear.js:146'),
+    ('連擊', 'min(20, 幸×0.12+詞條)', 'v6_gear.js:147'),
+    ('省魔', 'min(20, 智×0.12+詞條)', 'v6_gear.js:147'),
+    ('回血／回魔', '回血 min(3, 體×0.02+詞條)%；回魔 min(3, 詞條)%', 'v6_gear.js:147'),
+    ('速度', 'min(25, 敏×0.25+詞條)', 'v6_gear.js:148'),
+    ('穿透', '物穿 min(30, 力×0.15+詞條)；魔穿 min(30, 詞條)', 'v6_gear.js:148'),
+    ('格擋', 'min(35, 詞條)', 'v6_gear.js:148'),
+    ('其他上限', '吸血10、治療30、技能增傷20、首領25、精英25、DOT20、韌性30、護盾30、物減／魔減各40、掉落20、採集20；金幣與經驗加成無上限（待確認）', 'v6_gear.js:149-151'),
+    ('怪物EXP', 'expBase6(L)=max(MLV[L].EXP基準, need(L)/(8+0.12L))×階級(普1／精4／首12)×群體(總倍率/數量)×中段強敵0.6×占卜1.15×活動×xpPen×(1+EXP%/100)', 'v6_mob.js:8、381-382'),
+    ('等級差懲罰 xpPen', '玩家高於怪物 5 級以上，每級 −15%，最低 20%；低於怪物無上限（待確認）', 'index.html:1933'),
+    ('金幣', 'MLV[L].金幣基準×階級×群體×(0.9～1.1)×占卜1.25×(1+GOLD%/100)', 'v6_mob.js:383'),
+    ('戰敗', '扣 5% 金幣（上限＝同級普通怪金幣×10）；HP／MP 全滿回據點', 'v6_mob.js:403'),
+    ('逃跑', '普通 80%、精英 50%、首領 0%', 'v6_mob.js:406'),
+    ('升級', '需求＝NEEDV2[Lv]（v22 封測曲線）；每級 1 屬性點、每 10 級 +2；Lv100 後 EXP 轉終局印記', 'index.html:1928-1963、v6_mob.js:401'),
+]
+ws = wb['戰鬥規則']
+oldmap = {ws.cell(r, 1).value: r for r in range(2, ws.max_row + 1)}
+rows = []
+old_rows = src_rows('戰鬥規則')[1:]
+seen = set()
+for k, f, loc in FORM:
+    o = next((r[1] for r in old_rows if r[0] == k), None)
+    rows.append([k, f, loc, '' if o is None else ('同 V7.6.4' if str(o).replace(' ', '') in f.replace(' ', '') else 'V7.6.4：' + str(o))])
+    seen.add(k)
+for r in old_rows:
+    if r and r[0] and r[0] not in seen:
+        rows.append([r[0], r[1], 'V7.6.4 原文（未逐項核對程式）', '待確認'])
+rewrite(ws, ['項目', '公式或限制（現行）', '程式位置', '與 V7.6.4 對照'], rows, [16, 90, 26, 50])
+
+# ------------------------------------------------------------ 經驗與經濟曲線
+rows = []
+for e in rt['exp']:
+    L = e['L']
+    rows.append([L, e['need'], e['cum'], e['expBase'], e['gold'], e['shop'], f'=ROUND(5+A{L+1}^0.9,0)', e['killsPerLv'], e['needOld'], e['mlvExp']])
+rewrite(wb['經驗與經濟曲線'], ['等級', '升下級EXP（NEEDV2）', '累計EXP', '普通怪EXP（expBase6）', '普通怪金幣', '裝備商店基價', '素材單價',
+                              '每級需普通怪數', '舊公式需求 needOld（僅存檔換算）', '怪物等級表 EXP基準（MLV）'], rows)
+ws = wb['經驗與經濟曲線']
+ws.cell(1, 12, '注意').font = BOLD
+ws.cell(2, 12, '待確認：expBase6 以 need(L)/(8+0.12L) 計算，怪物 EXP 會跟著 NEEDV2 一起放大，'
+               '每級所需普通怪數固定約 8～19 隻；GAME_DURATION_V2 模型假設怪物 EXP 不變，實際升級速度未被放慢。').fill = RED
+ws.cell(3, 12, '霧淵怪物等級＝25+1.5×層（與玩家等級無關），xpPen 只懲罰高等打低等。')
+ws.cell(4, 12, '層')
+ws.cell(4, 13, '怪物Lv')
+ws.cell(4, 14, '普通怪EXP')
+for i, t in enumerate(rt['tower'], 5):
+    ws.cell(i, 12, t['f']); ws.cell(i, 13, t['L']); ws.cell(i, 14, t['expBase'])
+
+# ------------------------------------------------------------ 地圖與首領
+zone_old = {r[0]: r for r in src_rows('地圖與首領')[1:] if r and r[0]}
+rows = []
+for a in rt['areas']:
+    zid = 'Z%02d' % (a['i'] + 1)
+    zo = zone_old.get(a['zone'], [None] * 8)
+    rows.append([zid, a['n'], a['lo'], a['hi'], zo[4], a['bossN'], zo[6],
+                 '初始' if a['i'] == 0 else f"擊敗{rt['areas'][a['i']-1]['bossN']}且Lv{a['lo']}",
+                 a['id'], a['zone'], f"普通{a['mobs']}／精英{a['el']}／稀有{a['ra']}", a['mid']])
+rewrite(wb['地圖與首領'], ['區域ID（等級帶）', '區域（正式名稱）', '最低等級', '最高等級', '主要種族（名單來源區）', '區域首領（正式）', '環境效果（名單來源區）', '解鎖條件',
+                          '程式地圖ID', '怪物名單來源（R7 區ID）', '怪物數', '中段強敵'], rows)
+
+# ------------------------------------------------------------ 大型副本配置
+rows = [[d['id'], d['n'], ' → '.join(d['segs']), len(d['segs']), d['cells'], d['lv'], d['boss'],
+         ' → '.join(d['zones']), f"難度 {'／'.join(rt['DGDN'])}"] for d in rt['dg']]
+rewrite(wb['大型副本配置'], ['ID', '名稱（正式）', '串聯地圖（正式）', '區數', '總格數', '建議解鎖Lv', '最終首領', '怪物名單來源', '難度'], rows)
+
+# ------------------------------------------------------------ 推薦技能配置（runtime V6.LOAD＋V763 候選）
+v763 = {}
+for r in src_rows('V763推薦配置')[1:]:
+    if r and r[0]:
+        v763[(r[0], r[1])] = r
+rows = []
+for L in rt['LOAD']:
+    c = v763.get((L['job'], L['style']))
+    cand = ('｜'.join(str(x) for x in c[2:6] if x) + ' / 被動 ' + '｜'.join(str(x) for x in c[6:9] if x)) if c else ''
+    rows.append([L['job'], L['style'], *(L['a'] + ['', '', ''])[:3], L['base'], L['cond'], '|'.join(L['p']),
+                 '現行（runtime V6.LOAD）', ('待確認：V763 候選 ' + cand) if cand else ''])
+rewrite(wb['推薦技能配置'], ['職業', '流派', '優先1', '優先2', '優先3', '兜底', '條件建議（依技能實際效果調整）', '被動ID', '狀態', 'V763 候選（未上線）'], rows)
+
+# ------------------------------------------------------------ NPC：商店與一鍵補給
+C = rt['NPC8CFG']
+ws = wb['NPC功能明細']
+r0 = ws.max_row + 2
+ws.cell(r0, 1, 'V7.7 現行商店與補給（runtime）').font = BOLD
+shop_rows = [
+    ['SHOP_V77_01', 'shop', '蜜可', '道具（藥水）', '販售目前區與前一區的生命藥／魔力藥／淨化劑／守護藥（V6.CONS 價格）', '現行', 'P0', '初始', 'V6.CONS.price', '消耗品', '道具分頁→數量 1/5/10', 'npc8.js:52'],
+    ['SHOP_V77_02', 'shop', '蜜可', '素材', f"目前區與前一區常用素材，售價＝賣價×{C['shop']['matMul']}；食材×{C['shop']['ingMul']}", '現行', 'P1', '初始', '賣價×倍率', '素材', '素材分頁', 'npc8.js:46-54'],
+    ['SHOP_V77_03', 'shop', '蜜可', '武器／防具分頁', 'NPCTABS 有分頁但 runtime 無 NPCBODY.shop.weapon/armor 實作', '待確認', 'P2', '—', '—', '—', '—', 'NPCTABS（v7_core.js）'],
+    ['SHOP_V77_04', 'shop', '蜜可', '一鍵補給藥水', f"補到目標數量（預設 生命藥 {C['supply']['tHp']}、魔力藥 {C['supply']['tMp']}，上限 {C['supply']['maxT']}）；不花到低於保留金幣（預設 Lv×12）", '現行', 'P0', '初始', '藥水原價', '藥水', '道具商店→一鍵補給', 'npc8.js:88、v7_core.js:291/365'],
+    ['SHOP_V77_05', 'shop', '蜜可', '自動喝藥', '模式 ' + '／'.join(rt['SUP7M']) + '；' + '；'.join(f"{k}: HP<{int(v['hp']*100)}% MP<{int(v['mp']*100)}% CD{v['cd']}" for k, v in rt['SUP7'].items()), '現行', 'P0', '初始', '—', '—', '戰鬥自動', 'v7_core.js:267'],
+]
+for i, r in enumerate(shop_rows, r0 + 1):
+    for j, v in enumerate(r, 1):
+        c = ws.cell(i, j, v); mark(c)
+log.append('更新 NPC功能明細: 追加商店／一鍵補給 %d 列' % len(shop_rows))
+
+# ------------------------------------------------------------ 背景掛機（新）
+new_sheet('背景掛機', ['項目', '規則（現行）', '程式位置', '狀態'], [
+    ['時間上限', '12 小時（IDLE_CAP=%d ms），離線也計算' % rt['meta']['idleCap'], 'index.html:2265', '現行'],
+    ['擊殺數', 'floor(小時×90×效率)；效率＝clamp(0.7+(Lv−地圖基準)×0.08, 0.25, 1.2)', 'index.html:2265', '現行'],
+    ['裝備', '每次擊殺 1.4% 一件（普通稀有度表，上限 8 件）；結算時逐次擲骰，預覽顯示期望值', 'index.html:2266-2276（idleRoll／idleExp）', '現行'],
+    ['稀有以上', '每滿 1 小時 33.33% 一件稀有以上（上限 4 件；效率≥60% 才有）', 'index.html:2266-2276', '現行'],
+    ['EXP', 'kills×(10+L×6)×0.4（舊公式，未跟隨 NEEDV2）', 'index.html:2266', '待確認：掛機 EXP 遠低於現行曲線'],
+    ['金幣／其他', '金幣 kills×(6+L×4)×0.45；強化石 kills×2%；藥水 kills×1%', 'index.html:2266', '現行'],
+    ['限制', '掛機中不能出發冒險／副本／霧淵／試煉；探索或戰鬥中不能開始掛機', 'npc8.js:253-256', '現行'],
+    ['全自動', '已廢除（FA 永遠 null）；戰鬥自動、自動喝藥、背景掛機保留', 'index.html:4525', '關閉'],
+], [12, 70, 22, 30])
+
+# ------------------------------------------------------------ 版本紀錄（新）
+new_sheet('版本紀錄', ['項目', '內容'], [
+    ['設計表版本', 'V7.7'],
+    ['日期', '2026-11-29'],
+    ['遊戲版本', 'v%s（%s）' % (rt['meta']['news0']['v'], rt['meta']['news0']['t'])],
+    ['分支', 'authoritative1'],
+    ['commit', '64f804e（Merge origin/main into authoritative1）'],
+    ['commit', '30ea20a（hotfix v22.1.1：停用惡夢模式；sw v152）'],
+    ['匯出時工作樹', rt['meta'].get('dirty') or '乾淨（同 commit）'],
+    ['Service Worker', 'ao-art-v%s' % rt['meta'].get('sw')],
+    ['資料來源', 'tools/export_runtime.js（jsdom 載入 index.html＋全部 script，AUTH.newChar 建角後匯出）'],
+    ['基準檔', 'V7.6.4（原檔未修改）'],
+    ['更新工作表', '使用說明、職業裝備、裝備資料、掉落機率、裝備經濟（保底註記）、職業技能、職業天賦、戰鬥規則、經驗與經濟曲線、地圖與首領、大型副本配置、推薦技能配置、NPC功能明細'],
+    ['新增工作表', '背景掛機、版本紀錄、新舊系統對照、穿戴相容矩陣、功能狀態、技能特效對照、魔物技能特效、缺圖清單'],
+    ['標示', '黃底＝待確認／待整合；紅底＝高風險（升級速度）'],
+], [16, 100])
+
+# ------------------------------------------------------------ 新舊系統對照（Part 1）
+AUD = json.load(open(os.path.join(HERE, 'audit_v77.json'), encoding='utf-8')) if os.path.exists(os.path.join(HERE, 'audit_v77.json')) else []
+ws = new_sheet('新舊系統對照', ['系統', '功能', '原行為（舊 index.html／舊版）', '現行行為（實際生效）', '決策 A保留/B已被新系統取代/C廢除移除入口/D待使用者決定', '程式位置', '生效規則／備註'],
+               [[a['sys'], a['f'], a['old'], a['now'], a['d'], a['loc'], a['rule']] for a in AUD], [12, 18, 40, 50, 10, 30, 50])
+for r in range(2, ws.max_row + 1):
+    d = str(ws.cell(r, 5).value or '')
+    ws.cell(r, 5).fill = {'A': GRN, 'B': HDR, 'C': PatternFill('solid', fgColor='E5E5E5'), 'D': YEL}.get(d[:1], YEL)
+    if '升級' in str(ws.cell(r, 7).value or '') and d.startswith('D'):
+        ws.cell(r, 7).fill = RED
+
+# ------------------------------------------------------------ 穿戴相容矩陣
+types = list(rt['eqTypes'].keys())
+tname = lambda k: rt['eqTypes'][k]['type'] + ('' if k in rt['TYK'].values() or k in ('NECK', 'RING') else '・' + rt['eqTypes'][k]['slot'])
+
+V77_SET = {'劍士': {'SWORD': {'main'}, 'GREATSWORD': {'main'}, 'SHIELD': {'off'}},
+           '狂戰士': {'GREATSWORD': {'main'}, 'AXE': {'main'}}}
+V77_TXT = {'SHIELD': '副手（單手時）'}
+
+rows = []
+for j in rt['jobs']:
+    row = [j['job']]
+    diff = []
+    for k in types:
+        r = j['types'][k]
+        curset = {s for s, ok in r.items() if s != 'any' and ok}
+        cur = '、'.join({'main': '主手', 'off': '副手'}.get(s, '可') for s in sorted(curset)) or '×'
+        if rt['eqTypes'][k]['occ'] == 2 and cur != '×': cur += '（雙手）'
+        want = V77_SET.get(j['job'], {}).get(k)
+        v = cur
+        if want is not None:
+            v = V77_TXT.get(k, cur if curset == want else '、'.join({'main': '主手', 'off': '副手'}[x] for x in sorted(want)))
+            if curset != want:
+                diff.append(tname(k)); v += '｜待整合（現行 ' + cur + '）'
+        row.append(v)
+    row.append('待整合：' + '、'.join(diff) if diff else '一致')
+    rows.append(row)
+rows.append([])
+rows.append(['規則', '雙手武器（occ=2：雙手劍、巨斧、長弓、法杖、聖杖）占用副手；職業副手為「空／占用」時不可裝副手（v6_gear.js offBlocked）'])
+rows.append(['規則', '飾品（項鍊、戒指）全職業可用；防具依職業防具類型；需求等級 ≤ 角色等級'])
+rows.append(['來源', '匯出時工作樹：' + (rt['meta'].get('dirty') or '乾淨（同 commit）')])
+new_sheet('穿戴相容矩陣', ['職業'] + [tname(k) for k in types] + ['與 V7.7 規則'], rows)
+
+# ------------------------------------------------------------ 功能狀態
+new_sheet('功能狀態', ['功能', '狀態', '說明', '依據'], [
+    ['交易所（market）', '關閉', '安全驗收前不開放', 'rank_server.py DEFAULT_FLAGS market=False；使用者決定'],
+    ['世界首領（worldboss）', '關閉', '尚未實作可信結算', 'rank_server.py DEFAULT_FLAGS worldboss=False'],
+    ['排行榜（rank）', '開放', '正式環境 flags.json 開啟（程式預設 False）', '使用者 2026-11-29 指示；程式預設值待確認'],
+    ['帳號驗證（auth）', '開啟', '伺服器權威，線上角色禁止建立／重置／匯入（AUTH_BLOCK）', 'auth10.js；flags.json'],
+    ['伺服器權威探索／戰鬥（play）', '開啟', '伺服器以同一套 JS 重播結算（tools/play_worker.js）', 'play11-13.js；flags.json'],
+    ['每日（daily）', '開啟', 'DAILY 任務（index.html:1740）', 'flags.json'],
+    ['公會建立費（guildfee）', '開啟', '3000 G', 'rank_server.py GFEE'],
+    ['Google 登入', '開啟', 'Google Identity Services ID token', 'rank_server.py acc_google'],
+    ['公開站登入必須', '開啟', '無單機入口（loginReq）', 'index.html:2244'],
+    ['全自動掛機（fullAuto）', '已移除', 'FA 永遠 null；ACT.fullAuto 被 AUTH_BLOCK', 'index.html:4525、auth10.js:40'],
+    ['惡夢模式', '停用', 'hotfix 30ea20a：入口移除、startNm 拒絕、進行中改一般', 'npc8.js:255-258'],
+    ['背景掛機 12h', '開啟', '見「背景掛機」', 'index.html:2265'],
+    ['戰鬥自動／自動喝藥／一鍵補給', '開啟', '', 'v7_core.js:267-291、npc8.js:88'],
+    ['大型副本（普通／困難／煉獄）', '開啟', '困難／煉獄只加強怪物，無額外獎勵 → 待確認', 'v6_mob.js:166、v7_map.js:22'],
+    ['霧淵（每週詞綴）', '開啟', '怪物等級與玩家無關 → 待確認', 'index.html:3087、v6_mob.js:138'],
+    ['終局難度（英雄／傳奇）', '開啟（Lv100＋古城守衛）', '', 'v6_mob.js:151、473-480'],
+    ['活動（LIVE）', '未啟用', 'LIVE=[]；霧散祭僅草稿（EXP×1.2）', 'index.html:3326-3338'],
+    ['好友／私訊／世界聊天／公會', '開啟', '', 'rank_server.py DEFAULT_FLAGS'],
+    ['子地圖（30 張）', '未開發／停用', 'V7.3 取消', 'V7.6.4 子地圖配置'],
+], [26, 14, 50, 50])
+
+# ------------------------------------------------------------ 技能特效對照／魔物技能特效（fx_audit.json）
+fxp = None
+for pat in [os.path.join(ROOT, 'tools', 'fx_audit.json'), '/home/claude/*/tools/fx_audit.json', '/home/claude/wt/*/tools/fx_audit.json', '/tmp/wt_*/tools/fx_audit.json', '/home/claude/**/fx_audit.json']:
+    hits = glob.glob(pat, recursive=True)
+    if hits:
+        fxp = sorted(hits, key=os.path.getmtime)[-1]; break
+if fxp:
+    fx = json.load(open(fxp, encoding='utf-8'))
+    def tab(v):
+        if isinstance(v, dict):
+            v = [dict(id=k, **(x if isinstance(x, dict) else {'值': x})) for k, x in v.items()]
+        v = v or []
+        keys = []
+        for x in v:
+            for k in x:
+                if k not in keys: keys.append(k)
+        return keys, [[json.dumps(x.get(k), ensure_ascii=False) if isinstance(x.get(k), (dict, list)) else x.get(k) for k in keys] for x in v]
+    ps = fx.get('player') or fx.get('skills') or fx.get('player_skills') or []
+    ms = fx.get('monster') or fx.get('mobs') or fx.get('monster_skills') or []
+    k1, r1 = tab(ps); k2, r2 = tab(ms)
+    new_sheet('技能特效對照', k1 or ['資料'], r1 or [['fx_audit.json 無 player 欄位：' + fxp]])
+    new_sheet('魔物技能特效', k2 or ['資料'], r2 or [['fx_audit.json 無 monster 欄位：' + fxp]])
+else:
+    new_sheet('技能特效對照', ['技能ID', '職業', '名稱', '效果（現行文字）', '特效狀態'],
+              [[s['id'], s['job'], s['n'], s['d'] or s['fxTbl'], '待匯入：找不到 tools/fx_audit.json（特效審查完成後重跑本程式）'] for s in rt['skills']])
+    new_sheet('魔物技能特效', ['狀態'], [['待匯入：找不到 tools/fx_audit.json（repo 與 /home/claude、/tmp/wt_* 工作樹皆無）']])
+
+ws = wb['版本紀錄']
+ws.append(['匯出時 HEAD', rt['meta'].get('commit')])
+ws.append(['特效資料來源', fxp or '待匯入（找不到 fx_audit.json）'])
+if not fxp: ws.cell(ws.max_row, 2).fill = YEL
+
+# ------------------------------------------------------------ 缺圖清單
+art = set(rt['artList'])
+rows = []
+for m in rt['mobs']:
+    if m['id'] == 'shadow' or m['id'].startswith('dummy'):
+        continue
+    own = 'mob_' + m['id'] in art
+    miss = [suf for suf in ('_a1', '_a2', '_lose') if 'mob_' + m['id'] + suf not in art]
+    if not own and m['base']:
+        b = m['base']
+        bmiss = [suf for suf in ('', '_a1', '_a2', '_lose') if 'mob_' + b + suf not in art]
+        rows.append([m['id'], m['n'], '變體（借用 %s 圖＋濾鏡）' % b, '、'.join(miss), '底圖缺 ' + '、'.join(bmiss) if bmiss else '底圖齊全', '低'])
+        continue
+    if not own or miss:
+        rows.append([m['id'], m['n'], '專屬圖' if own else '缺主圖', ('主圖、' if not own else '') + '、'.join(miss), '', '高' if not own else '中'])
+rows.sort(key=lambda r: {'高': 0, '中': 1, '低': 2}[r[5]])
+new_sheet('缺圖清單', ['怪物ID', '名稱', '圖源', '缺少（_a1/_a2/_lose）', '備註', '優先度'],
+          rows or [['（無缺圖）']], [14, 16, 26, 26, 26, 8])
+
+# ------------------------------------------------------------ 輸出
+try:
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    wb.save(OUT)
+except OSError:
+    OUT = os.path.join(HERE, 'out', os.path.basename(OUT))
+    wb.save(OUT)
+print('saved', OUT)
+print('\n'.join(log))
+chk = openpyxl.load_workbook(OUT, read_only=True)
+print('sheets', len(chk.sheetnames), '(V7.6.4:', len(src_wb.sheetnames), ')')

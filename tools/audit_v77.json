@@ -1,0 +1,524 @@
+[
+{
+"sys": "屬性與戰鬥",
+"f": "角色面板 stats()",
+"old": "舊 index.html stats（舊五維係數、RF/BURN 等舊欄位）",
+"now": "v6_gear.js stats() 覆寫；V7 公式（魔抗＝智×0.8+體×0.4+Lv+裝備）",
+"d": "B",
+"loc": "v6_gear.js:140-153",
+"rule": "舊欄位 RF/BURN/GUARD… 固定 0 只為相容（v6_gear.js:152-153）"
+},
+{
+"sys": "屬性與戰鬥",
+"f": "魔物生成 mkFoe",
+"old": "index.html:3352 舊 mkFoe（異變種 mut EXP×3、副本難度 +0/2/4 級）",
+"now": "v6_mob.js:162 mkFoe→mkFoe6（MLV×階級×定位×被動）",
+"d": "B",
+"loc": "v6_mob.js:146-167",
+"rule": "異變種已不存在"
+},
+{
+"sys": "屬性與戰鬥",
+"f": "強敵化 scaleFoe",
+"old": "index.html:3373：玩家太強時怪 HP×≤6、EXP/金幣×≤1.6",
+"now": "v6_mob.js:169 改為空函式",
+"d": "B",
+"loc": "v6_mob.js:169",
+"rule": "已無效；舊碼可刪"
+},
+{
+"sys": "屬性與戰鬥",
+"f": "經驗／金幣加成屬性",
+"old": "—",
+"now": "EXP%、GOLD% 無上限（頭／項鍊 EXP 詞條 1-5、麵包料理 +5%）",
+"d": "D",
+"loc": "v6_gear.js:151、npc8.js:154",
+"rule": "建議設上限；目前值小，非主要升級來源"
+},
+{
+"sys": "屬性與戰鬥",
+"f": "即時 ATB 戰鬥",
+"old": "index.html rtStep/foeTurn",
+"now": "v6_skill.js（stStep6）＋v7_core.js 多目標；V762/V763 規則",
+"d": "A",
+"loc": "v6_skill.js:370-372、v7_core.js",
+"rule": ""
+},
+{
+"sys": "職業／技能",
+"f": "職業技能 208",
+"old": "index.html 舊 SK／SKX 組合詞",
+"now": "V6.SKILL→SK（v6_skill.js），效果文字以 SK.d 為準",
+"d": "B",
+"loc": "v6_skill.js、v7_core.js",
+"rule": "舊 SKX 定義仍在 index.html:1945-1955（未驗證是否仍被呼叫）→ 待確認"
+},
+{
+"sys": "職業／技能",
+"f": "天賦 195",
+"old": "舊被動 PASS 隨等級習得（gainExp 內 toast）",
+"now": "V6.TAL + parseTal6；舊 PASS 習得提示仍在 gainExp",
+"d": "A",
+"loc": "index.html:1963、v6_skill.js",
+"rule": "舊 PASS 提示屬殘留 → 待確認"
+},
+{
+"sys": "職業／技能",
+"f": "武器熟練",
+"old": "—",
+"now": "勝利時 S.wpm+1（onWin6）",
+"d": "A",
+"loc": "v6_skill.js:368",
+"rule": ""
+},
+{
+"sys": "職業／技能",
+"f": "推薦配置",
+"old": "V762／V763 候選",
+"now": "runtime V6.LOAD（39 組）；V763 未上線",
+"d": "A",
+"loc": "v6data.js V6.LOAD",
+"rule": "V763 候選標待確認"
+},
+{
+"sys": "裝備",
+"f": "穿戴規則 canUseType",
+"old": "—",
+"now": "JOBEQ＋MAINALT／OFFALT：劍士 單手劍／雙手劍、盾牌僅單手時；狂戰士 巨斧＋雙手劍（c0c21c4、e4bf234）",
+"d": "A",
+"loc": "v6_gear.js:75-85",
+"rule": "已符合 V7.7；商店／製作清單同步（e4bf234）"
+},
+{
+"sys": "裝備",
+"f": "雙手占用副手",
+"old": "—",
+"now": "occ=2 時 offBlocked；轉職自動卸下不相容（fixEq6）",
+"d": "A",
+"loc": "v6_gear.js:83、129",
+"rule": ""
+},
+{
+"sys": "裝備",
+"f": "掉落率 dropGear6",
+"old": "index.html 舊 spoil：MDROP 魔物專屬、BOSSU 首領專屬、dgCore 流派核心、寶石",
+"now": "GDROP6 普12／精40／稀有60／中段50／首領70／副本寶箱80／事件40／詛咒40；終局額外判定 50%／80%；無保底（2570ccd）",
+"d": "A",
+"loc": "v6_gear.js:100-112、v6_mob.js:386-390、v7_map.js:106",
+"rule": "符合 V7.7；V6.DROP.p 舊值 12/65/100 仍留在資料表但已不使用（B）"
+},
+{
+"sys": "裝備",
+"f": "舊專屬裝 MDROP/BOSSU/dgCore",
+"old": "index.html:3532-3534 機率掉落",
+"now": "v6 spoil 不再呼叫（新裝備模板取代）",
+"d": "C",
+"loc": "index.html:3531-3541（死碼）",
+"rule": "若要保留專屬裝需重新設計"
+},
+{
+"sys": "裝備",
+"f": "首領寶箱三選一 bossBox",
+"old": "index.html 舊 win 設 RUN.view.box",
+"now": "仍生效：非野外首領勝利後選 金冠（金幣＋強化石）／蒼紋（稀有以上裝）／封印（17% 史詩）",
+"d": "D",
+"loc": "index.html:2290、2336-2341、3556",
+"rule": "仍必得（蒼紋＝稀有以上必給）；與「無強制掉落」衝突，需決定保留或移除"
+},
+{
+"sys": "裝備",
+"f": "幸運影響稀有度",
+"old": "—",
+"now": "luckUp6：每 LUK +0.2% 稀有以上權重，上限 20%，與 DROP 詞條、占卜×1.3 相乘後正規化（2570ccd）",
+"d": "A",
+"loc": "v6_gear.js:95-96",
+"rule": "符合 V7.7"
+},
+{
+"sys": "裝備",
+"f": "多怪掉落倍率",
+"old": "—",
+"now": "V6.GRPM.drop 1/0.8/0.65/0.55 → B.dmul",
+"d": "A",
+"loc": "v7_map.js:28-29、59",
+"rule": "與 V7.7 一致"
+},
+{
+"sys": "裝備",
+"f": "強化／精煉／重鑄／製作／分解",
+"old": "index.html 舊 enh",
+"now": "V6.ENH／ENHM；伺服器擲骰（AUTH_SROLL）",
+"d": "B",
+"loc": "v6_gear.js:113、293；auth10.js:47",
+"rule": ""
+},
+{
+"sys": "魔物",
+"f": "魔物技能／AI／階段／被動",
+"old": "index.html 舊 FOE 技能",
+"now": "V6.MSK/MAI/PHASE/MPASS（v6_mob.js）",
+"d": "B",
+"loc": "v6_mob.js",
+"rule": ""
+},
+{
+"sys": "魔物",
+"f": "魔物特效",
+"old": "—",
+"now": "v7_fx.js",
+"d": "A",
+"loc": "v7_fx.js",
+"rule": "fx_audit.json 尚未產出 → 待匯入"
+},
+{
+"sys": "魔物",
+"f": "黃金／徘徊強敵 rareFoe",
+"old": "index.html:3366-3368（EXP×2/×2.5、必掉）",
+"now": "v7 runNext 直接 startGroup7，不再呼叫（實測 0 次）",
+"d": "C",
+"loc": "index.html:3370-3372（死碼）",
+"rule": ""
+},
+{
+"sys": "魔物",
+"f": "精英霧紋特性 ETRAIT",
+"old": "index.html:2672",
+"now": "v7 startRun etr:null",
+"d": "C",
+"loc": "v7_map.js:77",
+"rule": ""
+},
+{
+"sys": "魔物",
+"f": "首領召喚",
+"old": "—",
+"now": "HP70%/35% 各一隻，不給獎勵",
+"d": "A",
+"loc": "v7_map.js:52-56",
+"rule": ""
+},
+{
+"sys": "地圖／探索",
+"f": "探索流程",
+"old": "index.html runNext/startRun",
+"now": "v7_map.js startRun／runNext（八格、群體、中段強敵）→ 非戰鬥格回落 v6_mob.js:420 → index.html:2665",
+"d": "B",
+"loc": "v7_map.js:71-82、v6_mob.js:422、index.html:2669",
+"rule": ""
+},
+{
+"sys": "地圖／探索",
+"f": "詛咒／懸賞／濃霧標籤",
+"old": "v6 startRun tg2（AFX curse/bounty/blind）；詛咒 EXP×2",
+"now": "v7 startRun ftags 全 null",
+"d": "C",
+"loc": "v6_mob.js:415-420、index.html:2674-2675（死碼）",
+"rule": "移除 AFX 標籤資料與舊分支"
+},
+{
+"sys": "地圖／探索",
+"f": "祭壇／商人格、祝福 bless",
+"old": "index.html:2676-2677；bless luck 金幣×1.3",
+"now": "FT7 岔路類型不含 shrine/merchant；bless 永遠 null",
+"d": "C",
+"loc": "v7_map.js:69、v6_mob.js:383、index.html:2680-2681",
+"rule": ""
+},
+{
+"sys": "地圖／探索",
+"f": "霧核 MCORE",
+"old": "中段精英掉落三選一",
+"now": "中段強敵改為 kind=boss，coreRoll 不再觸發",
+"d": "C",
+"loc": "index.html:2291、3555",
+"rule": ""
+},
+{
+"sys": "地圖／探索",
+"f": "探索完成獎勵",
+"old": "finish(true)：金幣 (12+base×6)×2",
+"now": "v7：expBase(區下限)×2 EXP＋金幣基準×3；舊 finish 金幣仍再發一次",
+"d": "D",
+"loc": "v7_map.js:62-64、index.html:2974",
+"rule": "兩邊同時結算完成金幣（舊額小）"
+},
+{
+"sys": "地圖／探索",
+"f": "大型副本難度 普通／困難／煉獄",
+"old": "舊 mkFoe 等級 +0/2/4、dgB 掉落加成",
+"now": "v6：HP×1/1.4/1.95、攻×1/1.2/1.45；等級加成被 v7 foeLv6 覆蓋掉；無額外 EXP／掉落",
+"d": "D",
+"loc": "v6_mob.js:140、166；v7_map.js:22",
+"rule": "高風險無額外獎勵，需決定"
+},
+{
+"sys": "地圖／探索",
+"f": "副本通關寶箱 dgChest7",
+"old": "—",
+"now": "最後首領後裝備判定 80%（首領稀有度表）＋印記×2＋金幣×10",
+"d": "A",
+"loc": "v7_map.js:106",
+"rule": "符合 V7.7"
+},
+{
+"sys": "地圖／探索",
+"f": "霧淵（無盡之塔）",
+"old": "index.html:3088 towerLv=15+1.1f…（被覆寫）",
+"now": "v6_mob.js:138 towerLv=25+1.5×層（與玩家等級無關）",
+"d": "D",
+"loc": "v6_mob.js:138-139、index.html:3087-3104",
+"rule": "升級風險：xpPen 不罰低等打高等，第20層普通怪 14.6k EXP、首領×12"
+},
+{
+"sys": "地圖／探索",
+"f": "終局難度 S.diff6",
+"old": "—",
+"now": "英雄／傳奇 HP×1.5/2.2；額外裝備判定 50%/100%；無 EXP 加成",
+"d": "A",
+"loc": "v6_mob.js:151、390、473-480",
+"rule": "符合 V7.7（50%／80%）"
+},
+{
+"sys": "地圖／探索",
+"f": "惡夢模式",
+"old": "怪 +10 級、EXP/金幣×2.5",
+"now": "hotfix 30ea20a 停用：入口移除、startNm 拒絕、進行中降級",
+"d": "C",
+"loc": "npc8.js:256-258",
+"rule": "殘留：祭壇「本週惡夢首領特性」npc8.js:156；成就 nm1 index.html:3056；劇情提示 index.html:2493；spoil B.nm v6_mob.js:381、mkFoe nm v6_mob.js:162-167"
+},
+{
+"sys": "經驗",
+"f": "升級需求 need()",
+"old": "needOld=40+18×Lv^1.65",
+"now": "NEEDV2 封測表（GAME_DURATION_V2 B 方案）",
+"d": "A",
+"loc": "index.html:1928-1931",
+"rule": "needOld 只用於舊存檔換算（B）"
+},
+{
+"sys": "經驗",
+"f": "怪物 EXP 基準 expBase6",
+"old": "舊 (10+L×6)×階級",
+"now": "max(MLV EXP基準, need(L)/(8+0.12L))：怪物 EXP 跟著 NEEDV2 放大",
+"d": "D",
+"loc": "v6_mob.js:8",
+"rule": "升級：每級固定 8～19 普通怪；首領 12 倍≈1.1 級（Lv25）；V2 放慢效果被抵消（模型 duration_v2.py 假設 EB 不變）"
+},
+{
+"sys": "經驗",
+"f": "擊殺結算 spoil",
+"old": "index.html:3531 舊 spoil（FA×0.5、mut×3、nm×2.5、xmul）",
+"now": "v6_mob.js:380 spoil；npc8 懸賞計數包裝；v7 包裝（副目標、召喚不給、B.spoiled 防重）",
+"d": "B",
+"loc": "v6_mob.js:380-399、npc8.js:115、v7_map.js:57",
+"rule": "實測 216 隻怪＝216 次結算，無重複"
+},
+{
+"sys": "經驗",
+"f": "勝利結算 win",
+"old": "index.html:3547 win → RUN.loot＋gainExp(T.exp) 一次",
+"now": "包裝：npc8 試煉、v6_skill onWin6、v7 副目標與完成獎勵",
+"d": "A",
+"loc": "index.html:3547-3557、v6_skill.js:372、v7_map.js:59-65",
+"rule": "無重複發 EXP"
+},
+{
+"sys": "經驗",
+"f": "等級差 xpPen",
+"old": "—",
+"now": "高 5 級以上每級 −15%（最低 20%）；低等打高等無上限",
+"d": "D",
+"loc": "index.html:1933",
+"rule": "升級：配合霧淵怪物等級固定，需上限"
+},
+{
+"sys": "經驗",
+"f": "委託 EXP",
+"old": "—",
+"now": "V6.QUEST「EXP基準×N」，可重接、無每日限制",
+"d": "D",
+"loc": "v6_mob.js:457-462",
+"rule": "升級：重複刷可額外 +50% 左右"
+},
+{
+"sys": "經驗",
+"f": "事件 EXP",
+"old": "applyOut unit=12+base×6（舊尺度）",
+"now": "v6 事件 8：expBase×2；60% 事件走 v6，40% 走舊事件",
+"d": "B",
+"loc": "v6_mob.js:450、index.html:2935-2944",
+"rule": "舊事件 EXP 極小"
+},
+{
+"sys": "經驗",
+"f": "主線章節獎勵",
+"old": "give(c.rw)",
+"now": "沿用舊尺度 EXP",
+"d": "A",
+"loc": "index.html:1968-1972",
+"rule": ""
+},
+{
+"sys": "經驗",
+"f": "掛機 EXP",
+"old": "—",
+"now": "kills×(10+L×6)×0.4（舊公式）",
+"d": "D",
+"loc": "index.html:2266",
+"rule": "遠低於現行曲線"
+},
+{
+"sys": "經驗",
+"f": "活動倍率 liveExp",
+"old": "—",
+"now": "LIVE=[] → ×1（霧散祭草稿 ×1.2）",
+"d": "A",
+"loc": "index.html:3335-3338",
+"rule": ""
+},
+{
+"sys": "經驗",
+"f": "占卜",
+"old": "—",
+"now": "fortK exp×1.15、gold×1.25、drop 稀有×1.3、crit+8",
+"d": "A",
+"loc": "index.html:1739、v6_mob.js:382、v6_gear.js:94",
+"rule": ""
+},
+{
+"sys": "經驗",
+"f": "全自動 FA 殘留",
+"old": "FA 時 EXP×0.5",
+"now": "FA 永遠 null；lose() 仍呼叫 faStop",
+"d": "C",
+"loc": "index.html:4525、v6_mob.js:403",
+"rule": "清理殘留"
+},
+{
+"sys": "經驗",
+"f": "滿級 EXP",
+"old": "—",
+"now": "Lv100 後轉終局印記（每 need(99) 1 枚）",
+"d": "A",
+"loc": "v6_mob.js:401",
+"rule": ""
+},
+{
+"sys": "掛機／自動",
+"f": "背景掛機 12h",
+"old": "—",
+"now": "12h；裝備每殺 1.4%（上限8）、稀有以上每小時 33.33%（上限4），結算時逐次擲骰（2570ccd 起不再是固定期望值）",
+"d": "A",
+"loc": "index.html:2264-2280",
+"rule": ""
+},
+{
+"sys": "掛機／自動",
+"f": "全自動掛機",
+"old": "ACT.fullAuto",
+"now": "已移除；AUTH_BLOCK 擋 fullAuto",
+"d": "C",
+"loc": "index.html:4525、auth10.js:40",
+"rule": "公告／說明文字仍提到全自動（index.html:3141-3221）"
+},
+{
+"sys": "掛機／自動",
+"f": "戰鬥自動 autoAct",
+"old": "index.html 舊 autoAct",
+"now": "定義 4 次：v6_skill.js:406 → v7_core.js:207 → v7_core.js:275（含補給）→ play12.js:163 包裝",
+"d": "B",
+"loc": "v7_core.js:275",
+"rule": "生效＝v7_core.js:275"
+},
+{
+"sys": "掛機／自動",
+"f": "自動喝藥／一鍵補給",
+"old": "—",
+"now": "SUP7 節省／均衡／安全／自訂；supRestock8",
+"d": "A",
+"loc": "v7_core.js:267-291、npc8.js:88",
+"rule": ""
+},
+{
+"sys": "NPC",
+"f": "道具／素材商店",
+"old": "舊 index 商店",
+"now": "npc8 NPCBODY.shop.item/mat",
+"d": "B",
+"loc": "npc8.js:46-54",
+"rule": ""
+},
+{
+"sys": "NPC",
+"f": "武器／防具商店分頁",
+"old": "—",
+"now": "NPCTABS 有分頁，runtime 無 NPCBODY.shop.weapon/armor",
+"d": "D",
+"loc": "v7_core.js NPCTABS",
+"rule": "確認是否移除分頁"
+},
+{
+"sys": "NPC",
+"f": "懸賞／訂單／料理／試煉／木樁",
+"old": "—",
+"now": "npc8.js",
+"d": "A",
+"loc": "npc8.js",
+"rule": ""
+},
+{
+"sys": "任務／成就",
+"f": "成就與稱號",
+"old": "index.html:3040-3060 舊成就（含 nm1 惡夢）",
+"now": "舊成就仍在；V6.ACH 100 條（是否全部實作未驗證）",
+"d": "D",
+"loc": "index.html:3056",
+"rule": "nm1 已不可達"
+},
+{
+"sys": "任務／成就",
+"f": "每日",
+"old": "—",
+"now": "DAILY（伺服器 daily 旗標）",
+"d": "A",
+"loc": "index.html:1740",
+"rule": ""
+},
+{
+"sys": "同行者",
+"f": "露娜／蓋爾",
+"old": "—",
+"now": "mkAlly／allyAct（V763 現行同行）",
+"d": "A",
+"loc": "index.html mkAlly",
+"rule": ""
+},
+{
+"sys": "帳號／線上",
+"f": "伺服器權威",
+"old": "單機 localStorage",
+"now": "auth10＋play11-13：伺服器用同一套 JS 重播（tools/play_worker.js）→ 單機與伺服器同公式",
+"d": "A",
+"loc": "auth10.js、play11-13.js",
+"rule": "單機入口已關（loginReq）"
+},
+{
+"sys": "帳號／線上",
+"f": "舊帳號同步／存檔轉移",
+"old": "accSync/xferUp…",
+"now": "AUTH_BLOCK 禁用",
+"d": "C",
+"loc": "auth10.js:40",
+"rule": ""
+},
+{
+"sys": "設定／說明",
+"f": "公告與說明文字",
+"old": "—",
+"now": "仍提到全自動、無盡之塔、惡夢難度",
+"d": "C",
+"loc": "index.html:2493、3145-3225",
+"rule": "更新文字"
+}
+]
