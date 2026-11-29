@@ -297,7 +297,7 @@ def c2(_srv):
             return [[e[0], e[1], e[2], e[3]] if e and e[0] == 'a' else [e[0], e[1]] if e and e[0] == 't' else [e[0]] if e and e[0] == 'w' else e for e in (L or [])]
         la = [nt(pa.chunks[k].get('log')) for k in sorted(pa.chunks)]; lb = [nt(pb.chunks[k].get('log')) for k in sorted(pb.chunks)]
         ok = bool(ia['killed']) and Sa is not None and (not d) and la == lb
-        rec(K, ok, {'kill': ia, 'S_diff': d, 'S_diff_only_timestamps': bool(d) and epochish(d), 'h_equal': ha == hb, 'log_equal': la == lb, 'chunks': [len(ha), len(hb)],
+        rec(K, ok, {'kill': ia, 'S_diff': d, 'S_diff_only_timestamps': bool(d) and epochish(d), 'h_equal': ha == hb, 'log_equal': la == lb, 'first_log_diff': next(([i, [x for x, y in zip(a, b) if x != y][:2], [y for x, y in zip(a, b) if x != y][:2], len(a), len(b)] for i, (a, b) in enumerate(zip(la, lb)) if a != b), None), 'chunks': [len(ha), len(hb)],
                     'first_seeds_equal(RANK_SEED_TEST)': same_seeds, 'gold': [(Sa or {}).get('gold'), (Sb or {}).get('gold')], 'exp': [(Sa or {}).get('exp'), (Sb or {}).get('exp')],
                     'first_h_diff_at': next((i for i, (x, y) in enumerate(zip(ha, hb)) if x != y), None)})
     finally:
