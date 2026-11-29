@@ -252,3 +252,7 @@ for(const k of ['shop','smith']){const _f=MV[k];MV[k]=function(){const o=_f.appl
 /* 背景掛機中不能出發冒險、副本、霧淵、試煉（伺服器重播同一套程式，也會擋下） */
 {for(const k of ['startRun','startDg','startTower','trial','nstStart']){const f=ACT[k];if(typeof f!=='function')continue;ACT[k]=function(){if(S&&S.idle){toast('背景掛機中不能出發，請先到冒險頁結束掛機');return}return f.apply(this,arguments)}}}
 {const f=ACT.idleStart;if(typeof f==='function')ACT.idleStart=function(){if(RUN||B){toast('探索或戰鬥中不能開始掛機');return}return f.apply(this,arguments)}}
+/* 惡夢模式已停用（v22.2）：入口移除；舊操作與伺服器重播一律拒絕；進行中或副本延續的惡夢旗標一律改為一般難度 */
+ACT.startNm=function(){toast('惡夢模式已停用');};
+{const _sr=startRun;startRun=function(i,nm){return _sr.call(this,i,false)}}
+{const _sb=startBattle;startBattle=function(){if(RUN&&RUN.nm)RUN.nm=false;return _sb.apply(this,arguments)}}
