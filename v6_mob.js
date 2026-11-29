@@ -103,6 +103,12 @@ function msk2skm6(t){const fx=t.fx||'',k={n:t.n,v6:t.id,cd:t.cd||0,cat:t.cat,min
   else if(/自身狂怒/.test(fx))k.cond='selfRage';else if(/自身已行動5次/.test(fx))k.cond='acts5';
   return k}
 for(const t of V6.MSK)SKM['v6'+t.id]=msk2skm6(t);
+/* 純物理怪物（如野牛王）抽到魔法系首領招式時，只換招式名稱與特效外觀（傷害、效果、冷卻完全不變） */
+{const ALT6={M139:['烈焰踐踏','slam'],M140:['寒霜猛撞','slam'],M141:['雷鳴蹄擊','slam'],M142:['蠻力衝鋒','slam'],M145:['嗜血咆哮','roar'],M146:['狂暴旋風','claw'],M147:['冰原踐踏','slam'],M149:['猛獸撲殺','claw']};
+  const physB=()=>{try{const e=B&&typeof MEL!=='undefined'&&MEL[B.id];return !!(e&&e.length&&e.every(x=>x==='phys'))}catch(_){return false}};
+  for(const id in ALT6){const o=SKM['v6'+id];if(!o)continue;const n0=o.n,f0=o.fx,[n1,f1]=ALT6[id];
+    Object.defineProperty(o,'n',{get(){return physB()?n1:n0},set(v){},enumerable:true,configurable:true});
+    Object.defineProperty(o,'fx',{get(){return physB()?f1:f0},set(v){},enumerable:true,configurable:true})}}
 /* 新的出招預告規則：只有標示「預告」的模板放紅圈大招；舊技能照舊規則 */
 function isDng(k){return !!k&&(k.v6?!!k.tele:!!k.pow&&((k.pow||0)>=1.6||(k.h||1)>=3))}
 function chgDue(){return false}
