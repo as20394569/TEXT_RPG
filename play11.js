@@ -39,13 +39,13 @@ P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(600
   const rec=(e,t0)=>{log.push(e);tm.push(Math.round(t0-V0))};
   const ke=['k',String(j.seed||''),String(j.dseed||'')];run1(ke,null,R);rec(ke,V);
   /* 玩家操作：閘門 enforce；非法的不執行不記錄 */
-  for(const a of (j.acts||[])){if(!Array.isArray(a)||typeof a[0]!=='string'){R.gate.push('bad');continue}
+  let ai=-1;for(const a of (j.acts||[])){ai++;if(!Array.isArray(a)||typeof a[0]!=='string'){R.gate.push('bad');continue}
     const name=a[0],v0=a[1],vv=(v0==null||typeof v0==='object')?null:(typeof v0==='number'?v0:String(v0).slice(0,80));
     const inp=(a[2]&&typeof a[2]==='object')?a[2]:0,cq=Array.isArray(a[3])?a[3]:[];
     if(AUTH_SROLL.has(name)||AUTH_RUNSTART.has(name)&&(RUN||B||STORY)){R.gate.push((AUTH_SROLL.has(name)?'roll:':'')+name+':'+vv);continue}
     const t=Math.ceil(V),e=['a',name,vv,inp,t],cs=cq.map(x=>['c',x]);
     trk=1;used=0;short=null;let r;try{r=authApply([e].concat(cs),{gate:'enforce'})}finally{trk=0}
-    if(short!=null)return Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:'confirm',ask:short,res:R,view:{run:!!RUN,battle:!!B},rollback:1});
+    if(short!=null)return Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:'confirm',ask:short,ai,res:R,view:{run:!!RUN,battle:!!B},rollback:1});
     addErr(R,r);if(!r.a){for(const g of (r.gate||[name+':'+vv]))R.gate.push(g);continue}
     V=t;R.a++;mark();rec(e,V);for(let i=0;i<used;i++)rec(cs[i],V)}
   /* 推進虛擬時間 */

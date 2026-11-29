@@ -70,3 +70,6 @@
 - 結算段回應存於 `play_done`，結算後重送同一段回傳原回應，不再結算。
 - 撤退：沿用遊戲本身的 `retreatAsk`／`retreat` 操作，經 play/step 送出（retreatAsk 會要求確認 → end:'confirm' → 客戶端帶 cq 重送同一段）。伺服器在上一段結尾仍在戰鬥中、或不在探索中時拒絕（409 `in battle`）。效果＝finish(false)：已入帳的金幣、經驗、戰利品保留；不給完成獎勵；已消耗資源不退；不額外扣金幣；同一段原子提交並可冪等重送。斷線不自動撤退；暫不做逾時。
 - 探索中拒絕伺服器擲骰的城鎮操作（PLAY_SROLL，與 AUTH_SROLL 同表）。
+- 確認框：confirm 段附 `ai`（需要確認的 act 索引）。
+- 探索中送伺服器的介面操作：closeM（邏輯開啟的視窗）、tipOk、story*、rtAuto、rtPause、rtSpd（會改 S.rtSpd）；只在本機的：tab、openM、onl*、音效／震動設定（若改到 S 則改為送出）。
+- 伺服器自管虛擬時鐘（從 lastT 起累加 vt），step 的 now 不使用。

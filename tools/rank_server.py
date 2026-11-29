@@ -1744,7 +1744,7 @@ def play_chunk(r):
     need(isinstance(r, dict) and r.get('ok'), 503, 'play error')
     end = r.get('end'); need(end in PLAY_ENDS, 503, 'play error')
     if end == 'confirm':
-        return {'end': 'confirm', 'ask': str(r.get('ask') or '')[:200], 'res': r.get('res') or {}}
+        return {'end': 'confirm', 'ask': str(r.get('ask') or '')[:200], 'ai': int(r['ai']) if isinstance(r.get('ai'), int) else None, 'res': r.get('res') or {}}
     log, tm = r.get('log'), r.get('tm')
     need(isinstance(log, list) and log and log[0][:1] == ['k'] and isinstance(tm, list) and len(tm) == len(log), 503, 'play error')
     ch = {k: r.get(k) for k in ('log', 'tm', 'vt', 'end', 'h', 'hcore', 'res', 'view')}
