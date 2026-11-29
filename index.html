@@ -2278,7 +2278,7 @@ function vAreas(){return `<h2>選擇冒險地點</h2>`+vIdle()+vDg()+AREAS.map((
   return `<div class="panel area ${open?'':'lock'}">${art('area_'+a.id,a.n)}
   <div class="row"><h3 class="grow">${a.n}</h3><span class="tag">Lv ${a.lv}</span>${S.cleared[i]?'<span class="tag ok">已通關</span>':''}</div>
   <p class="sub">${a.d}</p><div class="chips">${a.mobs.map(m=>`<span class="chip">${MOBS[m].n}</span>`).join('')}<span class="chip" style="color:var(--hp)">首領 ${MOBS[a.boss].n}${bossOn?'':'（未現身）'}</span></div>${open&&bossOn&&!S.cleared[i]&&S.lv<MOBS[a.boss].lv?`<p class="sub" style="color:var(--hp)">⚠ ${MOBS[a.boss].n} 已在深處等著（Lv ${MOBS[a.boss].lv}）。現在 Lv ${S.lv}，這趟終點會直接碰上它——不夠強就先在岔路多打幾場、換好裝備。</p>`:''}
-  ${open?`<div class="row"><button class="btn pri grow" data-a="startRun" data-v="${i}">出發冒險</button>${S.cleared[i]?`<button class="btn grow" data-a="startNm" data-v="${i}" style="background:linear-gradient(#5a2a4a,#2a1430);color:#ffb3d0;border-color:#a04a7a">惡夢 Lv${AREAS[i].base+10}+</button>`:''}</div>${S.cleared[i]?'<p class="sub">惡夢模式：怪物 +10 級並帶詞綴，掉寶更好。</p>':''}`:`<button class="btn" disabled>${S.cleared[i-1]?`Lv.${a.base} 開放`:`擊敗 ${MOBS[AREAS[i-1].boss].n} 後開放`}</button>`}</div>`}).join('')+vTowerCard()}
+  ${open?`<div class="row"><button class="btn pri grow" data-a="startRun" data-v="${i}">出發冒險</button></div>`:`<button class="btn" disabled>${S.cleared[i-1]?`Lv.${a.base} 開放`:`擊敗 ${MOBS[AREAS[i-1].boss].n} 後開放`}</button>`}</div>`}).join('')+vTowerCard()}
 function vTowerCard(){if(!towerOpen())return `<div class="panel area lock"><div class="row"><h3 class="grow">霧淵</h3></div><button class="btn" disabled>完成第三章後開放</button></div>`;const W=abWeek(),A=abSt();return `<div class="panel area" style="border-color:var(--r3)">${art('area_tower','霧淵')}<div class="row"><h3 class="grow">霧淵</h3><span class="tag red">每週更換</span></div><p class="sub">本週　${ABB[W.b].n}・${TRX(W.a).n}　｜　最深 第 ${A.best} 層　｜　剩 ${abDays()} 天</p><button class="btn pri" data-a="startTower">走進霧淵</button></div>`}
 /* 首領前哨的戰前準備：三選一，各有代價 */
 const PREP={scout:{n:'🔭 偵察動向',d:'摸清首領的習慣，開戰時首領 HP -12%'},trap:{n:'🪤 布置陷阱',d:'用一瓶治療藥水當誘餌，首領開場中毒 12 秒、攻擊下降 6 秒'},camp:{n:'🔥 營火調息',d:'免費回復 30% HP／MP，但火光驚動首領：攻擊 +12%'}};
@@ -3137,6 +3137,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'22.1.1',d:'2026-11-29',t:'惡夢模式停用',b:'惡夢模式（怪物 +10 級、經驗與金幣 ×2.5）會繞過正式成長曲線，先行停用並移除入口；進行中的惡夢探索會改為一般難度。已獲得的等級與物品不受影響。'},
 {v:'22.1',d:'2026-11-29',t:'開服前整理',b:'①裝備掉落改為全職業均等，總掉落率與稀有度不變；雙手劍暫不掉落。②轉職後新職業穿不了的裝備會自動卸下放回背包，不再計入屬性。③一鍵出售／分解預設保護其他職業裝備，可在背包切換「含他職裝備」。④修正事件寶物最低稀有度沒有生效。⑤全自動掛機正式移除；戰鬥自動、自動喝藥、背景掛機保留，道具商店新增「一鍵補給藥水」。⑥線上角色的設定頁移除存檔碼、裝置轉移與舊雲端同步。'},
 {v:'22.0.1',d:'2026-11-29',t:'安全性修正',b:'①雲端存檔加入格式與數值檢查（合法舊存檔照常可用）。②轉移碼只能使用一次，預覽不再傳送存檔內容，並加強嘗試次數限制。③登入嘗試同時依帳號與來源限制。④公會會長需先轉讓才能離開，只剩自己時才能解散。⑤即時通知、意見回報加入連線與頻率上限。遊戲內容與數值沒有變動。'},
 {v:'22.0',d:'2026-11-29',t:'封測成長曲線與轉職修正',b:'①升級經驗需求調整：前期維持快速成長，中後期逐步增加，讓每個區域停留更久、裝備更有機會換新。②舊進度保留目前等級，經驗依新舊需求比例換算。③修正轉職試煉素材拿不到的問題：改為岩石峽谷礦石×5（採集）與岩石峽谷魔晶×3（魔物掉落），Lv30、3000 G、擊敗試煉之影的條件不變。④怪物、技能、金幣、裝備與素材掉落率都沒有變動。'},
