@@ -2266,7 +2266,7 @@ function idleCalc(){const I=S.idle;if(!I)return null;const a=AREAS[I.area],ms=Ma
   return{a,ms,h,eff,kills,exp:Math.round(kills*(10+L*6)*.4),gold:Math.round(kills*(6+L*4)*.45),gear:Math.min(8,Math.floor(kills*.014)),rare:eff>=.6?Math.min(4,Math.floor(h/3)):0,stone:Math.floor(kills*.02),pot:Math.floor(kills*.01)}}
 const hms=ms=>{const t=Math.floor(ms/1000);return `${String(Math.floor(t/3600)).padStart(2,'0')}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`};
 function vIdle(){if(S.idle){const c=idleCalc();return `<div class="panel idlep on"><div class="row"><h3 class="grow">⏳ 掛機中・${c.a.n}</h3><span class="tag ${c.eff>=1?'ok':c.eff<.6?'red':''}">效率 ${Math.round(c.eff*100)}%</span></div>
-  <div class="idle-t" id="idleT">${hms(c.ms)}</div><div class="idle-g" id="idleG">${idleLine(c)}</div><p class="sub">最多 12 小時，關掉遊戲也算。</p><button class="btn pri big" data-a="idleEnd">結束掛機・結算</button></div>`}
+  <div class="idle-t" id="idleT">${hms(c.ms)}</div><div class="idle-g" id="idleG">${idleLine(c)}</div><p class="sub">最多 12 小時，關掉遊戲也算。掛機中不能出發冒險。</p><button class="btn pri big" data-a="idleEnd">結束掛機・結算</button></div>`}
   const opts=AREAS.map((a,i)=>S.main.ch>=i?`<button class="btn sm ${i===IDLESEL?'on':''}" data-a="idleSel" data-v="${i}">${a.n}</button>`:'').join('');
   return `<div class="panel idlep"><div class="row"><h3 class="grow">⏳ 背景掛機</h3><span class="sub">離線也會累積</span></div><p class="sub">選一張地圖，放著就有收穫。</p><div class="chips">${opts}</div><button class="btn pri big" data-a="idleStart">在「${AREAS[IDLESEL].n}」開始掛機</button></div>`}
 const idleLine=c=>`擊倒 <b>${c.kills}</b>　經驗 <b>${c.exp}</b>　金幣 <b>${c.gold}</b>　裝備 <b>${c.gear+c.rare}</b> 件${c.rare?`（稀有以上 ${c.rare}）`:''}`;

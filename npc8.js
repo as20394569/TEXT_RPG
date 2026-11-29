@@ -248,3 +248,7 @@ for(const k of ['shop','smith']){const _f=MV[k];MV[k]=function(){const o=_f.appl
 {const _ap=accPush;accPush=function(){if(ISO8){try{clearTimeout(ACCT);ACCT=setTimeout(accPush,15000)}catch(e){}return}return _ap.apply(this,arguments)}}
 {const _ab=accBoot;accBoot=function(){if(ISO8)return;return _ab.apply(this,arguments)}}
 {const _sc=saveCode;saveCode=function(){if(ISO8){const cur=S;try{S=JSON.parse(ISO8.snap);return _sc.apply(this,arguments)}finally{S=cur}}return _sc.apply(this,arguments)}}
+
+/* 背景掛機中不能出發冒險、副本、霧淵、試煉（伺服器重播同一套程式，也會擋下） */
+{for(const k of ['startRun','startDg','startTower','trial','nstStart']){const f=ACT[k];if(typeof f!=='function')continue;ACT[k]=function(){if(S&&S.idle){toast('背景掛機中不能出發，請先到冒險頁結束掛機');return}return f.apply(this,arguments)}}}
+{const f=ACT.idleStart;if(typeof f==='function')ACT.idleStart=function(){if(RUN||B){toast('探索或戰鬥中不能開始掛機');return}return f.apply(this,arguments)}}

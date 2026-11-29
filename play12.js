@@ -137,7 +137,8 @@ function prWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof f
   const w=function(v,t){
     if(AUTH.replay||AUTH.inL>0||AUTH.worker)return f.apply(this,arguments);
     const pr=AUTH.pr;
-    if(!pr){if(prOn()&&AUTH_RUNSTART.has(k)&&AUTH.st!=='taken'&&AUTH.st!=='offline'){return prStart(k,prVV(v),authInputs())}
+    if(!pr){if(AUTH_RUNSTART.has(k)&&S&&S.idle){toast('背景掛機中不能出發，請先到冒險頁結束掛機');return}
+      if(prOn()&&AUTH_RUNSTART.has(k)&&AUTH.st!=='taken'&&AUTH.st!=='offline'){return prStart(k,prVV(v),authInputs())}
       if(PR.starting&&prOn()&&!prLocalAct(k)){toast('正在連線伺服器，請稍候');return}
       return f.apply(this,arguments)}
     /* 探索進行中 */
