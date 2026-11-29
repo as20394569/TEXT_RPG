@@ -479,6 +479,21 @@ new_sheet('V22.2 生效規則修正', ['系統', '舊規則', '現行規則（v2
     ['噩夢模式', '怪物+10級、EXP／金幣×2.5', '停用：入口移除、伺服器拒絕、進行中改回普通', 'npc8.js'],
     ['舊帳號存檔上傳', '/api/acc/save 可上傳', '重置後（reset_epoch）拒收，建角中禁止讀取存檔碼／轉移碼', 'rank_server.py、auth10.js'],
 ], [14, 34, 52, 22])
+fx_ = _spec('fx_audio')
+if fx_:
+    P = fx_['presentation']
+    new_sheet('戰鬥演出規格', ['項目', '規格'], [[k, json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v] for k, v in P.items()] +
+              [['限制', '；'.join(fx_['constraints'])]], [16, 100])
+    new_sheet('武器與流派演出', ['類型', '鍵', '規格'], [['武器', k, json.dumps(v, ensure_ascii=False)] for k, v in fx_['weapons'].items()] +
+              [['流派', k, json.dumps(v, ensure_ascii=False)] for k, v in fx_['schools'].items()] +
+              [['魔物族', k, json.dumps(v, ensure_ascii=False)] for k, v in fx_['monster_families'].items()], [8, 12, 100])
+    new_sheet('技能演出對照', ['技能ID', '職業', '名稱', '主動', '重量', '武器', '屬性', '命中停頓ms', '配方'],
+              [[x['id'], x.get('job_n'), x['n'], '是' if x.get('act') else '被動', x.get('weight'), x.get('weapon'), x.get('element'), '-'.join(map(str, x.get('hitstop_ms') or [])), '有' if x.get('recipe') else ''] for x in fx_['skills']])
+    new_sheet('音效分層規格', ['項目', '規格'], [[k, json.dumps(v, ensure_ascii=False)] for k, v in fx_['sfx'].items()] + [['峰值檢查', json.dumps(fx_['audio_check'], ensure_ascii=False)]], [16, 100])
+    new_sheet('背景音樂規格', ['鍵', '曲名', 'BPM', '調式', '小節', '循環', '第二階段', '樂器'],
+              [[b['key'], b.get('title'), b.get('bpm'), b.get('mode'), b.get('bars'), '是' if b.get('loop') else '', '是' if b.get('phase2') else '', '、'.join(b.get('instruments') or [])] for b in fx_['bgm']] +
+              [['引擎', fx_['bgm_engine']], ['舊曲', fx_['bgm_old']]])
+    new_sheet('聲音與演出設定', ['項目', '規格'], [[k, json.dumps(v, ensure_ascii=False)] for k, v in fx_['settings'].items()], [16, 100])
 ws = wb['版本紀錄']
 ws.append(['V22.2 第二階段公開測試', '2026-11-30 全服進度重置；早期玩家 3 名補償（蒼藍先驅者＋蒼藍誓約限定職業外觀 26 款）；規則修正見「V22.2 生效規則修正」'])
 ws.append(['V7.7 帳號紀念系統', '稱號系統擴充（8 分類、帳號永久收藏、伺服器驗證）、蒼藍先驅者、蒼藍誓約限定外觀 26 款（製作中）、進度重置工具 db_reset.py（待確認後執行）'])
