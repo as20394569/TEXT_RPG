@@ -2169,7 +2169,7 @@ function pcDraw(){if(!PCW)return;const L=$('#pcL'),Rr=$('#pcR');if(!L||!Rr)retur
   if(!S){L.innerHTML='<div class="pcc"><h3>蒼藍誓約 Online</h3><p class="sub">建立角色後，這裡會顯示你的角色資訊。</p></div>';Rr.innerHTML=pcNews();return}
   const s=stats(),mg=CLS[S.cls].basic==='MAG',ft=typeof fortune==='function'?fortune():null;
   const eq=Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return `<div class="pceq"><span class="ico c${g?g.r:0}">${g?gIco(g.id):''}</span><span class="grow"><small>${SLOTS[sl]}</small><b class="c${g?g.r:0}">${g?esc(gearName(g)):'—'}</b></span></div>`}).join('');
-  L.innerHTML=`<div class="pcc pchero"><div class="pcav">${art(HK(),S.name,'r34')}</div><div><h3>${esc(S.name)}</h3><p class="sub">${clsName()}・Lv.${S.lv}・戰力 <b>${power()}</b></p>${bar('hp',S.hp,s.HP)}${bar('mp',S.mp,s.MP)}
+  L.innerHTML=`<div class="pcc pchero"><div class="pcav">${art(HK(),S.name,'r34')}</div><div><h3>${esc(S.name)}${ttlTag(ttlCur())}</h3><p class="sub">${clsName()}・Lv.${S.lv}・戰力 <b>${power()}</b></p>${bar('hp',S.hp,s.HP)}${bar('mp',S.mp,s.MP)}
      <div class="pcst"><span>${mg?'魔法攻擊':'物理攻擊'}<b>${mg?s.MAG:s.ATK}</b></span><span>防禦<b>${s.DEF}</b></span><span>魔抗<b>${s.MRES}</b></span><span>爆擊<b>${s.CRIT}%</b></span><span>金幣<b>${S.gold}</b></span><span>強化石<b>${S.items.stone||0}</b></span></div></div></div>
     <div class="pcc"><h4>裝備 <button class="btn sm" data-a="pcTab" data-v="char">角色</button></h4>${eq}</div>
     <div class="pcc"><h4>今日</h4><p class="sub">✦ 星象：${ft?`<b>${FORT[ft.k].n}</b>（${FORT[ft.k].d}）`:'尚未占卜（星象台）'}</p>${DAILY.map(d=>`<p class="sub">${S.daily.got[d.k]?'✅':'▫'} ${d.n}　${Math.min(d.c,S.daily[d.k]||0)}/${d.c}</p>`).join('')}</div>`;
@@ -2253,7 +2253,7 @@ function vTown(){
   const F=[['guild','npc_ria','莉雅','冒險者公會','主線與委託'],['smith','npc_bald','巴爾德','鐵匠鋪','強化・分解'],['shop','npc_miko','蜜可','道具商店','藥水與裝備'],['inn','npc_martha','瑪莎','旅店',`休息回復（${S.lv*4} G）`],['altar','npc_oracle','占星師','星象台','每日占卜・掉落情報'],['temple','npc_edwin','艾德溫','轉職神殿','Lv.30 轉職試煉']];
   return `<div class="banner">${art('town_bg','晨星鎮全景')}<div class="cap">晨星鎮<small>頻道 1</small></div></div>
   <button class="newsbar" data-a="openM" data-v="news"><span class="nb-tag">公告</span><span class="grow nb-t"><b>v${NEWS[0].v}　${NEWS[0].t}</b><small>${NEWS[0].d}・點我看全部更新</small></span>${newsDot()?'<span class="tag new">NEW</span>':''}<span class="nb-arr">›</span></button>
-  <div class="row qrow"><button class="btn grow" data-a="openM" data-v="dex">冒險圖鑑</button><button class="btn grow" data-a="openM" data-v="ach">成就</button><button class="btn grow" data-a="openM" data-v="rank">排行榜</button><button class="btn grow" data-a="openM" data-v="fb">意見回報</button></div>
+  <div class="row qrow"><button class="btn grow" data-a="openM" data-v="dex">冒險圖鑑</button><button class="btn grow" data-a="openM" data-v="ach">稱號</button><button class="btn grow" data-a="openM" data-v="rank">排行榜</button><button class="btn grow" data-a="openM" data-v="fb">意見回報</button></div>
   ${liveNow().map(e=>`<button class="ebanner" data-a="openM" data-v="news"><span class="grow"><b>${e.n} 進行中</b><span class="sub">　～${e.end.slice(5)}　經驗 +${Math.round((e.exp-1)*100)}%・活動徽章掉落中</span></span><span class="tag red">活動</span></button>`).join('')}
   ${S.lv>=5&&Date.now()-(S.lastExport||S.created||0)>6048e5?`<div class="panel"><div class="row"><div class="grow"><b>備份提醒</b><div class="sub">進度只存在這台裝置，建議複製存檔碼留底。</div></div><button class="btn sm" data-a="openM" data-v="settings">去備份</button></div></div>`:''}
   ${S.daily.sign?'':`<div class="panel"><div class="row"><div class="grow"><b>每日簽到</b><div class="sub">今日獎勵：300 G、治療藥水×2</div></div><button class="btn pri sm" data-a="sign">領取</button></div></div>`}
@@ -2454,7 +2454,7 @@ function vChar(){const s=stats(),sc=setCounts();
   if(CTAB==='build')CTAB='attr';const T=[['main','總覽'],['attr','屬性'+(S.pts?'●':'')],['gear','裝備'],['ally','夥伴'],['skill','技能'],['tal','天賦'+(talFree6()>0?'●':'')]].filter(t=>t[0]!=='ally'||Object.keys(ALLY).some(k=>ALLY[k].open()));if(!T.some(t=>t[0]===CTAB))CTAB='main';
   const tabs=`<div class="cy-tabs">${T.map(([k,n])=>`<button class="${CTAB===k?'on':''}" data-a="ctab" data-v="${k}">${n}</button>`).join('')}</div>`;
   const sec=CTAB==='main'?`<div class="cy-hero"><div class="cy-pt">${art(HK(),clsName()+'立繪','r34')}<em></em></div>
-   <div class="cy-id"><h3>${esc(S.name)}</h3><div class="cy-cls"><b>${clsName()}</b><span>LV <b>${S.lv}</b></span></div>
+   <div class="cy-id"><h3>${esc(S.name)}${ttlTag(ttlCur())}</h3><div class="cy-cls"><b>${clsName()}</b><span>LV <b>${S.lv}</b></span></div>
    <div class="cy-pw"><span>戰力</span><b>${power()}</b></div>${radar}</div>
    <div class="cy-bars">${gauge('hp',S.hp,s.HP)}${gauge('mp',S.mp,s.MP)}${gauge('exp',S.exp,need(S.lv))}</div>
    <div class="cy-grid">${mg?cell('魔法攻擊',s.MAG,'main')+cell('物理攻擊',s.ATK):cell('物理攻擊',s.ATK,'main')+cell('魔法攻擊',s.MAG)}${cell('防禦',s.DEF)}${cell('魔抗',s.MRES)}${cell('爆擊',s.CRIT+'%')}${cell('爆傷',s.CD+'%')}${cell('迴避',s.EVA+'%')}${cell('吸血',s.LS+'%')}</div>
@@ -2523,10 +2523,10 @@ function enhFx(g,p0,rate,cls,msg){const app=$('#app'),o=document.createElement('
   const done=()=>{bx.classList.add(cls);rs.innerHTML=msg;try{cls==='ng'?SFX.hurt():(SFX.holy(0),buzz([30,40,80]))}catch(e){}setTimeout(()=>{o.classList.add('out');setTimeout(()=>{o.remove();render()},300)},cls==='great'?2200:1500)};
   setTimeout(hit,250);o.onclick=()=>{if(bx.classList.contains(cls)){o.remove();render()}}}
 const MV={
-  pview(id){let x=id==='me'?{name:S.name,cls:clsName(),lv:S.lv,power:power(),hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),st:(()=>{const s=stats();return[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT]})()}:(RANKTOP||[]).find(r=>r.id===id);if(!x)return{t:'玩家',b:'<p class="empty">找不到這位玩家</p>'};
+  pview(id){let x=id==='me'?{name:S.name,ttl:ttlCur(),cls:clsName(),lv:S.lv,power:power(),hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),st:(()=>{const s=stats();return[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT]})()}:(RANKTOP||[]).find(r=>r.id===id);if(!x)return{t:'玩家',b:'<p class="empty">找不到這位玩家</p>'};
     const sl=(k,i)=>{const e=x.eq&&x.eq[i];if(!e||!GEAR[e[0]])return `<div class="dslot empty"><small>${SLOTS[k]}</small><span class="ico c0">${SLOTCH[k]}</span><b>未裝備</b></div>`;const g={id:e[0],r:e[1],p:e[2],sh:e[3],set:e[4]>=0&&SETS[e[4]]?e[4]:null};return `<div class="dslot r${g.r}"><small>${SLOTS[k]}</small><span class="ico c${g.r}">${gIco(g.id)}</span><b class="c${g.r}">${gearName(g)}</b><small>${RAR[g.r].n}</small></div>`};
     const ks=Object.keys(SLOTS),pos=k=>ks.indexOf(k),hk=/^class_[a-z]+_[mf]$/.test(x.hk||'')?x.hk:null;
-    return{t:esc(x.name),b:`<div class="row"><span class="tag">${esc(x.cls||'')}</span><span class="sub">Lv.${x.lv}　戰力 <b>${x.power}</b></span></div>
+    return{t:esc(x.name),b:`${x.ttl&&ttlName(x.ttl)?`<p>${ttlTag(x.ttl)}</p>`:''}<div class="row"><span class="tag">${esc(x.cls||'')}</span><span class="sub">Lv.${x.lv}　戰力 <b>${x.power}</b></span></div>
       ${x.eq?`<div class="doll" style="margin-top:8px"><div class="dcol">${sl('head',pos('head'))}${sl('body',pos('body'))}${sl('feet',pos('feet'))}</div><div class="dmid">${hk?art(hasArt(hk+'_stand')?hk+'_stand':hk,x.cls,'r34'):''}</div><div class="dcol">${sl('main',pos('main'))}${sl('off',pos('off'))}${sl('neck',pos('neck'))}${sl('ring',pos('ring'))}</div></div>`:'<p class="sub">這位玩家還沒更新到新版本，暫時看不到裝備。</p>'}
       ${x.st?`<div class="stat-g" style="margin-top:8px">${['HP','MP','攻擊','魔力','防禦','爆擊'].map((n,i)=>`<div><span>${n}</span><b>${x.st[i]}${i===5?'%':''}</b></div>`).join('')}</div>`:''}<button class="btn big" data-a="openM" data-v="rank">返回排行榜</button>`}},
   idleRes(){const R=IDLERES;if(!R)return{t:'結算',b:''};const c=R.c,best=[...R.gs].sort((a,b)=>b.r-a.r).slice(0,12);
@@ -2575,8 +2575,8 @@ const MV={
       <div class="list">${L.length?L.map(x=>`<div class="item" style="display:block"><div class="row"><b class="grow">${esc(x.name)}</b><span class="tag">${FBCAT[x.cat]||FBCAT.other}</span></div><span class="sub">${esc(x.cls||'')}・Lv.${x.lv}・${new Date(x.ts).toLocaleString()}</span><p style="white-space:pre-wrap;margin:6px 0 0">${esc(x.text)}</p>${x.reply?`<p class="gsec" style="margin-top:6px"><b>開發者回覆</b><span class="sub" style="white-space:pre-wrap">${esc(x.reply)}</span></p>`:''}</div>`).join(''):`<p class="empty">${FBERR?'⚪ 伺服器暫時連不上，稍後再試。':FBL?'還沒有人留言，來當第一個吧！':'讀取中……'}</p>`}</div>`}},
   rank(){if(!RANKTOP||Date.now()-RANKT>60e3)rankSync(true);const online=Array.isArray(RANKTOP);const tab=RKTAB||'power',cf=RKCLS||'all';
     const base=c=>{for(const k in CLS){if(CLS[k].n===c)return k;if((CLS[k].adv||[]).some(a=>ADV[a].n===c))return k}return ''};
-    const P=[{n:S.name,p:power(),me:1,c:clsName(),l:S.lv,hk:HK(),ex:{ch:S.main.done?CH.length:S.main.ch,kills:S.st.kills||0,enh:Math.max(0,...(S.gear||[]).map(g=>g.p||0)),ab:abSt().best,abw:abW()}}];
-    if(online){const seen={};RANKTOP.filter(x=>x.id!==S.pid&&x.name!==S.name).sort((a,b)=>b.ts-a.ts).forEach(x=>{const k=x.name;if(seen[k])return;seen[k]=1;P.push({n:x.name,p:x.power,c:x.cls,l:x.lv,t:x.ts,on:1,id:x.id,hk:x.hk,ex:x.ex||{}})})}
+    const P=[{n:S.name,tt:ttlCur(),p:power(),me:1,c:clsName(),l:S.lv,hk:HK(),ex:{ch:S.main.done?CH.length:S.main.ch,kills:S.st.kills||0,enh:Math.max(0,...(S.gear||[]).map(g=>g.p||0)),ab:abSt().best,abw:abW()}}];
+    if(online){const seen={};RANKTOP.filter(x=>x.id!==S.pid&&x.name!==S.name).sort((a,b)=>b.ts-a.ts).forEach(x=>{const k=x.name;if(seen[k])return;seen[k]=1;P.push({n:x.name,tt:x.ttl||null,p:x.power,c:x.cls,l:x.lv,t:x.ts,on:1,id:x.id,hk:x.hk,ex:x.ex||{}})})}
     const TABS={power:['戰力',x=>x.p,x=>x.p],lv:['等級',x=>x.l*1e7+x.p,x=>'Lv.'+x.l],kills:['討伐',x=>(x.ex.kills||0),x=>(x.ex.kills||0)+' 隻'],enh:['強化',x=>(x.ex.enh||0)*1e7+x.p,x=>'+'+(x.ex.enh||0)],ab:['霧淵',x=>(x.ex.abw===abW()?(x.ex.ab||0):0)*1e7+x.p,x=>(x.ex.abw===abW()?(x.ex.ab||0):0)+' 層']};
     const T=TABS[tab],L=P.filter(x=>cf==='all'||base(x.c)===cf).sort((a,b)=>T[1](b)-T[1](a));const myi=L.findIndex(x=>x.me);
     const ago=t=>{const m=(Date.now()-t)/6e4;return m<60?'剛剛上線':m<1440?Math.floor(m/60)+' 小時前':Math.floor(m/1440)+' 天前'};
@@ -2584,7 +2584,7 @@ const MV={
     return{t:'排行榜',b:`<div class="tabs rk">${Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" data-a="rkTab" data-v="${k}">${v[0]}</button>`).join('')}</div>
       <div class="panel" style="gap:6px"><div class="fchips">${[['all','全部'],...CLSV().map(k=>[k,CLS[k].n+'系'])].map(([k,n])=>`<button class="${k===cf?'on':''}" data-a="rkCls" data-v="${k}">${n}</button>`).join('')}</div>
       <div class="rkme">你的名次：<b>${myi>=0?myi+1:'-'}</b> / ${L.length}　${T[0]} <b>${T[2](P[0])}</b>${ACC?'':'<br><span class="sub">登入雲端帳號後才會上傳排名</span>'}</div>
-      <div class="list">${L.slice(0,100).map((x,i)=>`<div class="item rkrow${i<3?' top':''}" data-a="pview" data-v="${x.me?'me':x.id}" style="cursor:pointer${x.me?';border:2px solid var(--navy);background:var(--panel2)':''}"><span class="rkn">${medal(i)}</span><span class="rkav">${x.hk?art(x.hk.replace('class_','portrait_'),x.n,'r11','mini'):''}</span><span class="grow"><b>${esc(x.n)}</b>${x.me?' <span class="tag">我</span>':''}<span class="sub">${esc(x.c||'')}・Lv.${x.l}${x.ex&&x.ex.ch?`・第 ${Math.min(x.ex.ch+1,CH.length)} 章`:''}${x.t?`・${ago(x.t)}`:''}</span></span><b class="rkv">${T[2](x)}</b></div>`).join('')}</div>
+      <div class="list">${L.slice(0,100).map((x,i)=>`<div class="item rkrow${i<3?' top':''}" data-a="pview" data-v="${x.me?'me':x.id}" style="cursor:pointer${x.me?';border:2px solid var(--navy);background:var(--panel2)':''}"><span class="rkn">${medal(i)}</span><span class="rkav">${x.hk?art(x.hk.replace('class_','portrait_'),x.n,'r11','mini'):''}</span><span class="grow"><b>${esc(x.n)}</b>${ttlTag(x.tt)}${x.me?' <span class="tag">我</span>':''}<span class="sub">${esc(x.c||'')}・Lv.${x.l}${x.ex&&x.ex.ch?`・第 ${Math.min(x.ex.ch+1,CH.length)} 章`:''}${x.t?`・${ago(x.t)}`:''}</span></span><b class="rkv">${T[2](x)}</b></div>`).join('')}</div>
       <p class="sub">${online?`🟢 線上排行榜・共 ${P.length} 位玩家，顯示前 100 名。點玩家可查看裝備，你的資料每分鐘自動上傳。`:'⚪ 排行榜伺服器暫時連不上，稍後再試。'}</p></div>`}},
   gear(u){const g=gearBy(u);if(!g)return{t:'裝備',b:'<p class="empty">這件裝備已不存在</p>'};const b=GEAR[g.id],on=S.eq[b.slot]===u,cur=gearBy(S.eq[b.slot]);
     const can=(!b.cls||b.cls===S.cls)&&(!b.adv||b.adv===S.adv)&&S.lv>=b.lv,cmp=!on&&cur?gearPower(g)-gearPower(cur):null,set=g.set!=null?SETS[g.set]:null,sc=set?setCounts()[g.set]||0:0,rf=reforgeCost(g),dz=DIS[g.r];
@@ -3045,35 +3045,78 @@ function vDex(){dexInit();const ms=dexMobs(),gs=dexGear(),mk=ms.filter(k=>S.dex.
   return{t:'冒險圖鑑',b:tabs+'<p class="sub">擊敗魔物、取得裝備就會登錄。收集進度也會解鎖成就。</p>'+body}}
 
 /* ============ 成就與稱號 ============ */
-const ACH=[
-  {id:'k100',n:'百戰新星',d:'累計擊敗 100 隻魔物',c:()=>S.st.kills>=100,rw:{gold:1000}},
-  {id:'k1000',n:'魔物剋星',d:'累計擊敗 1000 隻魔物',c:()=>S.st.kills>=1000,rw:{gold:8000,items:{stone:5}}},
-  {id:'run50',n:'老練旅人',d:'完成 50 次冒險',c:()=>S.st.run>=50,rw:{gold:3000}},
-  {id:'lv20',n:'獨當一面',d:'等級達到 20',c:()=>S.lv>=20,rw:{items:{pot2:5}}},
-  {id:'lv40',n:'登峰造極',d:'等級達到 100',c:()=>S.lv>=LVMAX,rw:{gold:20000,items:{gem_y:1}}},
-  {id:'adv',n:'第二次誕生',d:'完成轉職',c:()=>!!S.adv,rw:{items:{stone:3}}},
-  {id:'boss5',n:'五燈守護者',d:'討伐所有地區首領',c:()=>[0,1,2,3,4].every(i=>S.cleared[i]),rw:{gold:5000}},
-  {id:'nm1',n:'惡夢行者',d:'擊敗一隻惡夢首領',c:()=>S.st.nmboss>=1,rw:{items:{stone:3}}},
-  {id:'nm10',n:'夜不能寐',d:'擊敗 10 隻惡夢首領',c:()=>S.st.nmboss>=10,rw:{items:{gem_y:1,stone:5}}},
-  {id:'enh10',n:'鍛造狂',d:'擁有 +10 以上的裝備',c:()=>S.gear.some(g=>g.p>=10),rw:{items:{stone:5}}},
-  {id:'enh15',n:'傳說工匠',d:'擁有 +15 的裝備',c:()=>S.gear.some(g=>g.p>=15),rw:{gold:20000}},
-  {id:'leg',n:'傳說的重量',d:'取得一件傳說裝備',c:()=>S.gear.some(g=>g.r>=4),rw:{items:{dust:30}}},
-  {id:'uniq',n:'首領的遺物',d:'取得一件首領專屬裝備',c:()=>S.gear.some(g=>GEAR[g.id].uniq),rw:{items:{gem_b:1}}},
-  {id:'dexm',n:'魔物博士',d:'魔物圖鑑全部登錄',c:()=>dexMobs().every(k=>S.dex.m[k]),rw:{gold:10000,items:{gem_g:1}}},
-  {id:'dexg',n:'收藏家',d:'裝備圖鑑登錄一半以上',c:()=>{const g=dexGear();return g.filter(k=>S.dex.g[k]).length>=g.length/2},rw:{items:{stone:5}}},
-  {id:'story',n:'晨星鎮的朋友',d:'完成所有人物故事',c:()=>NST.every(q=>(S.nst[q.id]||{}).done),rw:{gold:8000,items:{gem_w:1}}},
-  {id:'bond10',n:'燈火的搭檔',d:'與露娜的羈絆達到 10',c:()=>(S.bond||0)>=10,rw:{items:{eth2:5}}},
-  {id:'main',n:'蒼藍勇者',d:'完成第一部主線',c:()=>S.main.ch>=5,rw:{gold:10000}},
-  {id:'t10',n:'登塔者',d:'霧淵到達第 10 層',c:()=>S.tower.best>=10,rw:{items:{stone:3}}},
-  {id:'t30',n:'雲上之人',d:'霧淵到達第 30 層',c:()=>S.tower.best>=30,rw:{items:{gem_y:1,stone:5}}},
-  {id:'t50',n:'塔頂的風',d:'霧淵到達第 50 層',c:()=>S.tower.best>=50,rw:{gold:50000}},
-  {id:'craft10',n:'巧手',d:'合成 10 次',c:()=>S.st.craft>=10,rw:{items:{dust:20}}},
-  {id:'rich',n:'晨星鎮首富',d:'持有 50000 G',c:()=>S.gold>=50000,rw:{items:{stone:3}}}];
+/* 稱號分類：紀念、成長、職業、討伐、探索、副本、收藏、隱藏。稱號只是名字旁的文字，不提供任何能力加成（stats() 不讀稱號）。
+   單機：成就達成即取得（S.ach）。線上：稱號收藏屬於帳號，由伺服器依重播後的正式角色資料發放，角色重置也保留；客戶端不自行解鎖。
+   實際運作的成就清單＝V6 區域成就（v6_mob.js ach6，維持原金幣獎勵）＋職業試煉（npc8.js jt_）＋下方 TACH 稱號（全部沒有獎勵，不影響平衡）。
+   舊版成就清單（V6 之前、已被 ach6 取代且不再運作）的 id 沿用為 TACH 稱號但不再給獎勵；惡夢首領相關（nm1、nm10）因惡夢模式已關閉而移除。 */
+const TCAT=['紀念','成長','職業','討伐','探索','副本','收藏','隱藏'];
+const TACH=[
+  {id:'lv10',cat:'成長',n:'初出茅廬',d:'等級達到 10',c:()=>S.lv>=10},
+  {id:'lv20',cat:'成長',n:'獨當一面',d:'等級達到 20',c:()=>S.lv>=20},
+  {id:'lv50',cat:'成長',n:'中堅冒險者',d:'等級達到 50',c:()=>S.lv>=50},
+  {id:'lv80',cat:'成長',n:'傳奇候補',d:'等級達到 80',c:()=>S.lv>=80},
+  {id:'lv40',cat:'成長',n:'登峰造極',d:'等級達到 100',c:()=>S.lv>=LVMAX},
+  {id:'enh10',cat:'成長',n:'鍛造狂',d:'擁有 +10 以上的裝備',c:()=>S.gear.some(g=>g.p>=10)},
+  {id:'craft10',cat:'成長',n:'巧手',d:'合成 10 次',c:()=>S.st.craft>=10},
+  {id:'adv',cat:'職業',n:'第二次誕生',d:'完成轉職',c:()=>!!S.adv},
+  ...[['knight','誓約騎士','騎士'],['berserker','狂血戰士','狂戰士'],['dual','雙刃舞者','雙劍士'],['archmage','星輝魔導','大魔導士'],['warlock','咒印之主','咒術師'],['sniper','百步穿楊','神射手'],['assassin','無影刺客','刺客'],['bishop','聖光主教','主教'],['templar','聖殿之盾','聖殿騎士']]
+    .map(([k,n,j])=>({id:'jb_'+k,cat:'職業',n,d:`轉職為${j}`,c:()=>S.adv===k})),
+  {id:'k100',cat:'討伐',n:'百戰新星',d:'累計擊敗 100 隻魔物',c:()=>S.st.kills>=100},
+  {id:'k1000',cat:'討伐',n:'魔物剋星',d:'累計擊敗 1000 隻魔物',c:()=>S.st.kills>=1000},
+  {id:'k5000',cat:'討伐',n:'千軍辟易',d:'累計擊敗 5000 隻魔物',c:()=>S.st.kills>=5000},
+  ...[['哥布林剋星','微風草原','哥布林戰酋'],['伐根者','迷霧森林','腐根樹王'],['破岩者','廢棄礦坑','鑽岩巨蟲'],['霜龍討伐者','霜雪山脈','凜冬霜龍'],['破霧者','黑霧要塞','黑霧大術士澤諾斯'],['機兵終結者','灰石街道','失控的氣象機兵'],['書庫闖入者','王都地下書庫','檔案守門人'],['屠龍者','龍之山谷','巨龍'],['深淵行者','地下裂谷','深淵魔物'],['古城征服者','古城','古城守衛']]
+    .map(([n,ar,bs],i)=>({id:'bs'+i,cat:'討伐',n,d:`討伐${ar}的首領「${bs}」`,c:()=>!!S.cleared[i]})),
+  {id:'boss5',cat:'討伐',n:'五燈守護者',d:'討伐前五個地區的首領',c:()=>[0,1,2,3,4].every(i=>S.cleared[i])},
+  {id:'boss10',cat:'討伐',n:'十燈守護者',d:'討伐所有地區的首領',c:()=>AREAS.every((_,i)=>S.cleared[i])},
+  {id:'run50',cat:'探索',n:'老練旅人',d:'完成 50 次冒險',c:()=>S.st.run>=50},
+  {id:'run200',cat:'探索',n:'踏遍大地',d:'完成 200 次冒險',c:()=>S.st.run>=200},
+  {id:'main',cat:'探索',n:'蒼藍勇者',d:'完成第一部主線',c:()=>S.main.ch>=5},
+  {id:'main2',cat:'探索',n:'誓約的終章',d:'完成全部主線',c:()=>!!S.main.done},
+  {id:'story',cat:'探索',n:'晨星鎮的朋友',d:'完成所有人物故事',c:()=>NST.every(q=>(S.nst[q.id]||{}).done)},
+  {id:'bond10',cat:'探索',n:'燈火的搭檔',d:'與露娜的羈絆達到 10',c:()=>(S.bond||0)>=10},
+  ...['深林礦脈踏破者','霜原要塞攻略者','龍谷之路踏破者','裂谷古城攻略者']
+    .map((n,i)=>({id:'dg'+i,cat:'副本',n,d:`通關副本「${['深林礦脈','霜原要塞','龍谷之路','裂谷古城'][i]}」（任一難度）`,c:()=>((S.dgc||{})[i]||0)>=1})),
+  {id:'dghell',cat:'副本',n:'煉獄歸來',d:'以煉獄難度通關任一副本',c:()=>Object.values(S.dgc||{}).some(v=>v>=3)},
+  {id:'t10',cat:'副本',n:'登塔者',d:'霧淵到達第 10 層',c:()=>S.tower.best>=10},
+  {id:'t30',cat:'副本',n:'雲上之人',d:'霧淵到達第 30 層',c:()=>S.tower.best>=30},
+  {id:'leg',cat:'收藏',n:'傳說的重量',d:'取得一件傳說裝備',c:()=>S.gear.some(g=>g.r>=4)},
+  {id:'uniq',cat:'收藏',n:'首領的遺物',d:'取得一件首領專屬裝備',c:()=>S.gear.some(g=>GEAR[g.id].uniq)},
+  {id:'dexmh',cat:'收藏',n:'魔物觀察家',d:'魔物圖鑑登錄一半以上',c:()=>{const m=dexMobs();return m.filter(k=>S.dex.m[k]).length>=m.length/2}},
+  {id:'dexm',cat:'收藏',n:'魔物博士',d:'魔物圖鑑全部登錄',c:()=>dexMobs().every(k=>S.dex.m[k])},
+  {id:'dexg',cat:'收藏',n:'收藏家',d:'裝備圖鑑登錄一半以上',c:()=>{const g=dexGear();return g.filter(k=>S.dex.g[k]).length>=g.length/2}},
+  {id:'dexga',cat:'收藏',n:'萬寶收藏家',d:'裝備圖鑑全部登錄',c:()=>dexGear().every(k=>S.dex.g[k])},
+  {id:'rich',cat:'隱藏',h:1,n:'晨星鎮首富',d:'持有 50000 G',c:()=>S.gold>=50000},
+  {id:'enh15',cat:'隱藏',h:1,n:'傳說工匠',d:'擁有 +15 的裝備',c:()=>S.gear.some(g=>g.p>=15)},
+  {id:'t50',cat:'隱藏',h:1,n:'塔頂的風',d:'霧淵到達第 50 層',c:()=>S.tower.best>=50},
+  {id:'k10000',cat:'隱藏',h:1,n:'萬魔終焉',d:'累計擊敗 10000 隻魔物',c:()=>S.st.kills>=10000}];
+/* 只能由伺服器工具發放的稱號（遊戲內無法取得、不可交易、無加成） */
+const TSRV=[{id:'pioneer',cat:'紀念',n:'蒼藍先驅者',d:'重置前已存在帳號的早期玩家紀念',srv:1}];
+const ACH=[...TACH];   /* v6_mob.js 會重建：V6 區域成就＋TACH；npc8.js 再加職業試煉 */
+let TTLC=null;const TTL=()=>{if(!TTLC||TTLC.n!==ACH.length){TTLC={n:ACH.length,L:[...TSRV,...ACH],M:{}};for(const a of TTLC.L)TTLC.M[a.id]=a}return TTLC};
+const ttlDef=id=>TTL().M[id];
+const ttlName=id=>{const a=id&&ttlDef(id);return a?a.n:''};
+const ttlTag=id=>{const n=ttlName(id);return n?`<span class="ttl" style="color:#ffd27a">「${esc(n)}」</span>`:''};
 function checkAch(){if(!S||!S.ach)return;for(const a of ACH){if(S.ach[a.id])continue;let ok=false;try{ok=a.c()}catch(e){}
-  if(ok){S.ach[a.id]=1;toast(`🏆 成就達成「${a.n}」：${give(a.rw)}`);sys(`${S.name} 達成了成就「${a.n}」`)}}}
-const title=()=>S.title&&S.ach&&S.ach[S.title]?(ACH.find(a=>a.id===S.title)||{}).n:'';
-function vAch(){dexInit();const got=ACH.filter(a=>S.ach[a.id]).length;
-  return{t:`成就 ${got}/${ACH.length}`,b:`<p class="sub">達成的成就可以當作稱號，顯示在名字旁邊。</p><div class="list">${ACH.map(a=>{const ok=S.ach[a.id];return `<div class="item ${ok?'':'unk'}"><span class="ico c${ok?4:0}"><b>${ok?'★':'☆'}</b></span><span class="grow"><b>${a.n}</b><span class="sub">${a.d}</span><span class="sub">獎勵：${rwText(a.rw)}</span></span>${ok?(S.title===a.id?'<span class="tag ok">使用中</span>':`<button class="btn sm" data-a="setTitle" data-v="${a.id}">設為稱號</button>`):''}</div>`}).join('')}</div>${S.title?'<button class="btn" data-a="setTitle" data-v="">取消稱號</button>':''}`}}
+  if(ok){S.ach[a.id]=1;if(a.rw){toast(`🏆 成就達成「${a.n}」：${give(a.rw)}`);sys(`${S.name} 達成了成就「${a.n}」`)}else{toast(`🏆 取得${a.h?'隱藏':''}稱號「${a.n}」`);sys(`${S.name} 取得了稱號「${a.n}」`)}}}}
+/* 線上：帳號稱號收藏（伺服器）。單機：S.ach／S.title */
+const ATTL={owned:[],show:null,ok:0,t:0,busy:0};let TTLCAT='all';
+const ttlOnl=()=>{try{return !!(AUTH.on&&!AUTH.worker&&ACC&&ACC.tk)}catch(e){return false}};
+async function attlLoad(force){if(!ttlOnl()||ATTL.busy)return;if(!force&&Date.now()-ATTL.t<60000)return;ATTL.busy=1;ATTL.t=Date.now();
+  try{const r=await onlApi('acct/titles');if(r.s===200&&Array.isArray(r.j.owned)){ATTL.owned=r.j.owned;ATTL.show=r.j.show||null;ATTL.ok=1}}catch(e){}finally{ATTL.busy=0}
+  try{render();if(MODAL&&MODAL.k==='ach')drawModal()}catch(e){}}
+const ttlOwned=id=>ttlOnl()?ATTL.owned.includes(id):!!(S.ach&&S.ach[id]&&!(ttlDef(id)||{}).srv);
+const ttlCur=()=>{if(ttlOnl()){attlLoad();return ATTL.show&&ttlDef(ATTL.show)?ATTL.show:null}return S&&S.title&&S.ach&&S.ach[S.title]&&ACH.some(a=>a.id===S.title)?S.title:null};
+const title=()=>ttlName(ttlCur());
+function vAch(){dexInit();const TITLES=TTL().L;const onl=ttlOnl();if(onl)attlLoad(!ATTL.ok||Date.now()-ATTL.t>10000);
+  const got=TITLES.filter(a=>ttlOwned(a.id)).length,cur=ttlCur(),cf=TTLCAT;
+  const L=TITLES.filter(a=>cf==='all'||a.cat===cf);
+  const cnt=c=>{const T=TITLES.filter(a=>a.cat===c);return `${T.filter(a=>ttlOwned(a.id)).length}/${T.length}`};
+  const chips=`<div class="fchips">${[['all',`全部 ${got}/${TITLES.length}`],...TCAT.map(c=>[c,`${c} ${cnt(c)}`])].map(([k,n])=>`<button class="${k===cf?'on':''}" data-a="ttlCat" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const row=a=>{const ok=ttlOwned(a.id),mask=a.h&&!ok;return `<div class="item ${ok?'':'unk'}"><span class="ico c${ok?4:0}"><b>${ok?'★':'☆'}</b></span><span class="grow"><b>${mask?'？？？':esc(a.n)}</b> <span class="tag">${a.cat}</span>
+    <span class="sub">${mask?'隱藏稱號：達成條件後揭曉':a.srv?a.d+'（遊戲內無法取得・不可交易）':a.d}</span>${a.rw&&!mask?`<span class="sub">成就獎勵：${rwText(a.rw)}</span>`:''}</span>
+    ${ok?(cur===a.id?'<span class="tag ok">使用中</span>':`<button class="btn sm" data-a="ttlShow" data-v="${a.id}">裝備</button>`):''}</div>`};
+  return{t:`稱號 ${got}/${TITLES.length}`,b:`<div class="panel"><p>目前稱號：<b>${cur?esc(ttlName(cur)):'（不顯示）'}</b>　${cur?'<button class="btn sm" data-a="ttlShow" data-v="">不顯示稱號</button>':''}</p>
+    <p class="sub">稱號會顯示在名字旁、排行榜與聊天訊息中。稱號不提供任何能力加成。${onl?'<br>線上：稱號收藏屬於帳號，角色重置後仍保留；由伺服器依正式角色資料發放'+(ATTL.ok?'':'（讀取中…）')+'。':''}</p></div>${chips}<div class="list">${L.map(row).join('')}</div>`}}
 
 /* ============ 合成工坊 ============ */
 const RECIPE=[
@@ -4505,6 +4548,9 @@ const ACT={
     openM('msg',{t:'章節完成',b:`<div class="panel"><h3>${c.t}</h3><p>獲得：${t}</p>${m.ch<CH.length?`<p class="sub">新地點「${AREAS[m.ch].n}」已開放，商店也進了新貨。</p>`:''}</div><button class="btn pri big" data-a="closeM">確定</button>`})})},
   replay(i){const c=CH[+i];play([...c.intro,...(c.mid||[]),...(c.pre||[]),...c.outro],SKEY(+i+1,'intro'),c.t,null,true)},
   dexTab(v){DEXTAB=v;drawModal()},setTitle(v){S.title=v||null;save();render();drawModal()},
+  ttlCat(v){TTLCAT=v==='all'||TCAT.includes(v)?v:'all';drawModal()},
+  async ttlShow(v){const tid=v||null;if(ttlOnl()){const r=await onlApi('acct/title/show',{tid});if(r.s===200){ATTL.show=r.j.show||null;toast(tid?`稱號已設為「${ttlName(tid)}」`:'已取消稱號')}else toast(r.j&&r.j.error==='not owned'?'尚未擁有這個稱號':onlMsg(r.j))}
+    else{if(tid&&!ttlOwned(tid))return;S.title=tid;save()}render();drawModal()},
   craft(v){const r=RECIPE[+v];if(!r||!canCraft(r))return;for(const k in r.need)addItem(k,-r.need[k]);S.gold-=r.g;addItem(r.out,r.n);S.st.craft=(S.st.craft||0)+1;SFX.buff();toast(`合成了 ${ITEMS[r.out].n}`);save();render();drawModal()},
   startTower(v){if(!towerOpen())return;startTower(v)},towerNext(){if(RUN&&RUN.tower&&!B)towerNext()},
   tipOk(v){if(!S.tut)S.tut={};S.tut[v]=1;save();tipCheck()},

@@ -129,7 +129,7 @@ AUTH.newChar=function(name,cls,sex,seed,t){AUTH.on=true;AUTH.replay=true;AUTH.in
 AUTH.info=function(Sj){S=typeof Sj==='string'?JSON.parse(Sj):Sj;EFC=null;let p=0;try{p=power()}catch(e){}return {lv:S.lv,gold:S.gold,power:p,cls:S.cls,name:S.name,adv:S.adv||''}};
 
 /* ============================ 客戶端：線上角色控制 ============================ */
-const AUTH_NOLOG2=/^(mk[A-Z]|mail[A-Z]|dly[A-Z]|onlGCreate$)/;   /* 由伺服器直接改角色的操作（交易所、信箱、每日、公會費用）：不進操作紀錄 */
+const AUTH_NOLOG2=/^(mk[A-Z]|mail[A-Z]|dly[A-Z]|ttl[A-Z]|onlGCreate$)/;   /* 由伺服器直接改角色的操作（交易所、信箱、每日、公會費用）與帳號稱號（ttlShow／ttlCat，伺服器端點）：不進操作紀錄 */
 AUTH.q=[];AUTH.b0=null;AUTH.next=null;AUTH.infl=0;AUTH.mode='';AUTH.booting=0;AUTH.toff=0;AUTH.daily='';AUTH.adoptQ=null;
 const authOnFlag=()=>!!(typeof ONL!=='undefined'&&ONL.flags&&ONL.flags.auth);
 const authNow=()=>AUTH_DN()+((typeof ONL!=='undefined'&&ONL.cfg&&ONL.cfg.time)?ONL.cfg.time-ONL.cfg.at:0);

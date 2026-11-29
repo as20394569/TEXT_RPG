@@ -553,4 +553,6 @@ Object.assign(ACT,{
     else if((m=c.match(/^採集(\d+)次/)))f=()=>zst6(z).ga>=+m[1];
     else if((m=c.match(/取得本區(\d+)種模板/))){const n=+m[1];f=()=>{const Z=ZN6[z];return new Set((S.gear||[]).filter(g=>{const L=g.lv??g.L??g.il;return L>=Z.lo&&L<=Z.hi}).map(g=>g.t||g.tid||g.id)).size>=n}}
     else f=()=>false;
-    ACH.push({id:a.id,n:a.n,d:`${AREAS[z]?AREAS[z].n:a.z}：${c}`,c:f,rw:{gold:MLV6(ZN6[z].lo)[12]*5}})}})();
+    const cat=/^(普通|精英|首領)擊殺/.test(c)?'討伐':/取得本區/.test(c)?'收藏':'探索';   /* 稱號分類（只影響稱號清單顯示） */
+    ACH.push({id:a.id,cat,n:a.n,d:`${AREAS[z]?AREAS[z].n:a.z}：${c}`,c:f,rw:{gold:MLV6(ZN6[z].lo)[12]*5}})}
+  if(typeof TACH!=='undefined')ACH.push(...TACH)})();   /* 稱號（沒有獎勵）：等級、轉職、討伐首領、主線、副本、圖鑑等 */
