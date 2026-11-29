@@ -20,6 +20,8 @@ Start-Sleep 1
 $data = Join-Path $env:LOCALAPPDATA 'ao_beta'
 New-Item -ItemType Directory -Force -Path $data | Out-Null
 Copy-Item (Join-Path $root 'tools\rank_server.py') (Join-Path $data 'rank_server.py') -Force
+$gc = Join-Path (Split-Path -Parent $root) 'google_client_id.txt'   # Google 登入 Client ID（不放進 GitHub）
+if (Test-Path $gc) { Copy-Item $gc (Join-Path $data 'google_client_id.txt') -Force }
 # 功能開關：伺服器權威探索＋每日＋公會費＋伺服器權威排行榜開（只在封測）；交易所、世界首領關閉
 '{"auth": true, "play": true, "daily": true, "guildfee": true, "market": false, "rank": true, "worldboss": false}' | Set-Content -Encoding ASCII (Join-Path $data 'flags.json')
 $env:TZ = 'Asia/Taipei'          # 每日判定用台灣日期

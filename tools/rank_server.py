@@ -733,7 +733,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if u.path == '/api/config':
                 return self.reply(200, {'ok': True, 'ver': VER, 'time': now_ms(), 'day': tw_day(), 'flags': flags(), 'gv': SIM.ver, 'sim': SIM.ok,
-                                        'fee': {'guild': GFEE, 'market': MFEE, 'list': MLIST, 'days': MDAYS}})
+                                        'fee': {'guild': GFEE, 'market': MFEE, 'list': MLIST, 'days': MDAYS}, 'gcid': google_cid() or None})
             if u.path == '/api/top':
                 if not flags().get('rank'):
                     return self.reply(200, [])
@@ -783,6 +783,8 @@ class H(BaseHTTPRequestHandler):
 
     def acc(self, act, d):
         name, now, ip = d.get('name'), time.time(), self.ip()
+        if act == 'google':
+            return acc_google(d, ip)
         if not acc_ok_name(name):
             return 400, {'error': 'bad name'}
         if act in ('register', 'login'):
@@ -1025,12 +1027,78 @@ CREATE TABLE IF NOT EXISTS daily(acc_id INTEGER, day TEXT, gold INTEGER, streak 
 CREATE TABLE IF NOT EXISTS settle(day TEXT PRIMARY KEY, ts INTEGER, stats TEXT);
 CREATE TABLE IF NOT EXISTS legacy(acc_id INTEGER PRIMARY KEY, data TEXT, lv INTEGER, name TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS batches(acc_id INTEGER, bid TEXT, ver INTEGER, ts INTEGER, PRIMARY KEY(acc_id, bid));
+CREATE TABLE IF NOT EXISTS google_accounts(sub TEXT PRIMARY KEY, acc_id INTEGER UNIQUE, email TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, diff TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS play_runs(acc_id INTEGER PRIMARY KEY, run TEXT NOT NULL, ver0 INTEGER, S0 TEXT, ui0 TEXT, rng0 TEXT, seed0 TEXT, tseq0 INTEGER, lastT0 INTEGER,
   log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER);
 CREATE TABLE IF NOT EXISTS play_done(acc_id INTEGER PRIMARY KEY, run TEXT, k INTEGER, resp TEXT, ts INTEGER);
 """
 ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
+# ---------- Google 登入（Google Identity Services ID token；不需要 Client Secret） ----------
+def google_cid():
+    v = os.environ.get('RANK_GOOGLE_CLIENT_ID') or ''
+    if not v:
+        try:
+            v = open(os.path.join(HERE, 'google_client_id.txt'), encoding='utf-8').read()
+        except Exception:
+            v = ''
+    v = v.strip()
+    return v if re.fullmatch(r'[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com', v) else ''
+def google_verify(cred):
+    import urllib.parse, urllib.request, urllib.error
+    cid = google_cid(); need(cid, 503, 'google off')
+    need(isinstance(cred, str) and 20 < len(cred) < 4096, 400, 'bad credential')
+    try:
+        with urllib.request.urlopen('https://oauth2.googleapis.com/tokeninfo?id_token=' + urllib.parse.quote(cred), timeout=10) as r:
+            j = json.loads(r.read())
+    except urllib.error.HTTPError:
+        raise Err(403, 'bad credential')
+    except Exception:
+        raise Err(503, 'google unreachable')
+    need(j.get('aud') == cid, 403, 'bad audience')
+    need(j.get('iss') in ('accounts.google.com', 'https://accounts.google.com'), 403, 'bad issuer')
+    need(int(j.get('exp') or 0) > time.time(), 403, 'expired')
+    need(str(j.get('email_verified')).lower() == 'true', 403, 'email not verified')
+    need(re.fullmatch(r'[0-9]{5,40}', str(j.get('sub') or '')), 403, 'bad subject')
+    return j
+def acc_google(d, ip):
+    """Google 登入：伺服器向 Google 驗證 ID token（aud＝本遊戲 Client ID）。第一次登入自動建立帳號，之後讀取同一帳號（角色在伺服器）。"""
+    if limited(('accg', ip), 20, 600):
+        return 429, {'error': 'too many tries'}
+    j = google_verify(d.get('credential')); sub = str(j['sub']); email = str(j.get('email') or '')[:120]
+    row = db().execute('SELECT a.* FROM google_accounts g JOIN accounts a ON a.id=g.acc_id WHERE g.sub=?', (sub,)).fetchone()
+    if row:
+        with tx() as c:
+            tok = new_session(c, row['id'], d.get('dev'))
+        return 200, {'token': tok, 'ts': row['ts'], 'data': row['data'], 'name': row['name'], 'new': False}
+    base = re.sub(r'[^A-Za-z0-9_]', '', email.split('@')[0])[:10] or 'player'
+    if len(base) < 3:
+        base = (base + 'player')[:6]
+    js = json.dumps({'name': base, 'lv': 1, 'v': 3}); data = 'AO1.' + base64.b64encode(js.encode()).decode() + '.' + save_hash36(js)
+    salt = _sec.token_hex(16); h = acc_hash(_sec.token_urlsafe(24), salt)    # 隨機密碼：Google 帳號只能用 Google 登入
+    for i in range(20):
+        name = base if i == 0 else '%s%d' % (base[:12], _sec.randbelow(9000) + 1000)
+        if not acc_ok_name(name):
+            continue
+        try:
+            with tx() as c:
+                if c.execute('SELECT 1 FROM google_accounts WHERE sub=?', (sub,)).fetchone():
+                    break
+                if c.execute('SELECT 1 FROM accounts WHERE name=?', (name,)).fetchone():
+                    continue
+                cur = c.execute('INSERT INTO accounts(name,salt,hash,data,ts,dev,created,tag,disp,lv) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                                (name, salt, h, data, now_ms(), clean(d.get('dev'), 24), now_ms(), new_tag(c), name, 1))
+                c.execute('INSERT INTO google_accounts VALUES(?,?,?,?)', (sub, cur.lastrowid, email, now_ms()))
+                tok = new_session(c, cur.lastrowid, d.get('dev'))
+                ts = c.execute('SELECT ts FROM accounts WHERE id=?', (cur.lastrowid,)).fetchone()['ts']
+            return 200, {'token': tok, 'ts': ts, 'data': data, 'name': name, 'new': True}
+        except sqlite3.IntegrityError:
+            continue
+    row = db().execute('SELECT a.* FROM google_accounts g JOIN accounts a ON a.id=g.acc_id WHERE g.sub=?', (sub,)).fetchone()
+    need(row, 409, 'name taken')
+    with tx() as c:
+        tok = new_session(c, row['id'], d.get('dev'))
+    return 200, {'token': tok, 'ts': row['ts'], 'data': row['data'], 'name': row['name'], 'new': False}
 def acc_lock(aid):
     with ACC_LOCKS_L:
         return ACC_LOCKS.setdefault(aid, threading.Lock())

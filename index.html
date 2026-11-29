@@ -2184,6 +2184,15 @@ const ACCK='ao_acc';let ACC=null,ACCST='',ACCT=0,ACCBUSY=false,ACCCONF=null;
 try{ACC=JSON.parse(localStorage.getItem(ACCK)||'null')}catch(e){ACC=null}
 const accStore=()=>{try{ACC?localStorage.setItem(ACCK,JSON.stringify(ACC)):localStorage.removeItem(ACCK)}catch(e){}};
 const accDev=()=>/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?'手機':'電腦';
+/* Google 登入（Google Identity Services）：伺服器設定了 Client ID 時才顯示按鈕；ID token 交給伺服器向 Google 驗證 */
+let GSI=0;async function gsiCfg(){try{const u=await rankUrl();if(!u)return null;const j=await fetch(u+'/api/config').then(r=>r.json());return j&&j.gcid||null}catch(e){return null}}
+async function gsiMount(){const el=document.getElementById('gsibtn');if(!el||el.dataset.on||ACC)return;el.dataset.on='1';const cid=await gsiCfg();if(!cid){return}
+  if(!window.google||!google.accounts){if(!GSI){GSI=1;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;document.head.appendChild(sc)}let n=0;while((!window.google||!google.accounts)&&n++<50)await new Promise(r=>setTimeout(r,200));if(!window.google||!google.accounts){el.textContent='Google 登入載入失敗';return}}
+  google.accounts.id.initialize({client_id:cid,callback:gsiDone,ux_mode:'popup'});google.accounts.id.renderButton(el,{theme:'filled_blue',size:'large',text:'signin_with',locale:'zh-TW',width:260})}
+async function gsiDone(r){try{const u=await rankUrl();const res=await fetch(u+'/api/acc/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:r.credential,dev:accDev()})});const j=await res.json();
+  if(res.status!==200){toast(j.error==='google off'?'伺服器尚未啟用 Google 登入':'Google 登入失敗');return}
+  if(j.data)try{accApply(j.data)}catch(e){}ACC={n:j.name,tk:j.token,ts:j.ts,dirty:0};ACCST='已同步';accStore();toast(j.new?'已用 Google 建立帳號':'Google 登入成功');setTimeout(()=>location.reload(),600)}catch(e){toast('連不上伺服器，請稍後再試')}}
+setInterval(()=>{try{gsiMount()}catch(e){}},1000);
 async function accApi(act,body){const u=await rankUrl();if(!u)throw new Error('offline');const r=await fetch(u+'/api/acc/'+act,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}return{st:r.status,j}}
 function accDirty(){if(!ACC||!S)return;ACC.dirty=1;clearTimeout(ACCT);ACCT=setTimeout(accPush,B?20000:6000)}
 async function accPush(force){if(!ACC||!S||ACCBUSY||ACCCONF&&!force)return;if(B&&!force){ACCT=setTimeout(accPush,15000);return}ACCBUSY=true;
@@ -2203,7 +2212,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ACC&&AC
 function accPanel(){if(ACC)return `<div class="panel"><h3>雲端帳號　<span class="tag ok">已登入</span></h3><p class="sub">帳號 <b>${esc(ACC.n)}</b>　${ACCST||'進度會自動同步'}</p>
     <p class="sub">在其他手機或電腦登入同一個帳號，就會接續同一份進度。請不要兩台同時玩。</p>
     ${ACCCONF?`<p class="sub" style="color:#c2410c">⚠ 雲端有${esc(ACCCONF.dev||'另一台裝置')}在 ${new Date(ACCCONF.ts).toLocaleString()} 存的進度，和這台不同。</p><div class="row"><button class="btn pri grow" data-a="accPull">用雲端的進度</button><button class="btn grow" data-a="accForce">用這台的進度覆蓋</button></div>`:`<div class="row"><button class="btn grow" data-a="accSync">立即同步</button><button class="btn grow" data-a="accOut">登出</button></div>`}</div>`;
-  return `<div class="panel"><h3>雲端帳號</h3><p class="sub">註冊一個帳號，手機和電腦登入後共用同一份進度、自動同步。</p>
+  return `<div class="panel"><h3>雲端帳號</h3><div id="gsibtn" style="min-height:0;margin:4px 0 8px"></div><p class="sub">註冊一個帳號，手機和電腦登入後共用同一份進度、自動同步。</p>
     <input id="acN" class="mono" maxlength="16" placeholder="帳號（3～16 字，中英數）" autocomplete="username" style="padding:8px;border:2px solid var(--line);border-radius:8px">
     <input id="acP" type="password" maxlength="64" placeholder="密碼（至少 6 字）" autocomplete="current-password" style="padding:8px;border:2px solid var(--line);border-radius:8px;margin-top:4px">
     <div class="row" style="margin-top:6px"><button class="btn pri grow" data-a="accReg">註冊（上傳這台的進度）</button><button class="btn grow" data-a="accLogin">登入（下載雲端進度）</button></div>
