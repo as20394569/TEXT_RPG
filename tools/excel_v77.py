@@ -425,6 +425,52 @@ rows.sort(key=lambda r: {'高': 0, '中': 1, '低': 2}[r[5]])
 new_sheet('缺圖清單', ['怪物ID', '名稱', '圖源', '缺少（_a1/_a2/_lose）', '備註', '優先度'],
           rows or [['（無缺圖）']], [14, 16, 26, 26, 26, 8])
 
+# ------------------------------------------------------------ 稱號／補償／外觀／重置（V7.7 帳號紀念系統）
+def _spec(n):
+    p = os.path.join(HERE, n + '_spec.json')
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else None
+ts_ = _spec('titles')
+if ts_:
+    tl = ts_['titles']
+    new_sheet('稱號表', ['稱號ID', '名稱', '分類', '隱藏', '來源', '可交易', '能力加成'],
+              [[t['id'], t['name'], t['category'], '是' if t.get('hidden') else '', '伺服器工具' if t.get('source') == 'server' else '成就（伺服器重播）', '否', '無'] for t in tl], [16, 18, 8, 6, 18, 8, 10])
+    new_sheet('稱號條件', ['分類', '稱號ID', '名稱', '取得條件（隱藏稱號取得前顯示 ???）'],
+              [[t['category'], t['id'], t['name'], t.get('condition', '')] for t in sorted(tl, key=lambda t: ts_['categories'].index(t['category']) if t['category'] in ts_['categories'] else 99)], [8, 16, 18, 50])
+    new_sheet('稱號顯示與伺服器驗證', ['項目', '規格'], [
+        ['分類', '、'.join(ts_['categories']) + f'（共 {len(tl)} 個）'],
+        ['收藏', '帳號永久收藏 acct_titles(acc_id,tid,ts)；角色重建或進度重置後保留'],
+        ['顯示', '同時只顯示 1 個或不顯示 acct_show(acc_id,tid)；顯示於上方狀態列、角色資訊、排行榜、玩家詳情、聊天'],
+        ['取得（一般）', '伺服器存檔 char_store 時，從伺服器重播後的 S.ach 寫入（只收 source=ach 的 ID）；客戶端不能自行解鎖'],
+        ['取得（紀念）', 'source=server（如 pioneer）只能用 tools/db_admin.py title 或 db_reset.py 發放，遊戲內無法取得'],
+        ['切換', 'POST /api/acct/title/show {tid|null}，未擁有回 403；限流 10 秒 10 次；不進重播紀錄（AUTH_NOLOG2 ttl*）'],
+        ['查詢', 'POST /api/acct/titles → {owned, show}；/api/top 與聊天帶 ttl（只在確實擁有時）'],
+        ['能力', '稱號不提供任何能力／戰力加成（stats()、power() 不讀稱號）'],
+        ['單機', '維持本機 S.ach／S.title；單機不能裝備紀念稱號'],
+    ], [16, 80])
+cs_ = _spec('cosmetics')
+if cs_:
+    ent = cs_.get('entries', [])
+    new_sheet('限定外觀表', ['外觀組', '職業', '性別', '圖檔key', '武器', '狀態', '綁定', '可交易', '能力加成'],
+              [[cs_['name'], e.get('job_name'), e.get('sex_name'), e.get('art_key'), e.get('weapon', ''), e.get('status', '製作中'), '帳號', '否', '無'] for e in ent], [10, 12, 6, 28, 16, 8, 6, 8, 8])
+    for r in range(2, len(ent) + 2):
+        c = wb['限定外觀表'].cell(r, 6)
+        if c.value != '完成': c.fill = YEL
+rs_ = _spec('reset')
+if rs_:
+    new_sheet('早期玩家補償規格', ['項目', '內容'], [
+        ['資格', rs_['eligibility']['rule']],
+        ['快照表', 'acct_early(' + ','.join(rs_['eligibility']['columns']) + ')'],
+    ] + [[c['kind'], f"{c['name']}（{c['table']}:{c['id']}）— {c['status']}"] for c in rs_['compensation']] + [
+        ['規則', '永久、帳號綁定、不可交易、無能力加成、自動發放（無序號）、不重複發放、角色重建後保留、日後無法再取得'],
+    ], [12, 90])
+    rows = [['保留', k['table'], k['reason']] for k in rs_['keep']] + [['清除', k['table'], k['reason']] for k in rs_['reset']]
+    rows += [['欄位清除', k.get('table', ''), k.get('reason', json.dumps(k, ensure_ascii=False))] for k in rs_.get('column_reset', [])] if isinstance(rs_.get('column_reset'), list) else []
+    rows += [['流程', rs_['tool'], '停服 → plan（試算）→ apply --confirm ' + rs_['confirm'] + '（自動線上備份＋integrity_check＋早期玩家快照＋補償）→ verify → 開服；回退：restore <備份>（需停服）'],
+             ['注意', '', '重置後不可執行 db_admin.py migrate；/api/acc/save 在 reset_epoch 存在後拒收；建角中客戶端禁止讀取存檔碼／轉移碼／雲端進度']]
+    new_sheet('重置與遷移規格', ['類型', '資料表', '說明'], rows, [10, 16, 80])
+ws = wb['版本紀錄']
+ws.append(['V7.7 帳號紀念系統', '稱號系統擴充（8 分類、帳號永久收藏、伺服器驗證）、蒼藍先驅者、蒼藍誓約限定外觀 26 款（製作中）、進度重置工具 db_reset.py（待確認後執行）'])
+
 # ------------------------------------------------------------ 輸出
 try:
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
