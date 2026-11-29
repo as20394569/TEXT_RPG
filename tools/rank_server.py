@@ -1398,7 +1398,7 @@ def char_sync(d, raw_len):
         xseeds = [new_seed() for _ in range(nx)]
         dseed = new_seed()                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
         res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
-                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed})   # 掉落用秘密種子
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'now': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed})   # now：worker 視窗邏輯外 Date 的基準（伺服器時間）   # 掉落用秘密種子
         need(res.get('ok'), 500, 'replay failed')
         if os.environ.get('RANK_KEEPLOG'):                             # 除錯：保存每批重播輸入與客戶端逐筆狀態
             try:
@@ -1828,13 +1828,14 @@ def play_start(d):
         if r['tick_ep'] is not None and str(r['tick_ep']) in json.loads(r['seeds'] or '{}'):
             return 409, dict(char_state(r), error='ticket')
         t = now_ms(); run = _sec.token_hex(8)
-        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': r['ui'] or '{}', 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': r['lastT'] or 0, 'started': t}
+        t0 = max(t, int(r['lastT'] or 0))   # 探索的虛擬時鐘從伺服器現在時間起算（不是上次城鎮操作時間），每日判定與伺服器同一天
+        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': r['ui'] or '{}', 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': t0, 'started': t}
         w = play_worker(aid)
         try:
-            o = w.call({'op': 'open', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'seed': None, 'tseq': r['tseq'], 'lastT': r['lastT'] or 0, 'log': []}, 60)
+            o = w.call({'op': 'open', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'seed': None, 'tseq': r['tseq'], 'lastT': t0, 'log': []}, 60)
             need(o.get('ok'), 503, 'play error')
             w.run, w.k = None, -1
-            res = w.call({'op': 'step', 'acts': [act], 'want': want, 'seed': new_seed(), 'dseed': new_seed(), 'now': max(t, r['lastT'] or 0)}, 60)
+            res = w.call({'op': 'step', 'acts': [act], 'want': want, 'seed': new_seed(), 'dseed': new_seed(), 'now': t0}, 60)
         except Err:
             play_kill(aid); raise
         except Exception:
