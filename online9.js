@@ -20,7 +20,7 @@ async function onlApi(path,body,mut){if(!ACC||!ACC.tk)return {s:401,j:{error:'lo
   try{const r=await onlFetch('/api/'+path,b,12000);if(r.s===403&&r.j.error==='login required')ONL.st='auth';return r}catch(e){ONL.st='offline';return {s:0,j:{error:'offline'}}}}
 const ONLERR={offline:'伺服器離線，稍後再試','login required':'請先登入雲端帳號','feature off':'這個功能目前關閉','too fast':'太快了，稍等一下',blocked:'已封鎖或被封鎖','not friends':'只能私訊好友',
   'friend limit':'好友已達上限','already friends':'已經是好友','no such player':'找不到這個玩家代碼','need lv20':'需要 Lv.20（以線上角色為準）','not enough gold':'金幣不足','no character':'需要線上角色','name taken':'公會名稱已被使用','already in guild':'已經在公會裡',
-  'guild full':'公會人數已滿','no permission':'沒有權限','transfer leadership first':'請先轉讓會長','members remain':'還有其他成員，請先轉讓會長或請成員離開','rid reused':'請求重複，請重新操作','too many connections':'連線過多，稍後再試','bad name':'名稱格式不正確（2～12 字）',self:'不能對自己操作',empty:'請輸入內容'};
+  'guild full':'公會人數已滿','no permission':'沒有權限','transfer leadership first':'請先轉讓會長','members remain':'還有其他成員，請先轉讓會長或請成員離開','rid reused':'請求重複，請重新操作','too many connections':'連線過多，稍後再試','bad name':'名稱格式不正確（2～12 字）',self:'不能對自己操作',empty:'請輸入內容','not owned':'尚未持有這個外觀','bad cosmetic':'外觀不存在'};
 const onlMsg=j=>ONLERR[(j&&j.error)||'']||((j&&j.error)?'失敗：'+j.error:'失敗');
 /* ---------- 長輪詢 ---------- */
 async function onlLoop(){if(ONL.poll)return;ONL.poll=true;

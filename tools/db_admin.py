@@ -4,7 +4,10 @@ python3 tools/db_admin.py restore <備份檔>  以備份覆蓋 game.db（先把�
 python3 tools/db_admin.py check             完整性檢查與各表筆數
 python3 tools/db_admin.py migrate           重新嘗試匯入舊 JSON（只補不覆蓋）
 python3 tools/db_admin.py settle [日期]      立即執行伺服器日期結算（交易所到期退回、每日統計）
-python3 tools/db_admin.py audit             資產稽核：金幣帳本與角色金幣、裝備唯一性"""
+python3 tools/db_admin.py audit             資產稽核：金幣帳本與角色金幣、裝備唯一性
+python3 tools/db_admin.py cos-grant <帳號> [外觀id]    發放帳號綁定外觀（預設 azure＝蒼藍誓約；唯一的發放途徑，沒有 API）
+python3 tools/db_admin.py cos-revoke <帳號> [外觀id]   收回外觀（同時取消選用）
+python3 tools/db_admin.py cos-list [外觀id]           列出持有外觀的帳號"""
 import os, sys, shutil, sqlite3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rank_server as rs
@@ -43,6 +46,13 @@ def main(a):
             if own != set(us):
                 bad += 1; print('items index mismatch', r['acc_id'], len(own), len(us))
         print('audit', 'ok' if not bad else 'issues=%d' % bad); return 0 if not bad else 3
+    if a[0] in ('cos-grant', 'cos-revoke') and len(a) > 1:
+        rs.init_db(); print(rs.cos_grant(a[1], a[2] if len(a) > 2 else 'azure', revoke=a[0] == 'cos-revoke')); return 0
+    if a[0] == 'cos-list':
+        rs.init_db(); cid = a[1] if len(a) > 1 else 'azure'
+        for r in rs.db().execute('SELECT a.name, o.ts FROM acct_cos o JOIN accounts a ON a.id=o.acc_id WHERE o.cid=? ORDER BY o.ts', (cid,)):
+            print(r['name'], r['ts'])
+        return 0
     if a[0] == 'check':
         rs.init_db(); c = rs.db()
         print('integrity', c.execute('PRAGMA integrity_check').fetchone()[0])
