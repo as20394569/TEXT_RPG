@@ -2,6 +2,9 @@
 # 用法：在 authoritative1 分支的專案資料夾執行  powershell -ExecutionPolicy Bypass -File tools\beta_local.ps1
 # 然後瀏覽器開 http://localhost:8765/beta.html
 $ErrorActionPreference = 'Stop'
+$py = Join-Path $env:LOCALAPPDATA 'Python\bin\python.exe'      # 與正式伺服器相同的 Python
+if (-not (Test-Path $py)) { $py = (Get-Command python -ErrorAction SilentlyContinue).Source }
+if (-not $py) { throw '找不到 Python' }
 $root = Split-Path -Parent $PSScriptRoot
 $data = Join-Path $env:LOCALAPPDATA 'ao_beta'
 New-Item -ItemType Directory -Force -Path $data | Out-Null
@@ -15,8 +18,10 @@ $env:RANK_DB = (Join-Path $data 'beta.db')
 $env:RANK_WORKERS = '2'
 $env:RANK_PLAY_MAX = '4'
 if (-not $env:RANK_NODE) { $env:RANK_NODE = 'C:\Program Files\nodejs\node.exe' }
-Start-Process -WindowStyle Minimized python -ArgumentList @((Join-Path $data 'rank_server.py')) -WorkingDirectory $data
-Start-Process -WindowStyle Minimized python -ArgumentList @('-m', 'http.server', '8765') -WorkingDirectory $root
-Start-Sleep 3
+Start-Process -WindowStyle Minimized $py -ArgumentList @('rank_server.py') -WorkingDirectory $data -RedirectStandardError (Join-Path $data 'beta.stderr.log')
+Start-Process -WindowStyle Minimized $py -ArgumentList @('-m', 'http.server', '8765', '--bind', '127.0.0.1') -WorkingDirectory $root
+$ok = $false
+for ($i = 0; $i -lt 30; $i++) { Start-Sleep 1; try { if ((Invoke-RestMethod 'http://127.0.0.1:8788/api/config' -TimeoutSec 3).sim) { $ok = $true; break } } catch {} }
+if (-not $ok) { Write-Host '封測伺服器未就緒，請看' (Join-Path $data 'beta.stderr.log') }
 Start-Process 'http://localhost:8765/beta.html'
 Write-Host '封測伺服器 127.0.0.1:8788、遊戲頁 http://localhost:8765/beta.html 已啟動（關閉兩個最小化的 python 視窗即可停止）'
