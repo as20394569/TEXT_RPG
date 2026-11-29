@@ -1113,12 +1113,64 @@ def char_create(d):
             char_store(c, me['id'], None, r['S'], r['ui'], r['rng'], r['tseq'], 1, 0, seeds, t, r.get('info'), 'create', 'new character')
             row = char_row(c, me['id'])
     return 200, dict(char_state(row), exists=True)
+# ---------- security1：操作紀錄格式驗證 ----------
+# 與 auth10.js authRec 的紀錄格式一致：
+#   ['a'|'x', 動作名, 值(null|有限數字|字串≤80), 輸入欄(0|{id:字串≤60|true}), 時間]
+#   ['s', 步數 1..STEP_MAX 的整數]   ['t', 計時器序號(正整數), 時間]   ['w', 時間]   ['c', 0|1|null|字串≤40]   ['b']
+# 任何一筆不合格（浮點步數、負數、布林、超限、缺欄位、多欄位、未知類型）整批拒絕，不做部分接受。
+STEP_MAX = 200000                 # 與重播程式單筆上限相同
+T_MAX = 4102444800000             # 時間欄位上限（2100 年，毫秒）
+ACT_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,39}')
+INP_RE = re.compile(r'[A-Za-z0-9_.:-]{1,40}')
+def _is_int(v):
+    return type(v) is int
+def _is_num(v):
+    return (type(v) is int or type(v) is float) and v == v and v not in (float('inf'), float('-inf'))
+def _is_time(v):
+    return _is_num(v) and 0 <= v <= T_MAX
+def log_check(log):
+    """回傳 (戰鬥時間步總數, 伺服器擲骰筆數)；格式不合格丟 Err(400)"""
+    steps = nx = 0
+    for e in log:
+        need(type(e) is list and e and type(e[0]) is str, 400, 'bad log')
+        k = e[0]
+        if k in ('a', 'x'):
+            need(len(e) == 5, 400, 'bad log')
+            need(type(e[1]) is str and ACT_RE.fullmatch(e[1]), 400, 'bad action')
+            v = e[2]
+            need(v is None or _is_num(v) or (type(v) is str and len(v) <= 80), 400, 'bad value')
+            inp = e[3]
+            if inp != 0 or type(inp) is not int:
+                need(type(inp) is dict and len(inp) <= 40, 400, 'bad input')
+                for ik, iv in inp.items():
+                    need(INP_RE.fullmatch(ik) and (iv is True or (type(iv) is str and len(iv) <= 60)), 400, 'bad input')
+            need(_is_time(e[4]), 400, 'bad time')
+            if k == 'x':
+                nx += 1
+        elif k == 's':
+            need(len(e) == 2 and _is_int(e[1]) and 1 <= e[1] <= STEP_MAX, 400, 'bad steps')
+            steps += e[1]
+        elif k == 't':
+            need(len(e) == 3 and _is_int(e[1]) and e[1] >= 1 and _is_time(e[2]), 400, 'bad timer')   # 計時器必須帶有效時間
+        elif k == 'w':
+            need(len(e) == 2 and _is_time(e[1]), 400, 'bad watchdog')
+        elif k == 'c':
+            need(len(e) == 2 and (e[1] is None or e[1] in (0, 1) and type(e[1]) is int or (type(e[1]) is str and len(e[1]) <= 40)), 400, 'bad confirm')
+        elif k == 'b':
+            need(len(e) == 1, 400, 'bad log')
+        else:
+            raise Err(400, 'bad log')
+    return steps, nx
+
 def char_sync(d, raw_len):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     need(raw_len <= LOG_MAX, 413, 'log too large')
     log = d.get('log'); need(isinstance(log, list) and len(log) <= ENT_MAX, 400, 'bad log')
-    for e in log:
-        need(isinstance(e, list) and e and e[0] in ('a', 's', 't', 'c', 'b', 'x', 'w'), 400, 'bad log')
+    try:
+        steps, nx = log_check(log)                                    # security1：統一格式驗證（型別、範圍、未知操作一律整批拒絕）
+    except Err as e:
+        r0 = char_row(db(), me['id'])                                 # 回 409＋伺服器資料：客戶端丟棄這批並採用伺服器狀態，不會無限重送
+        return (409, dict(char_state(r0), error=e.msg)) if r0 else (e.code, {'error': e.msg})
     gv = str(d.get('gv') or '')
     if SIM.ok and gv != SIM.ver:
         if gv > SIM.ver:
@@ -1135,11 +1187,9 @@ def char_sync(d, raw_len):
             rng, seed = None, seeds[str(ep)]
         else:
             return 409, dict(char_state(r), error='bad epoch')
-        steps = sum(int(e[1]) for e in log if e[0] == 's' and len(e) > 1 and str(e[1]).isdigit())
         t = now_ms()
         if steps * 50 / 3 > (t - (r['srvT'] or 0)) + 30000:            # 戰鬥最快 3 倍速：時間步總和不能超過實際經過時間
             return 429, dict(char_state(r), error='too fast')
-        nx = sum(1 for e in log if e[0] == 'x')
         need(nx <= 20, 400, 'too many rolls')
         xseeds = [new_seed() for _ in range(nx)]                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
         res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
