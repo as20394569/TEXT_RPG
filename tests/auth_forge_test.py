@@ -9,7 +9,7 @@ W.stdout.readline()
 n = [0]
 def job(log, **kw):
     n[0] += 1
-    j = {'id': n[0], 'op': 'job', 'S': cap['S0'], 'ui': cap['ui'], 'rng': cap['rng'], 'tseq': 0, 'log': log, 'tmin': 0, 'tmax': 9e15, 'gate': 'enforce', 'info': 1}
+    j = {'id': n[0], 'op': 'job', 'S': cap['S0'], 'ui': cap['ui'], 'rng': cap['rng'], 'tseq': 0, 'log': log, 'tmin': 0, 'tmax': 9e15, 'gate': 'enforce', 'info': 1, 'dseed': 'dd'}
     j.update(kw); W.stdin.write(json.dumps(j) + '\n'); W.stdin.flush(); return json.loads(W.stdout.readline())
 R = []
 def rec(k, ok, info=''):
@@ -47,5 +47,10 @@ rec('擲骰操作偽裝成一般操作被拒絕', 'roll:enh' in (r['res'].get('g
 # 8 擲骰操作沒有伺服器種子
 r = job([['a', 'fac', 'smith', 0, 0], ['x', 'enh', str(json.loads(cap['S0'])['eq']['main']), 0, 0]], xseeds=[])
 rec('擲骰操作沒有伺服器種子時不執行', r['res']['bad'] >= 1, r['res'])
+# 9 掉落秘密種子：換種子 → 掉落不同、其餘結果相同
+r1 = job(cap['log'], dseed='aa' * 16); r2 = job(cap['log'], dseed='bb' * 16)
+g1 = json.loads(r1['S'])['gear']; g2 = json.loads(r2['S'])['gear']
+rec('掉落改由伺服器秘密種子決定：換種子掉落不同，戰鬥與其他結果相同', r1['hcore'] == r2['hcore'] and json.dumps(g1) != json.dumps(g2), {'gear': [len(g1), len(g2)], 'hcore': r1['hcore'] == r2['hcore']})
+rec('掉落不影響戰鬥亂數（主亂數最後狀態相同）', r1['rng'] == r2['rng'], '')
 W.kill()
 print(f'{sum(R)}/{len(R)}')

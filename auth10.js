@@ -11,6 +11,11 @@ const AUTH_NR=Math.random,AUTH_ST=window.setTimeout.bind(window),AUTH_CT=window.
 /* ---------- 種子亂數 sfc32（狀態可序列化） ---------- */
 function authSeed(hex){const h=String(hex||'0').padEnd(32,'0');const s=[0,1,2,3].map(i=>parseInt(h.slice(i*8,i*8+8),16)>>>0);const r={s};for(let i=0;i<15;i++)authNext(r);return r}
 function authNext(r){let [a,b,c,d]=r.s;a>>>=0;b>>>=0;c>>>=0;d>>>=0;let t=(a+b|0)+d|0;d=d+1|0;a=b^b>>>9;b=c+(c<<3)|0;c=c<<21|c>>>11;c=c+t|0;r.s=[a>>>0,b>>>0,c>>>0,d>>>0];return (t>>>0)/4294967296}
+/* 裝備掉落與生成：獨立的「掉落亂數」。伺服器每批用新的秘密種子，客戶端事先無法得知（本機只顯示暫定結果，同步後以伺服器為準） */
+AUTH.rngD=null;AUTH.randD=function(){if(!AUTH.rngD)AUTH.rngD=authSeed(Array.from({length:4},()=>Math.floor(AUTH_NR()*4294967296).toString(16).padStart(8,'0')).join(''));return authNext(AUTH.rngD)};
+function authDrop(fn){if(typeof fn!=='function'||fn.__drop)return fn;const w=function(){if(!AUTH.on||Math.random!==AUTH.rand)return fn.apply(this,arguments);const pr=Math.random;Math.random=AUTH.randD;AUTH.dropUsed=1;try{return fn.apply(this,arguments)}finally{Math.random=pr}};w.__drop=1;return w}
+const AUTH_DROPK=new Set(['gear','uid','dex','pity','gbox','items']);
+function authHashCore(Sx){const o={};for(const k in Sx)if(!AUTH_DROPK.has(k))o[k]=Sx[k];return authHash(JSON.stringify(o))}
 AUTH.rand=function(){if(AUTH.rtr)AUTH.rtr.push(String(new Error().stack).split('\n').slice(2,14).map(x=>x.trim().split(' ')[1]).join('<'));return AUTH.rng?authNext(AUTH.rng):AUTH_NR()};
 /* ---------- 邏輯／特效兩種執行環境 ---------- */
 function authLogic(fn,self,args){if(AUTH.inL>0||!AUTH.on)return fn.apply(self,args);AUTH.inL++;const pr=Math.random;Math.random=AUTH.rand;try{return fn.apply(self,args)}finally{Math.random=pr;AUTH.inL--;if(AUTH.mon&&!AUTH.inL)AUTH.fp=authFp()}}
@@ -59,12 +64,13 @@ function authWrapCore(){
     if(el&&!MODAL&&!STORY&&!(tip&&!tip.hidden)&&!R.paused&&!R.done){let sc=(S.rtSpd||1)*(ts<RTK.sl?.18:1);if(RTK.hs>0){RTK.hs-=dt*1000;sc=0}RTK.acc=(RTK.acc||0)+dt*sc;
       while(RTK.acc>=.05&&B&&B.rt&&!B.rt.done){RTK.acc-=.05;rtStep(.05)}}
     if(el&&B&&B.rt)rtFrame()};
+  for(const n of ['gearDrop6','dropGear6','genGear','rollGear','dgChest7'])try{if(eval('typeof '+n)==='function')eval(n+'=authDrop('+n+')')}catch(e){}
   /* 戰鬥卡住保險：觸發時記錄（伺服器同樣執行） */
   try{const _wd=wdAct;wdAct=function(){if(AUTH.on&&!AUTH.replay&&AUTH.inL===0){const t=authNow();authRec(['w',t]);AUTH.now=t;return authLogic(_wd,this,[])}return _wd.apply(this,arguments)};wdAct.__f=_wd}catch(e){}
   /* 線上角色：存檔（含成就結算）只在邏輯中執行；其他時候（定時、離開頁面）不改動角色資料 */
   const _sv=save;save=function(){if(AUTH.on&&!AUTH.replay&&AUTH.inL===0)return;return _sv.apply(this,arguments)};
   /* 畫面、特效、音效：原生亂數，不記錄計時器 */
-  for(const n of ['render','drawModal','talk','bub','bgKey','bgList','preload','toast','rtPop','rtCls','rtFx','rtFrame','rtLog','bubPump','pcDraw','bgmAuto','faDraw','playSkillSfx','bcast','rtHero','rtCmdB','rtPauseV'])try{if(typeof window[n]==='function'||eval('typeof '+n)==='function')eval(n+'=authNat('+n+')')}catch(e){}
+  for(const n of ['dropFx','render','drawModal','talk','bub','bgKey','bgList','preload','toast','rtPop','rtCls','rtFx','rtFrame','rtLog','bubPump','pcDraw','bgmAuto','faDraw','playSkillSfx','bcast','rtHero','rtCmdB','rtPauseV'])try{if(typeof window[n]==='function'||eval('typeof '+n)==='function')eval(n+'=authNat('+n+')')}catch(e){}
   for(const o of ['PFX','SFX','SN7'])try{const X=eval(o);if(X)for(const k of Object.keys(X))if(typeof X[k]==='function')X[k]=authNat(X[k])}catch(e){}
 }
 /* ---------- 重播（伺服器與重新整理還原共用） ---------- */
@@ -94,12 +100,12 @@ function authUiSet(o){for(const k of AUTH_UIV){if(!(k in o))continue;try{AUTH.__
 /* 伺服器重播工作：j={S,ui,rng|seed,tseq,log,t0,tmin,tmax} */
 AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};
   S=typeof j.S==='string'?JSON.parse(j.S):j.S;B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
-  authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.tseq=j.tseq|0;AUTH.now=j.t0||j.tmin||0;
+  authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;AUTH.now=j.t0||j.tmin||0;
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
   let last=j.tmin||0;const clampT=t=>{t=Math.max(last,Math.min(j.tmax||last,t||last));last=t;return t};
   const tr=j.trace?[]:null;const oo={clampT,trace:tr,rtrAct:j.rtrAct,rtrAll:j.rtrAll?[]:null,gate:j.gate||null,xseeds:j.xseeds||[]};const r=authApply(j.log||[],oo);if(tr)r.trace=tr;if(oo.rtrOut)r.rtr=oo.rtrOut;if(oo.rtrAll){oo.rtrAll.push(AUTH.rtr||[]);AUTH.rtr=null;r.rtrAll=oo.rtrAll}if(RUN||B){r.open=1}
   B=null;RUN=null;STORY=null;
-  return {res:r,S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,pend:Object.keys(AUTH.T).length,lastT:last,quiet:authQuiet(),info:j.info?authInfo():null}};
+  return {res:r,S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,pend:Object.keys(AUTH.T).length,lastT:last,quiet:authQuiet(),info:j.info?authInfo():null,hcore:authHashCore(S)}};
 /* 排行榜資料（與 rankSync 上傳內容相同，但由伺服器計算） */
 function authInfo(){EFC=null;const o={lv:S.lv,gold:S.gold,power:0,row:null};try{o.power=power();const s=stats();
   o.row={name:S.name,cls:clsName(),lv:S.lv,hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),
@@ -149,10 +155,12 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
   catch(e){AUTH.st='offline'}finally{AUTH.booting=0;authBar()}}
 async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];AUTH.infl=1;
   try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,gv:NEWS[0].v},AUTH.dbgS&&b.S?{dbgS:b.S}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
-    if(r.s===0){AUTH.st='offline';return}
-    if(AUTH.st==='offline'||AUTH.st==='sim')AUTH.st='ok';
+    const back=()=>{AUTH.fail=(AUTH.fail||0)+1;AUTH.retryAt=Date.now()+Math.min(60000,1000*Math.pow(2,Math.min(6,AUTH.fail)))};   /* 送不出去：保留這批紀錄，逐步拉長重試間隔，不丟棄 */
+    if(r.s===0){AUTH.st='offline';back();return}
+    if(r.s>=500){AUTH.st='sim';back();return}
+    AUTH.fail=0;AUTH.retryAt=0;if(AUTH.st==='offline'||AUTH.st==='sim')AUTH.st='ok';
     if(r.s===200){AUTH.q.shift();AUTH.ver=j.ver;if(j.res&&(j.res.gate||j.res.early||j.res.bad))(AUTH.srvRes=AUTH.srvRes||[]).push(j.res);if(j.next&&(!AUTH.next||j.next.ep>AUTH.next.ep))AUTH.next=j.next;
-      if(b.sroll&&j.S){authAdopt(j,true);toast('結果已由伺服器確定')}else if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);authMismatchReport(j);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
+      if(b.sroll&&j.S){authAdopt(j,true);toast('結果已由伺服器確定')}else if(!j.match&&b.drop&&j.hcore===b.hc){AUTH.dropAdopt=(AUTH.dropAdopt||0)+1;if(!AUTH.q.length&&!AUTH.log.length&&authQuiet()){authAdopt(j,true);toast('戰利品已由伺服器結算')}else AUTH.adoptQ='resync'}else if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);authMismatchReport(j);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
       AUTH.lastOk=authNow()}
     else if(r.s===426){AUTH.st='version'}
     else if(r.s===503){AUTH.st='sim'}
@@ -168,8 +176,8 @@ function authTick(){if(AUTH.worker||AUTH.hold)return;
   if(!ACC||!ACC.tk){AUTH.on=false;AUTH.st='';authStore();authBar();return}
   const quiet=authQuiet();
   if(AUTH.adoptQ&&quiet&&!AUTH.infl){const a=AUTH.adoptQ;AUTH.adoptQ=null;AUTH.log=[];AUTH.q=[];if(a==='resync')authResync();else authAdopt(a,true);return}
-  if(AUTH.log.length&&quiet){const SS=JSON.stringify(S);AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:authHash(SS),S:AUTH.dbgS?SS:undefined});AUTH.log=[];authBatchStart();authStore()}
-  if(AUTH.q.length&&!AUTH.infl&&AUTH.st!=='version')authSend();
+  if(AUTH.log.length&&quiet){const SS=JSON.stringify(S);AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:authHash(SS),hc:authHashCore(S),drop:!!AUTH.dropUsed,S:AUTH.dbgS?SS:undefined});AUTH.dropUsed=0;AUTH.log=[];authBatchStart();authStore()}
+  if(AUTH.q.length&&!AUTH.infl&&AUTH.st!=='version'&&Date.now()>=(AUTH.retryAt||0))authSend();
   if(AUTH.st==='offline'&&!AUTH.infl&&!AUTH.q.length&&Date.now()-(AUTH.lastTry||0)>8000){AUTH.lastTry=Date.now();onlCfg(true).then(()=>{if(ONL.flags){AUTH.st='ok';authBar()}})}}
 async function authIdle(ms){const t0=Date.now();while(Date.now()-t0<(ms||10000)){authTick();if(!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet())return true;await new Promise(r=>AUTH_ST(r,150))}return false}
 /* 伺服器擲骰：先把前面的紀錄送完，再單獨送這一筆，等伺服器回傳結果後採用 */

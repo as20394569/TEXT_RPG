@@ -1143,7 +1143,7 @@ def char_sync(d, raw_len):
         need(nx <= 20, 400, 'too many rolls')
         xseeds = [new_seed() for _ in range(nx)]                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
         res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
-                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds})
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': new_seed()})   # 掉落用秘密種子
         need(res.get('ok'), 500, 'replay failed')
         S1 = json.loads(res['S']); S0 = json.loads(r['S'])
         need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
@@ -1161,7 +1161,7 @@ def char_sync(d, raw_len):
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
             row = char_row(c, me['id'])
     h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
-    out = dict(char_state(row, full=not match), match=match, h=h, res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
+    out = dict(char_state(row, full=not match), match=match, h=h, hcore=res.get('hcore'), res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
     if not match and isinstance(d.get('dbgS'), str) and len(d['dbgS']) < 400000:   # 除錯：客戶端附上自己的資料時回報差異欄位
         try:
             cS = json.loads(d['dbgS'])

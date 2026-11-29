@@ -9,7 +9,7 @@ W = subprocess.Popen(['node', os.path.join(ROOT, 'tools', 'sim_worker.js'), ROOT
 print(W.stdout.readline().strip()[:100])
 def job(j):
     W.stdin.write(json.dumps(j) + '\n'); W.stdin.flush(); return json.loads(W.stdout.readline())
-START = """(seed)=>{S.pid=S.pid||'testpid';ACC={n:"det",tk:"x",ts:0,dirty:0};AUTH.hold=true;AUTH.on=true;AUTH.replay=false;AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.T={};AUTH.log=[];AUTH.dbg=window.__DBG?[]:null;S.rtSpd=3;
+START = """(seed)=>{S.pid=S.pid||'testpid';ACC={n:"det",tk:"x",ts:0,dirty:0};AUTH.hold=true;AUTH.rngD=authSeed('dd');AUTH.on=true;AUTH.replay=false;AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.T={};AUTH.log=[];AUTH.dbg=window.__DBG?[]:null;S.rtSpd=3;
   window.__S0=JSON.stringify(S);window.__UI0=authUiGet();window.__R0=AUTH.rng.s.slice();return 1}"""
 DRIVE = """()=>{const tp=document.querySelector('#tip');if(tp&&!tp.hidden){const b=tp.querySelector('[data-a="tipOk"]');if(b){b.click();return 'tip'}}if(typeof STORY!=='undefined'&&STORY){ACT.storyNext&&ACT.storyNext();return 'story'}
   if(MODAL){ACT.closeM();return 'modal'}
@@ -77,7 +77,7 @@ async def one(i):
             await pg.wait_for_timeout(100)
         c = await pg.evaluate("()=>({SF:JSON.stringify(S),dbg:AUTH.dbg,S0:__S0,ui:__UI0,rng:__R0,log:AUTH.log,h:authHash(JSON.stringify(S)),lv:S.lv,gold:S.gold,gear:S.gear.length,quiet:authQuiet(),steps:AUTH.stepsAll,end:AUTH.rng.s,tseq:AUTH.tseq})")
         json.dump(c, open('/tmp/cap%d.json' % i, 'w'))
-        r = job({'id': i, 'op': 'job', 'S': c['S0'], 'ui': c['ui'], 'rng': c['rng'], 'tseq': 0, 'log': c['log'], 'tmin': 0, 'tmax': 9e15, 'trace': DBG, 'rtrAll': DBG, 'gate': 'report'})
+        r = job({'id': i, 'op': 'job', 'S': c['S0'], 'ui': c['ui'], 'rng': c['rng'], 'tseq': 0, 'log': c['log'], 'tmin': 0, 'tmax': 9e15, 'trace': DBG, 'rtrAll': DBG, 'gate': 'report', 'dseed': 'dd'})
         h = await pg.evaluate("(s)=>authHash(s)", r['S'])
         if SEG:   # 依批次邊界分段重播（模擬實際同步：每批之間只帶角色資料、介面狀態、計時器序號，並換新種子）
             bs = await pg.evaluate("()=>window.__B||[]"); cuts = [0] + [b['at'] for b in bs] + [len(c['log'])]
