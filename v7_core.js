@@ -320,3 +320,11 @@ function post216(k,s,H){if(!B||!H)return;const ok=H.hits.filter(h=>!h.miss);
 {const T={J02S3:'敵行動速度降低15%，2次行動；命中後自身獲得最大HP 5%護盾，2次行動',J04S7:'附加WEAK，機率50%；每命中一個敵人回復自身最大HP 1%，最多4%',
   J10S3:'自身迴避+12百分點，2次行動；首次未迴避的直接傷害減少15%',J10S6:'成功迴避後下次直接攻擊增傷20%並回復最大HP 2%，不疊加'};
   for(const k in T)if(SK[k]){const x=SK[k];x.fx=T[k];x.d=x.act&&x.pow?`${x.dt==='物'?'物理':'魔法'} ${Math.round(x.pow*100)}%，${T[k]}`:T[k];if(x.tg==='雙體'||x.tg==='全體')x.d+=`・${x.tg==='全體'?'全體':'兩個目標'}`}}
+
+/* ---------- v21.7：艾德溫的重置入口（共用角色頁 respec／天賦頁 talReset 與免費次數） ---------- */
+{const _tp=MV.temple;MV.temple=function(){const o=_tp.apply(this,arguments);try{const busy=!!(RUN||B),lv=S.lv>=10,fa=freePts(),ft=talUsed6();
+  const row=(n,d,cost,a,can)=>`<div class="row"><span class="grow"><b>${n}</b><span class="sub">${d}</span></span><button class="btn sm" data-a="templeReset" data-v="${a}" ${can?'':'disabled'}>${cost?cost+' G':'免費'}</button></div>`;
+  o.b+=`<div class="gsec"><b>重置</b><span class="sub">Lv.10 開放。各自第一次免費，之後 Lv×20 G。初始屬性與技能熟練度不變。${busy?'冒險途中不能重置。':''}</span>
+    ${row('屬性重置',`退回已分配的 ${fa} 點`,respecCost(),'attr',lv&&!busy&&fa>0&&S.gold>=respecCost())}
+    ${row('天賦重置',`退回已投入的 ${ft} 點`,talResetCost6(),'tal',lv&&!busy&&ft>0&&S.gold>=talResetCost6())}</div>`}catch(e){}return o}}
+ACT.templeReset=function(v){if(v==='attr')ACT.respec();else if(v==='tal')ACT.talReset();if(MODAL&&MODAL.k==='temple')drawModal()};

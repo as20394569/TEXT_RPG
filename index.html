@@ -1931,7 +1931,7 @@ const clsName=()=>S.adv?ADV[S.adv].n:CLS[S.cls].n;
 const gearBy=u=>S.gear.find(g=>g.u===u);
 const baseAttr=()=>{const a=Object.assign({},CLS[S.cls].base),g=CLS[S.cls].grow;for(const k in g)a[k]+=g[k]*(S.lv-1);if(S.adv){const b=ADV[S.adv].bonus;for(const k in b)a[k]+=b[k]}return a};
 const freePts=()=>{const b=baseAttr();let n=0;for(const k in ATTR)n+=Math.max(0,S.attr[k]-b[k]);return n};
-const respecCost=()=>S.respec?S.lv*100:0;
+const respecCost=()=>S.respec?S.lv*20:0;
 let CT={};const confirmTap=k=>{const t=Date.now();if(CT[k]&&t-CT[k]<3000){CT={};return true}CT={[k]:t};toast('再按一次確認');return false};
 const mpCost=k=>mpCost6(k);
 function clamp(){const s=stats();S.hp=Math.min(S.hp,s.HP);S.mp=Math.min(S.mp,s.MP)}
@@ -2457,6 +2457,12 @@ function vBag(){
     body=ks.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic(BAGTAB==='use'?'potion':'mat'))}</span><span class="grow"><b>${ITEMS[k].n} ×${S.items[k]}</b><span class="sub">${ITEMS[k].d}</span></span>${ITEMS[k].use?`<button class="btn sm" data-a="useItem" data-v="${k}">使用</button>`:''}<button class="btn sm" data-a="sellItem" data-v="${k}">賣 ${sellPrice(k)}G</button></div>`).join('')||'<p class="empty">空空如也</p>'}
   return `<h2>背包</h2>${BAGTAB==='gear'?`<div class="panel">${dollHtml()}</div>`:''}${tabs}<div class="panel"><div class="list">${body}</div></div>`}
 const sellPrice=k=>ITEMS[k].sell||Math.round(ITEMS[k].price*.4);
+/* v21.7 物品出售：驗證 ID、持有數、數量與價格，扣物品與加金幣一起完成 */
+let SELLBUSY=false;
+function sellItemDo(k,n){n=n==null?1:n;if(SELLBUSY)return {ok:false};if(!S||typeof k!=='string'||!Object.prototype.hasOwnProperty.call(ITEMS,k)||(typeof POTOLD!=='undefined'&&POTOLD[k]))return {ok:false,why:'無法出售'};
+  if(!Number.isInteger(n)||n<1||n>9999)return {ok:false,why:'數量不正確'};const have=S.items[k]|0;if(have<n)return {ok:false,why:'數量不足'};
+  let p;try{p=sellPrice(k)}catch(e){p=NaN}if(!Number.isFinite(p)||p<0||p!==Math.floor(p))return {ok:false,why:'無法出售'};
+  SELLBUSY=true;const g0=S.gold,i0=S.items[k];try{S.items[k]=i0-n;if(S.items[k]<=0)delete S.items[k];S.gold=g0+p*n;return {ok:true,gold:p*n}}catch(e){S.gold=g0;S.items[k]=i0;return {ok:false,why:'出售失敗'}}finally{SELLBUSY=false}}
 function vQuest(){
   const tabs=`<div class="tabs">${[['main','主線'],['board','討伐委託'],['story','人物故事'],['side','支線委託'],['daily','每日']].map(([k,n])=>`<button class="${QTAB===k?'on':''}" data-a="qTab" data-v="${k}">${n}${k==='story'&&nstDot()?' <span class="tag new">!</span>':''}</button>`).join('')}</div>`;
   let body='';
@@ -2523,7 +2529,7 @@ const MV={
       <div class="row"><button class="btn grow" data-a="disAll">一鍵分解普通、精良</button><button class="btn grow" data-a="openM" data-v="craft">合成工坊</button></div>
       <div class="list">${gs.map(g=>`<div class="item"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow" data-a="openGear" data-v="${g.u}"><b class="c${g.r}">${gearName(g)}</b><span class="sub">${g.p>=15?'已達強化上限':`${enhCost(g)} G・強化石×${enhStone(g)}・成功率 ${enhRate(g)}%`}${eqd.includes(g.u)?'・裝備中':''}</span></span><button class="btn sm pri" data-a="enh" data-v="${g.u}" ${canEnh(g)?'':'disabled'}>強化</button></div>`).join('')}</div>
       <p class="sub">每 +1 提升 8% 主屬性，上限 +15。點裝備名稱可以洗練詞條、鎖定或分解。</p>`}},
-  inn(){const c=S.lv*4;return{t:'旅店',b:npcSay('npc_martha','瑪莎','累了吧？睡一覺就能恢復精神。')+`<button class="btn pri big" data-a="rest" ${S.gold>=c?'':'disabled'}>休息一晚（${c} G）</button>`}},
+  inn(){const c=S.lv*4;return{t:'旅店',b:npcSay('npc_martha','瑪莎','累了吧？睡一覺就能恢復精神。')+(RUN||B?`<button class="btn big" disabled>冒險途中不能休息</button><p class="sub">結束探索或副本、回到城鎮後再來。</p>`:`<button class="btn pri big" data-a="rest" ${S.gold>=c?'':'disabled'}>休息一晚（${c} G）</button>`)}},
   altar(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`<span class="subl" style="color:#c2410c">⚠ 本週惡夢首領特性【${BTRAIT[weekTrait(A.boss)].n}】${BTRAIT[weekTrait(A.boss)].d}</span>`}</div>`}).join('');
     const cs=SETS[CSET[S.cls]];
     const ft=fortune(),FI=FORT[ft&&ft.k];
@@ -4399,12 +4405,12 @@ const ACT={
   rtItems(){rtItems()},
   rtFoe(v){if(!B||!B.rt)return;const i=+v;if(i<0||!B.adds||!B.adds[i]){openM('foe');return}if(B.adds[i].hp<=0)return;swapFoe(i);B.rt.vhT=0;B.fx=null;render()},
   addPt(v){if(S.pts<1)return;if(S.attr[v]>=ATTRMAX){toast(`單項上限 ${ATTRMAX}`);return}S.pts--;S.attr[v]++;save();render()},
-  respec(){const c=respecCost();if(S.gold<c){toast(`需要 ${c} G`);return}const fr=freePts();if(fr<1){toast('目前沒有分配過的點數');return}if(!confirmTap('respec'))return;S.gold-=c;S.respec=1;S.attr=baseAttr();S.pts+=fr;clamp();toast(`已重置，退回 ${fr} 點`);save();render()},
+  respec(){if(S.lv<10){toast('Lv.10 開放');return}if(RUN||B){toast('探索、副本或戰鬥中不能重置');return}const c=respecCost();if(S.gold<c){toast(`需要 ${c} G`);return}const fr=freePts();if(fr<1){toast('目前沒有分配過的點數');return}if(!confirmTap('respec'))return;S.gold-=c;S.respec=1;S.attr=baseAttr();S.pts+=fr;clamp();toast(`已重置，退回 ${fr} 點`);save();render()},
   skUp(v){if(S.sp<1||(S.skl[v]||1)>=5)return;S.sp--;S.skl[v]=(S.skl[v]||1)+1;toast(`【${SK[v].n}】提升到 Lv.${S.skl[v]}`);save();render()},
   bagTab(v){BAGTAB=v;render()},gearF(v){BAGF=v;render()},gearR(v){S.bagf.r=+v;render()},gearS(v){S.bagf.sort=v;render()},gearT(v){S.bagf[v]=S.bagf[v]?0:1;render()},qTab(v){QTAB=v;render()},
   useItem(k){if(RUN&&B)return;const it=ITEMS[k],s=stats();if(it.use.hp&&S.hp>=s.HP||it.use.mp&&S.mp>=s.MP){toast('已經是滿的');return}
     addItem(k,-1);if(it.use.hp)S.hp=Math.min(s.HP,S.hp+it.use.hp);if(it.use.mp)S.mp=Math.min(s.MP,S.mp+it.use.mp);save();render()},
-  sellItem(k){addItem(k,-1);S.gold+=sellPrice(k);save();render()},
+  sellItem(k,n){const r=sellItemDo(k,n);if(!r.ok){if(r.why)toast(r.why);return}save();render()},
   dropEq(u,el){const g=gearBy(+u);if(!g||!dropUp(g))return;S.eq[GEAR[g.id].slot]=g.u;const s=stats();S.hp=Math.min(S.hp,s.HP);S.mp=Math.min(S.mp,s.MP);toast(`裝備了 ${gearName(g)}`);if(RUN&&RUN.view){const fix=x=>x&&x.replace(new RegExp(`<span class="dup">[^<]*</span></span><button[^>]*data-v="${g.u}">換上</button>`),'</span><button class="btn sm deq done" disabled>已換上</button>');RUN.view.drop=fix(RUN.view.drop);RUN.view.boxR=fix(RUN.view.boxR)}save();if(el){el.textContent='已換上';el.disabled=true;el.classList.add('done');const d=el.closest('.drop');if(d){const x=d.querySelector('.dup');if(x)x.remove()}}},
   equip(u){const g=gearBy(+u);S.eq[GEAR[g.id].slot]=g.u;toast(`裝備了 ${gearName(g)}`);save();closeM();render()},
   unequip(sl){S.eq[sl]=null;save();closeM();render()},
@@ -4424,7 +4430,7 @@ const ACT={
     let d=0,st=0;L.forEach(g=>{const r=dismantle(g);d+=r[0];st+=r[1]});toast(`分解 ${L.length} 件，獲得星塵×${d}${st?`、強化石×${st}`:''}`);save();render()},
   skLoad(k){if(B){toast('戰鬥中不能調整技能');return}const L=battleSkills().slice();const i=L.indexOf(k);if(i>=0){if(L.length<=1){toast('至少要帶 1 招');return}L.splice(i,1)}else{if(L.length>=loadMax()){toast(`最多帶 ${loadMax()} 招，先取下一招`);return}L.push(k)}S.load=L;save();render()},
   reforge(u){const g=gearBy(+u);if(!canReforge(g))return;const c=reforgeCost(g);addItem('dust',-c.d);S.gold-=c.g;g.sub=rollSubs(GEAR[g.id].t,g.r);if(g.sh)shine(g);SFX.buff();toast('洗練完成，詞條已重新隨機');save();render()},
-  rest(){const c=S.lv*4;if(S.gold<c)return;S.gold-=c;const s=stats();S.hp=s.HP;S.mp=s.MP;toast('睡了一覺，HP 與 MP 全滿');save();closeM();render()},
+  rest(){if(RUN||B){toast('只能在城鎮休息（探索、副本、戰鬥中不行）');return}const c=S.lv*4;if(S.gold<c)return;S.gold-=c;const s=stats();S.hp=s.HP;S.mp=s.MP;toast('睡了一覺，HP 與 MP 全滿');save();closeM();render()},
   advance(k){if(S.lv<TRIAL.lv||S.adv||!S.trial)return;S.adv=k;WARM=0;const b=ADV[k].bonus;for(const a in b)S.attr[a]+=b[a];learn();const s=stats();S.hp=s.HP;S.mp=s.MP;sys(`${S.name} 轉職為【${ADV[k].n}】！`);toast(`轉職成功：${ADV[k].n}`);save();render()},
   mainAccept(){if(!chLvOk()){toast(`需要 Lv.${CHLV[S.main.ch]}`);return}const m=S.main,c=CH[m.ch];play(c.intro,SKEY(m.ch+1,'intro'),c.t+' 開場',()=>{m.acc=true;m.step=0;m.prog=0;save();render();toast('已接受主線任務')})},
   mainDone(){if(!mainReady())return;const m=S.main,c=CH[m.ch];play(c.outro,SKEY(m.ch+1,'outro'),c.t+' 結尾',()=>{const t=give(c.rw);m.ch++;m.acc=false;m.step=0;m.prog=0;m.mid=false;m.pre=false;sys(`${S.name} 完成了「${c.t}」！`);save();render();

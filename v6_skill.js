@@ -452,12 +452,12 @@ function talTab6(){const T=TALS(),br=[...new Set(T.map(t=>t.br))],free=talFree6(
    ${sel?`<div class="gsec"><b>${esc(sel.n)}　${(S.tal||{})[sel.id]||0}/${sel.max}</b><span class="sub">${esc(sel.fx)}${sel.max>1?'（每級）':''}${sel.lim&&sel.lim!=='常駐或技能觸發'?'・'+esc(sel.lim):''}</span><span class="sub">需要 Lv.${sel.lv}${sel.pre&&sel.pre!=='無'?`・先點「${esc((T.find(t=>t.id===sel.pre)||{}).n||'')}」`:''}${/5$/.test(sel.id)?'・同分支先投入 6 點':''}</span><button class="btn pri" data-a="talUp" data-v="${sel.id}" ${talCan6(sel)?'':'disabled'}>投入 1 點</button></div>`:'<p class="sub">點天賦看說明。每 5 級得 1 點，最多 20 點。</p>'}</div>`}
 function talCan6(t){if(!S||talFree6()<1)return false;const n=(S.tal||{})[t.id]||0;if(n>=t.max||S.lv<t.lv)return false;if(t.pre&&t.pre!=='無'&&!((S.tal||{})[t.pre]>0))return false;
   if(/5$/.test(t.id)){const inBr=TALS().filter(x=>x.br===t.br&&x.id!==t.id).reduce((a,x)=>a+((S.tal||{})[x.id]||0),0);if(inBr<6)return false}return true}
-const talResetCost6=()=>S&&S.talR?S.lv*100:0;
+const talResetCost6=()=>S&&S.talR?S.lv*20:0;
 function jobPanel6(){const j=job6(),P=jobSk6(j,false);return `<div class="panel"><h3>${JOBN[j]||''}・被動</h3><p class="sub">${esc((S.adv?ADV[S.adv].d:CLS[S.cls].f)||'')}</p>${P.slice().sort((a,b)=>a.lv-b.lv).map(k=>`<span class="subl ${skOk6(k.id)?'':'sub'}"><b>${esc(k.n)}</b> Lv.${k.lv}　${esc(k.fx)}</span>`).join('')}</div>`}
 Object.assign(ACT,{
   talSel(v){TALSEL=TALSEL===v?null:v;render()},
   talUp(v){const t=TALS().find(x=>x.id===v);if(!t||!talCan6(t))return;S.tal=S.tal||{};S.tal[v]=(S.tal[v]||0)+1;EFC=null;try{SFX.buff()}catch(e){}save();render()},
-  talReset(){if(B){toast('戰鬥中不能重置');return}const c=talResetCost6();if(!talUsed6()){toast('還沒投入天賦');return}if(S.gold<c){toast(`需要 ${c} G`);return}if(!confirmTap('talR'))return;S.gold-=c;S.tal={};S.talR=1;EFC=null;toast('天賦已重置');save();render()},
+  talReset(){if(S.lv<10){toast('Lv.10 開放');return}if(RUN||B){toast('探索、副本或戰鬥中不能重置');return}const c=talResetCost6();if(!talUsed6()){toast('還沒投入天賦');return}if(S.gold<c){toast(`需要 ${c} G`);return}if(!confirmTap('talR'))return;S.gold-=c;S.tal={};S.talR=1;EFC=null;toast('天賦已重置');save();render()},
   skUp(){},skLoad(){},skOpen(){},
   trial(){if(S.adv||S.trial||S.lv<TRIAL.lv)return;if(!S.cleared||!S.cleared[ADV_ZONE]){toast('要先打倒第 3 區的首領');return}if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const sh=SHADOW[S.cls];MOBS.shadow.ty=sh[0];MOBS.shadow.sk=sh[1];
     closeM();TAB='adv';RUN={area:Math.min(ADV_ZONE,Math.max(0,S.main.ch)),trial:true,nm:false,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};startBattle('shadow','boss');render()},

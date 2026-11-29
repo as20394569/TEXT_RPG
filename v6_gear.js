@@ -225,6 +225,13 @@ function vBag(){
   return `<h2>背包</h2>${BAGTAB==='gear'?`<div class="panel">${dollHtml()}</div>`:''}${tabs}<div class="panel"><div class="list">${body}</div></div>`}
 function affRows(g,selI){return (g.af||[]).map((x,i)=>`<div class="g6af ${selI===i?'sel':''}"><span>${affText(x)}<span class="g6t t${V6.TIER.length-x.t}">${tierN(x.t)}</span></span>${g.rf===i?'<small>重鑄位置</small>':''}</div>`).join('')||'<p class="sub">沒有詞條</p>'}
 let SMTAB='enh',SMSEL=null,SMAF=0,SMSRC=null,SMCK='main';
+/* v21.7 強化繼承檢查：全部條件通過才可執行（ok／why／cost） */
+function inhCheck6(g,s){if(!S||S.lv<30)return {ok:false,why:'Lv.30 開放'};if(!g||!s)return {ok:false,why:'請選擇目標與來源'};if(g.u===s.u)return {ok:false,why:'目標與來源不能是同一件'};
+  if(!gearBy(g.u)||!gearBy(s.u))return {ok:false,why:'裝備不在背包'};const eqd=Object.values(S.eq);
+  if(g.lock||s.lock)return {ok:false,why:'鎖定的裝備不能繼承'};if(eqd.includes(g.u)||eqd.includes(s.u))return {ok:false,why:'穿戴中的裝備不能繼承'};
+  if(s.k!==g.k)return {ok:false,why:'必須是同類型裝備'};if(g.lv<s.lv)return {ok:false,why:'目標裝備等級不能低於來源'};
+  if(!(s.p>0))return {ok:false,why:'來源沒有強化'};if((g.p||0)!==0)return {ok:false,why:'目標必須是 +0'};
+  const cost=Math.round(s.p*g.lv*10);if(!(cost>0)||S.gold<cost)return {ok:false,why:`需要 ${cost} G（持有 ${S.gold}）`,cost};return {ok:true,cost}}
 Object.assign(MV,{
   gear(u){const g=gearBy(u);if(!g)return{t:'裝備',b:'<p class="empty">這件裝備已不存在</p>'};
     const sls=equipSlots(g),onSl=SL6.find(s=>S.eq[s]===g.u),cur=sls.length?gearBy(S.eq[sls[0]]):null,cmp=!onSl&&cur?gearPower(g)-gearPower(cur):null;
@@ -250,9 +257,11 @@ Object.assign(MV,{
     else if(SMTAB==='reforge'||SMTAB==='refine'){const c=g?(SMTAB==='reforge'?reforgeCost(g):refineCost(g)):null;if(g&&g.rf!=null)SMAF=g.rf;
       b=g?`<div class="gsec"><b class="c${g.r}">${gearName(g)}</b>${(g.af||[]).length?`<span class="sub">${SMTAB==='reforge'?'選一個詞條重新抽（每件只能固定一個位置，選了就不能換）':'把選定詞條提高到同品質的上限'}</span>${(g.af||[]).map((x,i)=>`<button class="item ${SMAF===i?'on':''}" data-a="smAf" data-v="${i}" ${SMTAB==='reforge'&&g.rf!=null&&g.rf!==i?'disabled':''}><span class="grow">${affText(x)}<span class="g6t t${V6.TIER.length-x.t}">${tierN(x.t)}</span></span></button>`).join('')}
         <span class="sub">${c.g} G、${nm(c.id)}×${c.m}（持有 ${own(c.id)}）</span><button class="btn pri big" data-a="${SMTAB}" data-v="${g.u}" ${S.gold>=c.g&&own(c.id)>=c.m?'':'disabled'}>${SMTAB==='reforge'?'重鑄':'精煉'}</button>`:'<span class="sub">這件沒有詞條</span>'}</div>`:'';b+=list('smSel',x=>(x.af||[]).length)}
-    else if(SMTAB==='inherit'){const src=gearBy(SMSRC);b=`<div class="gsec"><b>繼承強化</b><span class="sub">來源的強化等級 −1 轉到目標，來源會消失。必須同類型，目標等級不能比來源低。</span>
+    else if(SMTAB==='inherit'){const src=gearBy(SMSRC),chk=inhCheck6(g,src),eqd2=Object.values(S.eq),free=x=>!x.lock&&!eqd2.includes(x.u);
+      b=`<div class="gsec"><b>繼承強化</b><span class="sub">Lv.30 開放。把來源的強化等級完整轉給同類型、等級不低於來源、+0 的目標；來源保留、強化歸零。詞條、寶石、品質不轉移。鎖定或穿戴中的裝備不能用。</span>
         <span class="sub">目標：${g?`<b class="c${g.r}">${gearName(g)}</b>`:'未選'}　來源：${src?`<b class="c${src.r}">${gearName(src)}</b>`:'未選'}</span>
-        <button class="btn pri big" data-a="inherit" ${g&&src&&src.u!==g.u&&src.k===g.k&&g.lv>=src.lv&&src.p>0&&!eqd.includes(src.u)?'':'disabled'}>繼承（+${src?Math.max(0,src.p-1):0}）</button></div><h3>目標</h3>${list('smSel')}<h3>來源（有強化的）</h3>${list('smSrc',x=>x.p>0&&(!g||x.k===g.k))}`}
+        ${chk.ok?`<span class="sub">結果：目標 +0 → <b>+${src.p}</b>、來源 +${src.p} → +0　費用 <b>${chk.cost} G</b>（持有 ${S.gold}）</span>`:`<span class="sub">${chk.why}</span>`}
+        <button class="btn pri big" data-a="inherit" ${chk.ok?'':'disabled'}>繼承${chk.ok?`（${chk.cost} G）`:''}</button></div><h3>目標（+0）</h3>${list('smSel',x=>free(x)&&!(x.p>0))}<h3>來源（有強化的）</h3>${list('smSrc',x=>free(x)&&x.p>0&&(!g||x.k===g.k))}`}
     else if(SMTAB==='sock'){const gc=gemCost();b=g?`<div class="gsec"><b class="c${g.r}">${gearName(g)}</b>${(g.sock||[]).length?g.sock.map((gm,i)=>`<div class="row"><span class="grow">孔 ${i+1}：${gm?ITEMS[gm].n+'（'+ITEMS[gm].d.replace('鑲嵌：','')+'）':'空'}</span>${gm?`<button class="btn sm" data-a="sockOut" data-v="${g.u}|${i}">拆除 ${Math.round(gBase(g)*.2)} G</button>`:''}</div>`).join(''):'<span class="sub">稀有 1 孔、傳說以上 2 孔</span>'}</div>`:'';
       b+=`<div class="gsec"><b>寶石</b>${V6.GEM.map(x=>`<div class="row"><span class="grow">${x.n}　<small class="sub">${x.fx}　持有 ${own(x.id)}</small></span>${g&&(g.sock||[]).includes(null)&&!(g.sock||[]).includes(x.id)&&own(x.id)?`<button class="btn sm pri" data-a="sockIn" data-v="${g.u}|${x.id}">鑲上</button>`:''}<button class="btn sm" data-a="gemMake" data-v="${x.id}" ${own(gc.cr)>=3&&own(gc.ore)>=2?'':'disabled'}>製作</button></div>`).join('')}<span class="sub">製作一顆：${nm(gc.cr)}×3（${own(gc.cr)}）、${nm(gc.ore)}×2（${own(gc.ore)}）</span></div>`+list('smSel',x=>(x.sock||[]).length)}
     else if(SMTAB==='craft'){const J=jobEq(),ks=[TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]]),'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter((v,i,a)=>a.indexOf(v)===i);if(!ks.includes(SMCK))SMCK=ks[0];const c=craftCost(SMCK,S.lv);
@@ -282,7 +291,11 @@ Object.assign(ACT,{
   reforge(u){const g=gearBy(+u);if(!g||!(g.af||[]).length)return;const i=g.rf!=null?g.rf:Math.min(SMAF,g.af.length-1),c=reforgeCost(g);if(S.gold<c.g||(S.items[c.id]||0)<c.m)return;S.gold-=c.g;addItem(c.id,-c.m);g.rf=i;
     const exG=new Set(g.af.filter((x,j)=>j!==i).map(x=>AFF6[x.id].g)),a=pickAff(g.k,exG),t=rollTier();g.af[i]={id:a.id,t,v:affVal(a,t,g.lv)};try{SFX.buff()}catch(e){}toast(`重鑄：${affText(g.af[i])}`);clamp();save();drawModal()},
   refine(u){const g=gearBy(+u);if(!g||!(g.af||[]).length)return;const i=Math.min(SMAF,g.af.length-1),c=refineCost(g),x=g.af[i];if(S.gold<c.g||(S.items[c.id]||0)<c.m)return;const top=affVal(AFF6[x.id],x.t,g.lv,true);if(x.v>=top){toast('已經是這個品質的上限');return}S.gold-=c.g;addItem(c.id,-c.m);x.v=top;toast(`精煉：${affText(x)}`);clamp();save();drawModal()},
-  inherit(){const g=gearBy(SMSEL),s=gearBy(SMSRC);if(!g||!s||s.u===g.u||s.k!==g.k||g.lv<s.lv||!(s.p>0)||Object.values(S.eq).includes(s.u))return;if(!confirm(`把 +${s.p} 的強化轉到【${gearName(g)}】（變成 +${s.p-1}），來源裝備會消失。確定？`))return;g.p=Math.max(g.p,s.p-1);S.gear=S.gear.filter(x=>x.u!==s.u);SMSRC=null;toast(`繼承完成：+${g.p}`);clamp();save();drawModal()},
+  inherit(){const g=gearBy(SMSEL),s=gearBy(SMSRC),c=inhCheck6(g,s);if(!c.ok){toast(c.why);return}
+    if(!confirm(`把【${gearName(s)}】的 +${s.p} 完整轉到【${gearName(g)}】。\n結果：目標 +0 → +${s.p}、來源 → +0（保留）\n費用 ${c.cost} G。確定？`))return;
+    const c2=inhCheck6(gearBy(SMSEL),gearBy(SMSRC));if(!c2.ok||c2.cost!==c.cost){toast(c2.why||'狀態已變更，請重新確認');return}/* 確認期間狀態改變則取消 */
+    const g0=S.gold,gp=g.p,sp=s.p;try{S.gold-=c.cost;g.p=sp;s.p=0}catch(e){S.gold=g0;g.p=gp;s.p=sp;toast('繼承失敗');return}
+    SMSRC=null;toast(`繼承完成：+${g.p}（-${c.cost} G）`);clamp();save();drawModal()},
   sockIn(v){const [u,gm]=String(v).split('|'),g=gearBy(+u);if(!g||!(S.items[gm]>0))return;const i=(g.sock||[]).indexOf(null);if(i<0||g.sock.includes(gm))return;g.sock[i]=gm;addItem(gm,-1);toast(`鑲上 ${ITEMS[gm].n}`);clamp();save();drawModal()},
   sockOut(v){const [u,i]=String(v).split('|'),g=gearBy(+u);if(!g||!g.sock[+i])return;const c=Math.round(gBase(g)*.2);if(S.gold<c){toast(`需要 ${c} G`);return}S.gold-=c;addItem(g.sock[+i],1);g.sock[+i]=null;clamp();save();drawModal()},
   gemMake(id){const c=gemCost();if((S.items[c.cr]||0)<3||(S.items[c.ore]||0)<2)return;addItem(c.cr,-3);addItem(c.ore,-2);addItem(id,1);toast(`做好了 ${ITEMS[id].n}`);save();drawModal()},
