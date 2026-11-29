@@ -328,3 +328,70 @@ function post216(k,s,H){if(!B||!H)return;const ok=H.hits.filter(h=>!h.miss);
     ${row('屬性重置',`退回已分配的 ${fa} 點`,respecCost(),'attr',lv&&!busy&&fa>0&&S.gold>=respecCost())}
     ${row('天賦重置',`退回已投入的 ${ft} 點`,talResetCost6(),'tal',lv&&!busy&&ft>0&&S.gold>=talResetCost6())}</div>`}catch(e){}return o}}
 ACT.templeReset=function(v){if(v==='attr')ACT.respec();else if(v==='tal')ACT.talReset();if(MODAL&&MODAL.k==='temple')drawModal()};
+
+/* ---------- v21.8：六位 NPC 統一介面（名稱＋原立繪＋對話、功能分類、人物故事、返回城鎮）；全部沿用既有功能函式 ---------- */
+(function(){const st=document.createElement('style');st.textContent=`.npcgrp{display:flex;flex-direction:column;gap:2px;margin:4px 0 6px}.npcg>small{display:block;color:var(--sub,#9aa);font-size:11px;margin:2px 2px 0}
+.npcnav{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 8px}.npcnav button{flex:1;min-width:64px;padding:7px 4px;border-radius:9px;border:1px solid var(--line);background:var(--panel2,transparent);color:inherit;font:inherit;font-size:13px}
+.npcnav button.on{border-color:var(--gold);color:var(--hd);background:rgba(217,174,76,.15)}.npcstory{margin-top:10px}.npcback{margin-top:10px}`;document.head.appendChild(st)})();
+let NPCRET=null,SHTAB='weapon',ALTAB='fort',TPTAB='adv',INTAB='rest',GLTAB='home';
+/* 各 NPC 分頁表（npc8.js 會擴充）與額外分頁內容 */
+const NPCTABS={shop:[['購買',[['weapon','武器'],['armor','防具'],['item','道具']]],['其他',[['sell','出售'],['supply','自動補給']]]],temple:[['職業',[['adv','轉職'],['skill','技能配置']]],['重置',[['reset','屬性・天賦重置']]]],altar:[['星象',[['fort','每日占卜'],['drop','掉落情報']]],['圖鑑',[['dex:m','怪物圖鑑'],['dex:g','裝備圖鑑']]]]};
+const NPCBODY={shop:{},temple:{},altar:{},inn:{},guild:{}};
+const NPCINFO={guild:['莉雅','npc_ria','冒險者公會'],smith:['巴爾德','npc_bald','鐵匠鋪'],shop:['蜜可','npc_miko','道具商店'],inn:['瑪莎','npc_martha','旅店'],temple:['艾德溫','npc_edwin','轉職神殿'],altar:['占星師','npc_oracle','星象台']};
+function npcNav7(groups,cur,act){return `<div class="npcgrp">${groups.map(([h,items])=>`<div class="npcg"><small>${h}</small><div class="npcnav">${items.map(([k,n])=>`<button class="${cur===k?'on':''}" data-a="${act}" data-v="${k}">${n}</button>`).join('')}</div></div>`).join('')}</div>`}
+function npcTail7(fac){let s='';try{s=nstList(fac)||''}catch(e){}
+  return `<div class="gsec npcstory"><b>人物故事</b>${s?`<div class="list">${s}</div>`:'<span class="sub">推進主線後，會有新的故事。</span>'}<button class="btn sm" data-a="npcGo" data-v="q:story|${fac}">全部人物故事</button></div>
+    <button class="btn big npcback" data-a="npcHome">返回城鎮</button>`}
+/* 莉雅：新首頁（任務、挑戰、故事都導向既有頁面） */
+MV.guild=function(){const m=S.main,ch=CH[m.ch];
+  const line=m.ch>=CH.length?'北方大道的委託都處理完了。……不過，冒險者是不會失業的。':`現在的主線是「${ch.t}」。${m.acc?(mainReady()?'可以回報了！':'加油，大家都在等你們的好消息。'):'準備好就來接任務吧。'}`;
+  const sqN=SQ.filter(q=>q.ch<=S.main.ch&&!(S.side[q.id]||{}).done).length;
+  const extra=NPCBODY.guild.nav?NPCBODY.guild.nav():[];const b=npcSay('npc_ria','莉雅',line)+npcNav7([['任務',[['q:main','主線'],['q:side',`支線委託${sqN?'（'+sqN+'）':''}`],['q:board','討伐委託'],...extra]],['挑戰',[['adv','大型副本'],['rank','排行榜']]]],GLTAB,'npcGo')+(GLTAB!=='home'&&NPCBODY.guild[GLTAB]?NPCBODY.guild[GLTAB]():'')+npcTail7('guild');
+  return {t:'冒險者公會',b}};
+/* 蜜可：武器、防具、道具、出售、自動補給（沿用 buyGear／buyItem／sellGear／sellItem／sellAll／supPanel7） */
+{const _sh=MV.shop;MV.shop=function(){const o=_sh.apply(this,arguments),z=zoneOf(S.lv),own=k=>S.items[k]||0,J=jobEq();
+  const wk=[TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]])].filter((v,i,a)=>v&&a.indexOf(v)===i),ak=['H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter(k=>!wk.includes(k));
+  const gl=ks=>`<div class="list">${ks.map(k=>{const id=tplId(k,S.lv),p=Math.round(basePrice(S.lv)*slotPm(k)),st=V6.EQ[k].st,stt=Object.keys(st).map(x=>fmt(x,st[x][S.lv-1])).join('　');return `<div class="item"><span class="ico c0">${gIco(id)}</span><span class="grow"><b>${tplName(k,S.lv)}</b><span class="sub">Lv.${S.lv}・${stt}</span></span><button class="btn sm pri" data-a="buyGear" data-v="${id}" ${S.gold>=p?'':'disabled'}>${p} G</button></div>`}).join('')}</div><p class="sub">商店只賣普通裝備；背包已滿時無法購買。</p>`;
+  let body='';
+  if(NPCBODY.shop[SHTAB])body=NPCBODY.shop[SHTAB]();else if(SHTAB==='weapon')body=gl(wk);else if(SHTAB==='armor')body=gl(ak);
+  else if(SHTAB==='item'){const its=[];for(let i=0;i<=z;i++)for(let k=1;k<=4;k++){const id=consId(i,k);if(ITEMS[id]&&(i===z||i===z-1))its.push(id)}
+    body=`<div class="list">${its.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('potion'))}</span><span class="grow"><b>${ITEMS[k].n}</b><span class="sub">${ITEMS[k].d}・持有 ${own(k)}</span></span><button class="btn sm pri" data-a="buyItem" data-v="${k}" ${S.gold>=ITEMS[k].price?'':'disabled'}>${ITEMS[k].price} G</button></div>`).join('')}</div><p class="sub">藥品戰鬥中共用冷卻，使用會用掉這次行動。</p>`}
+  else if(SHTAB==='sell'){const eqd=Object.values(S.eq),gs=S.gear.filter(g=>!g.lock&&!eqd.includes(g.u)).sort((a,b)=>a.r-b.r||a.lv-b.lv);
+    const ms=Object.keys(S.items).filter(k=>S.items[k]>0&&ITEMS[k]&&(()=>{try{return Number.isFinite(sellPrice(k))}catch(e){return false}})()&&!(typeof POTOLD!=='undefined'&&POTOLD[k]));
+    body=`<h3>裝備</h3><div class="row wrap"><button class="btn grow" data-a="shopSellAll" data-v="1">賣出所有普通、精良</button></div><div class="list">${gs.map(g=>`<div class="item"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・Lv.${g.lv}</span></span><button class="btn sm" data-a="shopSellGear" data-v="${g.u}">${gearSell(g)} G</button></div>`).join('')||'<p class="empty">沒有可賣的裝備（鎖定與穿戴中不會列出）</p>'}</div>
+      <h3>道具與素材</h3><div class="list">${ms.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('mat'))}</span><span class="grow"><b>${ITEMS[k].n} ×${S.items[k]}</b><span class="sub">單價 ${sellPrice(k)} G・全部 ${sellPrice(k)*S.items[k]} G</span></span><button class="btn sm" data-a="shopSellItem" data-v="${k}">賣 1</button><button class="btn sm" data-a="shopSellItem" data-v="${k}|all">全部</button></div>`).join('')||'<p class="empty">沒有可賣的道具</p>'}</div>`}
+  else if(NPCBODY.shop[SHTAB])body=NPCBODY.shop[SHTAB]();
+  else body=supPanel7()+`<p class="sub">全自動回城時會補到生命藥 6 瓶、魔力藥 3 瓶，不會花到低於保留金幣。</p>`;
+  o.t='道具商店';o.b=npcSay('npc_miko','蜜可','歡迎光臨！主線每推進一章，我就會進新貨喔。')+npcNav7(NPCTABS.shop,SHTAB,'shTab')+body+`<p class="sub">持有 ${S.gold} G</p>`+npcTail7('shop');return o}}
+/* 巴爾德：七種工坊功能（分類與預覽在 v6_gear） */
+{const _sm=MV.smith;MV.smith=function(){const o=_sm.apply(this,arguments);o.t='鐵匠鋪';o.b+=npcTail7('smith');return o}}
+/* 瑪莎：休息＋故事 */
+{const _in=MV.inn;MV.inn=function(){const o=_in.apply(this,arguments);if(NPCTABS.inn){const i=o.b.indexOf('</p></div>')+10,say=o.b.slice(0,i),rest=o.b.slice(i);o.b=say+npcNav7(NPCTABS.inn,INTAB,'inTab')+(INTAB!=='rest'&&NPCBODY.inn[INTAB]?NPCBODY.inn[INTAB]():rest)}o.b+=npcTail7('inn');return o}}
+ACT.inTab=v=>{INTAB=v;drawModal()};
+/* 艾德溫：轉職、屬性重置、天賦重置、技能配置 */
+{const _tp=MV.temple;MV.temple=function(){const o=_tp.apply(this,arguments),i=o.b.indexOf('<div class="gsec"><b>重置</b>');const head=i>=0?o.b.slice(0,i):o.b,reset=i>=0?o.b.slice(i):'';
+  const j=head.indexOf('</p></div>')+10,say=j>9?head.slice(0,j):'',adv=j>9?head.slice(j):head;
+  const body=NPCBODY.temple[TPTAB]?NPCBODY.temple[TPTAB]():TPTAB==='reset'?reset:TPTAB==='skill'?`<div class="gsec"><b>技能配置</b><span class="sub">主動技能優先序、施放條件與被動都在角色頁設定；這裡和角色頁是同一份配置。</span><button class="btn pri" data-a="npcGo" data-v="char:skill">前往技能配置</button></div>`:adv;
+  o.b=say+npcNav7(NPCTABS.temple,TPTAB,'tpTab')+body+npcTail7('temple');return o}}
+/* 占星師：每日占卜、怪物圖鑑、裝備圖鑑、掉落情報 */
+{const _al=MV.altar;MV.altar=function(){const o=_al.apply(this,arguments),i=o.b.indexOf('<div class="gsec"><b>今日星象</b>');if(i<0){o.b+=npcTail7('altar');return o}
+  const say=o.b.slice(0,i),rest=o.b.slice(i),k=rest.indexOf('</div>')+6,fort=rest.slice(0,k),drop=rest.slice(k);
+  const body=NPCBODY.altar[ALTAB]?NPCBODY.altar[ALTAB]():ALTAB==='drop'?`<p class="sub">各區首領可能掉落的套裝，以及本週惡夢首領的特性。</p>${drop}`:fort;
+  o.b=say+npcNav7(NPCTABS.altar,ALTAB,'alTab')+body+npcTail7('altar');return o}}
+/* 從 NPC 開啟的圖鑑、排行榜：加「返回」 */
+for(const k of ['rank','dex']){const _f=MV[k];MV[k]=function(){const o=_f.apply(this,arguments);if(NPCRET&&NPCINFO[NPCRET])o.b+=`<button class="btn big npcback" data-a="npcRet">返回${NPCINFO[NPCRET][0]}</button>`;return o}}
+{const _om=ACT.openM;ACT.openM=function(v){NPCRET=null;return _om.apply(this,arguments)}}
+ACT.fac=function(v){NPCRET=null;GLTAB='home';openM(v)};
+ACT.npcHome=function(){NPCRET=null;closeM();ACT.tab('town')};
+ACT.npcRet=function(){const r=NPCRET;NPCRET=null;if(r&&NPCINFO[r])openM(r);else closeM()};
+ACT.npcGo=function(v){const cur=MODAL&&MODAL.k;if(cur==='guild'&&NPCBODY.guild[v]){GLTAB=GLTAB===v?'home':v;drawModal();return}const [a,b]=String(v).split(':');
+  if(a==='q'){const [tab]=String(b).split('|');closeM();QTAB=tab;ACT.tab('quest')}
+  else if(a==='adv'){closeM();ACT.tab('adv')}
+  else if(a==='rank'){NPCRET=cur;openM('rank')}
+  else if(a==='dex'){NPCRET=cur;DEXTAB=b==='g'?'g':'m';openM('dex')}
+  else if(a==='char'){closeM();CTAB=b||'skill';ACT.tab('char')}};
+ACT.shTab=v=>{SHTAB=v;drawModal()};ACT.tpTab=v=>{TPTAB=v;drawModal()};
+ACT.alTab=v=>{if(String(v).startsWith('dex:'))return ACT.npcGo(v);ALTAB=v;drawModal()};
+ACT.shopSellGear=function(u){ACT.sellGear(u);if(!MODAL)openM('shop');else drawModal()};
+ACT.shopSellItem=function(v){const [k,all]=String(v).split('|');const n=all==='all'?(S.items[k]|0):1;const r=sellItemDo(k,n);if(!r.ok){if(r.why)toast(r.why)}else{toast(`賣出 ${ITEMS[k].n}×${n}，+${r.gold} G`);save();render()}if(MODAL)drawModal()};
+ACT.shopSellAll=function(v){ACT.sellAll(v);if(MODAL)drawModal()};

@@ -1,0 +1,235 @@
+/* ============================================================================
+   npc8.js：NPC 本地功能（v21.8 候選）
+   - 商店批量購買、素材商店、每日特殊商品、倉庫、自動補給擴充（蜜可）
+   - 怪物懸賞（莉雅）、製作訂單（巴爾德）
+   - 料理與食材、旅人情報（瑪莎）
+   - 技能教學、職業試煉、戰鬥木樁（艾德溫）
+   - 圖鑑篩選、掉落來源、稀有怪預報、特殊事件情報（占星師）
+   全部沿用既有函式（addItem、bagAdd、sellItemDo、startBattle、heal…）；存檔集中在 S.npc。
+   線上功能（交易所、公會、好友、聊天、世界首領）不在此檔。
+   ============================================================================ */
+
+/* ---------- 候選規格：所有未定案的經濟數值、食材掉落率、料理配方集中在這裡 ---------- */
+const NPC8CFG={
+  _status:'候選規格（未定案，可調）',
+  shop:{batch:[1,5,10],matMul:3,ingMul:3,special:{gemPriceMul:1.0,gemStock:1,stoneStock:3}},
+  warehouse:{gearCap:100},
+  supply:{tHp:6,tMp:3,maxT:20},
+  bounty:{max:3,types:{N:{n:10,gold:5,mat:2},E:{n:3,gold:4,mat:3},R:{n:1,gold:2,mat:3},B:{n:1,gold:2,stone:1}}},
+  order:{perWeek:3,matN:10,goldMul:1.5,normalN:2,rareN:1},
+  food:{costPerLv:4,pct:5,ingDrop:{N:.06,E:.12,B:.25}},
+  ing:[['ING01','野菜','常見的野生蔬菜，可以煮湯',8],['ING02','生肉','魔物身上切下的肉，可以燉煮',10],['ING03','香草','香氣濃郁的草葉，可以泡茶',8],
+       ['ING04','河魚','溪邊撈到的魚，可以烤來吃',10],['ING05','麥穗','野生的麥子，可以烤成麵包',8],['ING06','野菇','林間採到的菇，可以煮湯',8]],
+  recipes:[{id:'FD01',n:'蔬菜湯',ing:'ING01',k:'HP',d:'最大HP'},{id:'FD02',n:'燉肉',ing:'ING02',k:'ATK',d:'物理攻擊'},{id:'FD03',n:'香草茶',ing:'ING03',k:'MP',d:'最大MP'},
+           {id:'FD04',n:'烤魚',ing:'ING04',k:'MAG',d:'魔法攻擊'},{id:'FD05',n:'麵包',ing:'ING05',k:'EXP',d:'戰鬥經驗'},{id:'FD06',n:'野菇湯',ing:'ING06',k:'DEF',d:'物理及魔法防禦'}],
+  dummy:{acts:20},trial:{}
+};
+/* 食材登錄為正式道具（素材分頁顯示） */
+for(const [id,n,d,sell] of NPC8CFG.ing)ITEMS[id]={n,d,sell,mat:1,v6:1,ing:1};
+
+/* ---------- 共用 ---------- */
+const N8=()=>{if(!S.npc||typeof S.npc!=='object')S.npc={v:1};return S.npc};
+const tw8=()=>new Date(Date.now()+8*3600e3);/* 台灣時間 */
+const day8=()=>tw8().toISOString().slice(0,10);
+const week8=()=>{const d=tw8(),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)};
+function rng8(seed){let h=1779033703;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296}}
+const busy8=()=>!!(RUN||B);
+const openAreas8=()=>AREAS.map((_,i)=>i).filter(i=>{try{return areaOpen6(i)}catch(e){return i<=S.main.ch}});
+const inm8=k=>ITEMS[k]?ITEMS[k].n:k;
+const goldBase8=lv=>{try{return MLV6(Math.max(1,lv))[12]}catch(e){return 10}};
+const zOfArea8=a=>zoneOf(AREAS[a]?AREAS[a].base:1);
+function redraw8(){save();if(MODAL)drawModal();else render()}
+
+/* ============================== 蜜可 ============================== */
+NPCTABS.shop=[['購買',[['weapon','武器'],['armor','防具'],['item','道具'],['mat','素材']]],['其他',[['sell','出售'],['wh','倉庫'],['supply','自動補給']]]];
+/* 可購買的品項與單價（只有這裡列出的才能用批量購買） */
+function shopOffer8(k){const z=zoneOf(S.lv);for(let i=Math.max(0,z-1);i<=z;i++)for(let c=1;c<=4;c++){if(consId(i,c)===k&&ITEMS[k])return ITEMS[k].price}
+  for(let i=Math.max(0,z-1);i<=z;i++)for(let c=1;c<=5;c++){const m=matId(i,c);if(m===k&&ITEMS[m]&&ITEMS[m].sell)return Math.round(ITEMS[m].sell*NPC8CFG.shop.matMul)}
+  const ig=NPC8CFG.ing.find(x=>x[0]===k);if(ig)return Math.round(ig[3]*NPC8CFG.shop.ingMul);return null}
+function buyN8(k,n){if(busy8()&&!0){/* 商店本來在探索中也能開，維持現行 */}if(!Number.isInteger(n)||n<1||n>99)return {ok:false,why:'數量不正確'};const p=shopOffer8(k);if(p==null||!(p>0))return {ok:false,why:'無法購買'};
+  const t=p*n;if(S.gold<t)return {ok:false,why:`需要 ${t} G`};const g0=S.gold,i0=S.items[k]||0;try{S.gold=g0-t;S.items[k]=i0+n;return {ok:true,t}}catch(e){S.gold=g0;S.items[k]=i0;return {ok:false,why:'購買失敗'}}}
+const qtyBtns8=(k,p)=>NPC8CFG.shop.batch.map(n=>`<button class="btn sm ${n===1?'pri':''}" data-a="buyN8" data-v="${k}|${n}" ${S.gold>=p*n?'':'disabled'}>×${n}${n===1?` ${p} G`:''}</button>`).join('');
+NPCBODY.shop.item=function(){const z=zoneOf(S.lv),its=[];for(let i=0;i<=z;i++)for(let k=1;k<=4;k++){const id=consId(i,k);if(ITEMS[id]&&(i===z||i===z-1))its.push(id)}
+  return `<div class="list">${its.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('potion'))}</span><span class="grow"><b>${ITEMS[k].n}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,ITEMS[k].price)}</span></div>`).join('')}</div><p class="sub">藥品戰鬥中共用冷卻，使用會用掉這次行動。</p>`};
+NPCBODY.shop.mat=function(){const z=zoneOf(S.lv),ms=[];for(let i=Math.max(0,z-1);i<=z;i++)for(let c=1;c<=5;c++){const m=matId(i,c);if(ITEMS[m]&&ITEMS[m].sell)ms.push(m)}
+  const row=k=>{const p=shopOffer8(k);return `<div class="item"><span class="ico c0">${icon('item_'+k,ic('mat'))}</span><span class="grow"><b>${inm8(k)}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,p)}</span></div>`};
+  return `<h3>常用素材</h3><div class="list">${ms.map(row).join('')}</div><h3>食材</h3><div class="list">${NPC8CFG.ing.map(x=>row(x[0])).join('')}</div>${special8()}<p class="sub">首領印記等稀有材料不販售。素材售價為回收價 ×${NPC8CFG.shop.matMul}（候選規格）。</p>`};
+/* 每日特殊商品：每日輪替、顯示庫存；不可重抽 */
+function special8(){const d=day8(),z=zoneOf(S.lv),r=rng8('sp'+d+S.uid),gems=(V6.GEM||[]).map(x=>x.id).filter(x=>ITEMS[x]),gm=gems.length?gems[Math.floor(r()*gems.length)]:null,st=matId(z,5);
+  const N=N8();if(!N.sp||N.sp.d!==d)N.sp={d,b:{}};const C=NPC8CFG.shop.special,list=[];
+  if(gm)list.push({k:gm,stock:C.gemStock,p:Math.round(goldBase8(S.lv)*20*C.gemPriceMul)});if(ITEMS[st])list.push({k:st,stock:C.stoneStock,p:Math.round((ITEMS[st].sell||20)*NPC8CFG.shop.matMul)});
+  return `<h3>今日特殊商品 <small class="sub">（每日 00:00 更新）</small></h3><div class="list">${list.map((x,i)=>{const left=x.stock-(N.sp.b[i]||0);return `<div class="item"><span class="ico c3">${icon('item_'+x.k,ic('mat'))}</span><span class="grow"><b>${inm8(x.k)}</b><span class="sub">剩餘 ${left}/${x.stock}</span></span><button class="btn sm pri" data-a="buySp8" data-v="${i}" ${left>0&&S.gold>=x.p?'':'disabled'}>${x.p} G</button></div>`}).join('')}</div>`}
+ACT.buySp8=function(v){const i=+v,d=day8(),z=zoneOf(S.lv),r=rng8('sp'+d+S.uid),gems=(V6.GEM||[]).map(x=>x.id).filter(x=>ITEMS[x]),gm=gems.length?gems[Math.floor(r()*gems.length)]:null,C=NPC8CFG.shop.special;
+  const list=[];if(gm)list.push({k:gm,stock:C.gemStock,p:Math.round(goldBase8(S.lv)*20*C.gemPriceMul)});const st=matId(z,5);if(ITEMS[st])list.push({k:st,stock:C.stoneStock,p:Math.round((ITEMS[st].sell||20)*NPC8CFG.shop.matMul)});
+  const x=list[i],N=N8();if(!x||!N.sp||N.sp.d!==d)return;if((N.sp.b[i]||0)>=x.stock||S.gold<x.p){toast('無法購買');return}S.gold-=x.p;N.sp.b[i]=(N.sp.b[i]||0)+1;addItem(x.k,1);toast(`買了 ${inm8(x.k)}`);redraw8()};
+ACT.buyN8=function(v){const [k,n]=String(v).split('|');const r=buyN8(k,+n);if(!r.ok){toast(r.why);return}toast(`買了 ${inm8(k)}×${n}（-${r.t} G）`);redraw8()};
+/* 倉庫：背包與倉庫互斥，同一件裝備只存在一邊 */
+const WH8=()=>{const N=N8();if(!N.wh)N.wh={g:[],i:{}};return N.wh};
+NPCBODY.shop.wh=function(){const W=WH8(),eqd=Object.values(S.eq),bag=S.gear.filter(g=>!eqd.includes(g.u)),cap=NPC8CFG.warehouse.gearCap;
+  const gi=(g,a,t)=>`<div class="item"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${gearName(g)}${g.p?' +'+g.p:''}</b><span class="sub">${RAR[g.r].n}・Lv.${g.lv}${g.lock?'・鎖定':''}</span></span><button class="btn sm" data-a="${a}" data-v="${g.u}">${t}</button></div>`;
+  const its=Object.keys(S.items).filter(k=>S.items[k]>0&&ITEMS[k]&&ITEMS[k].mat),wits=Object.keys(W.i).filter(k=>W.i[k]>0&&ITEMS[k]);
+  return `<p class="sub">倉庫裝備 ${W.g.length}/${cap}　背包 ${S.gear.length}/100。穿戴中的裝備不能存入。</p>
+    <h3>倉庫裡的裝備</h3><div class="list">${W.g.map(g=>gi(g,'whOut8','取出')).join('')||'<p class="empty">空的</p>'}</div>
+    <h3>背包裝備</h3><div class="list">${bag.map(g=>gi(g,'whIn8','存入')).join('')||'<p class="empty">沒有可存入的裝備</p>'}</div>
+    <h3>素材</h3><div class="list">${[...new Set([...its,...wits])].map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('mat'))}</span><span class="grow"><b>${inm8(k)}</b><span class="sub">背包 ${S.items[k]||0}・倉庫 ${W.i[k]||0}</span></span><button class="btn sm" data-a="whItem8" data-v="${k}|in" ${(S.items[k]||0)>0?'':'disabled'}>全部存入</button><button class="btn sm" data-a="whItem8" data-v="${k}|out" ${(W.i[k]||0)>0?'':'disabled'}>全部取出</button></div>`).join('')||'<p class="empty">沒有素材</p>'}</div>`};
+function whIn8(u){const W=WH8(),g=gearBy(+u);if(!g)return {ok:false,why:'找不到裝備'};if(Object.values(S.eq).includes(g.u))return {ok:false,why:'穿戴中的裝備不能存入'};
+  if(W.g.length>=NPC8CFG.warehouse.gearCap)return {ok:false,why:'倉庫已滿'};if(W.g.some(x=>x.u===g.u))return {ok:false,why:'已在倉庫'};S.gear=S.gear.filter(x=>x.u!==g.u);W.g.push(g);return {ok:true}}
+function whOut8(u){const W=WH8(),i=W.g.findIndex(x=>x.u===+u);if(i<0)return {ok:false,why:'找不到裝備'};if(S.gear.length>=100)return {ok:false,why:'背包已滿'};const g=W.g[i];if(S.gear.some(x=>x.u===g.u))return {ok:false,why:'裝備重複'};W.g.splice(i,1);S.gear.push(g);return {ok:true}}
+function whItem8(k,dir){const W=WH8();if(!ITEMS[k]||!ITEMS[k].mat)return {ok:false,why:'只能存放素材'};if(dir==='in'){const n=S.items[k]|0;if(n<1)return {ok:false,why:'沒有可存入的'};delete S.items[k];W.i[k]=(W.i[k]|0)+n;return {ok:true,n}}
+  const n=W.i[k]|0;if(n<1)return {ok:false,why:'倉庫沒有'};delete W.i[k];S.items[k]=(S.items[k]|0)+n;return {ok:true,n}}
+ACT.whIn8=u=>{const r=whIn8(u);if(!r.ok)toast(r.why);redraw8()};ACT.whOut8=u=>{const r=whOut8(u);if(!r.ok)toast(r.why);redraw8()};
+ACT.whItem8=v=>{const [k,d]=String(v).split('|');const r=whItem8(k,d);if(!r.ok)toast(r.why);redraw8()};
+/* 自動補給擴充：目標數量、單次預算 */
+{const _sp=supPanel7;supPanel7=function(){const o=S.sup7||{},C=NPC8CFG.supply,th=o.tHp!=null?o.tHp:C.tHp,tm=o.tMp!=null?o.tMp:C.tMp,ms=o.spend||0;
+  return _sp.apply(this,arguments).replace(/<\/div>\s*$/,'')+`<div class="row wrap" style="margin-top:6px"><label class="grow">回城補生命藥到<input id="supTH" type="number" min="0" max="${C.maxT}" value="${th}" style="width:56px">瓶</label><label class="grow">魔力藥到<input id="supTM" type="number" min="0" max="${C.maxT}" value="${tm}" style="width:56px">瓶</label></div>
+    <div class="row" style="margin-top:6px"><label class="grow">每次回城最多花費（0＝不限）<input id="supSP" type="number" min="0" value="${ms}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div></div>`}}
+{const _ss=ACT.supSet;ACT.supSet=function(){const g=id=>{const e=document.getElementById(id);return e&&e.value!==''?+e.value:null},C=NPC8CFG.supply,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(v)||0));
+  const th=g('supTH'),tm=g('supTM'),sp=g('supSP');S.sup7=Object.assign({},S.sup7||{});if(th!=null)S.sup7.tHp=cl(th,0,C.maxT);if(tm!=null)S.sup7.tMp=cl(tm,0,C.maxT);if(sp!=null)S.sup7.spend=Math.max(0,Math.floor(sp)||0);return _ss.apply(this,arguments)}}
+function supRestock8(keep){const o=S.sup7||{},C=NPC8CFG.supply,want={hp:o.tHp!=null?o.tHp:C.tHp,mp:o.tMp!=null?o.tMp:C.tMp},cap=o.spend>0?o.spend:Infinity;let spent=0,n=0;
+  for(const kind of ['hp','mp']){const k=potShop(kind);if(!ITEMS[k])continue;const p=ITEMS[k].price;while(potCount(kind)<want[kind]&&S.gold-p>=keep&&spent+p<=cap){S.gold-=p;addItem(k,1);spent+=p;n++}}return n}
+
+/* ============================== 莉雅：怪物懸賞 ============================== */
+let BZ8=null;
+NPCBODY.guild.nav=()=>[['bounty','怪物懸賞']];
+function bqOffers8(a){const A=AREAS[a],d=day8(),r=rng8('bq'+d+a+S.uid),C=NPC8CFG.bounty.types,mob=A.mobs[Math.floor(r()*A.mobs.length)],z=zOfArea8(a),mlv=k=>MOBS[k]?MOBS[k].lv:A.base;
+  return [{t:'N',tg:mob,n:C.N.n,gold:goldBase8(mlv(mob))*C.N.gold,items:[[matId(z,4),C.N.mat]],txt:`擊敗 ${MOBS[mob].n} ${C.N.n} 隻`},
+    {t:'E',tg:'E',n:C.E.n,gold:goldBase8(A.base)*C.E.gold,items:[[matId(z,4),C.E.mat]],txt:`擊敗本區精英 ${C.E.n} 隻`},
+    {t:'R',tg:'R',n:C.R.n,gold:goldBase8(A.base)*C.R.gold,items:[[matId(z,3),C.R.mat]],txt:`擊敗本區稀有怪 ${C.R.n} 隻（不保證出現）`},
+    {t:'B',tg:A.boss,n:C.B.n,gold:goldBase8(mlv(A.boss))*C.B.gold,items:[[matId(z,5),C.B.stone]],txt:`討伐首領 ${MOBS[A.boss].n}`}].map(o=>Object.assign(o,{a,key:`${a}:${o.t}:${o.tg}`}))}
+const BQ8=()=>{const N=N8();if(!N.bq)N.bq={act:[],done:[]};return N.bq};
+NPCBODY.guild.bounty=function(){const op=openAreas8();if(BZ8==null||!op.includes(BZ8))BZ8=op[op.length-1]||0;const Q=BQ8(),C=NPC8CFG.bounty;
+  const rw=o=>[`${o.gold} G`,...o.items.filter(x=>ITEMS[x[0]]).map(([k,n])=>`${inm8(k)}×${n}`)].join('、');
+  const act=Q.act.map(q=>`<div class="item"><span class="grow"><b>${AREAS[q.a].n}・${q.txt}</b><span class="sub">進度 ${Math.min(q.p,q.n)}/${q.n}・獎勵 ${rw(q)}</span></span>${q.p>=q.n?`<button class="btn pri sm" data-a="bqDone8" data-v="${q.id}">領取</button>`:`<button class="btn sm" data-a="bqDrop8" data-v="${q.id}">放棄</button>`}</div>`).join('')||'<p class="empty">目前沒有進行中的懸賞</p>';
+  const offers=bqOffers8(BZ8).map(o=>{const has=Q.act.some(q=>q.key===o.key);return `<div class="item"><span class="grow"><b>${o.txt}</b><span class="sub">獎勵 ${rw(o)}</span></span>${has?'<span class="tag">進行中</span>':`<button class="btn sm" data-a="bqAcc8" data-v="${o.t}" ${Q.act.length<C.max?'':'disabled'}>接受</button>`}</div>`}).join('');
+  return `<div class="gsec"><b>怪物懸賞</b><span class="sub">同時最多 ${C.max} 份；同一目標不能同時接。完成後可再接。擊敗目標時，所有符合的懸賞都會計數。</span></div>
+    <h3>進行中（${Q.act.length}/${C.max}）</h3><div class="list">${act}</div>
+    <h3>懸賞板</h3><div class="chips">${op.map(i=>`<button class="chip ${i===BZ8?'on':''}" data-a="bz8" data-v="${i}">${AREAS[i].n}</button>`).join('')}</div><div class="list">${offers}</div>`};
+ACT.bz8=v=>{BZ8=+v;drawModal()};
+ACT.bqAcc8=function(t){const Q=BQ8(),o=bqOffers8(BZ8).find(x=>x.t===t);if(!o)return;if(Q.act.length>=NPC8CFG.bounty.max){toast('最多同時接 '+NPC8CFG.bounty.max+' 份');return}if(Q.act.some(q=>q.key===o.key)){toast('已經接了');return}
+  Q.act.push(Object.assign({},o,{id:'bq'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),p:0}));toast('接受懸賞');redraw8()};
+ACT.bqDrop8=function(id){const Q=BQ8();Q.act=Q.act.filter(q=>q.id!==id);redraw8()};
+function bqClaim8(id){const Q=BQ8(),i=Q.act.findIndex(q=>q.id===id);if(i<0)return {ok:false,why:'找不到懸賞'};const q=Q.act[i];if(q.p<q.n)return {ok:false,why:'尚未完成'};if(Q.done.includes(id))return {ok:false,why:'已領取'};
+  Q.act.splice(i,1);Q.done.push(id);if(Q.done.length>50)Q.done=Q.done.slice(-50);S.gold+=q.gold;for(const [k,n] of q.items)if(ITEMS[k])addItem(k,n);return {ok:true,q}}
+ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toast(`懸賞完成：+${r.q.gold} G`);redraw8()};
+/* 擊殺計數（含食材掉落）：在 spoil 之後 */
+{const _sp=spoil;spoil=function(){const r=_sp.apply(this,arguments);try{if(B&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso){const a=RUN.area,rk=B.kind==='boss'?'B':B.rare6?'R':B.kind==='elite'?'E':'N';
+    for(const q of (S.npc&&S.npc.bq?S.npc.bq.act:[])){if(q.a!==a||q.p>=q.n)continue;if((q.t==='N'&&B.id===q.tg&&rk!=='B')||(q.t==='E'&&rk==='E')||(q.t==='R'&&rk==='R')||(q.t==='B'&&rk==='B'&&B.id===q.tg))q.p++}
+    const pr=NPC8CFG.food.ingDrop[rk==='R'?'E':rk]||0;if(Math.random()<pr){const ig=NPC8CFG.ing[Math.floor(Math.random()*NPC8CFG.ing.length)][0];addItem(ig,1);try{(B.tot&&B.tot.got||[]).push(inm8(ig))}catch(e){}}}}catch(e){console.error(e)}return r}}
+
+/* ============================== 巴爾德：製作訂單 ============================== */
+const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||N.ord.wk!==wk){const z=zoneOf(S.lv),r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
+    const L=[{t:'mat',k:mats[Math.floor(r()*mats.length)],n:C.matN},{t:'gear',r:0,n:C.normalN},{t:'gear',r:2,n:C.rareN}].slice(0,C.perWeek).map((o,i)=>Object.assign(o,{id:wk+'-'+i,z,done:0}));N.ord={wk,list:L}}return N.ord};
+const ordGear8=o=>{const eqd=Object.values(S.eq);return S.gear.filter(g=>g.r===o.r&&zoneOf(g.lv)===o.z&&!g.lock&&!eqd.includes(g.u)&&!g.shop8).sort((a,b)=>gearSell(a)-gearSell(b))};
+function ordValue8(o){const C=NPC8CFG.order;if(o.t==='mat')return Math.round((ITEMS[o.k].sell||0)*o.n*C.goldMul);const gs=ordGear8(o).slice(0,o.n);return gs.length<o.n?null:Math.round(gs.reduce((a,g)=>a+gearSell(g),0)*C.goldMul)}
+function vOrders8(){const O=ORD8(),z=O.list[0]?O.list[0].z:zoneOf(S.lv);
+  return `<div class="gsec"><b>製作訂單（本週 ${O.wk} 起）</b><span class="sub">每週一 00:00（台灣時間）換新；每份只能交付一次。只收合法掉落的裝備，商店買的不收。</span></div><div class="list">${O.list.map(o=>{const v=ordValue8(o);
+    const need=o.t==='mat'?`${inm8(o.k)}×${o.n}（持有 ${S.items[o.k]||0}）`:`${RAR[o.r].n}裝備×${o.n}（Lv.${(ZN6[o.z]||ZN6[0]).lo}–${(ZN6[o.z]||ZN6[0]).hi}、未穿戴、未鎖定；符合 ${ordGear8(o).length} 件）`;
+    const can=!o.done&&v!=null&&(o.t!=='mat'||(S.items[o.k]||0)>=o.n);
+    return `<div class="item"><span class="grow"><b>${need}</b><span class="sub">報酬：${v!=null?v+' G':'—'}${o.t==='gear'?'、'+inm8(matId(o.z,5))+'×1':''}</span></span>${o.done?'<span class="tag ok">已交付</span>':`<button class="btn pri sm" data-a="ordDo8" data-v="${o.id}" ${can?'':'disabled'}>交付</button>`}</div>`}).join('')}</div>`}
+function ordDeliver8(id){const O=ORD8(),o=O.list.find(x=>x.id===id);if(!o)return {ok:false,why:'找不到訂單'};if(o.done)return {ok:false,why:'已交付'};const v=ordValue8(o);if(v==null)return {ok:false,why:'物品不足'};
+  if(o.t==='mat'){if((S.items[o.k]|0)<o.n)return {ok:false,why:'物品不足'};S.items[o.k]-=o.n;if(S.items[o.k]<=0)delete S.items[o.k]}
+  else{const gs=ordGear8(o).slice(0,o.n);if(gs.length<o.n)return {ok:false,why:'物品不足'};const ids=new Set(gs.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));addItem(matId(o.z,5),1)}
+  o.done=1;S.gold+=v;return {ok:true,v}}
+ACT.ordDo8=function(id){const o=ORD8().list.find(x=>x.id===id);if(o&&o.t==='gear'&&!confirmTap('ord'+id))return;const r=ordDeliver8(id);if(!r.ok){toast(r.why);return}toast(`訂單完成：+${r.v} G`);redraw8()};
+/* 商店買的裝備做記號（訂單不收） */
+{const _bg=ACT.buyGear;ACT.buyGear=function(id){const before=new Set([...S.gear,...(S.gbox||[])].map(g=>g.u));const r=_bg.apply(this,arguments);for(const g of [...S.gear,...(S.gbox||[])])if(!before.has(g.u))g.shop8=1;return r}}
+
+/* ============================== 瑪莎：料理、旅人情報 ============================== */
+NPCTABS.inn=[['旅店',[['rest','休息'],['cook','料理'],['intel','旅人情報']]]];
+const FOOD8=()=>{const N=N8();if(!N.food)N.food={pend:null,on:null};return N.food};
+const foodActive8=()=>{const F=S&&S.npc&&S.npc.food;return !!(F&&F.on&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso)};
+NPCBODY.inn.cook=function(){const F=FOOD8(),C=NPC8CFG.food,cost=S.lv*C.costPerLv,cur=F.on||F.pend,R=NPC8CFG.recipes.find(x=>x.id===cur);
+  return `<div class="gsec"><b>料理</b><span class="sub">一次只能準備一道，在下一次出發探索（大型副本算一次）時生效，直到回城或戰敗。效果 +${C.pct}%（候選規格）。</span>
+    ${R?`<span class="subl">◆ ${F.on?'生效中':'已準備'}：${R.n}（${R.d} +${C.pct}%）</span>`:''}</div>
+    <div class="list">${NPC8CFG.recipes.map(r=>{const have=S.items[r.ing]||0,ok=!busy8()&&!cur&&have>=2&&S.gold>=cost;return `<div class="item"><span class="grow"><b>${r.n}</b><span class="sub">${r.d} +${C.pct}%・${inm8(r.ing)}×2（持有 ${have}）＋${cost} G</span></span><button class="btn sm pri" data-a="cook8" data-v="${r.id}" ${ok?'':'disabled'}>料理</button></div>`}).join('')}</div>
+    <p class="sub">${busy8()?'冒險途中不能料理。':cur?'已有料理，用掉後才能再做。':'食材會在戰鬥中掉落，也能在蜜可的素材區買到。'}</p>`};
+function cook8(id){const F=FOOD8(),R=NPC8CFG.recipes.find(x=>x.id===id),cost=S.lv*NPC8CFG.food.costPerLv;if(!R)return {ok:false,why:'沒有這道料理'};if(busy8())return {ok:false,why:'冒險途中不能料理'};
+  if(F.on||F.pend)return {ok:false,why:'已有料理'};if((S.items[R.ing]|0)<2)return {ok:false,why:'食材不足'};if(S.gold<cost)return {ok:false,why:`需要 ${cost} G`};
+  S.items[R.ing]-=2;if(S.items[R.ing]<=0)delete S.items[R.ing];S.gold-=cost;F.pend=id;return {ok:true,R}}
+ACT.cook8=function(id){const r=cook8(id);if(!r.ok){toast(r.why);return}toast(`做好了 ${r.R.n}，下次出發時生效`);redraw8()};
+/* 生效：出發時把待用料理鎖進這次探索；回城或戰敗清除 */
+{const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const F=S.npc&&S.npc.food;if(F&&RUN&&!RUN.tower&&!RUN.trial){if(F.pend&&!F.on){F.on=F.pend;F.pend=null;toast(`料理生效：${(NPC8CFG.recipes.find(x=>x.id===F.on)||{}).n||''}`)}}}catch(e){}return r}}
+function foodEnd8(){const F=S&&S.npc&&S.npc.food;if(F&&F.on){F.on=null;try{clamp()}catch(e){}const s=stats();S.hp=Math.min(S.hp,s.HP);S.mp=Math.min(S.mp,s.MP)}}
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);if(!foodActive8())return s;const R=NPC8CFG.recipes.find(x=>x.id===S.npc.food.on);if(!R)return s;const o=Object.assign({},s),p=NPC8CFG.food.pct;
+  if(R.k==='EXP')o.EXP=(o.EXP||0)+p;else if(R.k==='DEF'){o.DEF=Math.round(o.DEF*(1+p/100));o.MRES=Math.round(o.MRES*(1+p/100))}else o[R.k]=Math.round(o[R.k]*(1+p/100));return o}}
+NPCBODY.inn.intel=function(){const op=openAreas8();
+  return `<p class="sub">瑪莎從旅人那裡聽來的消息（只談已經去過的地方）。</p>${op.map(a=>{const A=AREAS[a],lo=A.base,ev=(V6.EVT||[]).filter(e=>lo>=e.lo&&lo<=e.hi).slice(0,10);let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`本週惡夢首領特性【${t.n}】`}catch(e){}
+    const st=NST.filter(q=>nstState(q)==='new'&&q.ch<=S.main.ch).map(q=>q.npc);
+    return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b><span class="subl">◆ 可能遇到的事件：${ev.map(e=>e.n.replace(/^.*・/,'')).join('、')||'—'}</span><span class="subl">◆ 稀有蹤跡出現時，${A.mobs.map(k=>S.dex&&S.dex.m[k]?MOBS[k].n:'？？？').join('、')} 可能以稀有個體現身（必掉裝備）</span>${tr?`<span class="subl">◆ ${tr}</span>`:''}</div>`}).join('')}
+    ${(()=>{const st=[...new Set(NST.filter(q=>nstState(q)==='new').map(q=>q.npc))];return st.length?`<div class="gsec"><b>鎮上的傳聞</b><span class="sub">${st.join('、')} 最近好像有心事。</span></div>`:''})()}`};
+
+/* ============================== 艾德溫：技能教學、職業試煉、戰鬥木樁 ============================== */
+NPCTABS.temple=[['職業',[['adv','轉職'],['skill','技能教學・配置']]],['重置',[['reset','屬性・天賦重置']]],['挑戰',[['trial8','職業試煉'],['dummy','戰鬥木樁']]]];
+NPCBODY.temple.skill=function(){const jn=JOBN[job6()],L=(V6.LOAD||[]).filter(r=>r.job===jn),nm=k=>SK[k]?SK[k].n:k;
+  return `<div class="gsec"><b>技能教學</b><span class="sub">自動戰鬥時，主動技能依 1→2→3 的順序檢查，第一個符合條件、MP 足夠、冷卻完成的就施放；都不行時用零 MP 的基礎技。</span>
+    <span class="sub">每招最多兩個條件（例如「敵身上沒有主要狀態」「MP 保留 20%」），用來避免重複上狀態或把 MP 花光。被動技能裝上就生效。</span>
+    <span class="sub">零 MP 基礎技命中時會回復最大 MP 2%（法師、大魔導士、咒術師用自己的回魔方式）。</span></div>
+    <div class="gsec"><b>${jn}的推薦配置</b>${L.map(r=>`<span class="subl">◆ ${r.style}：${[r.base,...r.a].map(nm).join(' → ')}｜被動 ${r.p.map(nm).join('、')}</span>`).join('')||'<span class="sub">—</span>'}<span class="sub">配置與角色頁是同一份；尚未學會的技能會自動跳過。</span></div>
+    <button class="btn pri" data-a="npcGo" data-v="char:skill">前往技能配置</button>`};
+/* 隔離戰鬥：開始前備份存檔，結束後完整還原（不消耗道具、不給經驗、掉落、任務進度） */
+let ISO8=null,DUMMYREP8=null;
+function isoStart8(kind,mob,rank){if(busy8()){toast('冒險途中不能挑戰');return false}if(!MOBS[mob]){toast('找不到對手');return false}
+  ISO8={kind,snap:JSON.stringify(S),acts:0,dmg0:0,sk:{},t0:Date.now(),mob};closeM();TAB='adv';
+  RUN={area:Math.min(AREAS.length-1,Math.max(0,S.main.ch)),trial:true,iso:kind,nm:false,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};
+  startBattle(mob,rank||'boss');if(!B){RUN=null;ISO8=null;render();return false}
+  if(kind==='dummy'){B.name='訓練木樁';B.hp=B.max=1e9;B.atk=1;B.mag=1;B.def=Math.round((B.def||0));(B.adds||[]).length=0}
+  render();return true}
+function isoRestore8(){if(!ISO8)return;const k=ISO8.kind,snap=ISO8.snap;S=JSON.parse(snap);EFC=null;ISO8=null;return k}
+function isoEnd8(res){if(!ISO8)return;const k=ISO8.kind,I=ISO8;let rep=null;
+  if(k==='dummy'){const dealt=B?Math.max(0,1e9-B.hp):0,sec=(Date.now()-I.t0)/1000;rep={acts:I.acts,dmg:dealt,per:I.acts?Math.round(dealt/I.acts):0,sec:+sec.toFixed(1),sk:I.sk}}
+  isoRestore8();B=null;RUN=null;
+  if(k==='dummy')DUMMYREP8=rep;
+  if(k==='jt'&&res==='win'){const N=N8();N.jt=N.jt||{};const first=!N.jt[S.adv];N.jt[S.adv]=1;toast(first?'職業試煉首次通過！獲得稱號':'職業試煉通過（重複挑戰不再給獎勵）')}
+  else if(k==='jt')toast('試煉失敗。角色狀態已還原');
+  TAB='town';save();render();TPTAB=k==='dummy'?'dummy':'trial8';openM('temple')}
+{const _w=win;win=function(){if(!(RUN&&RUN.iso))return _w.apply(this,arguments);if(RUN.iso==='dummy')return;const r=_w.apply(this,arguments);if(!B&&ISO8)isoEnd8('win');return r}}
+{const _l=lose;lose=function(){if(RUN&&RUN.iso&&ISO8)return isoEnd8('lose');return _l.apply(this,arguments)}}
+{const _f=finish;finish=function(){if(RUN&&RUN.iso){if(ISO8)return isoEnd8('quit');RUN=null;B=null;TAB='town';render();return}foodEnd8();return _f.apply(this,arguments)}}
+{const _l2=lose;lose=function(){if(!(RUN&&RUN.iso))foodEnd8();return _l2.apply(this,arguments)}}
+{const _sv=save;save=function(){if(ISO8)return;return _sv.apply(this,arguments)}}
+{const _ui=useItem6;useItem6=function(k,inB){if(ISO8&&inB){toast('試煉與木樁不能使用道具');return false}return _ui.apply(this,arguments)}}
+{const _pp=pPost7;pPost7=function(){const r=_pp.apply(this,arguments);try{if(ISO8&&B){ISO8.acts++;if(ISO8.kind==='dummy'&&ISO8.acts>=NPC8CFG.dummy.acts)setTimeout(()=>{if(ISO8&&ISO8.kind==='dummy')isoEnd8('done')},50)}}catch(e){}return r}}
+{const _us=useSkill6;useSkill6=function(k){if(ISO8)ISO8.sk[k]=(ISO8.sk[k]||0)+1;return _us.apply(this,arguments)}}
+MOBS.dummy8=Object.assign({},MOBS[AREAS[0].mobs[0]],{n:'訓練木樁',field:1});
+NPCBODY.temple.dummy=function(){const R=DUMMYREP8;
+  return `<div class="gsec"><b>戰鬥木樁</b><span class="sub">對木樁打 ${NPC8CFG.dummy.acts} 次行動，看看目前配置的輸出。不消耗道具，不給經驗、掉落或任務進度；結束後角色狀態完全還原。</span>
+    <button class="btn pri" data-a="dummy8" ${busy8()?'disabled':''}>開始測試</button></div>
+    ${R?`<div class="gsec"><b>上次結果</b><span class="subl">◆ 行動 ${R.acts} 次、總傷害 ${R.dmg}、平均每次 ${R.per}、耗時 ${R.sec} 秒</span><span class="subl">◆ 施放：${Object.entries(R.sk).map(([k,n])=>`${SK[k]?SK[k].n:k}×${n}`).join('、')||'—'}</span></div>`:''}`};
+ACT.dummy8=function(){isoStart8('dummy','dummy8','boss')};
+NPCBODY.temple.trial8=function(){if(!S.adv)return `<div class="gsec"><b>職業試煉</b><span class="sub">轉職後才能挑戰。</span></div>`;const N=N8(),done=N.jt&&N.jt[S.adv],top=jtFoe8();
+  return `<div class="gsec"><b>${ADV[S.adv].n}的職業試煉</b><span class="sub">與目前最深區域的首領（${MOBS[top]?MOBS[top].n:'—'}）單挑。可以反覆挑戰；首次通過獲得稱號「${ADV[S.adv].n}試煉者」。不給經驗、金幣與掉落，結束後角色狀態還原。</span>
+    ${done?'<span class="subl up">◆ 已通過</span>':''}<button class="btn pri" data-a="jt8" ${busy8()?'disabled':''}>挑戰試煉</button></div>`};
+function jtFoe8(){const op=openAreas8().filter(i=>S.cleared&&S.cleared[i]);const a=op.length?op[op.length-1]:0;return AREAS[a].boss}
+ACT.jt8=function(){if(!S.adv)return;isoStart8('jt',jtFoe8(),'boss')};
+/* 職業試煉稱號（成就） */
+for(const k in ADV)ACH.push({id:'jt_'+k,n:ADV[k].n+'試煉者',d:`通過${ADV[k].n}的職業試煉`,c:()=>!!(S.npc&&S.npc.jt&&S.npc.jt[k]),rw:{}});
+
+/* ============================== 占星師：圖鑑、掉落來源、稀有怪預報、事件情報 ============================== */
+NPCTABS.altar=[['星象',[['fort','每日占卜'],['rare','稀有怪預報']]],['情報',[['drop','首領套裝'],['src','掉落來源'],['event','特殊事件']]],['圖鑑',[['dex:m','怪物圖鑑'],['dex:g','裝備圖鑑']]]];
+NPCBODY.altar.rare=function(){const op=openAreas8(),d=day8(),r=rng8('rare'+d),a=op[Math.floor(r()*op.length)]||0,A=AREAS[a];
+  return `<div class="gsec"><b>今日稀有怪預報（${d}）</b><span class="sub">星象指向【${A.n}】。在那裡遇到「稀有蹤跡」時，下列魔物可能以稀有個體現身，擊敗必掉裝備。</span>
+    ${A.mobs.map(k=>`<span class="subl">◆ ${S.dex&&S.dex.m[k]?MOBS[k].n:'？？？'}</span>`).join('')}<span class="sub">預報只是提示，不改變遭遇機率，也不保證出現。</span></div>`};
+NPCBODY.altar.event=function(){const op=openAreas8();return `<p class="sub">各地探索時可能遇到的特殊事件。已生成的岔路不會因此改變。</p>${op.map(a=>{const A=AREAS[a],ev=(V6.EVT||[]).filter(e=>A.base>=e.lo&&A.base<=e.hi);
+  return `<div class="gsec"><b>${A.n}</b>${ev.map(e=>`<span class="subl">◆ ${e.n.replace(/^.*・/,'')}：${e.a}→${e.ra}</span>`).join('')||'<span class="sub">—</span>'}</div>`}).join('')}`};
+NPCBODY.altar.src=function(){const op=openAreas8(),zs=[...new Set(op.map(zOfArea8))];
+  const mats=zs.flatMap(z=>(V6.MAT||[]).filter(m=>zoneOf(m.lv)===z)).map(m=>`<span class="subl">◆ ${m.n}：${{採集:'採集點、草藥類委託',怪物:'擊敗魔物',分解:'分解裝備',首領:'區域首領'}[m.src]||m.src}</span>`).join('');
+  const bosses=op.map(a=>AREAS[a].boss).filter((v,i,x)=>x.indexOf(v)===i);
+  const gems=bosses.filter(b=>BGEM[b]&&ITEMS[BGEM[b]]).map(b=>`<span class="subl">◆ ${inm8(BGEM[b])}：${MOBS[b].n}（首領必掉）</span>`).join('');
+  const uq=bosses.filter(b=>BOSSU[b]&&GEAR[BOSSU[b]]).map(b=>`<span class="subl">◆ ${GEAR[BOSSU[b]].n}：${MOBS[b].n}（首領專屬）</span>`).join('');
+  return `<div class="gsec"><b>素材</b>${mats||'<span class="sub">—</span>'}</div><div class="gsec"><b>寶石</b>${gems||'<span class="sub">—</span>'}<span class="sub">精英怪也有少量機率掉落隨機寶石。</span></div>${uq?`<div class="gsec"><b>首領專屬裝備</b>${uq}</div>`:''}
+    <div class="gsec"><b>食材</b><span class="sub">${NPC8CFG.ing.map(x=>x[1]).join('、')}：擊敗魔物時有機率掉落（精英、首領較高），蜜可的素材區也有賣。</span></div>`};
+/* 圖鑑：魔物依地區篩選並顯示擊敗數；裝備依部位篩選並顯示最高取得品質 */
+let DEXAR8='all',DEXSL8='all';
+{const _bg=bagAdd;bagAdd=function(g){const r=_bg.apply(this,arguments);try{dexInit();S.dex.gr=S.dex.gr||{};const id=tplId(g.k,Math.floor((g.lv-1)/10)*10+1);if((S.dex.gr[id]??-1)<g.r)S.dex.gr[id]=g.r}catch(e){}return r}}
+{const _vd=vDex;vDex=function(){const o=_vd.apply(this,arguments);try{
+  if(DEXTAB==='m'){const op=openAreas8(),ms=(DEXAR8==='all'?dexMobs():dexMobs().filter(k=>{const A=AREAS[+DEXAR8];return A&&(A.boss===k||A.mobs.includes(k))}));
+    const chips=`<div class="chips"><button class="chip ${DEXAR8==='all'?'on':''}" data-a="dexAr8" data-v="all">全部</button>${op.map(i=>`<button class="chip ${String(i)===String(DEXAR8)?'on':''}" data-a="dexAr8" data-v="${i}">${AREAS[i].n}</button>`).join('')}</div>`;
+    const kills=`<div class="list">${ms.filter(k=>S.dex.m[k]).map(k=>`<div class="item"><span class="grow"><b>${MOBS[k].n}</b><span class="sub">Lv${MOBS[k].lv}・已擊敗 ${S.dex.m[k]} 次</span></span></div>`).join('')}</div>`;
+    o.b=o.b.replace('<div class="dexg">',chips+'<div class="dexg">');if(DEXAR8!=='all'){o.b=o.b.replace(/<div class="dexg">[\s\S]*$/,'')+`<div class="dexg">${ms.map(k=>{const n=S.dex.m[k],m=MOBS[k];return `<div class="dexc ${n?'':'unk'}">${art('mob_'+k,n?m.n:'？？？','r11')}<b>${n?m.n:'？？？'}</b></div>`}).join('')}</div>`}
+    o.b+=`<h3>擊敗紀錄</h3>${kills}`}
+  else{const gs=dexGear().filter(id=>DEXSL8==='all'||GEAR[id].slot===DEXSL8),sl=[...new Set(dexGear().map(id=>GEAR[id].slot))];
+    o.b=o.b.replace(/<div class="list">[\s\S]*$/,'')+`<div class="chips"><button class="chip ${DEXSL8==='all'?'on':''}" data-a="dexSl8" data-v="all">全部</button>${sl.map(s=>`<button class="chip ${DEXSL8===s?'on':''}" data-a="dexSl8" data-v="${s}">${SLOTS[s]||s}</button>`).join('')}</div>
+      <div class="list">${gs.map(id=>{const g=GEAR[id],k=S.dex.g[id],r=(S.dex.gr||{})[id];return `<div class="item ${k?'':'unk'}"><span class="ico c${r!=null?r:0}">${k?gIco(id):'<b>？</b>'}</span><span class="grow"><b>${k?g.n:'？？？'}</b><span class="sub">${SLOTS[g.slot]}・Lv${g.lv}${k&&r!=null?'・最高 '+RAR[r].n:''}</span></span></div>`}).join('')}</div>`}}catch(e){console.error(e)}return o}}
+ACT.dexAr8=v=>{DEXAR8=v;drawModal()};ACT.dexSl8=v=>{DEXSL8=v;drawModal()};
+/* 舊存檔：只補缺值 */
+{const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{if(S&&S.npc&&S.npc.food&&S.npc.food.on){let snap=null;try{snap=localStorage.getItem(KEY+'_run')}catch(e){}if(!snap)S.npc.food.on=null}}catch(e){}return r}}
