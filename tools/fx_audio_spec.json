@@ -1,0 +1,5002 @@
+{
+ "version": "V22.3 fx_audio（分支 fx_audio）",
+ "files": {
+  "code": "fx_audio.js（v7_fx.js 之後、auth10.js 之前載入）",
+  "hook": "index.html 只加一行 <script src=\"fx_audio.js\">",
+  "spec": "tools/fx_audio_spec.json"
+ },
+ "constraints": [
+  "純視聽層：不改 S／B 邏輯狀態、行動條、冷卻、輸入窗口、傷害結算、種子亂數",
+  "命中停頓只凍結畫面（CSS 動畫暫停＋WAAPI），rtStep 照常",
+  "伺服器重播視窗（__AUTHW）完全不啟用",
+  "AUTH.booting／AUTH.pr.rec 期間與結束後 350ms 不播放（重新整理／斷線恢復不重播）",
+  "計時用 AUTH_ST、亂數用 AUTH_NR（不記錄計時器、不耗用種子）",
+  "同一畫格超過 6 個出手演出（快速追播）只保留前 6 個"
+ ],
+ "presentation": {
+  "timeline": [
+   "前置（主角後收／法術系發光，0ms）",
+   "蓄力（重型／強力招式：蓄力光＋上升音，0～d0）",
+   "揮擊／施法（技能配方 v7，d0）",
+   "命中（傷害數字、粒子、命中音同一刻）",
+   "命中停頓（依重量）",
+   "魔物受擊反應（族群動作，停頓結束後）",
+   "局部震動（只震背景與魔物卡，預告橫幅與操作列不動）",
+   "傷害數字動畫（衝擊放大→回彈→上浮）",
+   "暴擊演出（金色衝擊環＋金色徑向光＋0.035 縮放衝擊＋暴擊音）",
+   "收招（主角回位）",
+   "倒地（族群倒地動畫＋倒地音；_lose 動作圖沿用）"
+  ],
+  "weight_classes": {
+   "light": {
+    "n": "輕型（普攻、單體 ≤100%）",
+    "hitstop_ms": [
+     20,
+     35
+    ],
+    "shake_px": 1.5,
+    "react_px": 6,
+    "hitfx": 0.42
+   },
+   "normal": {
+    "n": "一般（105～145%、範圍）",
+    "hitstop_ms": [
+     40,
+     60
+    ],
+    "shake_px": 3,
+    "react_px": 10,
+    "hitfx": 0.6
+   },
+   "heavy": {
+    "n": "重型（150～184%）",
+    "hitstop_ms": [
+     65,
+     90
+    ],
+    "shake_px": 5,
+    "react_px": 16,
+    "hitfx": 0.8,
+    "extra": "低頻衝擊層、BGM 壓低 3.5dB 260ms"
+   },
+   "crit": {
+    "n": "暴擊",
+    "hitstop_ms": [
+     80,
+     110
+    ],
+    "shake_px": 6,
+    "react_px": 18,
+    "extra": "暴擊音、金色演出"
+   },
+   "ult": {
+    "n": "強力招式（≥185% 或蓄力）",
+    "hitstop_ms": [
+     100,
+     130
+    ],
+    "shake_px": 8,
+    "react_px": 24,
+    "hitfx": 0.95,
+    "extra": "蓄力、低頻、BGM 壓低 5dB"
+   },
+   "soft": {
+    "n": "治療／增益／護盾／持續傷害",
+    "hitstop_ms": [
+     0,
+     0
+    ],
+    "shake_px": 0,
+    "note": "不使用重擊震動與停頓"
+   }
+  },
+  "rules": "重量＝依技能 pow／標籤；停頓＝範圍下限＋(上限−下限)×傷害比例；擊殺取上限；暴擊用暴擊範圍（強力招式維持強力範圍）；震動 px × 震動強度設定（0～150%）",
+  "monster_attack": {
+   "light": "普通攻擊（20～35ms）",
+   "normal": "技能／蓄力（40～60ms）",
+   "heavy": "首領毀滅一擊（65～90ms）",
+   "telegraph": "DANGER 預告：低音銅管漸強＋首領心跳（不遮蔽預告與操作）"
+  }
+ },
+ "weapons": {
+  "sword": {
+   "n": "單手劍",
+   "jobs": [
+    "J01",
+    "J05"
+   ],
+   "feel": "快速清脆",
+   "swing": "sw_sword",
+   "hit": "hi_sword"
+  },
+  "great": {
+   "n": "雙手劍（蓄力斬、騎士重擊）",
+   "feel": "厚重斬擊",
+   "swing": "sw_great",
+   "hit": "hi_great"
+  },
+  "axe": {
+   "n": "巨斧",
+   "jobs": [
+    "J06"
+   ],
+   "feel": "強烈重量感",
+   "swing": "sw_axe",
+   "hit": "hi_axe"
+  },
+  "dual": {
+   "n": "雙劍",
+   "jobs": [
+    "J13"
+   ],
+   "feel": "連續快速斬擊（多段每下輕命中＋24ms 停頓）",
+   "swing": "sw_dual",
+   "hit": "hi_dual"
+  },
+  "dagger": {
+   "n": "匕首",
+   "jobs": [
+    "J10"
+   ],
+   "feel": "瞬間爆發",
+   "swing": "sw_dagger",
+   "hit": "hi_dagger"
+  },
+  "bow": {
+   "n": "弓",
+   "jobs": [
+    "J03",
+    "J09"
+   ],
+   "feel": "弓弦、破空、命中",
+   "swing": "sw_bow",
+   "hit": "hi_bow"
+  },
+  "hammer": {
+   "n": "戰錘",
+   "jobs": [
+    "J12"
+   ],
+   "feel": "重擊＋低頻衝擊",
+   "swing": "sw_hammer",
+   "hit": "hi_hammer"
+  },
+  "shield": {
+   "n": "盾牌",
+   "jobs": [
+    "J05"
+   ],
+   "feel": "金屬格擋與盾擊",
+   "swing": "sw_shield",
+   "hit": "hi_shield",
+   "block": "block"
+  }
+ },
+ "schools": {
+  "fire": {
+   "n": "火",
+   "cast": "cs_fire",
+   "hit": "el_fire",
+   "feel": "吸氣點燃＋轟燃＋爆裂"
+  },
+  "ice": {
+   "n": "冰",
+   "cast": "cs_ice",
+   "hit": "el_ice",
+   "feel": "結晶生長＋玻璃碎裂"
+  },
+  "thunder": {
+   "n": "雷",
+   "cast": "cs_thunder",
+   "hit": "el_thunder",
+   "feel": "電弧劈啪＋撕裂＋長悶雷"
+  },
+  "holy": {
+   "n": "神聖",
+   "cast": "cs_holy",
+   "hit": "el_holy",
+   "feel": "清澈、柔和、鐘聲泛音"
+  },
+  "shadow": {
+   "n": "暗影",
+   "cast": "cs_shadow",
+   "hit": "el_shadow",
+   "feel": "低沉嗡鳴、反向湧起、侵蝕"
+  },
+  "arcane": {
+   "n": "星辰／魔彈",
+   "cast": "cs_arcane",
+   "hit": "el_arcane"
+  },
+  "poison": {
+   "n": "毒",
+   "cast": "cs_poison",
+   "hit": "el_poison"
+  }
+ },
+ "monster_families": {
+  "undead": {
+   "count": 36,
+   "examples": [
+    "cursearmor",
+    "pagewraith",
+    "lampghost",
+    "bat",
+    "skeleton",
+    "darkknight"
+   ],
+   "windup": "wu_undead",
+   "hurt": "mh_undead",
+   "defeat": "ko_undead",
+   "react": "undead",
+   "death_anim": "fxko-undead"
+  },
+  "human": {
+   "count": 40,
+   "examples": [
+    "shadowpriest",
+    "shieldbandit",
+    "tollcaptain",
+    "snowshaman",
+    "wolfrider",
+    "goblin"
+   ],
+   "windup": "wu_human",
+   "hurt": "mh_human",
+   "defeat": "ko_human",
+   "react": "human",
+   "death_anim": "fxko-human"
+  },
+  "demon": {
+   "count": 26,
+   "examples": [
+    "gatewarden",
+    "demon",
+    "impling",
+    "voidhound",
+    "abysseye",
+    "abyssbeast"
+   ],
+   "windup": "wu_demon",
+   "hurt": "mh_demon",
+   "defeat": "ko_demon",
+   "react": "demon",
+   "death_anim": "fxko-demon"
+  },
+  "beast": {
+   "count": 86,
+   "examples": [
+    "mistcrow",
+    "gasbat",
+    "drillmole",
+    "icebear",
+    "icethorn",
+    "yetichief"
+   ],
+   "windup": "wu_beast",
+   "hurt": "mh_beast",
+   "defeat": "ko_beast",
+   "react": "beast",
+   "death_anim": "fxko-beast"
+  },
+  "slime": {
+   "count": 10,
+   "examples": [
+    "inkslime",
+    "slime",
+    "bogslime",
+    "mxacab",
+    "mxafad",
+    "mxajab"
+   ],
+   "windup": "wu_slime",
+   "hurt": "mh_slime",
+   "defeat": "ko_slime",
+   "react": "slime",
+   "death_anim": "fxko-slime"
+  },
+  "golem": {
+   "count": 32,
+   "examples": [
+    "sealguard",
+    "golem",
+    "crystalgolem",
+    "gargoyle",
+    "castleguard",
+    "mxadbe"
+   ],
+   "windup": "wu_golem",
+   "hurt": "mh_golem",
+   "defeat": "ko_golem",
+   "react": "golem",
+   "death_anim": "fxko-golem"
+  },
+  "insect": {
+   "count": 32,
+   "examples": [
+    "orebeetle",
+    "mosscrab",
+    "worm",
+    "bookworm",
+    "mxabaj",
+    "mxacac"
+   ],
+   "windup": "wu_insect",
+   "hurt": "mh_insect",
+   "defeat": "ko_insect",
+   "react": "insect",
+   "death_anim": "fxko-insect"
+  },
+  "elemental": {
+   "count": 4,
+   "examples": [
+    "windfairy",
+    "icesprite",
+    "stormsprite",
+    "stormsprite"
+   ],
+   "windup": "wu_elemental",
+   "hurt": "mh_elemental",
+   "defeat": "ko_elemental",
+   "react": "elemental",
+   "death_anim": "fxko-elemental"
+  },
+  "plant": {
+   "count": 20,
+   "examples": [
+    "sporemother",
+    "rootguard",
+    "elderdruid",
+    "shroom",
+    "treant",
+    "treeking"
+   ],
+   "windup": "wu_plant",
+   "hurt": "mh_plant",
+   "defeat": "ko_plant",
+   "react": "plant",
+   "death_anim": "fxko-plant"
+  },
+  "dragon": {
+   "count": 33,
+   "examples": [
+    "icedragon",
+    "dragonling",
+    "wyvern",
+    "rockdrake",
+    "elderdragon",
+    "mxaiad"
+   ],
+   "windup": "wu_dragon",
+   "hurt": "mh_dragon",
+   "defeat": "ko_dragon",
+   "react": "dragon",
+   "death_anim": "fxko-dragon"
+  },
+  "machine": {
+   "count": 6,
+   "examples": [
+    "weathergolem",
+    "rustguard",
+    "mxahag",
+    "mxahaj",
+    "mxahag",
+    "mxahaj"
+   ],
+   "windup": "wu_machine",
+   "hurt": "mh_machine",
+   "defeat": "ko_machine",
+   "react": "machine",
+   "death_anim": "fxko-machine"
+  }
+ },
+ "sfx": {
+  "chain": "各音效 → 戰鬥音效匯流排（緩壓縮 -16dB 3.5:1）→ 主音量 → 限制器（-5dB 20:1, 1.5ms）→ 柔性削峰（天花板 -0.3dBFS）→ 輸出；BGM 匯流排有命中壓低（ducking）",
+  "buses": [
+   "bgm",
+   "sfx（戰鬥）",
+   "ui",
+   "legacy（舊 8-bit 與 v7 分層音效出口，經 AudioContext.destination 導入 sfx）"
+  ],
+  "variation": "每次播放音高 ±3%、音量 ±1.5dB（原生亂數）",
+  "priority": {
+   "4": "暴擊、強力招式、格擋",
+   "3": "重型命中、首領、受擊、倒地、預告、升級、任務、稀有掉落",
+   "2": "一般命中、技能、揮動、迴避",
+   "1": "狀態跳傷、被動提示、取得",
+   "0": "UI 點擊（最多 3 個）"
+  },
+  "voice_limit": {
+   "high": 14,
+   "med": 10,
+   "low": 7,
+   "rule": "滿額時低於現有最低優先級的新音效丟棄；同名同 22ms 時格去重；優先級 0／1 另有 3／4 個上限"
+  },
+  "layers": [
+   "sw_sword",
+   "sw_great",
+   "sw_axe",
+   "sw_dual",
+   "sw_dagger",
+   "sw_hammer",
+   "sw_shield",
+   "sw_bow",
+   "cs_fire",
+   "cs_ice",
+   "cs_thunder",
+   "cs_holy",
+   "cs_shadow",
+   "cs_arcane",
+   "cs_poison",
+   "charge",
+   "hi_sword",
+   "hi_great",
+   "hi_axe",
+   "hi_dual",
+   "hi_dagger",
+   "hi_bow",
+   "hi_hammer",
+   "hi_shield",
+   "el_fire",
+   "el_ice",
+   "el_thunder",
+   "el_holy",
+   "el_shadow",
+   "el_arcane",
+   "el_poison",
+   "low",
+   "crit",
+   "mh_beast",
+   "mh_undead",
+   "mh_golem",
+   "mh_machine",
+   "mh_dragon",
+   "mh_demon",
+   "mh_elemental",
+   "mh_human",
+   "mh_slime",
+   "mh_plant",
+   "mh_insect",
+   "ko_beast",
+   "ko_undead",
+   "ko_golem",
+   "ko_machine",
+   "ko_dragon",
+   "ko_demon",
+   "ko_elemental",
+   "ko_human",
+   "wu_beast",
+   "wu_undead",
+   "wu_golem",
+   "wu_machine",
+   "wu_dragon",
+   "wu_demon",
+   "wu_elemental",
+   "wu_human",
+   "hurt",
+   "block",
+   "evade",
+   "heal",
+   "status",
+   "buff",
+   "passive",
+   "warn",
+   "ui",
+   "get",
+   "rare",
+   "anvil",
+   "enh_ok",
+   "enh_great",
+   "enh_ng",
+   "lvup",
+   "quest"
+  ]
+ },
+ "bgm": [
+  {
+   "key": "login",
+   "title": "登入主題曲「蒼藍誓約」",
+   "key_root_midi": 62,
+   "mode": "maj",
+   "bpm": 76,
+   "bars": 8,
+   "intro_bars": 2,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "horn",
+    "vln",
+    "str",
+    "harp",
+    "cello",
+    "timp",
+    "cym"
+   ],
+   "scene": "標題／登入（S 不存在）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": true,
+   "preview": "bgm_login.wav",
+   "peak_dbfs": -12.01,
+   "rms_dbfs": -24.9
+  },
+  {
+   "key": "town",
+   "title": "城鎮「晨星鎮」（主旋律變奏）",
+   "key_root_midi": 65,
+   "mode": "maj",
+   "bpm": 92,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "flute",
+    "clar",
+    "harp",
+    "pizz",
+    "str",
+    "tri"
+   ],
+   "scene": "城鎮（無 RUN、無戰鬥）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": true,
+   "preview": "bgm_town.wav",
+   "peak_dbfs": -16.02,
+   "rms_dbfs": -27.33
+  },
+  {
+   "key": "boss",
+   "title": "首領戰（主旋律小調變奏，含第二階段）",
+   "key_root_midi": 62,
+   "mode": "hmin",
+   "bpm": 152,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": true,
+   "instruments": [
+    "horn",
+    "tpt",
+    "str",
+    "cello",
+    "choir",
+    "timp",
+    "sn",
+    "bd",
+    "cym"
+   ],
+   "scene": "首領戰（B.kind=boss；HP≤50% 進第二階段）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": true,
+   "preview": "bgm_boss.wav",
+   "peak_dbfs": -12.69,
+   "rms_dbfs": -26.07
+  },
+  {
+   "key": "final",
+   "title": "最終首領（主旋律擴大變奏＋合唱，含第二階段）",
+   "key_root_midi": 64,
+   "mode": "hmin",
+   "bpm": 136,
+   "bars": 16,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": true,
+   "instruments": [
+    "choir",
+    "horn",
+    "tpt",
+    "str",
+    "cello",
+    "timp",
+    "bd",
+    "sn",
+    "cym",
+    "tam"
+   ],
+   "scene": "最終首領（古城首領 castleguard／第 10 區首領）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": true,
+   "preview": "bgm_final.wav",
+   "peak_dbfs": -12.89,
+   "rms_dbfs": -26.03
+  },
+  {
+   "key": "battle",
+   "title": "普通戰鬥",
+   "key_root_midi": 57,
+   "mode": "hmin",
+   "bpm": 148,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "vln",
+    "horn",
+    "str",
+    "cello",
+    "timp",
+    "sn",
+    "bd",
+    "cym"
+   ],
+   "scene": "普通戰鬥",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_battle.wav",
+   "peak_dbfs": -14.45,
+   "rms_dbfs": -27.15
+  },
+  {
+   "key": "elite",
+   "title": "精英戰鬥",
+   "key_root_midi": 62,
+   "mode": "hmin",
+   "bpm": 160,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "tpt",
+    "vln",
+    "str",
+    "cello",
+    "choir",
+    "timp",
+    "sn",
+    "bd",
+    "cym"
+   ],
+   "scene": "精英／命名／蝕霧戰鬥",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_elite.wav",
+   "peak_dbfs": -13.95,
+   "rms_dbfs": -27.63
+  },
+  {
+   "key": "dungeon",
+   "title": "副本・試煉之塔",
+   "key_root_midi": 60,
+   "mode": "hmin",
+   "bpm": 100,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "clar",
+    "cel",
+    "str",
+    "cello",
+    "bd",
+    "tam"
+   ],
+   "scene": "副本・試煉之塔・試煉（RUN.tower/dg/trial）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_dungeon.wav",
+   "peak_dbfs": -15.31,
+   "rms_dbfs": -26.86
+  },
+  {
+   "key": "r_plain",
+   "title": "地區 1 微風草原",
+   "key_root_midi": 67,
+   "mode": "maj",
+   "bpm": 108,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "flute",
+    "oboe",
+    "harp",
+    "str",
+    "pizz",
+    "tri"
+   ],
+   "scene": "第 1 區探索（RUN.area=0）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_plain.wav",
+   "peak_dbfs": -15.96,
+   "rms_dbfs": -26.68
+  },
+  {
+   "key": "r_forest",
+   "title": "地區 2 迷霧森林",
+   "key_root_midi": 64,
+   "mode": "dor",
+   "bpm": 88,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "clar",
+    "flute",
+    "harp",
+    "str",
+    "cello",
+    "bd"
+   ],
+   "scene": "第 2 區探索（RUN.area=1）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_forest.wav",
+   "peak_dbfs": -15.23,
+   "rms_dbfs": -27.62
+  },
+  {
+   "key": "r_mine",
+   "title": "地區 3 廢棄礦坑",
+   "key_root_midi": 60,
+   "mode": "min",
+   "bpm": 96,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "horn",
+    "str",
+    "cello",
+    "pizz",
+    "timp",
+    "metal"
+   ],
+   "scene": "第 3 區探索（RUN.area=2）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_mine.wav",
+   "peak_dbfs": -16.5,
+   "rms_dbfs": -27.68
+  },
+  {
+   "key": "r_snow",
+   "title": "地區 4 霜雪山脈",
+   "key_root_midi": 59,
+   "mode": "min",
+   "bpm": 80,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "flute",
+    "glock",
+    "str",
+    "cello",
+    "sus"
+   ],
+   "scene": "第 4 區探索（RUN.area=3）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_snow.wav",
+   "peak_dbfs": -15.42,
+   "rms_dbfs": -26.63
+  },
+  {
+   "key": "r_castle",
+   "title": "地區 5 黑霧要塞",
+   "key_root_midi": 62,
+   "mode": "hmin",
+   "bpm": 116,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "horn",
+    "tpt",
+    "str",
+    "cello",
+    "sn",
+    "bd",
+    "timp",
+    "cym"
+   ],
+   "scene": "第 5 區探索（RUN.area=4）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_castle.wav",
+   "peak_dbfs": -15.51,
+   "rms_dbfs": -27.08
+  },
+  {
+   "key": "r_road",
+   "title": "地區 6 灰石街道",
+   "key_root_midi": 65,
+   "mode": "maj",
+   "bpm": 112,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "oboe",
+    "str",
+    "pizz",
+    "harp",
+    "sn",
+    "bd"
+   ],
+   "scene": "第 6 區探索（RUN.area=5）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_road.wav",
+   "peak_dbfs": -13.83,
+   "rms_dbfs": -28.28
+  },
+  {
+   "key": "r_archive",
+   "title": "地區 7 王都地下書庫",
+   "key_root_midi": 57,
+   "mode": "hmin",
+   "bpm": 76,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "cel",
+    "clar",
+    "harp",
+    "str",
+    "cello"
+   ],
+   "scene": "第 7 區探索（RUN.area=6）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_archive.wav",
+   "peak_dbfs": -17.19,
+   "rms_dbfs": -28.45
+  },
+  {
+   "key": "r_dragon",
+   "title": "地區 8 龍之山谷",
+   "key_root_midi": 62,
+   "mode": "mix",
+   "bpm": 100,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "horn",
+    "vln",
+    "choir",
+    "str",
+    "cello",
+    "timp",
+    "bd",
+    "cym"
+   ],
+   "scene": "第 8 區探索（RUN.area=7）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_dragon.wav",
+   "peak_dbfs": -13.81,
+   "rms_dbfs": -25.76
+  },
+  {
+   "key": "r_rift",
+   "title": "地區 9 地下裂谷",
+   "key_root_midi": 61,
+   "mode": "phr",
+   "bpm": 84,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "choir",
+    "cello",
+    "str",
+    "tam",
+    "timp"
+   ],
+   "scene": "第 9 區探索（RUN.area=8）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_r_rift.wav",
+   "peak_dbfs": -15.3,
+   "rms_dbfs": -25.75
+  },
+  {
+   "key": "r_oldcastle",
+   "title": "地區 10 古城（主旋律預示）",
+   "key_root_midi": 64,
+   "mode": "hmin",
+   "bpm": 72,
+   "bars": 8,
+   "intro_bars": 0,
+   "loop": true,
+   "phase2": false,
+   "instruments": [
+    "choir",
+    "vln",
+    "str",
+    "cello",
+    "glock",
+    "timp"
+   ],
+   "scene": "第 10 區探索（RUN.area=9）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": true,
+   "preview": "bgm_r_oldcastle.wav",
+   "peak_dbfs": -16.17,
+   "rms_dbfs": -28.11
+  },
+  {
+   "key": "victory",
+   "title": "勝利短樂章（主旋律開頭）",
+   "key_root_midi": 60,
+   "mode": "maj",
+   "bpm": 132,
+   "bars": 4,
+   "intro_bars": 0,
+   "loop": false,
+   "phase2": false,
+   "instruments": [
+    "tpt",
+    "horn",
+    "str",
+    "cello",
+    "timp",
+    "cym"
+   ],
+   "scene": "勝利（SFX.win）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": true,
+   "preview": "bgm_victory.wav",
+   "peak_dbfs": -13.84,
+   "rms_dbfs": -27.19
+  },
+  {
+   "key": "defeat",
+   "title": "戰敗短樂章",
+   "key_root_midi": 57,
+   "mode": "hmin",
+   "bpm": 64,
+   "bars": 3,
+   "intro_bars": 0,
+   "loop": false,
+   "phase2": false,
+   "instruments": [
+    "oboe",
+    "str",
+    "cello",
+    "harp",
+    "tam"
+   ],
+   "scene": "戰敗（SFX.lose）",
+   "status": "新製（原創，程序合成管弦）",
+   "theme_variation": false,
+   "preview": "bgm_defeat.wav",
+   "peak_dbfs": -15.37,
+   "rms_dbfs": -27.56
+  }
+ ],
+ "bgm_engine": "程序合成管弦（弦樂群、小提琴、大提琴、法國號、小號、長笛、單簧管、雙簧管、合唱、豎琴、撥弦、鐘琴、鋼片琴、定音鼓、大鼓、小鼓、銅鈸、吊鈸、鑼、三角鐵）＋殘響；只編譯正在播放的曲子；預排程 0.3 秒；循環接點無縫；切換淡入淡出（戰鬥 0.25 秒、場景 1.2～1.5 秒）；首領 HP≤50% 於下一小節開頭切第二階段；勝利／戰敗短樂章播完再接續場景音樂",
+ "bgm_old": "舊 8-bit 曲（title/town/field/f_*/b_*/battle/boss 共 21 首）保留，設定 →「音樂風格：復古 8-bit」可切回",
+ "settings": {
+  "key": "localStorage[KEY+\"_fxa\"]",
+  "items": {
+   "mv": "主音量 0.8",
+   "bv": "背景音樂 0.6",
+   "sv": "戰鬥音效 0.85",
+   "uv": "介面音效 0.6",
+   "sh": "震動強度 1.0（0～1.5）",
+   "hs": "命中停頓 開",
+   "q": "特效品質 高（中：10 音、低：7 音、關閉泛光、粒子減量、音樂少一層振盪器且無殘響）",
+   "dmg": "傷害數字 顯示",
+   "rm": "減少動態效果（首次依系統偏好）",
+   "mute": "全部靜音 關",
+   "style": "音樂風格 管弦"
+  },
+  "kept": [
+   "MUTE（戰鬥音效開關）",
+   "BGMOFF（音樂開關）",
+   "SHAKEOFF（震動＋手機震動）"
+  ]
+ },
+ "skills": [
+  {
+   "id": "J01S1",
+   "n": "斬擊",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "light",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S2",
+   "n": "破甲斬",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S3",
+   "n": "守勢斬",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S4",
+   "n": "劍術精通",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S5",
+   "n": "堅定",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S6",
+   "n": "乘勢",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S7",
+   "n": "橫斬",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S8",
+   "n": "旋風斬",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S9",
+   "n": "斷筋",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S10",
+   "n": "反擊",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S11",
+   "n": "裂傷",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S12",
+   "n": "追斬",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S13",
+   "n": "蓄力斬",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": true,
+   "weight": "ult",
+   "weapon": "great",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S14",
+   "n": "重擊",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": false,
+   "weight": "passive",
+   "weapon": "great",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S15",
+   "n": "破甲追擊",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J01S16",
+   "n": "守勢",
+   "job": "J01",
+   "cls": "swordsman",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "劍士"
+  },
+  {
+   "id": "J02S1",
+   "n": "魔彈",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "light",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S2",
+   "n": "炎爆",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "heavy",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    65,
+    90
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S3",
+   "n": "冰縛",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "ice",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S4",
+   "n": "魔力學識",
+   "job": "J02",
+   "cls": "mage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S5",
+   "n": "凝神",
+   "job": "J02",
+   "cls": "mage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S6",
+   "n": "元素交織",
+   "job": "J02",
+   "cls": "mage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S7",
+   "n": "火雨",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S8",
+   "n": "冰霧",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "ice",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S9",
+   "n": "雷擊",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "thunder",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S10",
+   "n": "火牆",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S11",
+   "n": "冰盾",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "soft",
+   "weapon": "elem",
+   "element": "ice",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S12",
+   "n": "魔力吸收",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "soft",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S13",
+   "n": "大火球",
+   "job": "J02",
+   "cls": "mage",
+   "act": true,
+   "weight": "ult",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S14",
+   "n": "火焰精通",
+   "job": "J02",
+   "cls": "mage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S15",
+   "n": "冰霜精通",
+   "job": "J02",
+   "cls": "mage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "ice",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "法師"
+  },
+  {
+   "id": "J02S16",
+   "n": "魔力回復",
+   "job": "J02",
+   "cls": "mage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "法師"
+  },
+  {
+   "id": "J03S1",
+   "n": "疾射",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "light",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S2",
+   "n": "穿林箭",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "heavy",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    65,
+    90
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S3",
+   "n": "牽制射擊",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S4",
+   "n": "鷹眼",
+   "job": "J03",
+   "cls": "ranger",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S5",
+   "n": "野外生存",
+   "job": "J03",
+   "cls": "ranger",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S6",
+   "n": "追獵",
+   "job": "J03",
+   "cls": "ranger",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S7",
+   "n": "散射",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S8",
+   "n": "箭雨",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S9",
+   "n": "破甲箭",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S10",
+   "n": "後撤射擊",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S11",
+   "n": "瞄準",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "soft",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S12",
+   "n": "追射",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S13",
+   "n": "強弓",
+   "job": "J03",
+   "cls": "ranger",
+   "act": true,
+   "weight": "ult",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S14",
+   "n": "穿透",
+   "job": "J03",
+   "cls": "ranger",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S15",
+   "n": "追射",
+   "job": "J03",
+   "cls": "ranger",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J03S16",
+   "n": "輕裝",
+   "job": "J03",
+   "cls": "ranger",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "遊俠"
+  },
+  {
+   "id": "J04S1",
+   "n": "光彈",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "light",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S2",
+   "n": "聖印",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S3",
+   "n": "祈癒",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S4",
+   "n": "信仰",
+   "job": "J04",
+   "cls": "cleric",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S5",
+   "n": "恩典",
+   "job": "J04",
+   "cls": "cleric",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S6",
+   "n": "光之回響",
+   "job": "J04",
+   "cls": "cleric",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S7",
+   "n": "聖光波",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S8",
+   "n": "光雨",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S9",
+   "n": "淨化",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S10",
+   "n": "治療術",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S11",
+   "n": "聖光斬",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S12",
+   "n": "光之守護",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S13",
+   "n": "強光",
+   "job": "J04",
+   "cls": "cleric",
+   "act": true,
+   "weight": "ult",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S14",
+   "n": "聖印精通",
+   "job": "J04",
+   "cls": "cleric",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S15",
+   "n": "治療護盾",
+   "job": "J04",
+   "cls": "cleric",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神官"
+  },
+  {
+   "id": "J04S16",
+   "n": "光彈回魔",
+   "job": "J04",
+   "cls": "cleric",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神官"
+  },
+  {
+   "id": "J05S1",
+   "n": "盾劍擊",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "light",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S2",
+   "n": "破陣",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "heavy",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    65,
+    90
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S3",
+   "n": "盾壁反擊",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S4",
+   "n": "盾術",
+   "job": "J05",
+   "cls": "knight",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S5",
+   "n": "守護",
+   "job": "J05",
+   "cls": "knight",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S6",
+   "n": "反制",
+   "job": "J05",
+   "cls": "knight",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S7",
+   "n": "盾震",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S8",
+   "n": "橫斬",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S9",
+   "n": "盾擊",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S10",
+   "n": "反擊斬",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "normal",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S11",
+   "n": "堅守",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "soft",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S12",
+   "n": "破甲重擊",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "normal",
+   "weapon": "great",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S13",
+   "n": "盾衝",
+   "job": "J05",
+   "cls": "knight",
+   "act": true,
+   "weight": "ult",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S14",
+   "n": "盾擊精通",
+   "job": "J05",
+   "cls": "knight",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shield",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S15",
+   "n": "格擋回魔",
+   "job": "J05",
+   "cls": "knight",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J05S16",
+   "n": "反擊強化",
+   "job": "J05",
+   "cls": "knight",
+   "act": false,
+   "weight": "passive",
+   "weapon": "sword",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "騎士"
+  },
+  {
+   "id": "J06S1",
+   "n": "重劈",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "light",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S2",
+   "n": "裂地斧",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "ult",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S3",
+   "n": "嗜血斬",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "normal",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S4",
+   "n": "狂力",
+   "job": "J06",
+   "cls": "berserker",
+   "act": false,
+   "weight": "passive",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S5",
+   "n": "血怒",
+   "job": "J06",
+   "cls": "berserker",
+   "act": false,
+   "weight": "passive",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S6",
+   "n": "不倒",
+   "job": "J06",
+   "cls": "berserker",
+   "act": false,
+   "weight": "passive",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S7",
+   "n": "旋風斧",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "normal",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S8",
+   "n": "橫劈",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "normal",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S9",
+   "n": "血刃",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "normal",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S10",
+   "n": "怒吼",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "soft",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S11",
+   "n": "破甲斧",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "normal",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S12",
+   "n": "吸血斧",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "normal",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S13",
+   "n": "重斧",
+   "job": "J06",
+   "cls": "berserker",
+   "act": true,
+   "weight": "ult",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S14",
+   "n": "重斧精通",
+   "job": "J06",
+   "cls": "berserker",
+   "act": false,
+   "weight": "passive",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S15",
+   "n": "吸血強化",
+   "job": "J06",
+   "cls": "berserker",
+   "act": false,
+   "weight": "passive",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J06S16",
+   "n": "低血爆擊",
+   "job": "J06",
+   "cls": "berserker",
+   "act": false,
+   "weight": "passive",
+   "weapon": "axe",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "狂戰士"
+  },
+  {
+   "id": "J07S1",
+   "n": "星彈",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "light",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S2",
+   "n": "星火爆裂",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "ult",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S3",
+   "n": "寒星結界",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "ice",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S4",
+   "n": "奧術精通",
+   "job": "J07",
+   "cls": "archmage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S5",
+   "n": "魔力循環",
+   "job": "J07",
+   "cls": "archmage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S6",
+   "n": "星火共鳴",
+   "job": "J07",
+   "cls": "archmage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S7",
+   "n": "火焰風暴",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S8",
+   "n": "冰爆",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "ice",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S9",
+   "n": "雷爆",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "thunder",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S10",
+   "n": "魔盾",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "soft",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S11",
+   "n": "魔力回復",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "soft",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S12",
+   "n": "星火追擊",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "normal",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S13",
+   "n": "大炎爆",
+   "job": "J07",
+   "cls": "archmage",
+   "act": true,
+   "weight": "ult",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S14",
+   "n": "灼燒精通",
+   "job": "J07",
+   "cls": "archmage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "fire",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S15",
+   "n": "魔盾",
+   "job": "J07",
+   "cls": "archmage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J07S16",
+   "n": "魔力回復",
+   "job": "J07",
+   "cls": "archmage",
+   "act": false,
+   "weight": "passive",
+   "weapon": "elem",
+   "element": "arcane",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "大魔導士"
+  },
+  {
+   "id": "J08S1",
+   "n": "暗蝕",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "light",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S2",
+   "n": "腐蝕咒",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S3",
+   "n": "噬魂",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S4",
+   "n": "詛咒精通",
+   "job": "J08",
+   "cls": "warlock",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S5",
+   "n": "暗幕",
+   "job": "J08",
+   "cls": "warlock",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S6",
+   "n": "衰弱",
+   "job": "J08",
+   "cls": "warlock",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S7",
+   "n": "毒霧",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "poison",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S8",
+   "n": "暗影波",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S9",
+   "n": "弱化咒",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S10",
+   "n": "吸血咒",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S11",
+   "n": "暗盾",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "soft",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S12",
+   "n": "腐蝕追擊",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "normal",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S13",
+   "n": "重咒",
+   "job": "J08",
+   "cls": "warlock",
+   "act": true,
+   "weight": "ult",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S14",
+   "n": "毒咒精通",
+   "job": "J08",
+   "cls": "warlock",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shadow",
+   "element": "poison",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S15",
+   "n": "吸血強化",
+   "job": "J08",
+   "cls": "warlock",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J08S16",
+   "n": "詛咒追擊",
+   "job": "J08",
+   "cls": "warlock",
+   "act": false,
+   "weight": "passive",
+   "weapon": "shadow",
+   "element": "shadow",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "咒術師"
+  },
+  {
+   "id": "J09S1",
+   "n": "精準射擊",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "light",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S2",
+   "n": "貫星箭",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "ult",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S3",
+   "n": "獵印箭",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S4",
+   "n": "神射",
+   "job": "J09",
+   "cls": "sniper",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S5",
+   "n": "致命瞄準",
+   "job": "J09",
+   "cls": "sniper",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S6",
+   "n": "終獵",
+   "job": "J09",
+   "cls": "sniper",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S7",
+   "n": "箭雨",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S8",
+   "n": "散射",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S9",
+   "n": "毒箭",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S10",
+   "n": "破甲箭",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S11",
+   "n": "瞄準",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "soft",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S12",
+   "n": "追獵箭",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "normal",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S13",
+   "n": "狙擊",
+   "job": "J09",
+   "cls": "sniper",
+   "act": true,
+   "weight": "ult",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S14",
+   "n": "穿透",
+   "job": "J09",
+   "cls": "sniper",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S15",
+   "n": "獵印爆擊",
+   "job": "J09",
+   "cls": "sniper",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J09S16",
+   "n": "殘血追擊",
+   "job": "J09",
+   "cls": "sniper",
+   "act": false,
+   "weight": "passive",
+   "weapon": "bow",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "神射手"
+  },
+  {
+   "id": "J10S1",
+   "n": "影刺",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "light",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S2",
+   "n": "毒刃",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S3",
+   "n": "影襲",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "heavy",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    65,
+    90
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S4",
+   "n": "暗殺術",
+   "job": "J10",
+   "cls": "assassin",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S5",
+   "n": "毒術",
+   "job": "J10",
+   "cls": "assassin",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S6",
+   "n": "影步",
+   "job": "J10",
+   "cls": "assassin",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S7",
+   "n": "飛刃",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S8",
+   "n": "毒針",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S9",
+   "n": "毒刺",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S10",
+   "n": "閃身",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S11",
+   "n": "背刺",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S12",
+   "n": "追刺",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S13",
+   "n": "致命刺",
+   "job": "J10",
+   "cls": "assassin",
+   "act": true,
+   "weight": "ult",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S14",
+   "n": "流血精通",
+   "job": "J10",
+   "cls": "assassin",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S15",
+   "n": "毒傷追擊",
+   "job": "J10",
+   "cls": "assassin",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J10S16",
+   "n": "迴避回魔",
+   "job": "J10",
+   "cls": "assassin",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dagger",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "刺客"
+  },
+  {
+   "id": "J11S1",
+   "n": "聖光彈",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "light",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S2",
+   "n": "審判印",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "heavy",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    65,
+    90
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S3",
+   "n": "黎明祈禱",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S4",
+   "n": "聖典",
+   "job": "J11",
+   "cls": "bishop",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S5",
+   "n": "慈光",
+   "job": "J11",
+   "cls": "bishop",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S6",
+   "n": "光輝",
+   "job": "J11",
+   "cls": "bishop",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S7",
+   "n": "聖光爆",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S8",
+   "n": "光雨",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S9",
+   "n": "淨化術",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S10",
+   "n": "大治療",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S11",
+   "n": "聖光擊",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "normal",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S12",
+   "n": "守護",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "soft",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S13",
+   "n": "審判追擊",
+   "job": "J11",
+   "cls": "bishop",
+   "act": true,
+   "weight": "ult",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S14",
+   "n": "審判精通",
+   "job": "J11",
+   "cls": "bishop",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S15",
+   "n": "淨化護盾",
+   "job": "J11",
+   "cls": "bishop",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "主教"
+  },
+  {
+   "id": "J11S16",
+   "n": "治療回魔",
+   "job": "J11",
+   "cls": "bishop",
+   "act": false,
+   "weight": "passive",
+   "weapon": "holy",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "主教"
+  },
+  {
+   "id": "J12S1",
+   "n": "聖錘擊",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "light",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S2",
+   "n": "裁決錘",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "heavy",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    65,
+    90
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S3",
+   "n": "庇護打擊",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "normal",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S4",
+   "n": "聖盾",
+   "job": "J12",
+   "cls": "templar",
+   "act": false,
+   "weight": "passive",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S5",
+   "n": "誓約",
+   "job": "J12",
+   "cls": "templar",
+   "act": false,
+   "weight": "passive",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S6",
+   "n": "聖裁",
+   "job": "J12",
+   "cls": "templar",
+   "act": false,
+   "weight": "passive",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S7",
+   "n": "地震錘",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "normal",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S8",
+   "n": "橫錘",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "normal",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S9",
+   "n": "聖盾術",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "soft",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S10",
+   "n": "治療擊",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "normal",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S11",
+   "n": "破甲錘",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "normal",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S12",
+   "n": "反擊錘",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "normal",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S13",
+   "n": "重裁決",
+   "job": "J12",
+   "cls": "templar",
+   "act": true,
+   "weight": "ult",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S14",
+   "n": "聖錘精通",
+   "job": "J12",
+   "cls": "templar",
+   "act": false,
+   "weight": "passive",
+   "weapon": "hammer",
+   "element": "holy",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S15",
+   "n": "護盾強化",
+   "job": "J12",
+   "cls": "templar",
+   "act": false,
+   "weight": "passive",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J12S16",
+   "n": "格擋回魔",
+   "job": "J12",
+   "cls": "templar",
+   "act": false,
+   "weight": "passive",
+   "weapon": "hammer",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "聖殿騎士"
+  },
+  {
+   "id": "J13S1",
+   "n": "交錯斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "light",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    20,
+    35
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S2",
+   "n": "雙月斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S3",
+   "n": "疾風連刃",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S4",
+   "n": "雙刃精通",
+   "job": "J13",
+   "cls": "dual",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S5",
+   "n": "連舞",
+   "job": "J13",
+   "cls": "dual",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S6",
+   "n": "追風",
+   "job": "J13",
+   "cls": "dual",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S7",
+   "n": "影步亂斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S8",
+   "n": "雙刃斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S9",
+   "n": "裂傷斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S10",
+   "n": "閃斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S11",
+   "n": "破甲斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S12",
+   "n": "連擊斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "normal",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    40,
+    60
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S13",
+   "n": "重雙斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": true,
+   "weight": "ult",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    100,
+    130
+   ],
+   "recipe": true,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S14",
+   "n": "雙刃連擊",
+   "job": "J13",
+   "cls": "dual",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S15",
+   "n": "連擊回魔",
+   "job": "J13",
+   "cls": "dual",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "雙劍士"
+  },
+  {
+   "id": "J13S16",
+   "n": "快斬",
+   "job": "J13",
+   "cls": "dual",
+   "act": false,
+   "weight": "passive",
+   "weapon": "dual",
+   "element": "phys",
+   "hitstop_ms": [
+    0,
+    0
+   ],
+   "recipe": false,
+   "job_n": "雙劍士"
+  }
+ ],
+ "coverage": {
+  "total": 208,
+  "active": 130,
+  "passive": 78,
+  "recipe": 130,
+  "noRecipe": [],
+  "byW": {
+   "light": 13,
+   "normal": 77,
+   "ult": 16,
+   "heavy": 6,
+   "soft": 18
+  },
+  "byWp": {
+   "sword": 13,
+   "great": 2,
+   "elem": 20,
+   "bow": 20,
+   "holy": 20,
+   "shield": 5,
+   "axe": 10,
+   "shadow": 10,
+   "dagger": 10,
+   "hammer": 10,
+   "dual": 10
+  },
+  "byEl": {
+   "phys": 76,
+   "arcane": 5,
+   "fire": 8,
+   "ice": 5,
+   "thunder": 2,
+   "holy": 24,
+   "shadow": 9,
+   "poison": 1
+  }
+ },
+ "audio_check": {
+  "bgm": [
+   {
+    "name": "login",
+    "file": "bgm_login.wav",
+    "title": "登入主題曲「蒼藍誓約」",
+    "sec": 26.0,
+    "loop_sec": 25.26,
+    "intro_sec": 6.32,
+    "bpm": 76,
+    "mode": "maj",
+    "peak_dbfs": -12.01,
+    "rms_dbfs": -24.9,
+    "clip": false
+   },
+   {
+    "name": "town",
+    "file": "bgm_town.wav",
+    "title": "城鎮「晨星鎮」（主旋律變奏）",
+    "sec": 22.4,
+    "loop_sec": 20.87,
+    "intro_sec": 0,
+    "bpm": 92,
+    "mode": "maj",
+    "peak_dbfs": -16.02,
+    "rms_dbfs": -27.33,
+    "clip": false
+   },
+   {
+    "name": "boss",
+    "file": "bgm_boss.wav",
+    "title": "首領戰（主旋律小調變奏，含第二階段）",
+    "sec": 14.1,
+    "loop_sec": 12.63,
+    "intro_sec": 0,
+    "bpm": 152,
+    "mode": "hmin",
+    "peak_dbfs": -12.69,
+    "rms_dbfs": -26.07,
+    "clip": false
+   },
+   {
+    "name": "final",
+    "file": "bgm_final.wav",
+    "title": "最終首領（主旋律擴大變奏＋合唱，含第二階段）",
+    "sec": 26.0,
+    "loop_sec": 28.24,
+    "intro_sec": 0,
+    "bpm": 136,
+    "mode": "hmin",
+    "peak_dbfs": -12.89,
+    "rms_dbfs": -26.03,
+    "clip": false
+   },
+   {
+    "name": "battle",
+    "file": "bgm_battle.wav",
+    "title": "普通戰鬥",
+    "sec": 14.5,
+    "loop_sec": 12.97,
+    "intro_sec": 0,
+    "bpm": 148,
+    "mode": "hmin",
+    "peak_dbfs": -14.45,
+    "rms_dbfs": -27.15,
+    "clip": false
+   },
+   {
+    "name": "elite",
+    "file": "bgm_elite.wav",
+    "title": "精英戰鬥",
+    "sec": 13.5,
+    "loop_sec": 12,
+    "intro_sec": 0,
+    "bpm": 160,
+    "mode": "hmin",
+    "peak_dbfs": -13.95,
+    "rms_dbfs": -27.63,
+    "clip": false
+   },
+   {
+    "name": "dungeon",
+    "file": "bgm_dungeon.wav",
+    "title": "副本・試煉之塔",
+    "sec": 20.7,
+    "loop_sec": 19.2,
+    "intro_sec": 0,
+    "bpm": 100,
+    "mode": "hmin",
+    "peak_dbfs": -15.31,
+    "rms_dbfs": -26.86,
+    "clip": false
+   },
+   {
+    "name": "r_plain",
+    "file": "bgm_r_plain.wav",
+    "title": "地區 1 微風草原",
+    "sec": 19.3,
+    "loop_sec": 17.78,
+    "intro_sec": 0,
+    "bpm": 108,
+    "mode": "maj",
+    "peak_dbfs": -15.96,
+    "rms_dbfs": -26.68,
+    "clip": false
+   },
+   {
+    "name": "r_forest",
+    "file": "bgm_r_forest.wav",
+    "title": "地區 2 迷霧森林",
+    "sec": 23.3,
+    "loop_sec": 21.82,
+    "intro_sec": 0,
+    "bpm": 88,
+    "mode": "dor",
+    "peak_dbfs": -15.23,
+    "rms_dbfs": -27.62,
+    "clip": false
+   },
+   {
+    "name": "r_mine",
+    "file": "bgm_r_mine.wav",
+    "title": "地區 3 廢棄礦坑",
+    "sec": 21.5,
+    "loop_sec": 20,
+    "intro_sec": 0,
+    "bpm": 96,
+    "mode": "min",
+    "peak_dbfs": -16.5,
+    "rms_dbfs": -27.68,
+    "clip": false
+   },
+   {
+    "name": "r_snow",
+    "file": "bgm_r_snow.wav",
+    "title": "地區 4 霜雪山脈",
+    "sec": 25.5,
+    "loop_sec": 24,
+    "intro_sec": 0,
+    "bpm": 80,
+    "mode": "min",
+    "peak_dbfs": -15.42,
+    "rms_dbfs": -26.63,
+    "clip": false
+   },
+   {
+    "name": "r_castle",
+    "file": "bgm_r_castle.wav",
+    "title": "地區 5 黑霧要塞",
+    "sec": 18.1,
+    "loop_sec": 16.55,
+    "intro_sec": 0,
+    "bpm": 116,
+    "mode": "hmin",
+    "peak_dbfs": -15.51,
+    "rms_dbfs": -27.08,
+    "clip": false
+   },
+   {
+    "name": "r_road",
+    "file": "bgm_r_road.wav",
+    "title": "地區 6 灰石街道",
+    "sec": 18.6,
+    "loop_sec": 17.14,
+    "intro_sec": 0,
+    "bpm": 112,
+    "mode": "maj",
+    "peak_dbfs": -13.83,
+    "rms_dbfs": -28.28,
+    "clip": false
+   },
+   {
+    "name": "r_archive",
+    "file": "bgm_r_archive.wav",
+    "title": "地區 7 王都地下書庫",
+    "sec": 26.0,
+    "loop_sec": 25.26,
+    "intro_sec": 0,
+    "bpm": 76,
+    "mode": "hmin",
+    "peak_dbfs": -17.19,
+    "rms_dbfs": -28.45,
+    "clip": false
+   },
+   {
+    "name": "r_dragon",
+    "file": "bgm_r_dragon.wav",
+    "title": "地區 8 龍之山谷",
+    "sec": 20.7,
+    "loop_sec": 19.2,
+    "intro_sec": 0,
+    "bpm": 100,
+    "mode": "mix",
+    "peak_dbfs": -13.81,
+    "rms_dbfs": -25.76,
+    "clip": false
+   },
+   {
+    "name": "r_rift",
+    "file": "bgm_r_rift.wav",
+    "title": "地區 9 地下裂谷",
+    "sec": 24.4,
+    "loop_sec": 22.86,
+    "intro_sec": 0,
+    "bpm": 84,
+    "mode": "phr",
+    "peak_dbfs": -15.3,
+    "rms_dbfs": -25.75,
+    "clip": false
+   },
+   {
+    "name": "r_oldcastle",
+    "file": "bgm_r_oldcastle.wav",
+    "title": "地區 10 古城（主旋律預示）",
+    "sec": 26.0,
+    "loop_sec": 26.67,
+    "intro_sec": 0,
+    "bpm": 72,
+    "mode": "hmin",
+    "peak_dbfs": -16.17,
+    "rms_dbfs": -28.11,
+    "clip": false
+   },
+   {
+    "name": "victory",
+    "file": "bgm_victory.wav",
+    "title": "勝利短樂章（主旋律開頭）",
+    "sec": 10.3,
+    "loop_sec": 7.27,
+    "intro_sec": 0,
+    "bpm": 132,
+    "mode": "maj",
+    "peak_dbfs": -13.84,
+    "rms_dbfs": -27.19,
+    "clip": false
+   },
+   {
+    "name": "defeat",
+    "file": "bgm_defeat.wav",
+    "title": "戰敗短樂章",
+    "sec": 14.2,
+    "loop_sec": 11.25,
+    "intro_sec": 0,
+    "bpm": 64,
+    "mode": "hmin",
+    "peak_dbfs": -15.37,
+    "rms_dbfs": -27.56,
+    "clip": false
+   },
+   {
+    "name": "boss_phase2",
+    "file": "bgm_boss_phase2.wav",
+    "title": "第二階段（首領 HP≤50%）",
+    "sec": 14,
+    "peak_dbfs": -13.04,
+    "rms_dbfs": -25.75,
+    "clip": false
+   },
+   {
+    "name": "final_phase2",
+    "file": "bgm_final_phase2.wav",
+    "title": "第二階段（首領 HP≤50%）",
+    "sec": 14,
+    "peak_dbfs": -13.88,
+    "rms_dbfs": -27.12,
+    "clip": false
+   }
+  ],
+  "sfx": [
+   {
+    "name": "swordsman",
+    "file": "sfx_swordsman.wav",
+    "sec": 10.5,
+    "peak_dbfs": -4.94,
+    "rms_dbfs": -25.88,
+    "clip": false
+   },
+   {
+    "name": "berserker",
+    "file": "sfx_berserker.wav",
+    "sec": 10.5,
+    "peak_dbfs": -4.63,
+    "rms_dbfs": -21.27,
+    "clip": false
+   },
+   {
+    "name": "assassin",
+    "file": "sfx_assassin.wav",
+    "sec": 10.5,
+    "peak_dbfs": -6.03,
+    "rms_dbfs": -28.5,
+    "clip": false
+   },
+   {
+    "name": "mage",
+    "file": "sfx_mage.wav",
+    "sec": 12.5,
+    "peak_dbfs": -4.44,
+    "rms_dbfs": -21.46,
+    "clip": false
+   },
+   {
+    "name": "cleric",
+    "file": "sfx_cleric.wav",
+    "sec": 12.5,
+    "peak_dbfs": -6.33,
+    "rms_dbfs": -25.38,
+    "clip": false
+   },
+   {
+    "name": "boss_grassland",
+    "file": "sfx_boss_grassland.wav",
+    "sec": 6.8,
+    "peak_dbfs": -4.58,
+    "rms_dbfs": -23.63,
+    "clip": false
+   },
+   {
+    "name": "weapons",
+    "file": "sfx_weapons.wav",
+    "sec": 10.6,
+    "peak_dbfs": -3.75,
+    "rms_dbfs": -30.92,
+    "clip": false
+   },
+   {
+    "name": "schools",
+    "file": "sfx_schools.wav",
+    "sec": 12.2,
+    "peak_dbfs": -3.09,
+    "rms_dbfs": -27.3,
+    "clip": false
+   },
+   {
+    "name": "monsters",
+    "file": "sfx_monsters.wav",
+    "sec": 19.7,
+    "peak_dbfs": -5.41,
+    "rms_dbfs": -27.58,
+    "clip": false
+   },
+   {
+    "name": "combat_misc",
+    "file": "sfx_combat_misc.wav",
+    "sec": 8.3,
+    "peak_dbfs": -2.09,
+    "rms_dbfs": -33.15,
+    "clip": false
+   },
+   {
+    "name": "ui_rewards",
+    "file": "sfx_ui_rewards.wav",
+    "sec": 15.3,
+    "peak_dbfs": -10.57,
+    "rms_dbfs": -41.78,
+    "clip": false
+   },
+   {
+    "name": "stress_32hits",
+    "file": "sfx_stress_32hits.wav",
+    "sec": 3.3,
+    "peak_dbfs": -2.43,
+    "rms_dbfs": -20,
+    "clip": false
+   }
+  ],
+  "note": "離線算繪（OfflineAudioContext，與遊戲同一條混音鏈）；全部未削峰；32 次命中壓力測試峰值見 stress_32hits"
+ },
+ "av_sync": [
+  {
+   "demo": "01_swordsman_basic",
+   "title": "劍士 普攻（輕型 20-35ms）",
+   "sx_at_impact_offsets_ms": [
+    0.2,
+    34.2
+   ],
+   "latency_ms": 42,
+   "fps": 41.0,
+   "hitstop_ms": 24
+  },
+  {
+   "demo": "02_swordsman_heavy",
+   "title": "劍士 破甲斬（一般 40-60ms）",
+   "sx_at_impact_offsets_ms": [
+    0.1,
+    61.1
+   ],
+   "latency_ms": 42,
+   "fps": 28.1,
+   "hitstop_ms": 51
+  },
+  {
+   "demo": "03_swordsman_ult_crit",
+   "title": "劍士 蓄力斬 暴擊（強力招式 100-130ms）",
+   "sx_at_impact_offsets_ms": [
+    -3.0,
+    -3.0,
+    0.0,
+    140.0
+   ],
+   "latency_ms": 42,
+   "fps": 33.7,
+   "hitstop_ms": 130
+  },
+  {
+   "demo": "04_berserker_ult",
+   "title": "狂戰士 重斧（巨斧・強力招式）",
+   "sx_at_impact_offsets_ms": [
+    -8.3,
+    -0.3,
+    139.7
+   ],
+   "latency_ms": 42,
+   "fps": 35.4,
+   "hitstop_ms": 130
+  },
+  {
+   "demo": "05_assassin_crit",
+   "title": "刺客 毒刃 暴擊（匕首・80-110ms）",
+   "sx_at_impact_offsets_ms": [
+    -9.1,
+    -0.1,
+    115.9
+   ],
+   "latency_ms": 42,
+   "fps": 42.0,
+   "hitstop_ms": 106
+  },
+  {
+   "demo": "06_mage_fire",
+   "title": "法師 炎爆（火）",
+   "sx_at_impact_offsets_ms": [
+    -0.3,
+    -0.3,
+    90.7
+   ],
+   "latency_ms": 42,
+   "fps": 30.3,
+   "hitstop_ms": 81
+  },
+  {
+   "demo": "07_mage_ice",
+   "title": "法師 冰縛（冰）",
+   "sx_at_impact_offsets_ms": [
+    -3.1,
+    59.9
+   ],
+   "latency_ms": 42,
+   "fps": 20.9,
+   "hitstop_ms": 50
+  },
+  {
+   "demo": "08_cleric_holy",
+   "title": "神官 聖印（神聖）",
+   "sx_at_impact_offsets_ms": [
+    -8.2,
+    61.8
+   ],
+   "latency_ms": 42,
+   "fps": 30.9,
+   "hitstop_ms": 58
+  },
+  {
+   "demo": "09_cleric_heal",
+   "title": "神官 祈癒（治療：不震動、不停頓）",
+   "sx_at_impact_offsets_ms": [],
+   "latency_ms": 42,
+   "fps": 35.4,
+   "hitstop_ms": null
+  },
+  {
+   "demo": "10_boss_telegraph_hit",
+   "title": "草原首領 哥布林戰酋 預告→重擊",
+   "sx_at_impact_offsets_ms": [
+    -2.9,
+    0.1
+   ],
+   "latency_ms": 42,
+   "fps": 31.8,
+   "hitstop_ms": 76
+  },
+  {
+   "demo": "11_boss_defeat",
+   "title": "草原首領 擊破（倒地演出）",
+   "sx_at_impact_offsets_ms": [
+    -0.1,
+    -0.1,
+    -0.1,
+    149.9
+   ],
+   "latency_ms": 42,
+   "fps": 33.9,
+   "hitstop_ms": 130
+  },
+  {
+   "demo": "12_undead_hit",
+   "title": "亡靈族 受擊反應（骷髏）",
+   "sx_at_impact_offsets_ms": [
+    0.3,
+    70.3
+   ],
+   "latency_ms": 42,
+   "fps": 42.9,
+   "hitstop_ms": 60
+  }
+ ],
+ "audit": {
+  "asset_map": [
+   {
+    "asset": "index.html SFX（8-bit 方波／噪音，17 個）",
+    "usage": "enc 遭遇、hurt 受擊、miss 閃避、crit 格擋、win/lose、ui、buff/heal/holy（城鎮與事件）、slash（強化錘）、hit（擊破）",
+    "status": "改由分層音效取代（同名介面不變）；舊函式保留為 SFX8（復古模式的勝敗音）"
+   },
+   {
+    "asset": "v7_fx.js SN7 分層音效（33 個）",
+    "usage": "130 個主動技能配方的揮動／施法／元素音、狀態施加與跳傷",
+    "status": "保留（品質良好）；加上閘門、優先級、同時發音上限，經新的限制器"
+   },
+   {
+    "asset": "index.html BGM 8-bit（21 首：title/town/field/f_*×8/b_*×7/battle/boss）",
+    "usage": "舊場景音樂",
+    "status": "不符合管弦方向 → 保留為「復古 8-bit」選項；預設改為新製 19 首管弦曲"
+   },
+   {
+    "asset": "v7 技能配方（130 主動）",
+    "usage": "每招專屬畫面＋音效",
+    "status": "保留；全部 130 招都有配方，新系統依重量疊加命中停頓／震動／命中層"
+   },
+   {
+    "asset": "PFX（CS/CB/CM/FO/MT）＋ fx_*.webp 26 張序列圖",
+    "usage": "普攻、魔物技能、命中碎屑",
+    "status": "保留；PFX.impact 改寫為依重量的命中（原本固定 60～170ms 停頓、白閃過強）"
+   },
+   {
+    "asset": "魔物動作圖 mob_*（188 種）",
+    "usage": "_a1/_a2 出手、_a3 重擊、_lose 倒地（rtArtKey 切換）",
+    "status": "沿用；178 種有 a1/a2/lose，38 種有 a3；10 種缺動作圖"
+   }
+  ],
+  "problems": [
+   "新舊混用：同一場戰鬥裡技能是 v7 擬真分層音，受擊／閃避／格擋／擊破是 8-bit 方波",
+   "視聽不同步：受擊、閃避、格擋音在邏輯當下播放，比畫面命中早 170～480ms",
+   "普攻沒有命中音（只有畫面）；魔物沒有受擊／倒地聲，擊破用 8-bit 噪音",
+   "舊命中停頓固定 60～170ms，不分技能重量；普攻也有大白閃、暴擊整片白閃",
+   "震動整個戰鬥區（含 DANGER 預告橫幅）；只有開／關，沒有強度",
+   "沒有同時發音上限與優先級：多段、範圍、跳傷同時觸發會堆疊",
+   "重新整理還原／斷線重建時 rtFx、PFX、SFX 會跟著重播已完成的演出",
+   "開機時舊 8-bit BGM 可能在新系統接手前就開始播（已處理：接手時停掉，避免新舊同時播放）",
+   "手機自動播放：原本只有 resume，沒有 iOS 靜音解鎖",
+   "舊即時戰鬥另有 RTK.hs 動畫保留（暫停本機步進等演出播完，不影響伺服器步數）：維持原樣未改"
+  ],
+  "recovery_check": {
+   "pr.rec（斷線恢復重建）": {
+    "sync": 0,
+    "sx": 0,
+    "pops": 0,
+    "fxConsumed": true,
+    "within350": 0,
+    "after": 1
+   },
+   "booting（重新整理還原）": {
+    "sync": 0,
+    "sx": 0,
+    "pops": -1,
+    "fxConsumed": true,
+    "within350": 0,
+    "after": 1
+   },
+   "replay 無 pr（開機重播）": {
+    "sync": 0,
+    "sx": 0,
+    "pops": -1,
+    "fxConsumed": true,
+    "within350": 0,
+    "after": 1
+   }
+  },
+  "music_switch_check": {
+   "town": "town",
+   "field": {
+    "cur": "r_plain",
+    "fading": [
+     "town"
+    ]
+   },
+   "boss": {
+    "cur": "boss",
+    "ph": 1,
+    "fading": []
+   },
+   "boss_hp40": {
+    "cur": "boss",
+    "ph": 2
+   },
+   "victory": {
+    "cur": "victory"
+   },
+   "after_victory": {
+    "cur": "r_plain",
+    "scene": "r_plain",
+    "old": false
+   },
+   "retro": {
+    "mine": null,
+    "old": "f_plain",
+    "timer": true
+   },
+   "orch_again": {
+    "mine": "r_plain",
+    "old": "r_plain",
+    "timer": false
+   },
+   "errs": []
+  },
+  "missing_action_frames": [
+   "mxaiae",
+   "mxaiaf",
+   "mxaiag",
+   "mxaiba",
+   "mxaibd",
+   "mxaibe",
+   "mxaibf",
+   "mxaibg",
+   "mxaibh",
+   "mxajbg"
+  ]
+ }
+}
