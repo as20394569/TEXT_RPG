@@ -7,6 +7,11 @@ const P=AUTH.play={};let V=0,lastW=-1e15,trk=0,used=0,short=null;
 const tipVis=()=>{try{const t=document.getElementById('tip');return !!(t&&!t.hidden)}catch(e){return false}};
 const canStep=()=>!!(B&&B.rt&&!B.rt.done&&!MODAL&&!STORY&&!tipVis()&&!B.rt.paused);
 const dtMs=()=>50/((S&&S.rtSpd)||1);
+/* 首領預告／蓄力（只看遊戲狀態，決定段的切分；不改戰鬥邏輯）：
+   B.rtw 為敵人出招前搖：dg（危險技／毀滅一擊，畫面出現 ⚠ 預告）或 k==='chg'（首領開始蓄力）；B.chg＝蓄力中 */
+const TELE_MS=250;
+const teleW=()=>{const w=B&&B.rt&&B.rtw;return w&&(w.dg||w.k==='chg')?w:null};
+const telePend=()=>!!(B&&B.rt&&!B.rt.done&&(teleW()||B.chg));
 /* 新登記的邏輯計時器：rt 改為登記當下的虛擬時間（到期＝rt+ms） */
 function mark(){for(const id in AUTH.T){const t=AUTH.T[id];if(!t.__v){t.__v=1;t.rt=V}}}
 function nextDue(){let b=null;for(const id in AUTH.T){const t=AUTH.T[id],d=t.rt+t.ms;if(!b||d<b.d||(d===b.d&&+id<b.id))b={id:+id,d}}return b}
@@ -35,7 +40,7 @@ P.open=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.cq=nu
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
   const R=nres();replay(j.log||[],R);
   return Object.assign(hs(),{quiet:authQuiet(),vt:V,inRun:!!(RUN||B),res:R})};
-P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(60000,+j.want||1000)),end=V0+want;
+P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(60000,+j.want||1000));let end=V0+want,tele=0;
   const rec=(e,t0)=>{log.push(e);tm.push(Math.round(t0-V0))};
   const ke=['k',String(j.seed||''),String(j.dseed||'')];run1(ke,null,R);rec(ke,V);
   /* 玩家操作：閘門 enforce；非法的不執行不記錄 */
@@ -48,14 +53,17 @@ P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(600
     if(short!=null)return Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:'confirm',ask:short,ai,res:R,view:{run:!!RUN,battle:!!B},rollback:1});
     addErr(R,r);if(!r.a){for(const g of (r.gate||[name+':'+vv]))R.gate.push(g);continue}
     V=t;R.a++;mark();rec(e,V);for(let i=0;i<used;i++)rec(cs[i],V)}
-  /* 推進虛擬時間 */
+  /* 推進虛擬時間；預告／蓄力進行中：段長上限 TELE_MS（玩家看到預告後仍保有幾乎完整的反應時間） */
+  if(telePend()){end=Math.min(end,V0+TELE_MS);tele=1}
   let endR='more',sN=0,sT0=0,guard=0;
   const flushS=()=>{if(sN){rec(['s',sN],sT0);sN=0}};
   while(guard++<200000){const d=nextDue();
     if(d&&d.d<=V){flushS();const e=['t',d.id,V];rec(e,V);run1(e,null,R);continue}
     if(authQuiet()){endR='quiet';break}
     if(canStep()){const dt=dtMs();if(V+dt>end+1e-6){endR='more';break}
-      if(!sN)sT0=V;sN++;const r=authApply([['s',1]]);if(r.s)R.s++;else R.bad++;addErr(R,r);V+=dt;mark();continue}
+      if(!sN)sT0=V;sN++;const w0=teleW(),c0=!!B.chg;const r=authApply([['s',1]]);if(r.s)R.s++;else R.bad++;addErr(R,r);V+=dt;mark();
+      if(!authQuiet()&&(teleW()&&teleW()!==w0||B&&B.chg&&!c0)){tele=2;endR='more';break}   /* 預告剛出現：立刻結束本段讓客戶端顯示 */
+      continue}
     flushS();
     if(d){if(d.d<=end){V=Math.max(V,d.d);continue}V=Math.max(V,end);endR='more';break}
     /* 戰鬥卡住保險（距上次操作 ≥9 秒、戰鬥中、沒有計時器也無法推進；兩次間隔 ≥10 秒） */
@@ -63,7 +71,7 @@ P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(600
       if(tw<=end){V=tw;const e=['w',tw];rec(e,V);run1(e,null,R);continue}V=Math.max(V,end);endR='more';break}
     endR='input';break}
   flushS();
-  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:endR,res:R,view:{run:!!RUN,battle:!!B}});
+  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:endR,res:R,view:{run:!!RUN,battle:!!B}});if(tele)out.tele=tele;
   if(endR==='quiet'){const st={S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s.slice(),tseq:AUTH.tseq,lastT:Math.ceil(V)};st.info=authInfo();out.state=st}
   return out};
 /* 測試／除錯：目前畫面上可按的按鈕與狀態 */

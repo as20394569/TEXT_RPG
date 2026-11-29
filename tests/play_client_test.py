@@ -140,7 +140,20 @@ async def main():
             r = await pg.evaluate("()=>({pr:!!AUTH.pr,run:AUTH.pr&&AUTH.pr.run,k:AUTH.pr&&AUTH.pr.k,R:!!RUN,end:AUTH.pr&&AUTH.pr.end})")
             s = [x for x in reqs('play/step', 2) if x['b'].get('run') == 'r2']
             rec('重新登入：char/state 帶 play → play/state 重建 → 接續要下一段', len(reqs('play/state')) == n0 + 1 and r['pr'] and r['run'] == 'r2' and r['R'] and r['k'] == 2 and len(s) == 1, r)
-            # 旗標關閉（線上角色）：沿用票券流程
+            # 戰鬥手動操作優先送出：緩衝還有 2 秒（> 預取門檻 600ms）時，rtAuto 不等門檻立即送 step
+            await pg.wait_for_timeout(300)
+            r = await pg.evaluate("()=>{const pr=AUTH.pr;pr.end='more';pr.q.push({i:0,t:0,sd:0,log:[],tm:[],vt:2000,end:'more'});return {k:pr.k,busy:pr.busy,inf:!!pr.inf}}")
+            kq = r['k'] + 1; n0 = len(reqs('play/step', kq))
+            await pg.wait_for_timeout(300)
+            idle = len(reqs('play/step', kq)) - n0
+            t0 = time.time(); await pg.evaluate("()=>ACT.rtAuto()")
+            for _ in range(40):
+                if len(reqs('play/step', kq)) > n0 + idle: break
+                await pg.wait_for_timeout(25)
+            sq = reqs('play/step', kq)[n0 + idle:]
+            dt = sq and sq[0]['tin'] - t0
+            rec('手動戰鬥操作（rtAuto）：不等預取門檻，立刻送出 step（帶該操作）', idle == 0 and len(sq) >= 1 and [a[0] for a in sq[0]['b']['acts']] == ['rtAuto'] and dt < 0.35,
+                [r, idle, dt and round(dt, 3), sq and sq[0]['b']['acts']])
             ST['play'] = None; ST['flags'] = {'auth': True, 'play': False}
             r = await pg.evaluate("""async()=>{AUTH.pr=null;B=null;RUN=null;STORY=null;MODAL=null;AUTH.T={};S=JSON.parse(localStorage.getItem(KEY));TAB='town';ONL.flags.play=false;render();
               const n=0;ACT.startRun(0);await new Promise(r=>setTimeout(r,1500));return {pr:!!AUTH.pr,run:!!RUN,log:AUTH.log.length}}""")
