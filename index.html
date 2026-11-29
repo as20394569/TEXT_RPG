@@ -2947,7 +2947,7 @@ function evPick(i){const v=RUN.view,o=v.ev.o[i];if(!o||v.phase!=='ask'||evLack(o
   const d=R(1,20),mod=Math.floor(S.attr[o.a]/4),dc=o.dc+RUN.area*3,ok=d===20||(d!==1&&d+mod>=dc);
   /* 結果當場結算（伺服器重播沒有計時器，舊版用 setInterval 結算會讓線上獎勵不入帳）；擲骰動畫只是畫面效果 */
   const out=ok?o.ok:o.ng;v.phase='done';v.r={d,mod,dc,ok,a:o.a};v.text=you(out.t);v.gain=applyOut(out,ok&&d===20,v.fate);evTwist(v,ok,d);if(ok)track('check');save();
-  EVANIM={st:RUN.step,t:Date.now()+700};render();try{if(typeof AUTH==='undefined'||!AUTH.worker)setTimeout(()=>{EVANIM=null;if(RUN&&RUN.view&&RUN.view.type==='event')render()},720)}catch(e){}}
+  EVANIM={st:RUN.step,t:Date.now()+700};render();try{if(typeof AUTH==='undefined'||!AUTH.worker)(typeof AUTH_ST==='function'?AUTH_ST:setTimeout)(()=>{EVANIM=null;try{if(RUN&&RUN.view&&RUN.view.type==='event')render()}catch(e){}},720)}catch(e){}}   /* 只用原生計時器（AUTH_ST）：不得登記成邏輯計時器，否則線上客戶端重播時計時器編號與伺服器錯開，戰鬥結束計時器不會觸發而卡住 */
 var EVANIM=null;
 function evTwist(v,ok,d){const T=['atk','def','luck'],N={atk:'劍之紋',def:'盾之紋',luck:'星之紋'};
   if(d===20){const x=rollGear(dropTier(RUN.area),2,undefined,undefined,GDROP6.EVT);if(x){minG(x);v.gain.push('大成功獎勵：'+gearName(x));RUN.loot.items.push(gearName(x))}}

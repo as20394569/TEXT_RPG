@@ -104,6 +104,23 @@ async function main() {
     assert.deepStrictEqual(r3.tm, chunks[k].tm); assert.strictEqual(r3.h, chunks[k].h); assert.strictEqual(r3.end, chunks[k].end);
   }
   console.log('(2) kill/reopen at chunk', K, 'and continue: identical logs, tm, h');
+  // (2b) 在「閒置推進」的段後砍掉重開（該段除了 k 之外沒有紀錄，結束時間只存在 worker 記憶體）：伺服器帶回上一段的 ve 後續推必須完全一致
+  const tail = c => { const L = c.log.length - 1, e = c.log[L]; return e[0] === 's' ? 0 : c.vt - c.tm[L]; };   // 段尾閒置推進（毫秒）
+  let idle = chunks.map((c, i) => i).filter(i => i > 0 && i < chunks.length - 1 && tail(chunks[i]) > 20);
+  if (!idle.length) idle = [Math.floor(chunks.length / 3), Math.floor(chunks.length / 2) + 1];
+  let nIdle = 0;
+  for (const I of idle.slice(0, 3)) {
+    const w4 = new Wk(); await w4.ready;
+    const o4 = await w4.call(Object.assign({ op: 'open' }, base, { log: [].concat(...chunks.slice(0, I + 1).map(c => c.log)) }));
+    assert.strictEqual(o4.h, chunks[I].h);
+    for (let k = I + 1; k < Math.min(chunks.length, I + 12); k++) {
+      const r4 = await w4.call(Object.assign({}, sent[k], { v0: chunks[k - 1].ve }));
+      assert.deepStrictEqual(r4.log, chunks[k].log, 'idle resume log differs at chunk ' + k + ' (killed after ' + I + ')');
+      assert.strictEqual(r4.h, chunks[k].h); assert.strictEqual(r4.end, chunks[k].end);
+    }
+    w4.kill(); nIdle++;
+  }
+  console.log('(2b) kill after idle chunk', idle.slice(0, 3).join(','), 'resume with v0: identical', nIdle);
 
   // (3) 確認框：開局後在第一個 input 停點送 retreatAsk（需要確認），先不給 cq
   const ki = chunks.findIndex((c, i) => i > 0 && c.end === 'input' && c.view.run && !c.view.battle);

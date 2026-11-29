@@ -186,7 +186,7 @@ def init_db():
             c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
     pcols = {r['name'] for r in c.execute('PRAGMA table_info(play_runs)')}   # authoritative1：play_runs 舊庫補欄位
     for col in ('ver0 INTEGER', 'S0 TEXT', 'ui0 TEXT', 'rng0 TEXT', 'seed0 TEXT', 'tseq0 INTEGER', 'lastT0 INTEGER', 'log TEXT', 'tm TEXT',
-                'k INTEGER', 'last TEXT', 'vt INTEGER', 'started INTEGER', 'updated INTEGER'):
+                'k INTEGER', 'last TEXT', 'vt INTEGER', 'started INTEGER', 'updated INTEGER', 'rkey TEXT'):
         if col.split()[0] not in pcols:
             c.execute('ALTER TABLE play_runs ADD COLUMN ' + col)
     for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
@@ -1061,7 +1061,7 @@ CREATE TABLE IF NOT EXISTS batches(acc_id INTEGER, bid TEXT, ver INTEGER, ts INT
 CREATE TABLE IF NOT EXISTS google_accounts(sub TEXT PRIMARY KEY, acc_id INTEGER UNIQUE, email TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, diff TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS play_runs(acc_id INTEGER PRIMARY KEY, run TEXT NOT NULL, ver0 INTEGER, S0 TEXT, ui0 TEXT, rng0 TEXT, seed0 TEXT, tseq0 INTEGER, lastT0 INTEGER,
-  log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER);
+  log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER, rkey TEXT);
 CREATE TABLE IF NOT EXISTS play_done(acc_id INTEGER PRIMARY KEY, run TEXT, k INTEGER, resp TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS acct_cos(acc_id INTEGER, cid TEXT, ts INTEGER, PRIMARY KEY(acc_id,cid));
 CREATE TABLE IF NOT EXISTS acct_cos_sel(acc_id INTEGER PRIMARY KEY, cid TEXT);
@@ -1329,6 +1329,13 @@ def new_seed():
             SEED_TEST[0] += 1
             return hashlib.sha256(b'seedtest:%d' % SEED_TEST[0]).hexdigest()[:32]
     return _sec.token_hex(16)
+def play_seeds(rkey, k):
+    """探索第 k 段的秘密種子：由這趟探索的秘密金鑰（只存在伺服器）與段號決定。
+    同一段重算（worker 中斷後重試、確認框重送）一定拿到同一組種子，不會重抽；舊探索（沒有金鑰）沿用每次新種子。"""
+    if not rkey:
+        return new_seed(), new_seed()
+    h = lambda t: hashlib.sha256(('%s:%s:%d' % (rkey, t, k)).encode()).hexdigest()[:32]
+    return h('s'), h('d')
 def char_state(r, full=True):
     seeds = json.loads(r['seeds'] or '{}'); ne = max(int(k) for k in seeds) if seeds else r['ep']
     o = {'ver': r['ver'], 'ep': r['ep'], 'next': {'ep': ne, 'seed': seeds.get(str(ne))} if seeds else None, 'gv': SIM.ver, 'lv': r['lv'], 'gold': r['gold']}
@@ -1803,6 +1810,8 @@ for a in ('info', 'claim'):
 PLAY_MAX = int(os.environ.get('RANK_PLAY_MAX', '6'))
 PLAY_IDLE = float(os.environ.get('RANK_PLAY_IDLE', '180'))         # 秒：閒置回收
 PLAY_WANT, PLAY_SLACK = 2000, min(15000, int(os.environ.get('RANK_PLAY_SLACK') or 15000))   # 測試可調小（只能更嚴格）
+if SEED_TEST is not None and os.environ.get('RANK_PLAY_SLACK_TEST'):   # 只在可重現種子的測試模式：放寬實際時間預算，讓兩台測試伺服器的分段一致
+    PLAY_SLACK = int(os.environ['RANK_PLAY_SLACK_TEST'])
 #                                 # 每段最多 2 秒虛擬時間；虛擬時間累計 ≤ 實際經過＋15 秒
 PLAY_ACTS, PLAY_CQ = 40, 20
 PLAY_ENDS = ('more', 'input', 'quiet', 'confirm')
@@ -1915,6 +1924,8 @@ def play_chunk(r):
     log, tm = r.get('log'), r.get('tm')
     need(isinstance(log, list) and log and log[0][:1] == ['k'] and isinstance(tm, list) and len(tm) == len(log), 503, 'play error')
     ch = {k: r.get(k) for k in ('log', 'tm', 'vt', 'end', 'h', 'hcore', 'res', 'view')}
+    if isinstance(r.get('ve'), (int, float)) and not isinstance(r.get('ve'), bool):
+        ch['ve'] = r['ve']                                              # 段結束的精確虛擬時間：下一段帶回 worker（重建後補回閒置推進）
     ch['vt'] = max(0, int(ch['vt'] or 0))
     if r.get('ask'):
         ch['ask'] = str(r['ask'])[:200]
@@ -1928,11 +1939,16 @@ def play_open(w, pr):
     r = w.call({'op': 'open', 'S': pr['S0'], 'ui': json.loads(pr['ui0'] or '{}'), 'rng': json.loads(pr['rng0']) if pr['rng0'] else None,
                 'seed': pr['seed0'], 'tseq': pr['tseq0'], 'lastT': pr['lastT0'], 'log': json.loads(pr['log'] or '[]')}, 60)
     want = (json.loads(pr['last'])['chunk'] or {}).get('h') if pr['last'] else None
-    if not r.get('ok') or (want is not None and r.get('h') != want):
+    if not r.get('ok'):
         with tx() as c:
             c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen', 'run': pr['run'], 'k': pr['k'], 'want': want, 'got': r.get('h'), 'ok': r.get('ok')})[:20000], now_ms()))
         play_kill(pr['acc_id'])
         raise Err(503, 'replay mismatch')
+    if want is not None and r.get('h') != want:
+        # 已提交的紀錄才是權威：重建結果與記錄的指紋不同（例如探索途中遊戲檔更新）時記錄下來，但以紀錄重播出的狀態繼續，
+        # 不再回 503 讓玩家永久卡在探索中；客戶端下一段比對指紋不符會自動以 play/state 完整重播，與伺服器一致
+        with tx() as c:
+            c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-accept', 'run': pr['run'], 'k': pr['k'], 'want': want, 'got': r.get('h')})[:20000], now_ms()))
     w.run, w.k = pr['run'], pr['k']
 def play_settle(c, aid, r, ch, st, run, k):
     """end='quiet'：寫入角色（kind='play'），清除 play_runs，回傳 settled（同 char_state）"""
@@ -1961,8 +1977,8 @@ def play_commit(aid, run, k, ch, st, d, new=None):
             out = {'run': run, 'k': k, 'chunk': ch}
             t = now_ms()
             if new is not None:
-                c.execute('INSERT INTO play_runs(acc_id,run,ver0,S0,ui0,rng0,seed0,tseq0,lastT0,log,tm,k,last,vt,started,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t))
+                c.execute('INSERT INTO play_runs(acc_id,run,ver0,S0,ui0,rng0,seed0,tseq0,lastT0,log,tm,k,last,vt,started,updated,rkey) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t, new.get('rkey')))
             if ch['end'] == 'quiet':
                 ch['settled'] = play_settle(c, aid, r, ch, st, run, k)
                 c.execute('INSERT OR REPLACE INTO play_done(acc_id,run,k,resp,ts) VALUES(?,?,?,?,?)', (aid, run, k, json.dumps(out, ensure_ascii=False), t))
@@ -1995,13 +2011,14 @@ def play_start(d):
             return 409, dict(char_state(r), error='ticket')
         t = now_ms(); run = _sec.token_hex(8)
         t0 = max(t, int(r['lastT'] or 0))   # 探索的虛擬時鐘從伺服器現在時間起算（不是上次城鎮操作時間），每日判定與伺服器同一天
-        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': r['ui'] or '{}', 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': t0, 'started': t}
+        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': r['ui'] or '{}', 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': t0, 'started': t, 'rkey': new_seed()}
+        sd0, dd0 = play_seeds(new['rkey'], 0)
         w = play_worker(aid)
         try:
             o = w.call({'op': 'open', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'seed': None, 'tseq': r['tseq'], 'lastT': t0, 'log': []}, 60)
             need(o.get('ok'), 503, 'play error')
             w.run, w.k = None, -1
-            res = w.call({'op': 'step', 'acts': [act], 'want': want, 'seed': new_seed(), 'dseed': new_seed(), 'now': t0}, 60)
+            res = w.call({'op': 'step', 'acts': [act], 'want': want, 'seed': sd0, 'dseed': dd0, 'now': t0}, 60)
         except Err:
             play_kill(aid); raise
         except Exception:
@@ -2058,7 +2075,9 @@ def play_step(d):
         w = play_worker(aid)
         try:
             play_open(w, pr)
-            res = w.call({'op': 'step', 'acts': acts, 'want': want, 'seed': new_seed(), 'dseed': new_seed(), 'now': max(pr['started'], pr['lastT0'] or 0) + int(pr['vt'] or 0)}, 60)
+            v0 = ((json.loads(pr['last']) or {}).get('chunk') or {}).get('ve') if pr['last'] else None
+            sd, dd = play_seeds(pr['rkey'] if 'rkey' in pr.keys() else None, k)
+            res = w.call({'op': 'step', 'acts': acts, 'want': want, 'seed': sd, 'dseed': dd, 'now': max(pr['started'], pr['lastT0'] or 0) + int(pr['vt'] or 0), 'v0': v0}, 60)
         except Err:
             raise
         except Exception:
