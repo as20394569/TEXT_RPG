@@ -28,6 +28,7 @@ function run1(e,cs,R){const k=e[0];let r;
   else if(k==='t'){V=Math.max(V,+e[2]||0);r=authApply([e]);if(r.t)R.t++;else R.bad++}
   else if(k==='w'){V=Math.max(V,+e[1]||0);lastW=V;r=authApply([e]);if(!r.w)R.bad++}
   else if(k==='c')return;
+  else if(k==='k'){if(isFinite(+e[3])&&+e[3]>0)V=Math.max(V,+e[3]);r=authApply([e.slice(0,3)]);if(r.bad)R.bad++}   /* 段開頭：還原上一段結束時的精確虛擬時間（閒置推進不會留下其他紀錄） */
   else{r=authApply([e]);if(r.bad)R.bad++}
   mark();addErr(R,r)}
 function replay(log,R){for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;
@@ -40,9 +41,10 @@ P.open=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.cq=nu
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
   const R=nres();replay(j.log||[],R);
   return Object.assign(hs(),{quiet:authQuiet(),vt:V,inRun:!!(RUN||B),res:R})};
-P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(60000,+j.want||1000));let end=V0+want,tele=0;
+P.step=function(j){if(isFinite(+j.v0)&&+j.v0>V)V=+j.v0;   /* 伺服器帶回上一段的精確結束時間：worker 重建後補回閒置推進的時間（必須在計算段起點前） */
+  const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(60000,+j.want||1000));let end=V0+want,tele=0;
   const rec=(e,t0)=>{log.push(e);tm.push(Math.round(t0-V0))};
-  const ke=['k',String(j.seed||''),String(j.dseed||'')];run1(ke,null,R);rec(ke,V);
+  const ke=['k',String(j.seed||''),String(j.dseed||''),V];run1(ke,null,R);rec(ke,V);
   /* 玩家操作：閘門 enforce；非法的不執行不記錄 */
   let ai=-1;for(const a of (j.acts||[])){ai++;if(!Array.isArray(a)||typeof a[0]!=='string'){R.gate.push('bad');continue}
     const name=a[0],v0=a[1],vv=(v0==null||typeof v0==='object')?null:(typeof v0==='number'?v0:String(v0).slice(0,80));
@@ -71,7 +73,7 @@ P.step=function(j){const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(600
       if(tw<=end){V=tw;const e=['w',tw];rec(e,V);run1(e,null,R);continue}V=Math.max(V,end);endR='more';break}
     endR='input';break}
   flushS();
-  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),end:endR,res:R,view:{run:!!RUN,battle:!!B}});if(tele)out.tele=tele;
+  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),ve:V,end:endR,res:R,view:{run:!!RUN,battle:!!B}});if(tele)out.tele=tele;
   if(endR==='quiet'){const st={S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s.slice(),tseq:AUTH.tseq,lastT:Math.ceil(V)};st.info=authInfo();out.state=st}
   return out};
 /* 測試／除錯：目前畫面上可按的按鈕與狀態 */

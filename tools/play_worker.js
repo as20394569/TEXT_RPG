@@ -67,7 +67,7 @@ async function run(j) {
     NSTEP++;
     setVT(j.now);
     let r;
-    try { r = call('AUTH.play.step', { acts: j.acts || [], want: j.want, seed: j.seed, dseed: j.dseed, now: j.now }); }
+    try { r = call('AUTH.play.step', { acts: j.acts || [], want: j.want, seed: j.seed, dseed: j.dseed, now: j.now, v0: j.v0 }); }
     catch (e) { try { await rebuild(); } catch (x) { BASE = null; W = null; } return { ok: false, error: String(e && e.message || e).slice(0, 300) }; }
     if (r.rollback) { delete r.rollback; const o = await rebuild(); r.h = o.h; r.hcore = o.hcore; r.log = []; r.tm = []; r.vt = 0; return Object.assign({ ok: true }, r); }
     CHUNKS.push(r.log);

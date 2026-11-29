@@ -269,25 +269,27 @@ def c1(srv):
 def c2_script(srv, kill_at):
     p = P(srv, 'pitdet'); info = {'killed': None}
     p.start()
-    if kill_at is not None:
-        p.drive(until=lambda k, ch: k >= kill_at)
-        pids = srv.workers(); info['killed'] = pids
-        for pid in pids:
-            try: os.kill(pid, signal.SIGKILL)
-            except Exception as e: info.setdefault('kill_err', []).append(repr(e))
-        time.sleep(.5); info['after_kill'] = srv.workers()
-        info['k_at_kill'] = p.k; info['end_at_kill'] = p.chunks[p.k].get('end')
-    ch = p.drive(); info['workers_after'] = srv.workers()
+    def killer(k, ch):          # 在同一個 drive 迴圈內砍 worker：自動驅動的選擇狀態不中斷，兩台伺服器送出的操作序列相同
+        if kill_at is not None and info['killed'] is None and k >= kill_at:
+            pids = srv.workers(); info['killed'] = pids
+            for pid in pids:
+                try: os.kill(pid, signal.SIGKILL)
+                except Exception as e: info.setdefault('kill_err', []).append(repr(e))
+            time.sleep(.5); info['after_kill'] = srv.workers()
+            info['k_at_kill'] = p.k; info['end_at_kill'] = ch.get('end')
+        return False
+    ch = p.drive(until=killer); info['workers_after'] = srv.workers(); info['n503'] = p.n503
     return p, ch, info
 def c2(_srv):
     K = '2 決定性／恢復：worker 被 SIGKILL 後繼續，最終 S 與全新伺服器同流程相同'
     sa = sb = None
     try:
         with ThreadPoolExecutor(2) as ex:
-            fa = ex.submit(lambda: Srv(PORT + 1, 'detA')); fb = ex.submit(lambda: Srv(PORT + 2, 'detB'))
+            fa = ex.submit(lambda: Srv(PORT + 1, 'detA', env={'RANK_PLAY_SLACK_TEST': '3600000'})); fb = ex.submit(lambda: Srv(PORT + 2, 'detB', env={'RANK_PLAY_SLACK_TEST': '3600000'}))
             sa, sb = fa.result(), fb.result()
             ra = ex.submit(c2_script, sa, 3); rb = ex.submit(c2_script, sb, None)
             (pa, cha, ia), (pb, chb, ib) = ra.result(), rb.result()
+        json.dump({'a': {k: pa.chunks[k] for k in sorted(pa.chunks)}, 'b': {k: pb.chunks[k] for k in sorted(pb.chunks)}}, open('/tmp/c2dbg.json', 'w'), ensure_ascii=False, default=str)
         Sa, Sb = S_of(cha.get('settled') or {}), S_of(chb.get('settled') or {})
         d = sdiff(Sa, Sb); ha = [pa.chunks[k].get('h') for k in sorted(pa.chunks)]; hb = [pb.chunks[k].get('h') for k in sorted(pb.chunks)]
         same_seeds = [c.get('log', [[None]])[0] for c in pa.chunks.values()][:3] == [c.get('log', [[None]])[0] for c in pb.chunks.values()][:3]
@@ -507,6 +509,9 @@ async def until(pg, js, sec=20, step=300, drive=False):
 async def bmatch(pg, p):
     s = p.state('web'); c = await pg.evaluate("()=>({h:authHash(JSON.stringify(S)),ver:AUTH.ver,gold:S.gold,st:AUTH.st,pr:!!AUTH.pr})")
     return s.get('h') == c['h'] and s.get('ver') == c['ver'], dict(c, sh=s.get('h'), sver=s.get('ver'), sgold=s.get('gold'))
+DIAG = """()=>{const pr=AUTH.pr;let d=null;try{d=(%s)()}catch(e){d='drive err '+e}
+  return {drive:d,pr:pr?{k:pr.k,end:pr.end,q:pr.q.length,qi:pr.q.map(c=>[c.i,c.log.length,c.t,c.vt,c.end]).slice(0,3),inf:!!pr.inf,pend:pr.pend.length,busy:pr.busy,fail:pr.fail,retry:pr.retryAt-Date.now(),needRec:pr.needRec,rec:pr.rec,recN:pr.recN,mism:pr.mism,bad:pr.bad}:null,
+   lastErr:(AUTH.prx||{}).lastErr||null,lastRec:(AUTH.prx||{}).lastRec||null,B:B?{rt:!!B.rt,done:!!(B.rt&&B.rt.done),paused:!!(B.rt&&B.rt.paused),hp:B.hp,auto:!!B.auto}:null,RUN:RUN?{step:RUN.step,view:RUN.view&&RUN.view.type}:null,MODAL:MODAL&&MODAL.k||null,STORY:!!STORY,tip:!!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden),st:AUTH.st,hidden:document.hidden}}""" % DRIVE
 RUN_DONE = "()=>!AUTH.pr&&!RUN&&!B&&AUTH.on&&!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet()"
 async def browser(srv):
     from harness import page, ensure_server
@@ -543,8 +548,9 @@ async def browser(srv):
             t0 = time.time(); done = started and await until(pg, RUN_DONE, 300, 400, drive=True); wall = time.time() - t0   # 沒走伺服器權威開局就不等（快速失敗）
             await pg.wait_for_timeout(1500)
             m, info = await bmatch(pg, p); r1 = p.row(); pr = p.play_rows()
+            dg = None if done else {'client': await pg.evaluate(DIAG), 'server': [{'k': x['k'], 'last_end': (json.loads(x['last'] or '{}').get('chunk') or {}).get('end')} for x in (pr or [])]}
             rec(K, ok1 and ok2 and started and done and m and r1['ver'] > v0 and pr == [],
-                {'create': [ok1, ok2], 'flags': flag, 'started': started, 'done': done, 'wall_s': round(wall, 1), 'match': info, 'ver': [v0, r1['ver']], 'play_runs': None if pr is None else len(pr), 'errs': pg.errs[:3]})
+                {'create': [ok1, ok2], 'flags': flag, 'started': started, 'done': done, 'wall_s': round(wall, 1), 'match': info, 'ver': [v0, r1['ver']], 'play_runs': None if pr is None else len(pr), 'errs': pg.errs[:3], 'diag': dg})
         try: await c9()
         except Exception as e: rec('9 瀏覽器：登入→建角→介面開始探索→結束→伺服器／客戶端指紋一致', False, {'exception': repr(e)[:300], 'tb': traceback.format_exc()[-600:]})
         async def c10():
@@ -559,9 +565,9 @@ async def browser(srv):
             restored = await until(pg, "()=>AUTH.on&&!!(AUTH.pr||RUN||B)", 30)
             t0 = time.time(); done = await until(pg, RUN_DONE, 300, 400, drive=True); wall = time.time() - t0
             await pg.wait_for_timeout(1500)
-            m, info = await bmatch(pg, p); r1 = p.row()
+            m, info = await bmatch(pg, p); r1 = p.row(); dg = None if done else {'client': await pg.evaluate(DIAG), 'server': [{k: x[k] for k in ('k',)} | {'last_end': (json.loads(x['last'] or '{}').get('chunk') or {}).get('end')} for x in (p.play_rows() or [])]}
             rec(K, started and inb and restored and done and m and r1['ver'] > v0 and not pg.errs,
-                {'started': started, 'in_battle_before_reload': inb, 'k_before': k_before, 'restored': restored, 'done': done, 'wall_s': round(wall, 1), 'match': info, 'ver': [v0, r1['ver']], 'errs': pg.errs[:3]})
+                {'started': started, 'in_battle_before_reload': inb, 'k_before': k_before, 'restored': restored, 'done': done, 'wall_s': round(wall, 1), 'match': info, 'ver': [v0, r1['ver']], 'errs': pg.errs[:3], 'diag': dg})
         if p is not None:
             try: await c10()
             except Exception as e: rec('10 瀏覽器：戰鬥中重新整理→鏡像恢復並播完、無 JS 錯誤', False, {'exception': repr(e)[:300], 'tb': traceback.format_exc()[-600:]})

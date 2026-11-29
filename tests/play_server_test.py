@@ -94,7 +94,7 @@ try:
     time.sleep(5)
     c, j = post('/api/play/step', A(run=run, k=k + 1, acts=[], want=0)); ok('閒置回收後重建繼續', c == 200 and j['k'] == k + 1, (c, j)); k += 1
     open(BAD, 'w').close(); kill_worker()
-    c, j = post('/api/play/step', A(run=run, k=k + 1, acts=[], want=0)); ok('重建 h 不一致 → 503 並記錄', c == 503 and j.get('error') == 'replay mismatch', (c, j))
+    c, j = post('/api/play/step', A(run=run, k=k + 1, acts=[], want=0)); ok('重建 h 不一致 → 記錄後以紀錄重播的狀態繼續（不再 503 卡住）', c == 200 and j['k'] == k + 1, (c, j)); k += 1
     dbc = sqlite3.connect(tmp + '/game.db')
     ok('mismatch 表有 reopen 紀錄', dbc.execute("SELECT COUNT(*) FROM mismatch WHERE diff LIKE '%reopen%'").fetchone()[0] >= 1)
     os.remove(BAD)
