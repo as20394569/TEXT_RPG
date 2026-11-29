@@ -128,6 +128,7 @@ const AUTH_NOLOG2=/^(mk[A-Z]|mail[A-Z]|dly[A-Z]|onlGCreate$)/;   /* 由伺服器
 AUTH.q=[];AUTH.b0=null;AUTH.next=null;AUTH.infl=0;AUTH.mode='';AUTH.booting=0;AUTH.toff=0;AUTH.daily='';AUTH.adoptQ=null;
 const authOnFlag=()=>!!(typeof ONL!=='undefined'&&ONL.flags&&ONL.flags.auth);
 const authNow=()=>AUTH_DN()+((typeof ONL!=='undefined'&&ONL.cfg&&ONL.cfg.time)?ONL.cfg.time-ONL.cfg.at:0);
+const authBid=()=>Date.now().toString(36)+Math.floor(AUTH_NR()*1e12).toString(36);
 function authBatchStart(){if(AUTH.next&&AUTH.next.seed&&AUTH.next.ep>AUTH.ep){AUTH.ep=AUTH.next.ep;AUTH.rng=authSeed(AUTH.next.seed);AUTH.next=null}AUTH.b0={ep:AUTH.ep,rng0:AUTH.rng.s.slice(),tseq0:AUTH.tseq}}
 function authStore(){if(AUTH.worker)return;try{if(!AUTH.on){localStorage.removeItem('ao_auth');return}localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,q:AUTH.q,log:AUTH.log,b0:AUTH.b0,ep:AUTH.ep,next:AUTH.next}))}catch(e){}}
 authPersist=authStore;
@@ -164,17 +165,18 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
     authStore();setTimeout(authDailyCheck,3000)}
   catch(e){AUTH.st='offline'}finally{AUTH.booting=0;authBar()}}
 async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];AUTH.infl=1;
-  try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,hc:b.hc,gv:NEWS[0].v},AUTH.dbgS&&b.S?{dbgS:b.S,dbgT:b.T}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
+  try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,hc:b.hc,gv:NEWS[0].v,bid:b.bid},AUTH.dbgS&&b.S?{dbgS:b.S,dbgT:b.T}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
     const back=()=>{AUTH.fail=(AUTH.fail||0)+1;AUTH.retryAt=Date.now()+Math.min(60000,1000*Math.pow(2,Math.min(6,AUTH.fail)))};   /* 送不出去：保留這批紀錄，逐步拉長重試間隔，不丟棄 */
     if(r.s===0){AUTH.st='offline';back();return}
     if(r.s>=500){AUTH.st='sim';back();return}
     AUTH.fail=0;AUTH.retryAt=0;if(AUTH.st==='offline'||AUTH.st==='sim')AUTH.st='ok';
-    if(r.s===200){AUTH.q.shift();AUTH.ver=j.ver;if(j.match&&!AUTH.q.some(x=>x.drop)&&!AUTH.dropUsed)AUTH.dropPend=0;if(j.res&&(j.res.gate||j.res.early||j.res.bad))(AUTH.srvRes=AUTH.srvRes||[]).push(j.res);if(j.next&&(!AUTH.next||j.next.ep>AUTH.next.ep))AUTH.next=j.next;
+    if(r.s===200&&j.dup){AUTH.q.shift();AUTH.ver=j.ver;if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';return}   /* 這批其實已提交（上次回應遺失）：不重算，採用伺服器結果 */
+        if(r.s===200){AUTH.q.shift();AUTH.ver=j.ver;if(j.match&&!AUTH.q.some(x=>x.drop)&&!AUTH.dropUsed)AUTH.dropPend=0;if(j.res&&(j.res.gate||j.res.early||j.res.bad))(AUTH.srvRes=AUTH.srvRes||[]).push(j.res);if(j.next&&(!AUTH.next||j.next.ep>AUTH.next.ep))AUTH.next=j.next;
       if(b.sroll&&j.S){authAdopt(j,true);toast('結果已由伺服器確定')}else if(!j.match&&b.drop&&j.hcore===b.hc){AUTH.dropAdopt=(AUTH.dropAdopt||0)+1;if(!AUTH.q.length&&!AUTH.log.length&&authQuiet()){authAdopt(j,true);toast('戰利品已由伺服器結算')}else AUTH.adoptQ='resync'}else if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);authMismatchReport(j);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
       AUTH.lastOk=authNow()}
     else if(r.s===426){AUTH.st='version'}
     else if(r.s===503){AUTH.st='sim'}
-    else if(r.s===409||r.s===429||r.s===404){AUTH.q=[];AUTH.adoptQ=j.S?j:'resync';if(r.s===429)toast('戰鬥速度異常，已依伺服器資料校正')}
+    else if(r.s===409||r.s===429||r.s===404){try{const O=JSON.parse(localStorage.getItem('ao_auth_orphan')||'[]');O.push({t:Date.now(),err:j.error,ver:AUTH.ver,q:AUTH.q.map(x=>({bid:x.bid,n:x.log.length}))});localStorage.setItem('ao_auth_orphan',JSON.stringify(O.slice(-10)))}catch(e){}if(j.error==='stale'||j.error==='bad epoch')toast('角色已在其他裝置更新，這台未送出的操作無法套用');else if(j.error==='illegal')toast('操作紀錄驗證失敗，已依伺服器資料還原');AUTH.q=[];AUTH.adoptQ=j.S?j:'resync';if(r.s===429)toast('戰鬥速度異常，已依伺服器資料校正')}
     else if(r.s===403){AUTH.st='offline'}
   }finally{AUTH.infl=0;authStore();authBar()}}
 function authMismatchReport(j){try{if(AUTH.dbgS)return;const SS=JSON.stringify(S);if(SS.length>400000)return;onlFetch('/api/char/mismatch',{name:ACC.n,token:ACC.tk,ver:j.ver,S:SS,res:j.res||null},10000).catch(()=>{})}catch(e){}}
@@ -186,14 +188,14 @@ function authTick(){if(AUTH.worker||AUTH.hold)return;
   if(!ACC||!ACC.tk){AUTH.on=false;AUTH.st='';authStore();authBar();return}
   const quiet=authQuiet();
   if(AUTH.adoptQ&&quiet&&!AUTH.infl){const a=AUTH.adoptQ;AUTH.adoptQ=null;AUTH.log=[];AUTH.q=[];if(a==='resync')authResync();else authAdopt(a,true);return}
-  if(AUTH.log.length&&quiet){const SS=JSON.stringify(S);AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:authHash(SS),hc:authHashCore(S),drop:!!AUTH.dropUsed,S:AUTH.dbgS?SS:undefined,T:AUTH.dbg?AUTH.dbg.concat([authTr()]):undefined});if(AUTH.dbg)AUTH.dbg=[];if(AUTH.dropUsed)AUTH.dropPend=1;AUTH.dropUsed=0;AUTH.log=[];authBatchStart();authStore()}
+  if(AUTH.log.length&&quiet){const SS=JSON.stringify(S);AUTH.q.push({bid:authBid(),b0:AUTH.b0,log:AUTH.log,h:authHash(SS),hc:authHashCore(S),drop:!!AUTH.dropUsed,S:AUTH.dbgS?SS:undefined,T:AUTH.dbg?AUTH.dbg.concat([authTr()]):undefined});if(AUTH.dbg)AUTH.dbg=[];if(AUTH.dropUsed)AUTH.dropPend=1;AUTH.dropUsed=0;AUTH.log=[];authBatchStart();authStore()}
   if(AUTH.q.length&&!AUTH.infl&&AUTH.st!=='version'&&Date.now()>=(AUTH.retryAt||0))authSend();
   if(AUTH.st==='offline'&&!AUTH.infl&&!AUTH.q.length&&Date.now()-(AUTH.lastTry||0)>8000){AUTH.lastTry=Date.now();onlCfg(true).then(()=>{if(ONL.flags){AUTH.st='ok';authBar()}})}}
 async function authIdle(ms){const t0=Date.now();while(Date.now()-t0<(ms||10000)){authTick();if(!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet())return true;await new Promise(r=>AUTH_ST(r,150))}return false}
 /* 伺服器擲骰：先把前面的紀錄送完，再單獨送這一筆，等伺服器回傳結果後採用 */
 async function authSroll(k,v,inp,t){if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return}if(AUTH.srBusy)return;AUTH.srBusy=1;
   try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return}
-    const g0=S.gold;AUTH.log=[['x',k,v,inp,t]];AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:'',sroll:1});AUTH.log=[];authBatchStart();authStore();toast('伺服器結算中…');
+    const g0=S.gold;AUTH.log=[['x',k,v,inp,t]];AUTH.q.push({bid:authBid(),b0:AUTH.b0,log:AUTH.log,h:'',sroll:1});AUTH.log=[];authBatchStart();authStore();toast('伺服器結算中…');
     await authIdle(15000)}finally{AUTH.srBusy=0}}
 /* 伺服器直接改角色：先把紀錄同步完，再帶目前版本送出 */
 async function authMutate(path,body){if(!AUTH.on){toast('需要線上角色');return {s:0,j:{}}}

@@ -924,6 +924,7 @@ CREATE INDEX IF NOT EXISTS ix_mail_acc ON mail(acc_id, state);
 CREATE TABLE IF NOT EXISTS daily(acc_id INTEGER, day TEXT, gold INTEGER, streak INTEGER, ts INTEGER, PRIMARY KEY(acc_id, day));
 CREATE TABLE IF NOT EXISTS settle(day TEXT PRIMARY KEY, ts INTEGER, stats TEXT);
 CREATE TABLE IF NOT EXISTS legacy(acc_id INTEGER PRIMARY KEY, data TEXT, lv INTEGER, name TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS batches(acc_id INTEGER, bid TEXT, ver INTEGER, ts INTEGER, PRIMARY KEY(acc_id, bid));
 CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, diff TEXT, ts INTEGER);
 """
 ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
@@ -1213,6 +1214,11 @@ def char_sync(d, raw_len):
         return 503, {'error': 'busy'}
     with acc_lock(me['id']):
         r = char_row(db(), me['id']); need(r, 404, 'no character')
+        bid = str(d.get('bid') or '')[:40]
+        if bid:                                                        # 批次識別：同一批已提交過 → 直接回報已提交結果，不重新執行
+            done = db().execute('SELECT ver FROM batches WHERE acc_id=? AND bid=?', (me['id'], bid)).fetchone()
+            if done:
+                return 200, dict(char_state(r), match=False, dup=True, cver=done['ver'])
         if int(d.get('base') or -1) != r['ver']:
             return 409, dict(char_state(r), error='stale')
         ep = int(d.get('ep') or 0); seeds = json.loads(r['seeds'] or '{}')
@@ -1242,6 +1248,11 @@ def char_sync(d, raw_len):
                 pass
         S1 = json.loads(res['S']); S0 = json.loads(r['S'])
         need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
+        rr = res.get('res') or {}
+        if rr.get('bad') or rr.get('gate') or rr.get('early'):          # 非法操作：整批拒絕，版本、種子、時間預算、資產都不變
+            with tx() as c:
+                c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (me['id'], r['ver'], json.dumps({'reject': 'illegal', 'res': rr}, ensure_ascii=False)[:20000], now_ms()))
+            return 409, dict(char_state(r), error='illegal', res={k: rr.get(k) for k in ('bad', 'gate', 'early')})
         if (res.get('res') or {}).get('open'):                        # security1：批次結尾仍在探索／戰鬥：正常客戶端只在安靜時送出，
             with tx() as c:                                            # 不採用（避免預知戰敗時中途送出、讓戰鬥被丟棄而逃過結果）
                 c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (me['id'], r['ver'], json.dumps({'reject': 'open', 'res': res.get('res')}, ensure_ascii=False)[:20000], now_ms()))
@@ -1258,6 +1269,9 @@ def char_sync(d, raw_len):
             if cur['ver'] != r['ver']:                                     # 重播期間角色被交易所等改動：要求客戶端重新同步
                 return 409, dict(char_state(cur), error='stale')
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
+            if bid:
+                c.execute('INSERT OR IGNORE INTO batches VALUES(?,?,?,?)', (me['id'], bid, ver, now_ms()))
+            c.execute('DELETE FROM batches WHERE acc_id=? AND ts<?', (me['id'], now_ms() - 7 * 86400000))
             c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
             row = char_row(c, me['id'])
     h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
