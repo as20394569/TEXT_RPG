@@ -13,15 +13,17 @@ function authSeed(hex){const h=String(hex||'0').padEnd(32,'0');const s=[0,1,2,3]
 function authNext(r){let [a,b,c,d]=r.s;a>>>=0;b>>>=0;c>>>=0;d>>>=0;let t=(a+b|0)+d|0;d=d+1|0;a=b^b>>>9;b=c+(c<<3)|0;c=c<<21|c>>>11;c=c+t|0;r.s=[a>>>0,b>>>0,c>>>0,d>>>0];return (t>>>0)/4294967296}
 AUTH.rand=function(){if(AUTH.rtr)AUTH.rtr.push(String(new Error().stack).split('\n').slice(2,14).map(x=>x.trim().split(' ')[1]).join('<'));return AUTH.rng?authNext(AUTH.rng):AUTH_NR()};
 /* ---------- 邏輯／特效兩種執行環境 ---------- */
-function authLogic(fn,self,args){if(AUTH.inL>0||!AUTH.on)return fn.apply(self,args);AUTH.inL++;const pr=Math.random;Math.random=AUTH.rand;try{return fn.apply(self,args)}finally{Math.random=pr;AUTH.inL--}}
+function authLogic(fn,self,args){if(AUTH.inL>0||!AUTH.on)return fn.apply(self,args);AUTH.inL++;const pr=Math.random;Math.random=AUTH.rand;try{return fn.apply(self,args)}finally{Math.random=pr;AUTH.inL--;if(AUTH.mon&&!AUTH.inL)AUTH.fp=authFp()}}
+/* 除錯：偵測「不在操作紀錄裡」的狀態改動（伺服器不會重播的改動） */
+function authFp(){try{const b=B?JSON.stringify([B.hp,B.busy,B.rt&&B.rt.pg,B.rt&&B.rt.t,B.rt&&B.rt.done,(B.adds||[]).map(f=>f.hp),B.rtg,B.st]):'-';return JSON.stringify(S)+'|'+b+'|'+JSON.stringify(RUN&&{s:RUN.step,v:RUN.view&&RUN.view.type,n:RUN.nodes})}catch(e){return 'err'}}
 function authNat(fn){if(typeof fn!=='function'||fn.__nat)return fn;const w=function(){if(!AUTH.inL)return fn.apply(this,arguments);const l=AUTH.inL,r=Math.random;AUTH.inL=0;Math.random=AUTH_NR;try{return fn.apply(this,arguments)}finally{AUTH.inL=l;Math.random=r}};w.__nat=1;return w}
 /* 時間：邏輯中固定為該筆操作的時間（伺服器會校正） */
 {const D=AUTH_D;class AD extends D{constructor(...a){if(!a.length&&AUTH.on&&AUTH.inL>0)super(AUTH.now);else super(...a)}static now(){return AUTH.on&&AUTH.inL>0?AUTH.now:AUTH_DN()}}window.Date=AD}
 /* 計時器：邏輯中登記的計時器有序號，觸發時記錄；重播時依紀錄觸發 */
 const AUTH_VIS=/v7_fx\.js/;
 window.setTimeout=function(fn,ms,...a){if(!AUTH.on||AUTH.inL===0||typeof fn!=='function'||AUTH_VIS.test(String(new Error().stack).split('\n')[2]||'')){if(AUTH.worker)return 0;return AUTH_ST(fn,ms,...a)}
-  const id=++AUTH.tseq;if(AUTH.replay){AUTH.T[id]={fn,a,ms:+ms||0};return -id}
-  const h=AUTH_ST(()=>{if(!AUTH.T[id])return;delete AUTH.T[id];authRec(['t',id]);authLogic(fn,null,a)},ms);AUTH.T[id]={h,fn,a,ms:+ms||0};return -id};
+  const id=++AUTH.tseq;if(AUTH.replay){AUTH.T[id]={fn,a,ms:+ms||0,rt:AUTH.now};return -id}
+  const h=AUTH_ST(()=>{if(!AUTH.T[id])return;delete AUTH.T[id];authRec(['t',id,authNow()]);authLogic(fn,null,a)},ms);AUTH.T[id]={h,fn,a,ms:+ms||0,rt:AUTH.now};return -id};
 window.clearTimeout=function(i){if(typeof i==='number'&&i<0){const t=AUTH.T[-i];if(t){if(t.h)AUTH_CT(t.h);delete AUTH.T[-i]}return}return AUTH_CT(i)};
 {const _c=window.confirm;window.confirm=function(m){if(!AUTH.on||AUTH.inL===0)return _c.call(window,m);if(AUTH.replay)return AUTH.cq&&AUTH.cq.length?!!AUTH.cq.shift():false;const r=!!_c.call(window,m);authRec(['c',r?1:0]);return r}}
 {const _p=window.prompt;window.prompt=function(m,d){if(!AUTH.on||AUTH.inL===0)return _p.call(window,m,d);if(AUTH.replay)return AUTH.cq&&AUTH.cq.length?AUTH.cq.shift():null;const r=_p.call(window,m,d);authRec(['c',r==null?null:String(r).slice(0,40)]);return r}}
@@ -31,6 +33,11 @@ function authRec(e){if(!AUTH.on||AUTH.replay)return;const L=AUTH.log;if(AUTH.dbg
 const AUTH_NOLOG=/^(copyArt|bcReload)$/;
 /* 線上角色禁止：建立／重置／匯入存檔 */
 const AUTH_BLOCK=new Set(['pickSex','pickCls','start','importSave','reset','accPull','accForce','accSync','accReg','accLogin','xferUp','xferGet','fullAuto','rankAdd','rankDel']);
+/* 由伺服器擲骰的城鎮操作（強化、精煉、重鑄、製作、分解等）：客戶端不先算，送出後由伺服器用秘密種子決定結果 */
+const AUTH_SROLL=new Set(['enh','refine','reforge','inherit','gemMake','craft','craft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8']);
+/* 不需要對應按鈕的操作（程式內呼叫、提示框、劇情點擊） */
+const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd']);
+function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
 function authInputs(){const o={};try{document.querySelectorAll(AUTH_INPUTS).forEach(el=>{if(el.type==='checkbox'){if(el.checked)o[el.id]=true}else if(el.value!=='')o[el.id]=String(el.value).slice(0,60)})}catch(e){}return Object.keys(o).length?o:0}
 function authSetInputs(o){if(!o)return;for(const k in o){const el=document.getElementById(k);if(!el)continue;if(el.type==='checkbox')el.checked=!!o[k];else el.value=o[k]}}
@@ -39,7 +46,9 @@ function authWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof
     if(!AUTH.on||AUTH.replay||AUTH.inL>0||AUTH_NOLOG.test(k)||AUTH_NOLOG2.test(k))return f.apply(this,arguments);
     if(AUTH_BLOCK.has(k)){toast('線上角色無法使用這個功能');return}
     if(AUTH.st==='offline'||AUTH.st==='stale'){authBlocked();return}
-    const vv=(v==null||typeof v==='object')?null:(typeof v==='number'?v:String(v).slice(0,80));const t0=authNow();authRec(['a',k,vv,authInputs(),t0]);AUTH.now=t0;
+    const vv=(v==null||typeof v==='object')?null:(typeof v==='number'?v:String(v).slice(0,80));const t0=authNow();
+    if(AUTH_SROLL.has(k)&&!AUTH.worker)return authSroll(k,vv,authInputs(),t0);
+    authRec(['a',k,vv,authInputs(),t0]);AUTH.now=t0;
     if(AUTH.rtrAct===k)AUTH.rtr=[];try{return authLogic(f,this,[vv==null?v:vv,t])}finally{if(AUTH.rtrAct===k&&AUTH.rtr){AUTH.rtrOut=AUTH.rtr;AUTH.rtr=null}}};w.__auth=1;w.__f=f;ACT[k]=w}}
 /* 戰鬥：固定 0.05 秒時間步，每一步都記錄 */
 function authWrapCore(){
@@ -50,6 +59,8 @@ function authWrapCore(){
     if(el&&!MODAL&&!STORY&&!(tip&&!tip.hidden)&&!R.paused&&!R.done){let sc=(S.rtSpd||1)*(ts<RTK.sl?.18:1);if(RTK.hs>0){RTK.hs-=dt*1000;sc=0}RTK.acc=(RTK.acc||0)+dt*sc;
       while(RTK.acc>=.05&&B&&B.rt&&!B.rt.done){RTK.acc-=.05;rtStep(.05)}}
     if(el&&B&&B.rt)rtFrame()};
+  /* 戰鬥卡住保險：觸發時記錄（伺服器同樣執行） */
+  try{const _wd=wdAct;wdAct=function(){if(AUTH.on&&!AUTH.replay&&AUTH.inL===0){const t=authNow();authRec(['w',t]);AUTH.now=t;return authLogic(_wd,this,[])}return _wd.apply(this,arguments)};wdAct.__f=_wd}catch(e){}
   /* 線上角色：存檔（含成就結算）只在邏輯中執行；其他時候（定時、離開頁面）不改動角色資料 */
   const _sv=save;save=function(){if(AUTH.on&&!AUTH.replay&&AUTH.inL===0)return;return _sv.apply(this,arguments)};
   /* 畫面、特效、音效：原生亂數，不記錄計時器 */
@@ -59,12 +70,16 @@ function authWrapCore(){
 /* ---------- 重播（伺服器與重新整理還原共用） ---------- */
 function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.replay=true;
   try{for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;const k=e[0];if(o.rtrAll){if(AUTH.rtr)o.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}if(o.trace)o.trace.push((AUTH.rng?AUTH.rng.s.join('.'):'')+'|'+(B?(B.hp+':'+S.hp+':'+(B.rt?B.rt.pg.toFixed(2):'')):'-'));
-    if(k==='a'){const f=ACT[e[1]];if(!f||AUTH_BLOCK.has(e[1])||AUTH_NOLOG.test(e[1])||AUTH_NOLOG2.test(e[1])||/^(gm|dbg|cheat)/i.test(e[1])){res.bad++;continue}
+    if(k==='a'||k==='x'){const f=ACT[e[1]];if(!f||AUTH_BLOCK.has(e[1])||AUTH_NOLOG.test(e[1])||AUTH_NOLOG2.test(e[1])||/^(gm|dbg|cheat)/i.test(e[1])){res.bad++;continue}
+      if(o.gate&&(k==='a')===AUTH_SROLL.has(e[1])){res.bad++;(res.gate=res.gate||[]).push('roll:'+e[1]);continue}   /* 擲骰操作只能走伺服器擲骰 */
+      if(o.gate&&!RUN&&!B&&!STORY&&!AUTH_FREE.has(e[1])&&!authGateOk(e[1],e[2])){   /* 城鎮操作：必須對應畫面上可按的按鈕（探索中的畫面由遊戲狀態檢查） */(res.gate=res.gate||[]).push(e[1]+':'+e[2]);if(o.gate==='enforce'){res.bad++;continue}}
+      if(k==='x'){const sd=(o.xseeds||[])[res.x=(res.x||0)];res.x++;if(!sd){res.bad++;continue}AUTH.rng=authSeed(sd)}
       AUTH.cq=[];for(let j=i+1;j<log.length&&log[j]&&log[j][0]==='c';j++)AUTH.cq.push(log[j][1]);
-      AUTH.now=o.clampT?o.clampT(+e[4]||0):(+e[4]||AUTH.now);try{authSetInputs(e[3])}catch(x){}
+      AUTH.now=o.clampT?o.clampT(+e[4]||0):(+e[4]||AUTH.now);AUTH.lastA=AUTH.now;try{authSetInputs(e[3])}catch(x){}
       if(o.rtrAct===e[1])AUTH.rtr=[];try{authLogic(f.__f||f,ACT,[e[2]==null?undefined:e[2]])}catch(x){if(res.err.length<5)res.err.push(e[1]+': '+String(x&&x.message||x).slice(0,120))}finally{if(AUTH.rtr&&o.rtrAct===e[1]){o.rtrOut=AUTH.rtr;AUTH.rtr=null}}res.a++}
     else if(k==='s'){const n=Math.max(0,Math.min(200000,e[1]|0));for(let j=0;j<n;j++){if(B&&B.rt&&!B.rt.done){try{rtStep(.05)}catch(x){if(res.err.length<5)res.err.push('step: '+String(x&&x.message||x).slice(0,120))}res.s++}else{res.bad++;break}}}
-    else if(k==='t'){const t=AUTH.T[e[1]];if(t){delete AUTH.T[e[1]];try{authLogic(t.fn,null,t.a)}catch(x){if(res.err.length<5)res.err.push('timer: '+String(x&&x.message||x).slice(0,120))}res.t++}else res.bad++}
+    else if(k==='t'){const t=AUTH.T[e[1]];if(t&&o.clampT&&e[2]!=null){const tf=o.clampT(+e[2]||0);if(tf<t.rt+t.ms*.8-100){res.bad++;(res.early=res.early||0);res.early++;continue}}if(t){delete AUTH.T[e[1]];try{authLogic(t.fn,null,t.a)}catch(x){if(res.err.length<5)res.err.push('timer: '+String(x&&x.message||x).slice(0,120))}res.t++}else res.bad++}
+    else if(k==='w'){const tw=o.clampT?o.clampT(+e[1]||0):(+e[1]||AUTH.now);if(B&&tw-(AUTH.lastA||0)>=9000){AUTH.now=tw;try{authLogic(wdAct.__f||wdAct,null,[])}catch(x){}res.w=(res.w||0)+1}else res.bad++}
     else if(k==='b'){AUTH.T={}}}}
   finally{AUTH.replay=!!AUTH.worker;AUTH.cq=null}return res}
 /* 資料指紋（比對客戶端與伺服器） */
@@ -82,7 +97,7 @@ AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};
   authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.tseq=j.tseq|0;AUTH.now=j.t0||j.tmin||0;
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
   let last=j.tmin||0;const clampT=t=>{t=Math.max(last,Math.min(j.tmax||last,t||last));last=t;return t};
-  const tr=j.trace?[]:null;const oo={clampT,trace:tr,rtrAct:j.rtrAct,rtrAll:j.rtrAll?[]:null};const r=authApply(j.log||[],oo);if(tr)r.trace=tr;if(oo.rtrOut)r.rtr=oo.rtrOut;if(oo.rtrAll){oo.rtrAll.push(AUTH.rtr||[]);AUTH.rtr=null;r.rtrAll=oo.rtrAll}if(RUN||B){r.open=1}
+  const tr=j.trace?[]:null;const oo={clampT,trace:tr,rtrAct:j.rtrAct,rtrAll:j.rtrAll?[]:null,gate:j.gate||null,xseeds:j.xseeds||[]};const r=authApply(j.log||[],oo);if(tr)r.trace=tr;if(oo.rtrOut)r.rtr=oo.rtrOut;if(oo.rtrAll){oo.rtrAll.push(AUTH.rtr||[]);AUTH.rtr=null;r.rtrAll=oo.rtrAll}if(RUN||B){r.open=1}
   B=null;RUN=null;STORY=null;
   return {res:r,S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,pend:Object.keys(AUTH.T).length,lastT:last,quiet:authQuiet(),info:j.info?authInfo():null}};
 /* 排行榜資料（與 rankSync 上傳內容相同，但由伺服器計算） */
@@ -105,13 +120,15 @@ function authAdopt(st,full,nob){const wasOn=AUTH.on;AUTH.on=false;try{
     S=JSON.parse(st.S);EFC=null;AUTH.ver=st.ver;if(st.next&&(!AUTH.next||st.next.ep>=AUTH.next.ep))AUTH.next=st.next;
     if(full){B=null;RUN=null;STORY=null;MODAL=null;try{cancelAnimationFrame(RTK.raf);RTK.raf=0}catch(e){}for(const k in AUTH.T){try{if(AUTH.T[k].h)AUTH_CT(AUTH.T[k].h)}catch(e){}}AUTH.T={};
       authUiSet(st.ui||{});AUTH.rng={s:st.rng.map(x=>x>>>0)};AUTH.tseq=st.tseq|0;AUTH.ep=st.ep|0;AUTH.log=[];AUTH.q=[];if(!nob)authBatchStart()}
-    try{localStorage.setItem(KEY,st.S)}catch(e){}}finally{AUTH.on=true}authStore();try{render();if(MODAL)drawModal()}catch(e){}}
+    try{localStorage.setItem(KEY,st.S)}catch(e){}}finally{AUTH.on=true;if(AUTH.mon)AUTH.fp=authFp()}authStore();try{render();if(MODAL)drawModal()}catch(e){}}
 function authBar(){let el=document.getElementById('authbar');const m={boot:'正在連線線上角色…',offline:'伺服器離線：線上角色暫停，恢復連線後自動繼續（本機不會產生正式資產）',version:'遊戲已更新，請重新整理頁面',sim:'伺服器驗證服務暫停，請稍後'}[AUTH.st];
   if(!m||!AUTH.on&&AUTH.st!=='boot'){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='authbar';el.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#7a2e1a;color:#fff;font-size:13px;padding:6px 10px;text-align:center';document.body.appendChild(el)}
   el.innerHTML=esc(m)+(AUTH.st==='version'?' <button class="btn sm" onclick="location.reload()">重新整理</button>':'')}
 async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;const pv=AUTH.st;AUTH.st='boot';authBar();
-  try{const r=await onlApi('char/state');
+  let pend0=null;try{pend0=JSON.parse(localStorage.getItem('ao_auth')||'null')}catch(e){}
+  const resume=!!(pend0&&pend0.n===(ACC&&ACC.n)&&(pend0.q&&pend0.q.length||pend0.log&&pend0.log.length));
+  try{const r=await onlApi('char/state',resume?{resume:1}:{fresh:1});
     if(r.s===0){AUTH.st='offline';return}
     if(r.s!==200){AUTH.st=pv==='boot'?'':pv;return}
     if(r.j.gv&&r.j.gv!==NEWS[0].v){AUTH.st='version';AUTH.on=true;return}
@@ -134,14 +151,15 @@ async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];
   try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,gv:NEWS[0].v},AUTH.dbgS&&b.S?{dbgS:b.S}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
     if(r.s===0){AUTH.st='offline';return}
     if(AUTH.st==='offline'||AUTH.st==='sim')AUTH.st='ok';
-    if(r.s===200){AUTH.q.shift();AUTH.ver=j.ver;if(j.next&&(!AUTH.next||j.next.ep>AUTH.next.ep))AUTH.next=j.next;
-      if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
+    if(r.s===200){AUTH.q.shift();AUTH.ver=j.ver;if(j.res&&(j.res.gate||j.res.early||j.res.bad))(AUTH.srvRes=AUTH.srvRes||[]).push(j.res);if(j.next&&(!AUTH.next||j.next.ep>AUTH.next.ep))AUTH.next=j.next;
+      if(b.sroll&&j.S){authAdopt(j,true);toast('結果已由伺服器確定')}else if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);authMismatchReport(j);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
       AUTH.lastOk=authNow()}
     else if(r.s===426){AUTH.st='version'}
     else if(r.s===503){AUTH.st='sim'}
     else if(r.s===409||r.s===429||r.s===404){AUTH.q=[];AUTH.adoptQ=j.S?j:'resync';if(r.s===429)toast('戰鬥速度異常，已依伺服器資料校正')}
     else if(r.s===403){AUTH.st='offline'}
   }finally{AUTH.infl=0;authStore();authBar()}}
+function authMismatchReport(j){try{if(AUTH.dbgS)return;const SS=JSON.stringify(S);if(SS.length>400000)return;onlFetch('/api/char/mismatch',{name:ACC.n,token:ACC.tk,ver:j.ver,S:SS,res:j.res||null},10000).catch(()=>{})}catch(e){}}
 async function authResync(){const r=await onlApi('char/state');if(r.s===200&&r.j.exists){authAdopt(r.j,true);toast('已依伺服器資料校正角色')}}
 /* 每秒：安靜時（沒有探索、戰鬥、計時器）把紀錄封成一批送出 */
 function authTick(){if(AUTH.worker||AUTH.hold)return;
@@ -154,6 +172,11 @@ function authTick(){if(AUTH.worker||AUTH.hold)return;
   if(AUTH.q.length&&!AUTH.infl&&AUTH.st!=='version')authSend();
   if(AUTH.st==='offline'&&!AUTH.infl&&!AUTH.q.length&&Date.now()-(AUTH.lastTry||0)>8000){AUTH.lastTry=Date.now();onlCfg(true).then(()=>{if(ONL.flags){AUTH.st='ok';authBar()}})}}
 async function authIdle(ms){const t0=Date.now();while(Date.now()-t0<(ms||10000)){authTick();if(!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet())return true;await new Promise(r=>AUTH_ST(r,150))}return false}
+/* 伺服器擲骰：先把前面的紀錄送完，再單獨送這一筆，等伺服器回傳結果後採用 */
+async function authSroll(k,v,inp,t){if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return}if(AUTH.srBusy)return;AUTH.srBusy=1;
+  try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return}
+    const g0=S.gold;AUTH.log=[['x',k,v,inp,t]];AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:'',sroll:1});AUTH.log=[];authBatchStart();authStore();toast('伺服器結算中…');
+    await authIdle(15000)}finally{AUTH.srBusy=0}}
 /* 伺服器直接改角色：先把紀錄同步完，再帶目前版本送出 */
 async function authMutate(path,body){if(!AUTH.on){toast('需要線上角色');return {s:0,j:{}}}
   if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return {s:0,j:{}}}
@@ -199,7 +222,7 @@ Object.assign(ACT,{
   async mkCancel(id){if(!confirmTap('mc'+id))return;const r=await onlApi('market/cancel',{id:+id},1);toast(r.s===200?'已下架，裝備會送到信箱':mkMsg(r.j));MK.mine=null;MK.mail=null;drawModal()},
   async mailClaim(){const r=await authMutate('mail/claim');toast(r.s===200?`已領取 ${r.j.n} 封`:mkMsg(r.j));MK.mail=null;drawModal()}
 });
-if(!AUTH.worker){setInterval(authTick,1000);window.addEventListener('pagehide',()=>authStore());
+if(!AUTH.worker){setInterval(()=>{if(!AUTH.mon||!AUTH.on||AUTH.inL)return;const f=authFp();if(AUTH.fp&&f!==AUTH.fp){const a=AUTH.fp,b=f;let i=0;while(i<a.length&&a[i]===b[i])i++;(AUTH.monHits=AUTH.monHits||[]).push({at:Date.now(),ctx:a.slice(Math.max(0,i-120),i+60),now:b.slice(Math.max(0,i-120),i+60),stack:AUTH.lastNat||''})}AUTH.fp=f},150);setInterval(authTick,1000);window.addEventListener('pagehide',()=>authStore());
   try{if(localStorage.getItem('ao_auth_on')==='1'){AUTH.st='boot';setTimeout(authBar,50)}}catch(e){}}
 
 authWrapAct();authWrapCore();

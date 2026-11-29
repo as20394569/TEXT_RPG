@@ -12,6 +12,7 @@ tmp = tempfile.mkdtemp()
 for f in ('rank_server.py', 'db_admin.py'):
     shutil.copy(os.path.join(ROOT, 'tools', f), tmp)
 DBF = os.path.join(tmp, 'game.db')
+open(os.path.join(tmp, 'flags.json'), 'w').write('{"auth": true, "daily": true, "guildfee": true, "market": true, "rank": true}')   # 測試交易所與排行榜功能本身（正式預設關閉）
 ENV = dict(os.environ, RANK_PORT=PORT, RANK_GAME_DIR=ROOT, RANK_WORKERS='2')
 def start():
     p = subprocess.Popen([sys.executable, os.path.join(tmp, 'rank_server.py')], env=ENV, stdout=open(os.path.join(tmp, 'out.log'), 'a'), stderr=subprocess.STDOUT)
@@ -85,7 +86,7 @@ async def settled(pg, sec=30):
     return await until(pg, "()=>AUTH.on&&!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet()", sec)
 async def srv_match(pg, name):
     st = state(name, TOKA)
-    c = await pg.evaluate("()=>({h:authHash(JSON.stringify(S)),ver:AUTH.ver,bad:AUTH.bad,gold:S.gold,lv:S.lv,gear:S.gear.length,mism:AUTH.mism||null})")
+    c = await pg.evaluate("()=>({h:authHash(JSON.stringify(S)),ver:AUTH.ver,bad:AUTH.bad,gold:S.gold,lv:S.lv,gear:S.gear.length,mism:AUTH.mism||null,srv:(AUTH.srvRes||[]).slice(-3),mon:(AUTH.monHits||[]).length,monS:(AUTH.monHits||[]).slice(0,2)})")
     return st['h'] == c['h'] and st['ver'] == c['ver'], dict(c, sver=st['ver'], sgold=st['gold'])
 async def play_run(pg, lim=200):
     await pg.evaluate("()=>{ACT.tab('adv');ACT.startRun('0')}")
@@ -99,7 +100,7 @@ TOKA = reg('playerA', legacy=code('舊勇者', 42))
 async def main():
     global SRV
     async with page(seed=7) as pg:
-        await pg.evaluate("([api,tk])=>{localStorage.setItem('ao_api',api);const m=document.getElementById('maint');if(m)m.remove();MAINT=false;window.confirm=()=>true;MUTE=true;ACC={n:'playerA',tk,ts:0,dirty:0};accStore();AUTH.dbgS=1;ONL.cfg=null;onlCfg(true)}", [API, TOKA])
+        await pg.evaluate("([api,tk])=>{localStorage.setItem('ao_api',api);const m=document.getElementById('maint');if(m)m.remove();MAINT=false;window.confirm=()=>true;MUTE=true;ACC={n:'playerA',tk,ts:0,dirty:0};accStore();AUTH.dbgS=1;AUTH.mon=1;ONL.cfg=null;onlCfg(true)}", [API, TOKA])
         ok = await until(pg, "()=>AUTH.mode==='create'", 15)
         rec('登入後沒有線上角色：進入建立畫面（舊進度不轉入）', ok and await pg.evaluate("()=>!S&&!AUTH.on"), await pg.evaluate("()=>({mode:AUTH.mode,st:AUTH.st})"))
         await pg.evaluate("()=>{ACT.pickCls('swordsman')}"); await pg.fill('#nm', '晨星'); await pg.evaluate("()=>ACT.start()")
@@ -117,12 +118,14 @@ async def main():
         s, j = post('/api/daily/claim', {'name': 'playerA', 'token': TOKA, 'base': info['sver']})
         rec('每日獎勵同一天不能重複領取', s == 409 and j.get('error') == 'claimed', j)
         # 城鎮經濟操作
-        await pg.evaluate("""()=>{const it=Object.keys(ITEMS).filter(k=>ITEMS[k].price>0&&ITEMS[k].price<=40&&ITEMS[k].use)[0];ACT.fac('shop');ACT.buyItem(it);ACT.buyItem(it);ACT.closeM();
-          const g=S.gear.find(x=>!Object.values(S.eq).includes(x.u));if(g){ACT.fac('smith');ACT.dis(String(g.u));ACT.closeM()}
-          ACT.fac('smith');ACT.smTab('enh');ACT.enh(String(S.eq.main));ACT.closeM();ACT.tab('bag');ACT.tab('town')}""")
+        await pg.evaluate("""async()=>{const c=sel=>{const b=document.querySelector(sel);if(b&&!b.disabled){b.click();return true}return false};ACT.tab('town');
+          c('[data-a="fac"][data-v="shop"]');c('#modal [data-a="shTab"][data-v="item"]');c('#modal [data-a="buyItem"]');c('#modal [data-a="buyItem"]');ACT.closeM();
+          c('[data-a="fac"][data-v="smith"]');c('#modal [data-a="smTab"][data-v="enh"]');const g0=S.gold,p0=(gearBy(S.eq.main)||{}).p;const eb=document.querySelector('#modal [data-a="enh"]');
+          if(eb)await ACT.enh(eb.dataset.v);window.__ENH=[g0,p0,S.gold,(gearBy(S.eq.main)||{}).p,!!eb];ACT.closeM();ACT.tab('bag');ACT.tab('town')}""")
+        enh = await pg.evaluate("()=>window.__ENH")
         await settled(pg)
         m, info = await srv_match(pg, 'playerA')
-        rec('商店購買、分解、強化：伺服器重播結果與客戶端一致', m and info['bad'] == 0, info)
+        rec('商店購買、強化（伺服器擲骰）：結果由伺服器決定並一致', m and info['bad'] == 0 and enh and (enh[2] < enh[0] or not enh[4] or enh[3] == enh[1]), dict(info, enh=enh, srv=await pg.evaluate('()=>AUTH.srvRes||null')))
         # 探索＋即時戰鬥
         if os.environ.get('DBGRUN'):
             print(await pg.evaluate("()=>{ACT.tab('adv');const r=ACT.startRun('0');return JSON.stringify({RUN:!!RUN,TAB,MODAL:MODAL&&MODAL.k,STORY:!!STORY,tip:!!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden),st:AUTH.st,log:AUTH.log.slice(-3),q:AUTH.q.length,hp:S.hp,lv:S.lv,ch:S.main})}"), flush=True); return
@@ -173,7 +176,7 @@ async def main():
         tb = reg('playerB'); s, jb = mkchar('playerB', tb, 'mage')
         SB = json.loads(jb['S']); eqd = set(v for v in SB['eq'].values() if v)
         sl = [k for k, v in SB['eq'].items() if v][0]
-        s, js = sync('playerB', tb, [['a', 'unequip', sl, 0, int(time.time() * 1000)]])
+        s, js = sync('playerB', tb, [['a', 'openGear', str(SB['eq'][sl]), 0, int(time.time() * 1000)], ['a', 'unequip', sl, 0, int(time.time() * 1000)]])
         stb = state('playerB', tb); SB = json.loads(stb['S'])
         free = [g for g in SB['gear'] if g['u'] not in set(v for v in SB['eq'].values() if v)]
         rec('純 API 角色用操作紀錄卸下裝備（伺服器重播）', s == 200 and len(free) >= 1, {'s': s, 'free': len(free)})
@@ -214,6 +217,27 @@ async def main():
     tc = reg('playerC'); mkchar('playerC', tc); st = state('playerC', tc); g0 = st['gold']
     s, j = sync('playerC', tc, [['a', 'gmGive', 'gold', 0, 0], ['a', 'importSave', 'AO1.x', 0, 0], ['a', 'reset', None, 0, 0]], st)
     rec('偽造／禁止的操作被忽略，角色不變', s == 200 and j['gold'] == g0 and j['res']['bad'] == 3, {'s': s, 'res': j.get('res')})
+    st = state('playerC', tc); SCc = json.loads(st['S'])
+    s, j = sync('playerC', tc, [['a', 'fac', 'smith', 0, 0], ['a', 'enh', str(SCc['eq']['main']), 0, 0]], st)
+    rec('擲骰操作不能當一般操作送（必須伺服器擲骰）', s == 200 and 'roll:enh' in (j['res'].get('gate') or []) and j['gold'] == st['gold'], j.get('res'))
+    st = state('playerC', tc)
+    rare = None
+    s, j = sync('playerC', tc, [['a', 'buyItem', 'IT091', 0, 0]], st)
+    rec('畫面上沒有的按鈕（偽造購買）被拒絕', s == 200 and j['gold'] == st['gold'] and any(str(g).startswith('buyItem') for g in (j['res'].get('gate') or [])), j.get('res'))
+    st = state('playerC', tc)
+    row = q('SELECT * FROM chars WHERE acc_id=?', (acc_id('playerC'),))[0]
+    xs = []
+    for _ in range(3):
+        dbw('UPDATE chars SET S=?, ui=?, rng=?, tseq=?, ver=?, ep=?, seeds=?, lastT=? WHERE acc_id=?', (row['S'], row['ui'], row['rng'], row['tseq'], row['ver'], row['ep'], row['seeds'], row['lastT'], acc_id('playerC')))
+        s, j = sync('playerC', tc, [['a', 'fac', 'smith', 0, 0], ['a', 'smTab', 'enh', 0, 0], ['x', 'enh', str(SCc['eq']['main']), 0, 0]], state('playerC', tc))
+        xs.append((s, str(j.get('rng'))))
+    rec('伺服器擲骰：同樣的狀態重送，每次用新的秘密種子', all(x[0] == 200 for x in xs) and len(set(x[1] for x in xs)) == 3, xs)
+    a1 = post('/api/char/state', {'name': 'playerC', 'token': tc, 'resume': 1})[1]['next']; a2 = post('/api/char/state', {'name': 'playerC', 'token': tc, 'fresh': 1})[1]['next']
+    a3 = post('/api/char/state', {'name': 'playerC', 'token': tc, 'resume': 1})[1]['next']
+    rec('重新進入（沒有待送紀錄）會作廢舊種子', a1['seed'] != a2['seed'] and a2 == a3, [a1['ep'], a2['ep'], a3['ep']])
+    s, j = post('/api/char/mismatch', {'name': 'playerC', 'token': tc, 'ver': 1, 'S': json.dumps(dict(json.loads(state('playerC', tc)['S']), gold=123456))})
+    mm = q('SELECT diff FROM mismatch')
+    rec('不一致回報只記錄差異，不採用客戶端資料', s == 200 and j['n'] == 1 and state('playerC', tc)['gold'] != 123456 and len(mm) == 1, j)
     st = state('playerC', tc)
     s, j = sync('playerC', tc, [['s', 400000]], st)
     rec('戰鬥時間步超過實際經過時間（加速）被拒絕', s == 429, {'s': s, 'e': j.get('error')})
@@ -242,7 +266,7 @@ async def main():
     for n in names:
         toks[n] = reg(n); mkchar(n, toks[n]); fixture(n, gold=1000)
     td = reg('dealer'); s, jd = mkchar('dealer', td); SD = json.loads(jd['S'])
-    sl = [k for k, v in SD['eq'].items() if v][0]; sync('dealer', td, [['a', 'unequip', sl, 0, int(time.time() * 1000)]])
+    sl = [k for k, v in SD['eq'].items() if v][0]; sync('dealer', td, [['a', 'openGear', str(SD['eq'][sl]), 0, int(time.time() * 1000)], ['a', 'unequip', sl, 0, int(time.time() * 1000)]])
     std = state('dealer', td); SD = json.loads(std['S']); fu = [g['u'] for g in SD['gear'] if g['u'] not in set(v for v in SD['eq'].values() if v)][0]
     post('/api/market/sell', {'name': 'dealer', 'token': td, 'base': std['ver'], 'u': fu, 'price': 500})
     lid = q("SELECT id FROM market WHERE seller=? AND state='open'", (acc_id('dealer'),))[0]['id']
@@ -265,7 +289,7 @@ async def main():
     rec('同一版本同時送 4 批紀錄：只接受 1 批', res.count(200) == 1 and all(x == 409 for x in res if x != 200), res)
     # ---------- 日期結算與稽核 ----------
     stx = state('racer2', toks['racer2']); SX = json.loads(stx['S']); sl = [k for k, v in SX['eq'].items() if v][0]
-    sync('racer2', toks['racer2'], [['a', 'unequip', sl, 0, int(time.time() * 1000)]]); stx = state('racer2', toks['racer2']); SX = json.loads(stx['S'])
+    sync('racer2', toks['racer2'], [['a', 'openGear', str(SX['eq'][sl]), 0, int(time.time() * 1000)], ['a', 'unequip', sl, 0, int(time.time() * 1000)]]); stx = state('racer2', toks['racer2']); SX = json.loads(stx['S'])
     fu = [g['u'] for g in SX['gear'] if g['u'] not in set(v for v in SX['eq'].values() if v)][0]
     post('/api/market/sell', {'name': 'racer2', 'token': toks['racer2'], 'base': stx['ver'], 'u': fu, 'price': 77})
     dbw("UPDATE market SET expires=? WHERE seller=? AND state='open'", (int(time.time() * 1000) - 1000, acc_id('racer2')))

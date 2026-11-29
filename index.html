@@ -4562,10 +4562,12 @@ function boot6(){load();if(S){migrate();checkDaily();learn(true);runLoad()}rende
 addEventListener('DOMContentLoaded',boot6);
 /* 戰鬥卡住保險：指令鎖住超過 10 秒就自動解開（敵人已倒下則直接結算） */
 addEventListener('error',e=>{try{localStorage.setItem('ao_err',new Date().toISOString()+' '+(e.message||'')+' @'+(e.lineno||0)+':'+(e.colno||0))}catch(_){}});
-setInterval(()=>{try{if(!B||!B.busy||MODAL||STORY||document.hidden){if(B)B.wd=0;return}const k=B.turn+'|'+B.hp+'|'+B.id+'|'+S.hp;if(B.wdK!==k){B.wdK=k;B.wd=Date.now();return}if(!B.wd)B.wd=Date.now();if(Date.now()-B.wd<10000)return;B.wd=0;
+/* v22：拆成「偵測」與「處理」；線上角色的處理會進操作紀錄（伺服器同樣重播） */
+function wdAct(){if(!B)return;B.wd=0;
   if(B.hp<=0){try{win()}catch(e){try{localStorage.setItem('ao_err','win '+e)}catch(_){}}if(B&&B.hp<=0){B=null;if(RUN)RUN.view={type:'res',title:'戰鬥勝利',text:'魔物倒下了。你整理好裝備，繼續前進。'};save();render()}}
   else if(S.hp<=0){try{lose()}catch(e){B=null;RUN=null;TAB='town';save();render()}}
-  else{B.busy=false;render()}}catch(e){}},2000);
+  else{B.busy=false;render()}}
+setInterval(()=>{try{if(!B||!B.busy||MODAL||STORY||document.hidden){if(B)B.wd=0;return}const k=B.turn+'|'+B.hp+'|'+B.id+'|'+S.hp;if(B.wdK!==k){B.wdK=k;B.wd=Date.now();return}if(!B.wd)B.wd=Date.now();if(Date.now()-B.wd<10000)return;B.wd=0;wdAct()}catch(e){}},2000);
 </script>
 <!-- 大改版 V6.3 模組：裝備經濟／技能狀態天賦／怪物地區內容 -->
 <script src="v6_gear.js"></script>

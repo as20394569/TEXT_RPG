@@ -31,8 +31,9 @@ SESS_DAYS = 30
 LOCK = threading.Lock()          # 只保護記憶體中的限流表
 EVC = threading.Condition()      # 長輪詢喚醒
 DEFAULT_FLAGS = {'chat': True, 'friends': True, 'dm': True, 'guild': True, 'poll': True,
-                 'auth': True, 'market': True, 'daily': True, 'guildfee': True, 'rank': True,   # 第二階段：伺服器權威角色與經濟（重播驗證完成）
-                 'worldboss': False}                                                          # 世界首領：尚未實作可信結算，保持關閉
+                 'auth': False, 'daily': False, 'guildfee': False,    # 第二階段：重播一致性未通過驗收，預設關閉（測試時以 flags.json 開啟）
+                 'market': False, 'rank': False,                      # 交易所、競爭排行榜：安全驗收通過前不開放
+                 'worldboss': False}                                  # 世界首領：尚未實作可信結算
 
 def flags():
     f = dict(DEFAULT_FLAGS)
@@ -658,10 +659,10 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(*run_online(k, self.body(4096)))
             if k in ECON:
                 return self.reply(*run_econ(k, self.body(8192)))
-            if k in ('char/state', 'char/create', 'char/sync'):
+            if k in ('char/state', 'char/create', 'char/sync', 'char/mismatch'):
                 ln = int(self.headers.get('Content-Length', '0'))
                 d = self.body(LOG_MAX)
-                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln)}[k]())
+                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln), 'char/mismatch': lambda: char_mismatch(d)}[k]())
             fn = {'/api/xfer': self.xfer, '/api/xfer/get': self.xfer_get, '/api/fb': self.fb, '/api/ev': self.ev, '/api/stats': self.stats,
                   '/api/gm/login': self.gm, '/api/gm/check': self.gm, '/api/fb/reply': self.fb_reply, '/api/submit': self.submit}.get(path)
             if not fn:
@@ -905,6 +906,7 @@ CREATE INDEX IF NOT EXISTS ix_mail_acc ON mail(acc_id, state);
 CREATE TABLE IF NOT EXISTS daily(acc_id INTEGER, day TEXT, gold INTEGER, streak INTEGER, ts INTEGER, PRIMARY KEY(acc_id, day));
 CREATE TABLE IF NOT EXISTS settle(day TEXT PRIMARY KEY, ts INTEGER, stats TEXT);
 CREATE TABLE IF NOT EXISTS legacy(acc_id INTEGER PRIMARY KEY, data TEXT, lv INTEGER, name TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, diff TEXT, ts INTEGER);
 """
 ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
 def acc_lock(aid):
@@ -1084,6 +1086,13 @@ def char_get(d):
     r = char_row(db(), me['id'])
     if not r:
         return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
+    if d.get('fresh'):          # 沒有待送紀錄的重新進入：作廢已發但未用的種子，避免放棄結果後用同一顆種子重來
+        with acc_lock(me['id']):
+            with tx() as c:
+                r = char_row(c, me['id']); seeds = json.loads(r['seeds'] or '{}')
+                mx = max([int(k) for k in seeds] + [r['ep']]) + 1
+                c.execute('UPDATE chars SET seeds=? WHERE acc_id=?', (json.dumps({str(mx): new_seed()}), me['id']))
+                r = char_row(c, me['id'])
     return 200, dict(char_state(r), exists=True)
 def char_create(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
@@ -1109,7 +1118,7 @@ def char_sync(d, raw_len):
     need(raw_len <= LOG_MAX, 413, 'log too large')
     log = d.get('log'); need(isinstance(log, list) and len(log) <= ENT_MAX, 400, 'bad log')
     for e in log:
-        need(isinstance(e, list) and e and e[0] in ('a', 's', 't', 'c', 'b'), 400, 'bad log')
+        need(isinstance(e, list) and e and e[0] in ('a', 's', 't', 'c', 'b', 'x', 'w'), 400, 'bad log')
     gv = str(d.get('gv') or '')
     if SIM.ok and gv != SIM.ver:
         if gv > SIM.ver:
@@ -1130,8 +1139,11 @@ def char_sync(d, raw_len):
         t = now_ms()
         if steps * 50 / 3 > (t - (r['srvT'] or 0)) + 30000:            # 戰鬥最快 3 倍速：時間步總和不能超過實際經過時間
             return 429, dict(char_state(r), error='too fast')
+        nx = sum(1 for e in log if e[0] == 'x')
+        need(nx <= 20, 400, 'too many rolls')
+        xseeds = [new_seed() for _ in range(nx)]                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
         res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
-                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1})
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds})
         need(res.get('ok'), 500, 'replay failed')
         S1 = json.loads(res['S']); S0 = json.loads(r['S'])
         need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
@@ -1148,8 +1160,8 @@ def char_sync(d, raw_len):
                 return 409, dict(char_state(cur), error='stale')
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
             row = char_row(c, me['id'])
-    h = js_hash(res['S']); match = h == str(d.get('h') or '')
-    out = dict(char_state(row, full=not match), match=match, h=h, res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open') if k in res['res']})
+    h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
+    out = dict(char_state(row, full=not match), match=match, h=h, res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
     if not match and isinstance(d.get('dbgS'), str) and len(d['dbgS']) < 400000:   # 除錯：客戶端附上自己的資料時回報差異欄位
         try:
             cS = json.loads(d['dbgS'])
@@ -1158,6 +1170,20 @@ def char_sync(d, raw_len):
         except Exception:
             pass
     return 200, out
+
+def char_mismatch(d):
+    """客戶端與伺服器結果不同時，客戶端附上自己的資料；伺服器只記錄差異欄位（除錯用，不採用客戶端資料）"""
+    need_auth_flag(); me = auth(d); need(me, 403, 'login required')
+    need(not limited(('mism', me['id']), 5, 3600), 429, 'too fast')
+    r = char_row(db(), me['id']); need(r, 404, 'no character')
+    try:
+        cS = json.loads(str(d.get('S') or '')[:400000]); sS = json.loads(r['S'])
+    except Exception:
+        raise Err(400, 'bad data')
+    diff = {k: [str(cS.get(k))[:300], str(sS.get(k))[:300]] for k in set(cS) | set(sS) if json.dumps(cS.get(k), sort_keys=True) != json.dumps(sS.get(k), sort_keys=True)}
+    with tx() as c:
+        c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (me['id'], int(d.get('ver') or 0), json.dumps({'diff': diff, 'res': d.get('res')}, ensure_ascii=False)[:20000], now_ms()))
+    return 200, {'ok': True, 'n': len(diff)}
 
 def char_mutate(c, aid, base, fn, kind, why):
     """伺服器端改動角色（交易所、信箱、每日獎勵、公會費用）：客戶端必須已同步（base＝目前版本）"""

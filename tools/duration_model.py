@@ -235,7 +235,7 @@ def simulate(route, sc):
                         if q['ch'] == i:
                             exp += q['rw'].get('exp', 0) * P['quest'] if P['quest'] else 0
                             gold += q['rw'].get('gold', 0) * (1 if P['quest'] else .5)
-            if L % 10 == 0 or L == 100:
+            if L % 10 == 0 or L in (31, 91, 100):
                 milestones['lv%d' % L] = t
         # 強化：依情境目標，金幣有餘就強化主要裝備（每 10 級換裝後重新強化，估算）
         target = P['enh'][0] if L < 60 else P['enh'][1]
