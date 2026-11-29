@@ -2657,7 +2657,7 @@ function startRun(i,nm){DROPS=[];const POOL=[['battle',5],['event',4],['chest',2
   if(!nm&&S.main.acc&&S.main.ch===i&&!S.main.mid&&CH[i].mid){nodes[2]='story';forks[2]=null}
   nodes.push(nm||bossReady(i)?'boss':'elite');forks.push(null);
   RUN={area:i,nm:!!nm,etr:pick(Object.keys(ETRAIT)),step:-1,nodes,forks,ftags,blind,tagAt:{},bless:null,loot:{gold:0,exp:0,items:[]},view:{type:'start'}};render();$('#main').scrollTop=0}
-const TAGS={lord:['👹','領主巢穴','區域領主盤踞，強大但會掉寶石與好裝備'],hoard:['💎','寶物守衛','精英怪把守，打贏必掉裝備'],bounty:['💰','懸賞目標','金幣 ×2.5'],fate:['🎲','命運之地','檢定獎勵加倍，失敗代價也更重'],rich:['👑','大寶箱','金幣加倍、必有裝備……據說有寶箱怪'],spring:['💧','靈泉','HP・MP 全回復'],cursed:['☠','詛咒之地','怪物更強，經驗 ×2']};
+const TAGS={lord:['👹','領主巢穴','區域領主盤踞，強大但會掉寶石與好裝備'],hoard:['💎','寶物守衛','精英怪把守，打贏有 60% 機率掉裝備'],bounty:['💰','懸賞目標','金幣 ×2.5'],fate:['🎲','命運之地','檢定獎勵加倍，失敗代價也更重'],rich:['👑','大寶箱','金幣加倍、必有裝備……據說有寶箱怪'],spring:['💧','靈泉','HP・MP 全回復'],cursed:['☠','詛咒之地','怪物更強，經驗 ×2']};
 const rTag=t=>{const r=Math.random();if(t==='battle'&&r<.08)return 'lord';if(r>.45)return null;return {battle:pick(['hoard','bounty','cursed']),ambush:'bounty',event:'fate',chest:'rich',rest:'spring'}[t]||null};
 const NRISK={battle:'危險 ★　金幣・經驗',ambush:'危險 ★★　裝備 50%',event:'屬性檢定・結果不定',chest:'無危險・金幣道具',rest:'無危險・營地抉擇',shrine:'無危險・本趟增益',merchant:'無危險・補給／懸賞情報',mystery:'完全未知'};
 const nAdds=el=>{const a=RUN.area,r=Math.random();if(el)return a>=3&&r<.5?1:0;return a>=3&&r<.2?2:a>=2&&r<.5?1:0};

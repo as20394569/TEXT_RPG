@@ -155,7 +155,7 @@ function foodEnd8(){const F=S&&S.npc&&S.npc.food;if(F&&F.on){F.on=null;try{clamp
 NPCBODY.inn.intel=function(){const op=openAreas8();
   return `<p class="sub">瑪莎從旅人那裡聽來的消息（只談已經去過的地方）。</p>${op.map(a=>{const A=AREAS[a],lo=A.base,ev=(V6.EVT||[]).filter(e=>lo>=e.lo&&lo<=e.hi).slice(0,10);let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`本週惡夢首領特性【${t.n}】`}catch(e){}
     const st=NST.filter(q=>nstState(q)==='new'&&q.ch<=S.main.ch).map(q=>q.npc);
-    return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b><span class="subl">◆ 可能遇到的事件：${ev.map(e=>e.n.replace(/^.*・/,'')).join('、')||'—'}</span><span class="subl">◆ 稀有蹤跡出現時，${A.mobs.map(k=>S.dex&&S.dex.m[k]?MOBS[k].n:'？？？').join('、')} 可能以稀有個體現身（必掉裝備）</span>${tr?`<span class="subl">◆ ${tr}</span>`:''}</div>`}).join('')}
+    return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b><span class="subl">◆ 可能遇到的事件：${ev.map(e=>e.n.replace(/^.*・/,'')).join('、')||'—'}</span><span class="subl">◆ 稀有蹤跡出現時，${A.mobs.map(k=>S.dex&&S.dex.m[k]?MOBS[k].n:'？？？').join('、')} 可能以稀有個體現身（較易掉裝備）</span>${tr?`<span class="subl">◆ ${tr}</span>`:''}</div>`}).join('')}
     ${(()=>{const st=[...new Set(NST.filter(q=>nstState(q)==='new').map(q=>q.npc))];return st.length?`<div class="gsec"><b>鎮上的傳聞</b><span class="sub">${st.join('、')} 最近好像有心事。</span></div>`:''})()}`};
 
 /* ============================== 艾德溫：技能教學、職業試煉、戰鬥木樁 ============================== */
@@ -207,7 +207,7 @@ for(const k in ADV)ACH.push({id:'jt_'+k,n:ADV[k].n+'試煉者',d:`通過${ADV[k]
 /* ============================== 占星師：圖鑑、掉落來源、稀有怪預報、事件情報 ============================== */
 NPCTABS.altar=[['星象',[['fort','每日占卜'],['rare','稀有怪預報']]],['情報',[['drop','首領套裝'],['src','掉落來源'],['event','特殊事件']]],['圖鑑',[['dex:m','怪物圖鑑'],['dex:g','裝備圖鑑']]]];
 NPCBODY.altar.rare=function(){const op=openAreas8(),d=day8(),r=rng8('rare'+d),a=op[Math.floor(r()*op.length)]||0,A=AREAS[a];
-  return `<div class="gsec"><b>今日稀有怪預報（${d}）</b><span class="sub">星象指向【${A.n}】。在那裡遇到「稀有蹤跡」時，下列魔物可能以稀有個體現身，擊敗必掉裝備。</span>
+  return `<div class="gsec"><b>今日稀有怪預報（${d}）</b><span class="sub">星象指向【${A.n}】。在那裡遇到「稀有蹤跡」時，下列魔物可能以稀有個體現身，擊敗較易掉裝備。</span>
     ${A.mobs.map(k=>`<span class="subl">◆ ${S.dex&&S.dex.m[k]?MOBS[k].n:'？？？'}</span>`).join('')}<span class="sub">預報只是提示，不改變遭遇機率，也不保證出現。</span></div>`};
 NPCBODY.altar.event=function(){const op=openAreas8();return `<p class="sub">各地探索時可能遇到的特殊事件。已生成的岔路不會因此改變。</p>${op.map(a=>{const A=AREAS[a],ev=(V6.EVT||[]).filter(e=>A.base>=e.lo&&A.base<=e.hi);
   return `<div class="gsec"><b>${A.n}</b>${ev.map(e=>`<span class="subl">◆ ${e.n.replace(/^.*・/,'')}：${e.a}→${e.ra}</span>`).join('')||'<span class="sub">—</span>'}</div>`}).join('')}`};

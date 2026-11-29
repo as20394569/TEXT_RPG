@@ -351,7 +351,7 @@ MV.guild=function(){const m=S.main,ch=CH[m.ch];
   return {t:'冒險者公會',b}};
 /* 蜜可：武器、防具、道具、出售、自動補給（沿用 buyGear／buyItem／sellGear／sellItem／sellAll／supPanel7） */
 {const _sh=MV.shop;MV.shop=function(){const o=_sh.apply(this,arguments),z=zoneOf(S.lv),own=k=>S.items[k]||0,J=jobEq();
-  const wk=[TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]])].filter((v,i,a)=>v&&a.indexOf(v)===i),ak=['H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter(k=>!wk.includes(k));
+  const wk=[TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]]),...((typeof MAINALT!=='undefined'&&MAINALT[J.job])||[]),...((typeof OFFALT!=='undefined'&&OFFALT[J.job])||[])].filter((v,i,a)=>v&&a.indexOf(v)===i),ak=['H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter(k=>!wk.includes(k));
   const gl=ks=>`<div class="list">${ks.map(k=>{const id=tplId(k,S.lv),p=Math.round(basePrice(S.lv)*slotPm(k)),st=V6.EQ[k].st,stt=Object.keys(st).map(x=>fmt(x,st[x][S.lv-1])).join('　');return `<div class="item"><span class="ico c0">${gIco(id)}</span><span class="grow"><b>${tplName(k,S.lv)}</b><span class="sub">Lv.${S.lv}・${stt}</span></span><button class="btn sm pri" data-a="buyGear" data-v="${id}" ${S.gold>=p?'':'disabled'}>${p} G</button></div>`}).join('')}</div><p class="sub">商店只賣普通裝備；背包已滿時無法購買。</p>`;
   let body='';
   if(NPCBODY.shop[SHTAB])body=NPCBODY.shop[SHTAB]();else if(SHTAB==='weapon')body=gl(wk);else if(SHTAB==='armor')body=gl(ak);
