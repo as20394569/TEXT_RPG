@@ -25,7 +25,7 @@ function authNat(fn){if(typeof fn!=='function'||fn.__nat)return fn;const w=funct
 /* 時間：邏輯中固定為該筆操作的時間（伺服器會校正） */
 {const D=AUTH_D;class AD extends D{constructor(...a){if(!a.length&&AUTH.on&&AUTH.inL>0)super(AUTH.now);else super(...a)}static now(){return AUTH.on&&AUTH.inL>0?AUTH.now:AUTH_DN()}}window.Date=AD}
 /* 計時器：邏輯中登記的計時器有序號，觸發時記錄；重播時依紀錄觸發 */
-const AUTH_VIS=/v7_fx\.js/;
+const AUTH_VIS=/v7_fx\.js|fx_audio\.js|disp15\.js/;   /* 純視聽檔案呼叫的計時器一律不登記為邏輯計時器 */
 window.setTimeout=function(fn,ms,...a){if(!AUTH.on||AUTH.inL===0||typeof fn!=='function'||AUTH_VIS.test(String(new Error().stack).split('\n')[2]||'')){if(AUTH.worker)return 0;return AUTH_ST(fn,ms,...a)}
   const id=++AUTH.tseq;if(AUTH.replay){AUTH.T[id]={fn,a,ms:+ms||0,rt:AUTH.now};return -id}
   const h=AUTH_ST(()=>{if(!AUTH.T[id])return;delete AUTH.T[id];authRec(['t',id,authNow()]);authLogic(fn,null,a)},ms);AUTH.T[id]={h,fn,a,ms:+ms||0,rt:AUTH.now};return -id};
