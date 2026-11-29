@@ -173,6 +173,9 @@ def init_db():
     for col in ('tbud', 'tbT', 'tick_ep', 'tick_ver'):                # security1：戰鬥時間預算；探索票券（開局即登記）
         if col not in cols:
             c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
+    for col in ('seg_log', 'seg_seeds', 'seg_bid'):                   # 分段結算：探索中已提交的操作紀錄與每段種子（伺服器保存，斷線可恢復）
+        if col not in cols:
+            c.execute('ALTER TABLE chars ADD COLUMN %s TEXT' % col)
     for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
         try:
             c.execute('ALTER TABLE idem ADD COLUMN ' + col)
@@ -753,10 +756,10 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(*run_online(k, self.body(4096)))
             if k in ECON:
                 return self.reply(*run_econ(k, self.body(8192)))
-            if k in ('char/state', 'char/create', 'char/sync', 'char/mismatch', 'char/ticket'):
+            if k in ('char/state', 'char/create', 'char/sync', 'char/mismatch', 'char/ticket', 'char/seg'):
                 ln = int(self.headers.get('Content-Length', '0'))
                 d = self.body(LOG_MAX)
-                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln), 'char/mismatch': lambda: char_mismatch(d), 'char/ticket': lambda: char_ticket(d)}[k]())
+                return self.reply(*{'char/state': lambda: char_get(d), 'char/create': lambda: char_create(d), 'char/sync': lambda: char_sync(d, ln), 'char/mismatch': lambda: char_mismatch(d), 'char/ticket': lambda: char_ticket(d), 'char/seg': lambda: char_seg(d)}[k]())
             fn = {'/api/xfer': self.xfer, '/api/xfer/get': self.xfer_get, '/api/fb': self.fb, '/api/ev': self.ev, '/api/stats': self.stats,
                   '/api/gm/login': self.gm, '/api/gm/check': self.gm, '/api/fb/reply': self.fb_reply, '/api/submit': self.submit}.get(path)
             if not fn:
@@ -1146,6 +1149,8 @@ def char_state(r, full=True):
     o = {'ver': r['ver'], 'ep': r['ep'], 'next': {'ep': ne, 'seed': seeds.get(str(ne))} if seeds else None, 'gv': SIM.ver, 'lv': r['lv'], 'gold': r['gold']}
     if full:
         o.update({'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'tseq': r['tseq'], 'h': js_hash(r['S'])})
+    if r['tick_ep'] is not None:                                       # 進行中的探索：客戶端用這些資料重播恢復原戰鬥（不重新擲骰）
+        o['run'] = {'ep': r['tick_ep'], 'seed': seeds.get(str(r['tick_ep'])), 'base': r['tick_ver'], 'log': json.loads(r['seg_log'] or '[]'), 'seeds': json.loads(r['seg_seeds'] or '[]')}
     return o
 def gear_of(S):
     return {int(g['u']): g for g in (S.get('gear') or []) if isinstance(g, dict) and isinstance(g.get('u'), int)}
@@ -1208,12 +1213,61 @@ def char_ticket(d):
             r = char_row(c, me['id']); need(r, 404, 'no character')
             seeds = json.loads(r['seeds'] or '{}')
             if r['tick_ep'] is not None and str(r['tick_ep']) in seeds:   # 票券還沒用掉（重新整理、斷線、換裝置）：發回同一張，不重抽、不扣金
-                return 200, {'ep': r['tick_ep'], 'seed': seeds[str(r['tick_ep'])], 'ver': r['ver'], 'resume': True}
+                return 200, dict(char_state(r), ep=r['tick_ep'], seed=seeds[str(r['tick_ep'])], resume=True)
             if int(d.get('base') if d.get('base') is not None else -1) != r['ver']:
                 return 409, dict(char_state(r), error='stale')
             seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep']]) + 1; sd = new_seed()
             c.execute('UPDATE chars SET seeds=?, tick_ep=?, tick_ver=? WHERE acc_id=?', (json.dumps({str(mx): sd}), mx, r['ver'], me['id']))
     return 200, {'ep': mx, 'seed': sd, 'ver': r['ver']}
+def char_seg(d):
+    """分段結算：探索中每個推進操作（走下一步、選岔路、事件選項、開戰）前，先提交上一段紀錄；
+    伺服器重播驗證整趟到目前為止合法、仍在探索中，記下這段紀錄後才發這一步的新秘密種子。
+    已提交的紀錄不能改；同一段重送（bid 相同）拿回同一顆種子，不重新擲骰。"""
+    need_auth_flag(); me = auth(d); need(me, 403, 'login required')
+    log = d.get('log'); need(isinstance(log, list) and 1 <= len(log) <= ENT_MAX, 400, 'bad log')
+    try:
+        steps, nx = log_check(log)
+    except Err as e:
+        return 400, {'error': e.msg}
+    need(nx == 1 and log[-1][0] == 'x', 400, 'bad seg')
+    bid = str(d.get('bid') or '')[:40]; need(bid, 400, 'bad seg')
+    if limited(('sync', me['id']), 120, 60):
+        return 503, {'error': 'busy'}
+    with acc_lock(me['id']):
+        r = char_row(db(), me['id']); need(r, 404, 'no character')
+        if r['tick_ep'] is None or r['tick_ver'] != r['ver']:
+            return 409, dict(char_state(r), error='no run')
+        sl = json.loads(r['seg_log'] or '[]'); ss = json.loads(r['seg_seeds'] or '[]'); sb = json.loads(r['seg_bid'] or '[]')
+        if bid in sb:                                                  # 重送同一段：回傳當時發的種子
+            k = sb.index(bid)
+            return 200, {'n': k, 'seed': ss[k], 'dup': True}
+        if int(d.get('n') if d.get('n') is not None else -1) != len(ss):
+            return 409, dict(char_state(r), error='seg order')
+        full = sl + log[:-1]
+        fa = next((e for e in full if e[0] in ('a', 'x')), None)
+        if not fa or fa[1] not in RUNSTART:
+            return 409, dict(char_state(r), error='illegal', res={'ticket': 'first'})
+        need(len(full) + 1 <= ENT_MAX * 4, 413, 'run too long')
+        t = now_ms(); bud = tb_now(r, t); cost = tb_cost(steps)
+        if cost > bud:
+            return 429, dict(char_state(r), error='too fast')
+        seeds = json.loads(r['seeds'] or '{}')
+        res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': None, 'seed': seeds.get(str(r['tick_ep'])), 'tseq': r['tseq'], 'log': full,
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'gate': 'enforce', 'seg': 1, 'xseeds': ss, 'dseed': 'v' + str(r['ver'])})   # 驗證用：掉落種子無關結果判定
+        need(res.get('ok'), 500, 'replay failed')
+        rr = res.get('res') or {}
+        if rr.get('bad') or rr.get('gate') or rr.get('early') or not rr.get('open') or not rr.get('segok'):
+            with tx() as c:
+                c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (me['id'], r['ver'], json.dumps({'reject': 'seg', 'res': rr}, ensure_ascii=False)[:20000], now_ms()))
+            return 409, dict(char_state(r), error='illegal', res={k: rr.get(k) for k in ('bad', 'gate', 'early', 'open', 'segok')})
+        sd = new_seed()
+        with tx() as c:
+            cur = char_row(c, me['id'])
+            if cur['ver'] != r['ver'] or (cur['seg_seeds'] or '[]') != (r['seg_seeds'] or '[]'):
+                return 409, dict(char_state(cur), error='stale')
+            c.execute('UPDATE chars SET seg_log=?, seg_seeds=?, seg_bid=?, tbud=?, tbT=? WHERE acc_id=?',
+                      (json.dumps(sl + log, separators=(',', ':')), json.dumps(ss + [sd]), json.dumps(sb + [bid]), int(bud - cost), t, me['id']))
+    return 200, {'n': len(ss), 'seed': sd}
 def char_get(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     r = char_row(db(), me['id'])
@@ -1329,6 +1383,11 @@ def char_sync(d, raw_len):
             rng, seed = None, seeds[str(ep)]
         else:
             return 409, dict(char_state(r), error='bad epoch')
+        segs = []
+        if r['tick_ep'] is not None and ep == r['tick_ep'] and r['seg_log']:   # 分段探索的最後一段：接在伺服器保存的紀錄後面，整趟重播結算
+            if r['tick_ver'] != r['ver'] or nx:
+                return 409, dict(char_state(r), error='illegal', res={'seg': 'tail'})
+            segs = json.loads(r['seg_seeds'] or '[]'); log = json.loads(r['seg_log']) + log; nx = len(segs)
         has_run = any(e[0] in ('a', 'x') and e[1] in RUNSTART for e in log)
         if r['tick_ep'] is not None and ep == r['tick_ep']:            # 票券種子只能用在開局：第一個動作必須是開始探索，不能先做別的事消耗亂數來挑結果
             fa = next((e for e in log if e[0] in ('a', 'x')), None)
@@ -1341,10 +1400,10 @@ def char_sync(d, raw_len):
         if cost > bud:
             return 429, dict(char_state(r), error='too fast')
         need(nx <= 20, 400, 'too many rolls')
-        xseeds = [new_seed() for _ in range(nx)]
+        xseeds = segs or [new_seed() for _ in range(nx)]
         dseed = new_seed()                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
         res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
-                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed})   # 掉落用秘密種子
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'seg': 1 if r['tick_ep'] is not None and ep == r['tick_ep'] else 0, 'xseeds': xseeds, 'dseed': dseed})   # 掉落用秘密種子
         need(res.get('ok'), 500, 'replay failed')
         if os.environ.get('RANK_KEEPLOG'):                             # 除錯：保存每批重播輸入與客戶端逐筆狀態
             try:
@@ -1380,11 +1439,11 @@ def char_sync(d, raw_len):
             if bid:
                 c.execute('INSERT OR IGNORE INTO batches VALUES(?,?,?,?)', (me['id'], bid, ver, now_ms()))
             if r['tick_ep'] is not None and ep == r['tick_ep']:
-                c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL WHERE acc_id=?', (me['id'],))
+                c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL, seg_log=NULL, seg_seeds=NULL, seg_bid=NULL WHERE acc_id=?', (me['id'],))
             c.execute('DELETE FROM batches WHERE acc_id=? AND ts<?', (me['id'], now_ms() - 7 * 86400000))
             c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
             row = char_row(c, me['id'])
-    h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
+    h = js_hash(res['S']); match = h == str(d.get('h') or '') and (not nx or bool(segs))
     out = dict(char_state(row, full=not match), match=match, h=h, hcore=res.get('hcore'), res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
     if not match and isinstance(d.get('dbgS'), str) and len(d['dbgS']) < 400000:   # 除錯：客戶端附上自己的資料時回報差異欄位
         try:
