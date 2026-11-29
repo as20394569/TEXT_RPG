@@ -1636,7 +1636,8 @@ for a in ('info', 'claim'):
 # 同一交易寫入 chars（kind='play'）並刪除 play_runs，結算只會發生一次（重送回傳已儲存的回應）。
 PLAY_MAX = int(os.environ.get('RANK_PLAY_MAX', '6'))
 PLAY_IDLE = float(os.environ.get('RANK_PLAY_IDLE', '180'))         # 秒：閒置回收
-PLAY_WANT, PLAY_SLACK = 2000, 15000                                  # 每段最多 2 秒虛擬時間；虛擬時間累計 ≤ 實際經過＋15 秒
+PLAY_WANT, PLAY_SLACK = 2000, min(15000, int(os.environ.get('RANK_PLAY_SLACK') or 15000))   # 測試可調小（只能更嚴格）
+#                                 # 每段最多 2 秒虛擬時間；虛擬時間累計 ≤ 實際經過＋15 秒
 PLAY_ACTS, PLAY_CQ = 40, 20
 PLAY_ENDS = ('more', 'input', 'quiet', 'confirm')
 def play_cmd():

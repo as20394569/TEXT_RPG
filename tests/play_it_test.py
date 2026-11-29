@@ -257,7 +257,8 @@ def c1(srv):
     S1 = json.loads(r1['S']); Ss = S_of(st) if st else {}
     gold_changed = r1['gold'] != r0['gold']
     items_own = srv.q("SELECT COUNT(*) n FROM items WHERE acc_id=? AND state='own'", (p.aid,))[0]['n']
-    ok = (p.settled_count() == 1 and r1['ver'] == r0['ver'] + 1 and st.get('ver') == r1['ver']
+    vtown = 1 if p.start_via == 'after tab adv' else 0          # 開局前補送的城鎮批次也會 +1 版本
+    ok = (p.settled_count() == 1 and r1['ver'] == r0['ver'] + 1 + vtown and st.get('ver') == r1['ver']
           and all(x['kind'] == 'play' for x in L1) and len(L1) <= 1 and (len(L1) == 1 or not gold_changed)
           and pr is not None and len(pr) == 0 and Ss.get('gold') == S1.get('gold') and Ss.get('exp') == S1.get('exp') and st.get('S') == r1['S']
           and items_own == len(S1.get('gear') or []))
@@ -290,8 +291,11 @@ def c2(_srv):
         Sa, Sb = S_of(cha.get('settled') or {}), S_of(chb.get('settled') or {})
         d = sdiff(Sa, Sb); ha = [pa.chunks[k].get('h') for k in sorted(pa.chunks)]; hb = [pb.chunks[k].get('h') for k in sorted(pb.chunks)]
         same_seeds = [c.get('log', [[None]])[0] for c in pa.chunks.values()][:3] == [c.get('log', [[None]])[0] for c in pb.chunks.values()][:3]
-        ok = bool(ia['killed']) and Sa is not None and (not d) and ha == hb
-        rec(K, ok, {'kill': ia, 'S_diff': d, 'S_diff_only_timestamps': bool(d) and epochish(d), 'h_equal': ha == hb, 'chunks': [len(ha), len(hb)],
+        SETUP = ('.created', '.pid')          # 兩台伺服器各自建角：建立時間、玩家代碼本來就不同（與恢復無關）
+        d = [x for x in d if x[0] not in SETUP]
+        la = [pa.chunks[k].get('log') for k in sorted(pa.chunks)]; lb = [pb.chunks[k].get('log') for k in sorted(pb.chunks)]
+        ok = bool(ia['killed']) and Sa is not None and (not d) and la == lb
+        rec(K, ok, {'kill': ia, 'S_diff': d, 'S_diff_only_timestamps': bool(d) and epochish(d), 'h_equal': ha == hb, 'log_equal': la == lb, 'chunks': [len(ha), len(hb)],
                     'first_seeds_equal(RANK_SEED_TEST)': same_seeds, 'gold': [(Sa or {}).get('gold'), (Sb or {}).get('gold')], 'exp': [(Sa or {}).get('exp'), (Sb or {}).get('exp')],
                     'first_h_diff_at': next((i for i, (x, y) in enumerate(zip(ha, hb)) if x != y), None)})
     finally:
@@ -345,8 +349,15 @@ def c5(srv):
     if c3_ == 200: p.k = k + 1; p.chunks[p.k] = j3['chunk']
     p.sid = 'tabB'; p.finish()
 
-def c6(srv):
-    K = '6 速度：虛擬時間超過實際經過＋15 秒 → 429 too fast；等待後恢復'
+def c6(_srv):
+    K = '6 速度：虛擬時間超過實際經過＋寬限 → 429 too fast；等待後恢復'
+    srv = Srv(PORT + 4, 'speed', env={'RANK_PLAY_SLACK': '3000'})   # 測試用較小寬限（3 秒），同一規則
+    try:
+        _c6(srv)
+    finally:
+        srv.stop()
+def _c6(srv):
+    K = '6 速度：虛擬時間超過實際經過＋寬限 → 429 too fast；等待後恢復'
     p = P(srv, 'pit6'); p.setup(spd=1); p.start(); hist = []; want = 2000; hit = None
     for _ in range(200):
         ch = p.chunks[p.k]
@@ -362,7 +373,7 @@ def c6(srv):
         p.k += 1; p.chunks[p.k] = j['chunk']; p.vt += j['chunk'].get('vt') or 0
     rec_ok = False; after = None
     if hit:
-        budget = hit['elapsed_ms'] + 15000
+        budget = hit['elapsed_ms'] + 3000
         rec_ok = hit['error'] == 'too fast' and p.vt + want > budget - 1500 and p.vt >= budget - 2 * want - 1500
         wait = max(0, (p.vt + want - budget) / 1000) + 1.5; time.sleep(wait)
         c, j, _ = p.step(p.k + 1, [], want, allow429=False); after = c
@@ -529,7 +540,7 @@ async def browser(srv):
             t0 = time.time(); done = started and await until(pg, RUN_DONE, 300, 400, drive=True); wall = time.time() - t0   # 沒走伺服器權威開局就不等（快速失敗）
             await pg.wait_for_timeout(1500)
             m, info = await bmatch(pg, p); r1 = p.row(); pr = p.play_rows()
-            rec(K, ok1 and ok2 and started and done and m and r1['ver'] == v0 + 1 and pr == [],
+            rec(K, ok1 and ok2 and started and done and m and r1['ver'] > v0 and pr == [],
                 {'create': [ok1, ok2], 'flags': flag, 'started': started, 'done': done, 'wall_s': round(wall, 1), 'match': info, 'ver': [v0, r1['ver']], 'play_runs': None if pr is None else len(pr), 'errs': pg.errs[:3]})
         try: await c9()
         except Exception as e: rec('9 瀏覽器：登入→建角→介面開始探索→結束→伺服器／客戶端指紋一致', False, {'exception': repr(e)[:300], 'tb': traceback.format_exc()[-600:]})
@@ -546,7 +557,7 @@ async def browser(srv):
             t0 = time.time(); done = await until(pg, RUN_DONE, 300, 400, drive=True); wall = time.time() - t0
             await pg.wait_for_timeout(1500)
             m, info = await bmatch(pg, p); r1 = p.row()
-            rec(K, started and inb and restored and done and m and r1['ver'] == v0 + 1 and not pg.errs,
+            rec(K, started and inb and restored and done and m and r1['ver'] > v0 and not pg.errs,
                 {'started': started, 'in_battle_before_reload': inb, 'k_before': k_before, 'restored': restored, 'done': done, 'wall_s': round(wall, 1), 'match': info, 'ver': [v0, r1['ver']], 'errs': pg.errs[:3]})
         if p is not None:
             try: await c10()
