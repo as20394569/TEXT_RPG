@@ -2,6 +2,7 @@
    1) 新角色 → open → 第 0 段 startRun → 每段 1000ms 推進到 quiet（自動選按鈕）
    2) 另一個新 worker 以 open(S0＋完整紀錄) 重播 → 每段末與結束的 h 相同
    3) 中途砍掉 worker，以 open(S0＋前 K 段) 重建後用同樣的種子與操作續推 → 每段紀錄與 h 完全相同
+   0) 首領預告：預告出現當步切段、預告期間段 ≤250ms（重播／砍掉重開仍逐段一致）
    4) 確認框：退休前（retreatAsk）不給 cq → end:'confirm' 且回復；之後同段重送 → 與未發生回復時一致 */
 'use strict';
 const { spawn } = require('child_process'), path = require('path'), assert = require('assert');
@@ -57,6 +58,19 @@ async function main() {
   const gates = chunks.reduce((n, c) => n + c.res.gate.length, 0), bads = chunks.reduce((n, c) => n + c.res.bad, 0);
   console.log('log entries', full.length, 'gate', gates, 'bad', bads, 'errs', JSON.stringify(chunks.flatMap(c => c.res.err)).slice(0, 300));
   assert.strictEqual(bads, 0);
+  // (0) 首領預告切段：預告出現的那一步結束本段（tele=2、end 'more'、vt < want）；預告／蓄力期間後續段 ≤ 250ms（tele=1）
+  const cuts = chunks.map((c, i) => i).filter(i => chunks[i].tele === 2);
+  assert(cuts.length > 0, 'no telegraph cut in run (boss telegraph not reached)');
+  let capped = 0;
+  for (const i of cuts) {
+    assert.strictEqual(chunks[i].end, 'more'); assert(chunks[i].vt < 1000, 'cut chunk vt ' + chunks[i].vt);
+    const last = chunks[i].log.filter(e => e[0] === 's').pop(); assert(last, 'cut chunk without battle steps');
+    const n = chunks[i + 1]; if (n && n.view.battle && n.end === 'more') { assert(n.tele >= 1 && n.vt <= 250, 'chunk after telegraph: tele ' + n.tele + ' vt ' + n.vt); }
+  }
+  for (const c of chunks) if (c.tele === 1) { assert(c.vt <= 250, 'capped chunk vt ' + c.vt); capped++; }
+  const normal = chunks.filter(c => !c.tele && c.end === 'more' && c.view.battle);
+  assert(normal.length && normal.every(c => c.vt >= 950), 'normal battle chunks should stay ~1000ms');
+  console.log('(0) telegraph cuts', cuts.length, 'at chunks', cuts.slice(0, 8).join(','), 'vt', cuts.slice(0, 8).map(i => chunks[i].vt).join(','), 'capped chunks', capped);
   const ping1 = await w1.call({ op: 'ping' });
 
   // (1) 完整重播
