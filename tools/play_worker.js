@@ -12,6 +12,11 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 let W = null, VER = '', DIRTY = false, BASE = null, CHUNKS = [], NSTEP = 0, NREB = 0;
 const errs = [];
 let HTML = null;
+/* 虛擬時鐘：視窗內的 Date（含邏輯外）一律回傳虛擬時間（AUTH.now；未設定時用 open 的 lastT／step 的 now），不讀真實時鐘 */
+const VT0 = 1700000000000;
+const VCLK = "(()=>{const D=Date;window.__VT=" + VT0 + ";window.__vnow=function(){let n=0;try{n=+AUTH.now}catch(e){}return n>0?n:(+window.__VT||" + VT0 + ")};" +
+  "class VD extends D{constructor(...a){if(!a.length)super(window.__vnow());else super(...a)}static now(){return window.__vnow()}}window.Date=VD})()";
+const setVT = t => { if (W && +t > 0) W.__VT = +t; };
 async function build() {
   if (W) { try { W.close(); } catch (e) {} W = null; }
   if (!HTML) {
@@ -24,6 +29,7 @@ async function build() {
   vc.on('jsdomError', e => { if (errs.length < 50) errs.push(String(e && e.message || e).slice(0, 200)); });
   const dom = new JSDOM(HTML, { url: 'https://server.local/', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) {
     w.__AUTHW = 1;
+    w.eval(VCLK);
     try { w.localStorage.clear(); w.sessionStorage.clear(); } catch (e) {}   /* 同一程序內 jsdom 的 localStorage 會跨視窗共用：每次建置都從空白開始 */
     w.HTMLCanvasElement.prototype.getContext = function () { const self = this; return new Proxy({}, { get: (t, k) => k === 'canvas' ? self : (k in t ? t[k] : (k === 'measureText' ? () => ({ width: 0 }) : () => ({ addColorStop() {} }))), set: (t, k, v) => { t[k] = v; return true; } }); };
     w.matchMedia = () => ({ matches: false, addListener() {}, addEventListener() {} });
@@ -45,7 +51,7 @@ async function build() {
   DIRTY = false;
 }
 const call = (fn, j) => { W.__J = JSON.stringify(j); try { return JSON.parse(W.eval('JSON.stringify(' + fn + '(JSON.parse(window.__J)))')); } finally { W.__J = null; } };
-async function openFresh(j) { if (!W || DIRTY) await build(); DIRTY = true; return call('AUTH.play.open', j); }
+async function openFresh(j) { if (!W || DIRTY) await build(); DIRTY = true; setVT(j.lastT); return call('AUTH.play.open', j); }
 async function rebuild() { NREB++; const L = [].concat(BASE.log || [], ...CHUNKS); return openFresh(Object.assign({}, BASE, { log: L })); }
 async function run(j) {
   if (j.op === 'ping') return { ok: true, ver: VER, open: !!BASE, k: CHUNKS.length, steps: NSTEP, rebuilds: NREB, rss: Math.round(process.memoryUsage().rss / 1048576) };
@@ -59,6 +65,7 @@ async function run(j) {
   if (j.op === 'step') {
     if (!BASE) return { ok: false, error: 'not open' };
     NSTEP++;
+    setVT(j.now);
     let r;
     try { r = call('AUTH.play.step', { acts: j.acts || [], want: j.want, seed: j.seed, dseed: j.dseed, now: j.now }); }
     catch (e) { try { await rebuild(); } catch (x) { BASE = null; W = null; } return { ok: false, error: String(e && e.message || e).slice(0, 300) }; }
@@ -68,7 +75,7 @@ async function run(j) {
     return Object.assign({ ok: true }, r);
   }
   if (j.op === 'view') { if (!W) return { ok: false, error: 'no window' }; return Object.assign({ ok: true }, JSON.parse(W.eval('JSON.stringify(AUTH.play.view(' + (j.full ? 1 : 0) + '))'))); }
-  if (j.op === 'new') { if (!W || DIRTY) await build(); DIRTY = true; BASE = null; CHUNKS = []; W.__J = j; W.eval('AUTH.__pid=__J.pid');
+  if (j.op === 'new') { if (!W || DIRTY) await build(); DIRTY = true; BASE = null; CHUNKS = []; setVT(j.t); W.__J = j; W.eval('AUTH.__pid=__J.pid');
     const r = JSON.parse(W.eval('JSON.stringify(AUTH.newChar(__J.name,__J.cls,__J.sex,__J.seed,__J.t))')); return Object.assign({ ok: true, ver: VER }, r); }
   return { ok: false, error: 'bad op' };
 }
