@@ -17,7 +17,7 @@ POST /api/guild/create|info|list|apply|cancel|approve|reject|leave|kick|promote|
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
 import json, os, re, threading, time, sqlite3, hashlib, hmac, base64
-import secrets as _sec
+import secrets as _sec, ipaddress
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -27,6 +27,8 @@ DBP = os.environ.get('RANK_DB') or os.path.join(HERE, 'game.db')
 PORT = int(os.environ.get('RANK_PORT', '8787'))
 ORIGINS = {'https://as20394569.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'}
 VER = 'online-2'
+LISTEN = '127.0.0.1'                                              # security1：只聽本機，對外一律經 cloudflared 通道（不提供環境變數改成 0.0.0.0）
+TRUSTED_PROXIES = {'127.0.0.1', '::1'}                            # 只信任本機代理送來的 CF-Connecting-IP
 SESS_DAYS = 30
 LOCK = threading.Lock()          # 只保護記憶體中的限流表
 EVC = threading.Condition()      # 長輪詢喚醒
@@ -228,6 +230,9 @@ def limited(key, n, sec):
             RL[key] = h
             return True
         h.append(t); RL[key] = h
+        if len(RL) > 50000:                                       # security1：清掉過期的鍵，限流表不會無限成長
+            for k2 in [k2 for k2, v2 in RL.items() if not v2 or t - v2[-1] > 3600]:
+                RL.pop(k2, None)
         return False
 
 # ---------------- 線上功能（在交易內執行，回傳 (code, obj)） ----------------
@@ -623,7 +628,16 @@ class H(BaseHTTPRequestHandler):
             raise ValueError('bad json')
         return d
     def ip(self):
-        return self.headers.get('CF-Connecting-IP') or self.client_address[0]
+        """security1：只有直接連線端是受信任代理（本機 cloudflared）時才採用 CF-Connecting-IP，且必須是合法 IP；
+        否則用連線位址。避免偽造標頭繞過限流、或用隨機字串灌爆限流表。"""
+        peer = self.client_address[0]
+        if peer in TRUSTED_PROXIES:
+            h = (self.headers.get('CF-Connecting-IP') or '').strip()
+            try:
+                return str(ipaddress.ip_address(h))
+            except ValueError:
+                pass
+        return peer
     def log_message(self, *a):
         pass
 
@@ -682,7 +696,7 @@ class H(BaseHTTPRequestHandler):
         if not acc_ok_name(name):
             return 400, {'error': 'bad name'}
         if act in ('register', 'login'):
-            if limited(('acc', ip), 12, 600):
+            if limited(('acc', ip), 12, 600) or limited(('accn', name.lower()), 20, 600):   # security1：另加帳號名稱上限，換 IP 也擋得住暴力猜密碼
                 return 429, {'error': 'too many tries'}
             pw = d.get('pw')
             if not isinstance(pw, str) or not (6 <= len(pw) <= 64):
@@ -1488,4 +1502,4 @@ if __name__ == '__main__':
     threading.Thread(target=_sim, daemon=True).start()
     threading.Thread(target=settle_loop, daemon=True).start()
     ThreadingHTTPServer.daemon_threads = True
-    ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+    ThreadingHTTPServer((LISTEN, PORT), H).serve_forever()
