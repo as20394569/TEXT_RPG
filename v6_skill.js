@@ -461,7 +461,7 @@ Object.assign(ACT,{
   skUp(){},skLoad(){},skOpen(){},
   trial(){if(S.adv||S.trial||S.lv<TRIAL.lv)return;if(!S.cleared||!S.cleared[ADV_ZONE]){toast('要先打倒第 3 區的首領');return}if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const sh=SHADOW[S.cls];MOBS.shadow.ty=sh[0];MOBS.shadow.sk=sh[1];
     closeM();TAB='adv';RUN={area:Math.min(ADV_ZONE,Math.max(0,S.main.ch)),trial:true,nm:false,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};startBattle('shadow','boss');render()},
-  advance(k){if(S.lv<TRIAL.lv||S.adv||!S.trial||!CLS[S.cls].adv.includes(k))return;S.adv=k;WARM=0;S.tal={};S.respec=0;EFC=null;learn(true);const s=stats();S.hp=s.HP;S.mp=s.MP;sys(`${S.name} 轉職為【${ADV[k].n}】！`);toast(`轉職成功：${ADV[k].n}（天賦已返還、可免費重置一次屬性）`);save();render()}});
+  advance(k){if(S.lv<TRIAL.lv||S.adv||!S.trial||!CLS[S.cls].adv.includes(k))return;S.adv=k;WARM=0;S.tal={};S.respec=0;EFC=null;learn(true);const _un=typeof fixEq6==='function'?fixEq6():0;if(_un)setTimeout(()=>toast(`${_un} 件裝備新職業無法穿戴，已卸下放回背包`),1200);const s=stats();S.hp=s.HP;S.mp=s.MP;sys(`${S.name} 轉職為【${ADV[k].n}】！`);toast(`轉職成功：${ADV[k].n}（天賦已返還、可免費重置一次屬性）`);save();render()}});
 /* 轉職神殿：Lv30＋打倒第 3 區首領 */
 try{const _tp=MV.temple;MV.temple=function(){const o=_tp.apply(this,arguments);if(!S.adv&&S.lv>=TRIAL.lv&&!S.trial&&!(S.cleared&&S.cleared[ADV_ZONE]))o.b=o.b.replace(/<button class="btn pri big" data-a="trial"[^>]*>[^<]*<\/button>/,'<p class="sub">要先打倒第 3 區的首領。</p>');o.b=o.b.replace('等級 24','等級 '+TRIAL.lv);return o}}catch(e){}
 

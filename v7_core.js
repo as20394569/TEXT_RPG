@@ -284,13 +284,14 @@ autoAct=function(){if(!B||B.busy||!B.auto)return;if(B.rt&&(B.rt.pg<100||B.rt.don
 /* 生命藥冷卻依模式（共用冷卻），其餘道具沿用 it.cd（魔力藥 10） */
 {const _ui=useItem6;useItem6=function(k,inB){const r=_ui.apply(this,arguments);try{if(r!==false&&inB&&B&&B.rt&&B.icd>acOf('p')){const C=supCfg7();B.icd=acOf('p')+(potHP7(k)?C.cd:((ITEMS[k]||{}).cd||10))+1}}catch(e){}return r}}
 function supPanel7(){const C=supCfg7(),o=S.sup7||{},pc=v=>Math.round(v*100),kp=supKeep7();
-  return `<div class="panel"><h3>自動補給</h3><p class="sub">自動／全自動戰鬥時的喝藥規則。會先防禦大招、先用有效的治療技能，最後才喝藥。</p>
+  return `<div class="panel"><h3>自動補給</h3><p class="sub">自動戰鬥時的喝藥規則。會先防禦大招、先用有效的治療技能，最後才喝藥。</p>
     <div class="row wrap">${SUP7M.map(m=>`<button class="btn grow${C.mode===m?' pri':''}" data-a="supMode" data-v="${m}">${m}</button>`).join('')}</div>
     <p class="sub">${C.off?'不自動喝藥（治療技能仍會在危急時使用）。':`生命藥：HP 低於 ${pc(C.hp)}%（冷卻 ${C.cd} 次行動）・魔力藥：${C.mp?`MP 低於 ${pc(C.mp)}%（冷卻 10 次行動）`:'關閉'}`}</p>
     ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="6" max="10" value="${C.cd}" style="width:64px"></label></div>`:''}
-    <div class="row" style="margin-top:6px"><label class="grow">最低金幣保留（全自動補藥不會花到低於此數）<input id="supKeep" type="number" min="0" value="${kp}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div>
+    <div class="row" style="margin-top:6px"><label class="grow">最低金幣保留（一鍵補給不會花到低於此數）<input id="supKeep" type="number" min="0" value="${kp}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div>
     ${o.keep==null?`<p class="sub">目前為預設值（等級×12）。</p>`:''}</div>`}
 {const _st=MV.settings;MV.settings=function(){const o=_st.apply(this,arguments);try{o.b=supPanel7()+o.b}catch(e){}return o}}
+ACT.supFill=function(){if(B||RUN){toast('探索或戰鬥中不能補給');return}const n=typeof supRestock8==='function'?supRestock8(supKeep7()):0;toast(n?`補給完成：購入 ${n} 瓶藥水`:'藥水已足夠，或金幣低於保留金額');save();if(MODAL)drawModal();else render()};
 ACT.supMode=function(v){if(!SUP7M.includes(v))return;S.sup7=Object.assign({},S.sup7||{},{mode:v});if(v==='自訂'){const C=supCfg7();Object.assign(S.sup7,{hp:C.hp,mp:C.mp,cd:C.cd})}save();drawModal()};
 ACT.supSet=function(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};const o=Object.assign({},S.sup7||{});
   if(o.mode==='自訂'){const h=g('supHp'),m=g('supMp'),c=g('supCd');if(h!=null)o.hp=supCl7(h/100,.1,.9,.45);if(m!=null)o.mp=supCl7(m/100,0,.9,.15);if(c!=null)o.cd=Math.round(supCl7(c,6,10,10))}
@@ -361,7 +362,7 @@ MV.guild=function(){const m=S.main,ch=CH[m.ch];
     body=`<h3>裝備</h3><div class="row wrap"><button class="btn grow" data-a="shopSellAll" data-v="1">賣出所有普通、精良</button></div><div class="list">${gs.map(g=>`<div class="item"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・Lv.${g.lv}</span></span><button class="btn sm" data-a="shopSellGear" data-v="${g.u}">${gearSell(g)} G</button></div>`).join('')||'<p class="empty">沒有可賣的裝備（鎖定與穿戴中不會列出）</p>'}</div>
       <h3>道具與素材</h3><div class="list">${ms.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('mat'))}</span><span class="grow"><b>${ITEMS[k].n} ×${S.items[k]}</b><span class="sub">單價 ${sellPrice(k)} G・全部 ${sellPrice(k)*S.items[k]} G</span></span><button class="btn sm" data-a="shopSellItem" data-v="${k}">賣 1</button><button class="btn sm" data-a="shopSellItem" data-v="${k}|all">全部</button></div>`).join('')||'<p class="empty">沒有可賣的道具</p>'}</div>`}
   else if(NPCBODY.shop[SHTAB])body=NPCBODY.shop[SHTAB]();
-  else body=supPanel7()+`<p class="sub">全自動回城時會補到生命藥 6 瓶、魔力藥 3 瓶，不會花到低於保留金幣。</p>`;
+  else body=supPanel7()+`<div class="row"><button class="btn pri grow" data-a="supFill">一鍵補給藥水</button></div><p class="sub">補到設定的生命藥與魔力藥數量，不會花到低於保留金幣。</p>`;
   o.t='道具商店';o.b=npcSay('npc_miko','蜜可','歡迎光臨！主線每推進一章，我就會進新貨喔。')+npcNav7(NPCTABS.shop,SHTAB,'shTab')+body+`<p class="sub">持有 ${S.gold} G</p>`+npcTail7('shop');return o}}
 /* 巴爾德：七種工坊功能（分類與預覽在 v6_gear） */
 {const _sm=MV.smith;MV.smith=function(){const o=_sm.apply(this,arguments);o.t='鐵匠鋪';o.b+=npcTail7('smith');return o}}
