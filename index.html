@@ -2165,7 +2165,7 @@ const BETA=/[?&]beta=1/.test(location.search)&&/^(localhost|127\.0\.0\.1|[a-z0-9
 const ONLT=BETA||/^as20394569\.github\.io$/.test(location.hostname);   /* 標題畫面顯示線上登入：封測網址與正式網站 */
 async function maintCheck(){try{const r=await fetch('maint.json?'+Date.now(),{cache:'no-store'});const j=await r.json();const on=!!(j&&j.on)&&!GM&&!FXLAB&&!BETA;if(on!==MAINT){MAINT=on;maintDraw(j)}}catch(e){}}
 function maintDraw(j){let el=document.getElementById('maint');if(!MAINT){if(el)el.remove();return}try{if(S)save();if(FA)faStop()}catch(e){}if(!el){el=document.createElement('div');el.id='maint';document.body.appendChild(el)}
-  el.innerHTML=`<div class="mt-box"><div class="mt-ic">🔧</div><h2>停服維修中</h2><p>${esc((j&&j.msg)||'蒼藍誓約 Online 正在進行維修，開服時間另行公告。')}</p><p class="sub">你的存檔已安全保存，維修期間不會有任何變動。</p><button class="btn" onclick="location.reload()">重新整理</button></div>`}
+  el.innerHTML=`<div class="mt-box"><div class="mt-ic">🔧</div><h2>停服維修中</h2><p>${esc((j&&j.msg)||'蒼藍誓約 Online 正在進行維修，開服時間另行公告。')}</p><p class="sub">${esc((j&&j.sub)||'你的存檔已安全保存，維修期間不會有任何變動。')}</p><button class="btn" onclick="location.reload()">重新整理</button></div>`}
 setInterval(maintCheck,60e3);maintCheck();
 /* 更新廣播 */
 let BCAST=null;
