@@ -86,10 +86,11 @@ function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.repl
       AUTH.cq=[];for(let j=i+1;j<log.length&&log[j]&&log[j][0]==='c';j++)AUTH.cq.push(log[j][1]);
       AUTH.now=o.clampT?o.clampT(+e[4]||0):(+e[4]||AUTH.now);AUTH.lastA=AUTH.now;try{authSetInputs(e[3])}catch(x){}
       if(o.rtrAct===e[1])AUTH.rtr=[];try{authLogic(f.__f||f,ACT,[e[2]==null?undefined:e[2]])}catch(x){if(res.err.length<5)res.err.push(e[1]+': '+String(x&&x.message||x).slice(0,120))}finally{if(AUTH.rtr&&o.rtrAct===e[1]){o.rtrOut=AUTH.rtr;AUTH.rtr=null}}res.a++}
-    else if(k==='s'){const n=Math.max(0,Math.min(200000,e[1]|0));for(let j=0;j<n;j++){if(B&&B.rt&&!B.rt.done){try{rtStep(.05)}catch(x){if(res.err.length<5)res.err.push('step: '+String(x&&x.message||x).slice(0,120))}res.s++}else{res.bad++;break}}}
-    else if(k==='t'){const t=AUTH.T[e[1]];if(t&&o.clampT&&e[2]!=null){const tf=o.clampT(+e[2]||0);if(tf<t.rt+t.ms*.8-100){res.bad++;(res.early=res.early||0);res.early++;continue}}if(t){delete AUTH.T[e[1]];try{authLogic(t.fn,null,t.a)}catch(x){if(res.err.length<5)res.err.push('timer: '+String(x&&x.message||x).slice(0,120))}res.t++}else res.bad++}
+    else if(k==='s'){if(!Number.isInteger(e[1])||e[1]<1||e[1]>200000||e.length!==2){res.bad++;continue}const n=e[1];for(let j=0;j<n;j++){if(B&&B.rt&&!B.rt.done){try{rtStep(.05)}catch(x){if(res.err.length<5)res.err.push('step: '+String(x&&x.message||x).slice(0,120))}res.s++}else{res.bad++;break}}}
+    else if(k==='t'){if(o.clampT&&!(typeof e[2]==='number'&&isFinite(e[2]))){res.bad++;continue}const t=AUTH.T[e[1]];if(t&&o.clampT){const tf=o.clampT(+e[2]||0);if(tf<t.rt+t.ms*.8-100){res.bad++;(res.early=res.early||0);res.early++;continue}}if(t){delete AUTH.T[e[1]];try{authLogic(t.fn,null,t.a)}catch(x){if(res.err.length<5)res.err.push('timer: '+String(x&&x.message||x).slice(0,120))}res.t++}else res.bad++}
     else if(k==='w'){const tw=o.clampT?o.clampT(+e[1]||0):(+e[1]||AUTH.now);if(B&&tw-(AUTH.lastA||0)>=9000){AUTH.now=tw;try{authLogic(wdAct.__f||wdAct,null,[])}catch(x){}res.w=(res.w||0)+1}else res.bad++}
-    else if(k==='b'){AUTH.T={}}}}
+    else if(k==='b'){AUTH.T={}}
+    else res.bad++}}
   finally{AUTH.replay=!!AUTH.worker;AUTH.cq=null}return res}
 /* 資料指紋（比對客戶端與伺服器） */
 function authHash(o){const s=typeof o==='string'?o:JSON.stringify(o);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')+s.length.toString(16)}
@@ -151,7 +152,7 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
       if(b0.tseq0===AUTH.tseq&&b0.ep>=AUTH.ep){restored=true;AUTH.rng={s:b0.rng0.slice()};AUTH.ep=b0.ep;if(AUTH.next&&AUTH.next.ep<=b0.ep)AUTH.next=null;AUTH.b0=b0;
         if(pend.q&&pend.q.length>0&&pend.q.some(b=>b.b0&&b.b0.ep!==b0.ep)){/* 跨越換種子的多批：保守起見只還原第一批 */}
         AUTH.replay=true;try{authApply(L)}catch(e){}AUTH.replay=false;AUTH.log=L;AUTH.q=[];
-        for(const id in AUTH.T){const t=AUTH.T[id];t.h=AUTH_ST(()=>{if(!AUTH.T[id])return;delete AUTH.T[id];authRec(['t',+id]);authLogic(t.fn,null,t.a)},t.ms||0)}
+        for(const id in AUTH.T){const t=AUTH.T[id];t.h=AUTH_ST(()=>{if(!AUTH.T[id])return;delete AUTH.T[id];authRec(['t',+id,authNow()]);authLogic(t.fn,null,t.a)},t.ms||0)}
         if(B&&B.rt){RTK.lt=performance.now();RTK.acc=0;RTK.raf=requestAnimationFrame(rtLoop)}try{render()}catch(e){}toast('已還原上次的進度')}}
     if(!restored)authBatchStart();
     authStore();setTimeout(authDailyCheck,3000)}
