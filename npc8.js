@@ -119,7 +119,7 @@ ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toas
 /* ============================== 巴爾德：製作訂單 ============================== */
 const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||N.ord.wk!==wk){const z=zoneOf(S.lv),r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
     const L=[{t:'mat',k:mats[Math.floor(r()*mats.length)],n:C.matN},{t:'gear',r:0,n:C.normalN},{t:'gear',r:2,n:C.rareN}].slice(0,C.perWeek).map((o,i)=>Object.assign(o,{id:wk+'-'+i,z,done:0}));N.ord={wk,list:L}}return N.ord};
-const ordGear8=o=>{const eqd=Object.values(S.eq);return S.gear.filter(g=>g.r===o.r&&zoneOf(g.lv)===o.z&&!g.lock&&!eqd.includes(g.u)&&!g.shop8).sort((a,b)=>gearSell(a)-gearSell(b))};
+const ordGear8=o=>{const eqd=Object.values(S.eq);return S.gear.filter(g=>g.r===o.r&&zoneOf(g.lv)===o.z&&!g.lock&&!eqd.includes(g.u)&&!g.shop8&&!g.craft8).sort((a,b)=>gearSell(a)-gearSell(b))};
 function ordValue8(o){const C=NPC8CFG.order;if(o.t==='mat')return Math.round((ITEMS[o.k].sell||0)*o.n*C.goldMul);const gs=ordGear8(o).slice(0,o.n);return gs.length<o.n?null:Math.round(gs.reduce((a,g)=>a+gearSell(g),0)*C.goldMul)}
 function vOrders8(){const O=ORD8(),z=O.list[0]?O.list[0].z:zoneOf(S.lv);
   return `<div class="gsec"><b>製作訂單（本週 ${O.wk} 起）</b><span class="sub">每週一 00:00（台灣時間）換新；每份只能交付一次。只收合法掉落的裝備，商店買的不收。</span></div><div class="list">${O.list.map(o=>{const v=ordValue8(o);
@@ -233,3 +233,18 @@ let DEXAR8='all',DEXSL8='all';
 ACT.dexAr8=v=>{DEXAR8=v;drawModal()};ACT.dexSl8=v=>{DEXSL8=v;drawModal()};
 /* 舊存檔：只補缺值 */
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{if(S&&S.npc&&S.npc.food&&S.npc.food.on){let snap=null;try{snap=localStorage.getItem(KEY+'_run')}catch(e){}if(!snap)S.npc.food.on=null}}catch(e){}return r}}
+
+/* ---------- v21.8 發布前修正 ---------- */
+/* 1) 探索、副本、戰鬥中禁止商店交易、倉庫、裝備加工、料理（函式層） */
+const BUSYMSG8='冒險途中不能交易、存取倉庫、加工裝備或料理，請先回城';
+for(const k of ['buyItem','buyGear','buyN8','buySp8','sellItem','sellGear','sellAll','shopSellGear','shopSellItem','shopSellAll','lbuy','whIn8','whOut8','whItem8',
+  'enh','reforge','refine','inherit','sockIn','sockOut','gemMake','craft6','dis','disAll','disSel','cook8','ordDo8']){const f=ACT[k];if(typeof f!=='function')continue;ACT[k]=function(){if(busy8()){toast(BUSYMSG8);return}return f.apply(this,arguments)}}
+{const g=(fn)=>function(){if(busy8())return {ok:false,why:BUSYMSG8};return fn.apply(this,arguments)};
+  sellItemDo=g(sellItemDo);buyN8=g(buyN8);whIn8=g(whIn8);whOut8=g(whOut8);whItem8=g(whItem8);ordDeliver8=g(ordDeliver8);cook8=g(cook8)}
+for(const k of ['shop','smith']){const _f=MV[k];MV[k]=function(){const o=_f.apply(this,arguments);if(busy8())o.b=`<div class="gsec"><b style="color:#e8794a">冒險途中</b><span class="sub">${BUSYMSG8}。</span></div>`+o.b;return o}}
+/* 2) 訂單不收製作品（避免買素材→製作→交付的循環） */
+{const _c=ACT.craft6;ACT.craft6=function(){const before=new Set([...S.gear,...(S.gbox||[])].map(g=>g.u));const r=_c.apply(this,arguments);for(const g of [...S.gear,...(S.gbox||[])])if(!before.has(g.u))g.craft8=1;return r}}
+/* 3) 隔離戰鬥期間不同步雲端、不產生存檔碼（重新整理或關閉時，本機存檔仍是開戰前的狀態） */
+{const _ap=accPush;accPush=function(){if(ISO8){try{clearTimeout(ACCT);ACCT=setTimeout(accPush,15000)}catch(e){}return}return _ap.apply(this,arguments)}}
+{const _ab=accBoot;accBoot=function(){if(ISO8)return;return _ab.apply(this,arguments)}}
+{const _sc=saveCode;saveCode=function(){if(ISO8){const cur=S;try{S=JSON.parse(ISO8.snap);return _sc.apply(this,arguments)}finally{S=cur}}return _sc.apply(this,arguments)}}
