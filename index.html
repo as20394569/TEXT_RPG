@@ -198,9 +198,9 @@ input,textarea{font:inherit;width:100%;padding:8px 10px;border:2px solid var(--l
 @keyframes inR{from{transform:translateX(160%)}}@keyframes inL{from{transform:translateX(-160%)}}
 .lunge-me{animation:lgM .4s}@keyframes lgM{40%{transform:translate(38%,-28%)}}
 .lunge-foe{animation:lgF .4s}@keyframes lgF{40%{transform:translate(-38%,28%)}}
-.spr.hit .art{animation:hitA .5s .2s}@keyframes hitA{0%{filter:brightness(2.4) saturate(.3)}18%{filter:brightness(1.3)}40%,100%{filter:none}}
+.spr.hit .art{animation:hitA .5s .2s}@keyframes hitA{0%{filter:brightness(2.4) saturate(.3) var(--vf,)}18%{filter:brightness(1.3) var(--vf,)}40%,100%{filter:var(--vf,none)}}
 .spr.faint{animation:faint .5s .6s forwards}.faintl{animation:faint .5s 1.4s forwards}.dmg.eltag{font-size:13px;margin-top:-26px;color:#ffd34a}.dmg.eltag.r{color:#9fb0c8}.dmg.eltag.rend{color:#ffb070}@keyframes faint{to{transform:translateY(60%);opacity:0}}
-.spr.glow .art{animation:glow .7s}@keyframes glow{50%{box-shadow:0 0 18px 6px #fff7b0;filter:brightness(1.4)}}
+.spr.glow .art{animation:glow .7s}@keyframes glow{50%{box-shadow:0 0 18px 6px #fff7b0;filter:brightness(1.4) var(--vf,)}}
 .quake{animation:quake .4s .2s}@keyframes quake{20%,60%{transform:translate(-6px,3px)}40%,80%{transform:translate(6px,-3px)}}
 .fl{position:absolute;inset:-10%;border-radius:50%;opacity:0;animation:fl .45s .2s;pointer-events:none}
 @keyframes fl{30%{opacity:.95;transform:scale(1.1)}to{opacity:0;transform:scale(1.5)}}
@@ -246,7 +246,7 @@ input,textarea{font:inherit;width:100%;padding:8px 10px;border:2px solid var(--l
 .ef-box.ng{filter:saturate(.4);animation:quake .4s}.ef-box.ng .ef-res{color:#ff8a8a}
 @keyframes efP{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:scale(1)}}@keyframes efG{0%,100%{box-shadow:0 0 40px #ffd700}50%{box-shadow:0 0 90px #ff5ad0,0 0 140px #ffd700}}
 html:has(body.pc){overflow:hidden}body.pc{overflow:hidden;width:100vw;display:flex;justify-content:center;align-items:flex-start;gap:18px;background:radial-gradient(ellipse at 50% 0,#2a2a30,#0c0c0e 70%)}
-body.pc #app{margin:0;flex:none;box-shadow:0 0 40px rgba(0,0,0,.45)}
+body.pc #app{margin:0;flex:none;width:480px;box-shadow:0 0 40px rgba(0,0,0,.45)}
 .pcside{width:310px;flex:none;overflow-y:auto;padding:16px 4px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
 .pcc{background:linear-gradient(var(--btn1),var(--panel2));border:2px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 4px 12px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:6px}
 .pcc h3{font-family:var(--display);color:var(--hd);font-size:18px}.pcc h4{font-family:var(--display);color:var(--hd);font-size:15px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #c9b27a;padding-bottom:4px}
@@ -443,7 +443,7 @@ body.pc #app{margin:0;flex:none;box-shadow:0 0 40px rgba(0,0,0,.45)}
 @keyframes popup{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}35%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
 .p-burn{color:#ffb04a;-webkit-text-stroke:1.2px #b2400c}.p-burn small{color:#ffd9a0}.p-poison{color:#b6ff7a;-webkit-text-stroke:1.2px #2f7a1a}.p-thorn{color:#d6ffb0;-webkit-text-stroke:1.2px #4a6a1a}
 .p-guard{color:#cfe4ff;-webkit-text-stroke:1.2px #2a4f8f}.p-stun{color:#fff36a;-webkit-text-stroke:1.2px #8a6a00}.p-ally{color:#ffe6a8;-webkit-text-stroke:1.2px #8a5a1a}
-.spr.foe.chg .art{animation:chgpulse .8s ease-in-out infinite}@keyframes chgpulse{0%,100%{filter:drop-shadow(0 0 4px #ff3a3a)}50%{filter:drop-shadow(0 0 16px #ff3a3a) drop-shadow(0 0 30px #ff7a2a) brightness(1.15)}}
+.spr.foe.chg .art{animation:chgpulse .8s ease-in-out infinite}@keyframes chgpulse{0%,100%{filter:drop-shadow(0 0 4px #ff3a3a) var(--vf,)}50%{filter:drop-shadow(0 0 16px #ff3a3a) drop-shadow(0 0 30px #ff7a2a) brightness(1.15) var(--vf,)}}
 .cutin.ult{top:30%;height:30%;display:flex;align-items:center;gap:8px;padding:0 12px;background:linear-gradient(90deg,rgba(20,26,60,.0),rgba(20,26,60,.92) 18% 82%,rgba(20,26,60,0));animation:ultin 1.3s forwards;overflow:hidden;font-size:24px;color:#ffe27a;text-shadow:0 0 12px #ffb04a}
 .cutin.ult .cu-p{height:100%;aspect-ratio:1;flex:none;border-radius:50%;overflow:hidden;border:3px solid #ffe27a;box-shadow:0 0 18px #ffb04a;animation:ultp 1.3s forwards}.cutin.ult .cu-p .art{height:100%;border:0}
 .cutin.ult .cu-t{font-family:var(--display);font-weight:900;letter-spacing:.2em;animation:ultt 1.3s forwards}
@@ -837,13 +837,13 @@ const shKey=k=>{return null;/* 舊的職業服裝圖集已移除，一律用 _us
 const shPos=i=>`background-position:${(i%4)/3*100}% ${Math.floor(i/4)/2*100}%`;
 /* 新版魔物動作圖：待機／_a1 普攻／_a2 技能／_a3 首領大招／_lose 倒地；舊鍵自動對應 */
 function mobN(k){const m=k&&k.match(/^mob_([a-z]+)_(atk|hurt|low|charge|win)$/);if(!m||!ARTSET||!ARTSET.has('mob_'+m[1]+'_a1'))return k;const b='mob_'+m[1];return m[2]==='atk'||m[2]==='win'?b+'_a1':m[2]==='charge'&&ARTSET.has(b+'_a3')?b+'_a3':b}
-function art(key,label,r='r169',extra='',under){let vf='';key=mobN(key);under=mobN(under);{const m=key&&key.match(/^mob_([a-z]+)(_\w+)?$/);if(m&&typeof MVAR!=='undefined'&&MVAR[m[1]]&&!(ARTSET&&ARTSET.has(key))){vf=MVAR[m[1]].f;key='mob_'+MVAR[m[1]].base+(m[2]||'')}if(under){const u2=under.match(/^mob_([a-z]+)(_\w+)?$/);if(u2&&typeof MVAR!=='undefined'&&MVAR[u2[1]]&&!(ARTSET&&ARTSET.has(under)))under='mob_'+MVAR[u2[1]].base+(u2[2]||'')}}if(key&&/^npc_\w+$/.test(key))key='portrait_'+key;if(under&&/^npc_\w+$/.test(under))under='portrait_'+under;
+function art(key,label,r='r169',extra='',under){let vf='';key=mobN(key);under=mobN(under);{const m=key&&key.match(/^mob_([a-z]+)(_\w+)?$/);if(m&&typeof MVAR!=='undefined'&&MVAR[m[1]]&&!(ARTSET&&ARTSET.has(key))){if(ARTSET&&ARTSET.has('mob_'+m[1]))key='mob_'+m[1];else{vf=MVAR[m[1]].f;key='mob_'+MVAR[m[1]].base+(m[2]||'')}}if(under){const u2=under.match(/^mob_([a-z]+)(_\w+)?$/);if(u2&&typeof MVAR!=='undefined'&&MVAR[u2[1]]&&!(ARTSET&&ARTSET.has(under)))under=ARTSET&&ARTSET.has('mob_'+u2[1])?'mob_'+u2[1]:'mob_'+MVAR[u2[1]].base+(u2[2]||'')}}if(key&&/^npc_\w+$/.test(key))key='portrait_'+key;if(under&&/^npc_\w+$/.test(under))under='portrait_'+under;
   {const sc=key&&key.match(/^(story_ch\d+_(?:intro|mid|outro)_[mf])(_\w+)?$/);if(sc&&ARTSET&&ARTSET.has(sc[1]+'_usual'))key=sc[1]+'_usual';if(sc&&ARTSET&&!ARTSET.has(key)&&!ARTSET.has(sc[1]+'_usual')&&!ARTSET.has(sc[1])){const n=+key.match(/^story_ch(\d+)/)[1],a=AREAS[n-1];if(a&&ARTSET.has('area_'+a.id))key='area_'+a.id}}
-  const sk=shKey(key);if(sk)return `<div class="art ${r} ${extra} has" data-art="${key}"${vf?` style="filter:${vf}"`:''}><i class="sht" style="background-image:url(art/${sk.f}.webp);${shPos(sk.i)}"></i></div>`;
+  const sk=shKey(key);if(sk)return `<div class="art ${r} ${extra} has" data-art="${key}"${vf?` style="filter:${vf};--vf:${vf}"`:''}><i class="sht" style="background-image:url(art/${sk.f}.webp);${shPos(sk.i)}"></i></div>`;
   const src=artSrc(key);
   const u=under&&under!==src&&!MISS.has(under)&&PRE[under]?`<img class="under" src="art/${under}.webp" alt="">`:'';
   const img=src?`${u}<img src="art/${src}.webp" alt="" onload="this.parentNode.classList.add('has')" onerror="reTry(this,'${src}')||artErr(this,'${src}')">`:'';
-  return `<div class="art ${r} ${extra}" data-art="${key}"${vf?` style="filter:${vf}"`:''}><div class="art-ph"><em>插畫位</em><b>${label}</b><i>${key}.png · ${ASZ[r]}</i></div>${img}</div>`;
+  return `<div class="art ${r} ${extra}" data-art="${key}"${vf?` style="filter:${vf};--vf:${vf}"`:''}><div class="art-ph"><em>插畫位</em><b>${label}</b><i>${key}.png · ${ASZ[r]}</i></div>${img}</div>`;
 }
 /* 男女版插畫還沒到時，先退回共用版 */
 const ALT=k=>{if(!k)return null;{const m=k.match(/^portrait_(npc_\w+?)(?:_(smile|serious))?$/);if(m)return m[2]?`portrait_${m[1]}`:null}{const m=k.match(/^portrait_(\w+?)_([mf])(?:_(smile|serious))?$/);if(m){return m[3]?`portrait_${m[1]}_${m[2]}`:`class_${m[1]}_${m[2]}`}}{const m=k.match(/^(story_ch\d_\w+?_[mf])_(\w+)$/);if(m){const a=m[2];if(ADV[a]){const base=Object.keys(CLS).find(c=>(CLS[c].adv||[]).includes(a));return base&&base!=='swordsman'?m[1]+'_'+base:m[1]}return m[1]}}{const q=k.match(/^(class_\w+?_[mf])_sk_(\w+)$/);if(q)return q[1]+(SKA[q[2]]&&['heal','buff','shield'].includes(SKA[q[2]][0])?'_cast':'_skill')}let m=k.match(/^(.*)_(hurt|low|win|lose|atk|skill|cast)$/);if(m)return m[1];m=k.match(/^ally_(\w+)$/);if(m)return 'portrait_npc_'+m[1];if(/^event_/.test(k))return 'area_'+AREAS[RUN?RUN.area:0].id;m=k.match(/^(.*)_(m|f)$/);if(m)return m[1];m=k.match(/^story_ch(\d)_(mid|pre)$/);return m?'area_'+AREAS[+m[1]-1].id:null};
@@ -851,7 +851,7 @@ const ALT=k=>{if(!k)return null;{const m=k.match(/^portrait_(npc_\w+?)(?:_(smile
 const icon=(key,fb)=>(key&&/^npc_\w+$/.test(key)&&(key='portrait_'+key),key in ATL)?`${fb}<i class="ii at" style="background-position:${(ATL[key]%ATC)/(ATC-1)*100}% ${Math.floor(ATL[key]/ATC)/(ATR-1)*100}%"></i>`:`${fb}${MISS.has(key)||!hasArt(key)?'':`<img class="ii" src="art/${key}.webp" alt=""${key.startsWith('portrait_')?' style="object-fit:cover;object-position:50% 12%"':''} onerror="reTry(this,'${key}')||(MISS.add('${key}'),this.remove())">`}`;
 let ARTSET=null;try{fetch('art/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(a=>{if(a){ARTSET=new Set(a);try{render()}catch(e){}}}).catch(()=>{})}catch(e){}
 const hasArt=k=>!ARTSET||ARTSET.has(k);
-function artSrc(k){k=mobN(k);{const m=k&&k.match(/^mob_([a-z]+)(_\w+)?$/);if(m&&typeof MVAR!=='undefined'&&MVAR[m[1]]&&!(ARTSET&&ARTSET.has(k)))k='mob_'+MVAR[m[1]].base+(m[2]||'')}while(k&&(MISS.has(k)||!hasArt(k)))k=ALT(k);return k}
+function artSrc(k){k=mobN(k);{const m=k&&k.match(/^mob_([a-z]+)(_\w+)?$/);if(m&&typeof MVAR!=='undefined'&&MVAR[m[1]]&&!(ARTSET&&ARTSET.has(k)))k=ARTSET&&ARTSET.has('mob_'+m[1])?'mob_'+m[1]:'mob_'+MVAR[m[1]].base+(m[2]||'')}   /* 有自己插畫的變種怪：缺動作圖時用自己的待機圖，不退回原型怪 */while(k&&(MISS.has(k)||!hasArt(k)))k=ALT(k);return k}
 function artErr(img,src){MISS.add(src);const a=artSrc(ALT(src));if(a){delete img.dataset.r;img.onerror=()=>reTry(img,a)||artErr(img,a);img.src='art/'+a+'.webp'}else img.remove()}
 function tx(t){if(!S)return t;const f=S.sex==='f';t=t.replace(/\{wfix\}/g,{swordsman:'劍磨好了',mage:'法杖的杖頭我重新嵌緊了',ranger:'弓弦換了新的',cleric:'戰錘的握柄重新纏好了',dual:'兩把劍都磨好了'}[S.cls]||'武器整理好了');return t.replace(/\{name\}/g,S.name).replace(/\{([^{}|]*)\|([^{}|]*)\}/g,(_,a,b)=>f?b:a)}
 const you=t=>S&&S.sex==='f'?String(t).replace(/你/g,'妳'):t;
