@@ -73,3 +73,13 @@
 - 確認框：confirm 段附 `ai`（需要確認的 act 索引）。
 - 探索中送伺服器的介面操作：closeM（邏輯開啟的視窗）、tipOk、story*、rtAuto、rtPause、rtSpd（會改 S.rtSpd）；只在本機的：tab、openM、onl*、音效／震動設定（若改到 S 則改為送出）。
 - 伺服器自管虛擬時鐘（從 lastT 起累加 vt），step 的 now 不使用。
+
+## 8. v1.2 平行工作（基準 3a23010）
+| 子代理 | 可修改 |
+|---|---|
+| A2 戰鬥操作體驗 | play11.js、play12.js、tests/play_core_*、tests/play_client_* |
+| B2 伺服器穩定 | tools/sim_worker.js、tools/play_worker.js、tools/rank_server.py、clock14.js、tests/play_server_*、tests/stab_* |
+| C2 客戶端恢復 | auth10.js、play13.js、tests/recover_* |
+- A2：手動操作（技能、藥水、防禦、rtAuto/rtPause）優先送出：客戶端立刻送 step（不等預取門檻），伺服器照常在下一段開頭生效；伺服器在「首領開始蓄力／預告出現」的那一刻提前結束該段（end 仍為 'more'，vt 較短），之後蓄力期間段長縮短（例如 250ms），讓玩家看到預告後仍有完整反應時間。客戶端預取視窗隨段長縮短。只改段的切分，不改戰鬥邏輯與數值；已提交段不可撤回。
+- B2：sim_worker 等 DOMContentLoaded 後才 ready、頁面原生 setTimeout 改 no-op、每個工作前清 localStorage（參考 play_worker 做法）；伺服器與 worker 視窗的 Date（含邏輯外）一律用伺服器時間／虛擬時間；clock14.js 讓客戶端邏輯外的 Date 以伺服器時間（ONL.cfg.time 偏移）為準，避免跨午夜不一致；檢查單場戰鬥預知風險實際來源（寫結論即可，不改數值）；補 kill/reopen 逐段 h 一致的測試。
+- C2：play12 的 AUTH.pr.pend（未送出操作）與已凍結的請求存入 localStorage（綁 run 與 k），重新整理後只在同一 run、且 k 仍是下一段時重送；run 不同或已結算則丟棄並記入孤兒紀錄（不執行）。被接管分頁：authSend 收到 session 前就停止送出（authTick 偵測 st==='taken'），未送出紀錄完整保存為孤兒、暫停操作（修 integ1_func_test 第 4 多分頁瀏覽器案例）。play13.js 以包裝 play12 函式的方式實作，不改 play12.js；需要 play12 的掛點時回報主代理。
