@@ -70,8 +70,10 @@ const zoneSets=z=>[V6.SET[2*z],V6.SET[2*z+1]].filter(Boolean).map(s=>s.id);
 const jobName=()=>S.adv&&ADV[S.adv]?ADV[S.adv].n:CLS[S.cls].n;
 const jobEq=()=>V6.JOBEQ.find(j=>j.job===jobName())||V6.JOBEQ.find(j=>j.job===CLS[S.cls].n)||V6.JOBEQ[0];
 const dexMain=()=>jobEq().main_attr==='敏';
+/* 主手的第二種武器：狂戰士可用雙手巨斧或雙手劍（Excel 未指定雙手劍職業；同為斬擊、雙手占用） */
+const MAINALT={'狂戰士':['GREATSWORD']};
 function canUseType(k,sl){const J=jobEq();if(/^[HBF]_/.test(k))return k.endsWith('_'+ARMK[J.armor])&&(!sl||slotsOfType(k).includes(sl));if(k==='NECK'||k==='RING')return !sl||slotsOfType(k).includes(sl);
-  if(sl==='off')return !['空','占用'].includes(J.off)&&TYK[J.off]===k;if(sl==='main'||!sl)return TYK[J.main]===k||(!sl&&TYK[J.off]===k);return false}
+  if(sl==='off')return !['空','占用'].includes(J.off)&&TYK[J.off]===k;if(sl==='main'||!sl)return TYK[J.main]===k||(MAINALT[J.job]||[]).includes(k)||(!sl&&TYK[J.off]===k);return false}
 function equipSlots(g){return slotsOfType(g.k).filter(sl=>canUseType(g.k,sl))}
 const offBlocked=()=>{const J=jobEq();if(['空','占用'].includes(J.off))return true;const m=gearBy(S.eq.main);return !!(m&&V6.EQ[m.k].occ===2)};
 function canEquip(g,sl){if(!g)return false;sl=sl||equipSlots(g)[0];if(!sl||!canUseType(g.k,sl))return false;if(g.lv>S.lv)return false;if(sl==='off'&&offBlocked())return false;return true}
@@ -80,8 +82,8 @@ function genGear(k,lv,r){lv=Math.max(1,Math.min(100,Math.round(lv)));const e=V6.
   const g={u:S.uid++,id:tplId(k,lv),k,lv,r,p:0,af:rollAffixes(k,lv,n),sock:r>=4?[null,null]:r>=2?[null]:[],set:null,my:r>=5?pickMyth(k):null,lock:false};return g}
 function bagAdd(g){if(!S.gbox)S.gbox=[];if(S.gear.length>=100){S.gbox.push(g);return g}S.gear.push(g);try{dexInit();S.dex.g[tplId(g.k,Math.floor((g.lv-1)/10)*10+1)]=1}catch(e){}return g}
 function gearLvNow(){let L=S.lv;try{if(B&&B.L)L=B.L;else if(RUN&&AREAS[RUN.area]&&AREAS[RUN.area].base)L=Math.max(AREAS[RUN.area].base,Math.min(S.lv,AREAS[RUN.area].base+9))}catch(e){}return Math.max(1,Math.min(100,L+R(-2,2)))}
-/* 掉落池：全職業均等（雙手劍目前無職業可穿，暫不掉落；資料與舊存檔保留） */
-const DROP_EQK=EQK.filter(k=>k!=='GREATSWORD');
+/* 掉落池：全職業均等（22 種，雙手劍由狂戰士使用） */
+const DROP_EQK=EQK.slice();
 function pickDrop6(){return pick(DROP_EQK)}
 function pickType6(){if(Math.random()<.8){const J=jobEq(),c=[TYK[J.main],'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'];if(!['空','占用'].includes(J.off))c.push(TYK[J.off]);return pick(c)}return pick(DROP_EQK)}
 function rollRar6(rank,bonus){const row=V6.DROP[{N:0,E:1,B:2}[rank]||0].r.slice();let up=1+Math.min(20,(S?stats().DROP:0))/100;if(S&&typeof fortK==='function'&&fortK('drop'))up*=1.3;if(bonus)up*=bonus;for(let i=2;i<6;i++)row[i]*=up;const tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw;for(let i=0;i<6;i++){x-=row[i];if(x<0)return i}return 0}
