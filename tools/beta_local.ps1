@@ -1,4 +1,4 @@
-# 蒼藍誓約 Online 本機私人封測（零預算：本機 Python＋Node＋SQLite，不影響正式伺服器）
+﻿# 蒼藍誓約 Online 本機私人封測（零預算：本機 Python＋Node＋SQLite，不影響正式伺服器）
 # 用法：在 authoritative1 分支的專案資料夾執行  powershell -ExecutionPolicy Bypass -File tools\beta_local.ps1
 # 然後瀏覽器開 http://localhost:8765/beta.html
 $ErrorActionPreference = 'Stop'
