@@ -16,7 +16,7 @@ POST /api/dm/send|history                         私人訊息（僅限好友、
 POST /api/guild/create|info|list|apply|cancel|approve|reject|leave|kick|promote|demote|transfer|disband|notice
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
-import json, os, re, threading, time, sqlite3, hashlib, hmac, base64
+import json, os, re, sys, threading, time, sqlite3, hashlib, hmac, base64
 import secrets as _sec, ipaddress
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -179,6 +179,11 @@ def init_db():
     for col in ('tbud', 'tbT', 'tick_ep', 'tick_ver'):                # security1：戰鬥時間預算；探索票券（開局即登記）
         if col not in cols:
             c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
+    pcols = {r['name'] for r in c.execute('PRAGMA table_info(play_runs)')}   # authoritative1：play_runs 舊庫補欄位
+    for col in ('ver0 INTEGER', 'S0 TEXT', 'ui0 TEXT', 'rng0 TEXT', 'seed0 TEXT', 'tseq0 INTEGER', 'lastT0 INTEGER', 'log TEXT', 'tm TEXT',
+                'k INTEGER', 'last TEXT', 'vt INTEGER', 'started INTEGER', 'updated INTEGER'):
+        if col.split()[0] not in pcols:
+            c.execute('ALTER TABLE play_runs ADD COLUMN ' + col)
     for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
         try:
             c.execute('ALTER TABLE idem ADD COLUMN ' + col)
@@ -296,11 +301,11 @@ def limited(key, n, sec):
 
 # ---------------- 線上功能（在交易內執行，回傳 (code, obj)） ----------------
 class Err(Exception):
-    def __init__(self, code, msg):
-        self.code, self.msg = code, msg
-def need(cond, code, msg):
+    def __init__(self, code, msg, extra=None):
+        self.code, self.msg, self.extra = code, msg, extra
+def need(cond, code, msg, extra=None):
     if not cond:
-        raise Err(code, msg)
+        raise Err(code, msg, extra)
 def rel(c, a, b):
     r = c.execute('SELECT state FROM rel WHERE a=? AND b=?', (a, b)).fetchone()
     return r['state'] if r else None
@@ -553,7 +558,7 @@ def run_online(key, d):
             if rid and key not in READONLY:
                 c.execute('INSERT INTO idem(acc_id,rid,code,resp,ts,api,bh) VALUES(?,?,?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms(), key, bh))
     except Err as e:
-        return e.code, {'error': e.msg}
+        return e.code, dict(e.extra or {}, error=e.msg)
     except sqlite3.IntegrityError:
         return 409, {'error': 'conflict'}
     if key not in READONLY:
@@ -759,6 +764,9 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(*run_online(k, self.body(4096)))
             if k in ECON:
                 return self.reply(*run_econ(k, self.body(8192)))
+            if k in ('play/start', 'play/step', 'play/state'):
+                d = self.body(65536)
+                return self.reply(*{'play/start': play_start, 'play/step': play_step, 'play/state': play_state}[k](d))
             if k in ('char/state', 'char/create', 'char/sync', 'char/mismatch', 'char/ticket'):
                 ln = int(self.headers.get('Content-Length', '0'))
                 d = self.body(LOG_MAX)
@@ -769,7 +777,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(404, {'error': 'not found'})
             return self.reply(*fn(path))
         except Err as e:
-            return self.reply(e.code, {'error': e.msg})
+            return self.reply(e.code, dict(e.extra or {}, error=e.msg))
         except Exception:
             return self.reply(400, {'error': 'bad request'})
 
@@ -1018,6 +1026,9 @@ CREATE TABLE IF NOT EXISTS settle(day TEXT PRIMARY KEY, ts INTEGER, stats TEXT);
 CREATE TABLE IF NOT EXISTS legacy(acc_id INTEGER PRIMARY KEY, data TEXT, lv INTEGER, name TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS batches(acc_id INTEGER, bid TEXT, ver INTEGER, ts INTEGER, PRIMARY KEY(acc_id, bid));
 CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, diff TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS play_runs(acc_id INTEGER PRIMARY KEY, run TEXT NOT NULL, ver0 INTEGER, S0 TEXT, ui0 TEXT, rng0 TEXT, seed0 TEXT, tseq0 INTEGER, lastT0 INTEGER,
+  log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER);
+CREATE TABLE IF NOT EXISTS play_done(acc_id INTEGER PRIMARY KEY, run TEXT, k INTEGER, resp TEXT, ts INTEGER);
 """
 ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
 def acc_lock(aid):
@@ -1051,7 +1062,7 @@ def game_files_sync(force=False):
                 if re.fullmatch(r'[A-Za-z0-9_./-]+\.js', s) and '..' not in s:
                     files[s] = get(s)
             files['art/list.json'] = get('art/list.json')
-            for p in ('tools/sim_worker.js', 'tools/jsdom_bundle.js'):
+            for p in ('tools/sim_worker.js', 'tools/jsdom_bundle.js', 'tools/play_worker.js'):
                 files[p] = get(p)
         except Exception:
             return False
@@ -1145,7 +1156,13 @@ def game_update_check():
 # ---------- 角色 ----------
 def char_row(c, aid):
     return c.execute('SELECT * FROM chars WHERE acc_id=?', (aid,)).fetchone()
+SEED_TEST = [0] if os.environ.get('RANK_SEED_TEST') == '1' else None   # 只供測試：可重現的種子序列
+SEED_L = threading.Lock()
 def new_seed():
+    if SEED_TEST is not None:
+        with SEED_L:
+            SEED_TEST[0] += 1
+            return hashlib.sha256(b'seedtest:%d' % SEED_TEST[0]).hexdigest()[:32]
     return _sec.token_hex(16)
 def char_state(r, full=True):
     seeds = json.loads(r['seeds'] or '{}'); ne = max(int(k) for k in seeds) if seeds else r['ep']
@@ -1214,11 +1231,16 @@ def char_ticket(d):
             r = char_row(c, me['id']); need(r, 404, 'no character')
             if not sess_ok(r, d):
                 return 409, dict(char_state(r), error='session')
+            pi = play_info(c, me['id'])
+            if pi:                                                      # authoritative1：伺服器權威探索進行中，不發票券
+                return 409, dict(char_state(r), error='in run', play=pi)
             seeds = json.loads(r['seeds'] or '{}')
             if r['tick_ep'] is not None and str(r['tick_ep']) in seeds:   # 票券還沒用掉（重新整理、斷線、換裝置）：發回同一張，不重抽、不扣金
                 return 200, {'ep': r['tick_ep'], 'seed': seeds[str(r['tick_ep'])], 'ver': r['ver'], 'resume': True}
             if int(d.get('base') if d.get('base') is not None else -1) != r['ver']:
                 return 409, dict(char_state(r), error='stale')
+            if flags().get('play'):                                    # authoritative1：探索改走 play/start，不再發新票券（否則客戶端權威探索仍可用）
+                return 409, dict(char_state(r), error='use play')
             seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep']]) + 1; sd = new_seed()
             c.execute('UPDATE chars SET seeds=?, tick_ep=?, tick_ver=? WHERE acc_id=?', (json.dumps({str(mx): sd}), mx, r['ver'], me['id']))
     return 200, {'ep': mx, 'seed': sd, 'ver': r['ver']}
@@ -1251,7 +1273,11 @@ def char_get(d):
         with tx() as c:
             sess_touch(c, me['id'], d)
         busy = False
-    return 200, dict(char_state(r), exists=True, sbusy=busy)
+    out = dict(char_state(r), exists=True, sbusy=busy)
+    pi = play_info(db(), me['id'])
+    if pi:
+        out['play'] = pi
+    return 200, out
 def char_create(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     name = text_clean(d.get('cname'), 8); need(re.fullmatch(r'[A-Za-z0-9_一-鿿]{1,8}', name or ''), 400, 'bad name')
@@ -1345,6 +1371,9 @@ def char_sync(d, raw_len):
                 return 200, dict(char_state(r), match=False, dup=True, cver=done['ver'])
         if not sess_ok(r, d):                                          # 其他分頁／裝置已接管：這批不採用（客戶端保留為孤兒紀錄）
             return 409, dict(char_state(r), error='session')
+        pi = play_info(db(), me['id'])
+        if pi:                                                         # authoritative1：探索進行中不接受城鎮批次（含 SROLL）
+            return 409, dict(char_state(r), error='in run', play=pi)
         if int(d.get('base') or -1) != r['ver']:
             return 409, dict(char_state(r), error='stale')
         ep = int(d.get('ep') or 0); seeds = json.loads(r['seeds'] or '{}')
@@ -1438,6 +1467,8 @@ def char_mismatch(d):
 def char_mutate(c, aid, base, fn, kind, why):
     """伺服器端改動角色（交易所、信箱、每日獎勵、公會費用）：客戶端必須已同步（base＝目前版本）"""
     r = char_row(c, aid); need(r, 404, 'no character')
+    pi = play_info(c, aid)
+    need(not pi, 409, 'in run', {'play': pi})                         # authoritative1：探索進行中，經濟操作一律拒絕（避免狀態分叉）
     need(int(base if base is not None else -1) == r['ver'], 409, 'stale')
     S = json.loads(r['S'])
     extra = fn(S) or {}
@@ -1586,7 +1617,7 @@ def run_econ(key, d):
                 if rid and code == 200:
                     c.execute('INSERT INTO idem(acc_id,rid,code,resp,ts,api,bh) VALUES(?,?,?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms(), api, bh))
     except Err as e:
-        return e.code, {'error': e.msg}
+        return e.code, dict(e.extra or {}, error=e.msg)
     except sqlite3.IntegrityError:
         return 409, {'error': 'conflict'}
     wake()
@@ -1598,6 +1629,288 @@ for a in ('list', 'claim'):
     ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))
 for a in ('info', 'claim'):
     ECON['daily/' + a] = ('daily', (lambda a: lambda c, me, d: f_daily(c, me, d, a))(a))
+
+# ================= authoritative1：伺服器權威探索（play/start、play/step、play/state） =================
+# 探索（開局→回城）全部在伺服器的遊戲視窗（tools/play_worker.js，每個進行中的角色一個 Node 子程序）執行。
+# 每段開頭用新的秘密種子重設亂數，算完才把結果送給客戶端播放。每段在單一交易內追加到 play_runs；回城（end='quiet'）時
+# 同一交易寫入 chars（kind='play'）並刪除 play_runs，結算只會發生一次（重送回傳已儲存的回應）。
+PLAY_MAX = int(os.environ.get('RANK_PLAY_MAX', '6'))
+PLAY_IDLE = float(os.environ.get('RANK_PLAY_IDLE', '180'))         # 秒：閒置回收
+PLAY_WANT, PLAY_SLACK = 2000, 15000                                  # 每段最多 2 秒虛擬時間；虛擬時間累計 ≤ 實際經過＋15 秒
+PLAY_ACTS, PLAY_CQ = 40, 20
+PLAY_ENDS = ('more', 'input', 'quiet', 'confirm')
+def play_cmd():
+    w = os.environ.get('RANK_PLAY_WORKER') or os.path.join(GAME_DIR, 'tools', 'play_worker.js')
+    return ([sys.executable, w] if w.endswith('.py') else [NODE, w]) + [GAME_DIR], os.path.dirname(os.path.abspath(w))
+class PlayWorker(Worker):
+    """一個角色的即時遊戲視窗。run/k/h：目前視窗內的進度（與 play_runs 不一致時以 open 重建）"""
+    def __init__(self, aid):
+        super().__init__(); self.aid = aid; self.run = None; self.k = -1; self.t = time.time()
+    def start(self):
+        cmd, cwd = play_cmd()
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  text=True, encoding='utf-8', bufsize=1, cwd=cwd)
+        self.q = queue.Queue(); self.run = None; self.k = -1
+        def rd(p, q):
+            for line in p.stdout:
+                q.put(line)
+            q.put(None)
+        threading.Thread(target=rd, args=(self.p, self.q), daemon=True).start()
+        first = self.q.get(timeout=60)
+        if not first:
+            raise RuntimeError('play worker failed')
+        self.ver = json.loads(first).get('ver', '')
+    def call(self, job, timeout):
+        self.t = time.time()
+        if not self.p or self.p.poll() is not None:
+            self.start()
+        try:
+            return super().call(job, timeout)
+        finally:
+            self.t = time.time()
+    def stop(self):
+        try:
+            if self.p and self.p.poll() is None:
+                try:
+                    self.p.stdin.write(json.dumps({'id': 0, 'op': 'close'}) + '\n'); self.p.stdin.flush()
+                except Exception:
+                    pass
+        finally:
+            super().stop(); self.run = None; self.k = -1
+PLAYW, PLAYW_L = {}, threading.Lock()
+def play_worker(aid):
+    """取得（必要時建立）這個角色的 worker；呼叫端必須持有 acc_lock(aid)"""
+    with PLAYW_L:
+        w = PLAYW.get(aid)
+        if w is None:
+            if len(PLAYW) >= PLAY_MAX:
+                raise Err(503, 'busy')
+            w = PLAYW[aid] = PlayWorker(aid)
+    if not w.p or w.p.poll() is not None:
+        try:
+            w.start()
+        except Exception:
+            play_kill(aid)
+            raise Err(503, 'play unavailable')
+    return w
+def play_kill(aid):
+    with PLAYW_L:
+        w = PLAYW.pop(aid, None)
+    if w:
+        w.stop()
+def play_reap_once():
+    with PLAYW_L:
+        ws = list(PLAYW.items())
+    for aid, w in ws:
+        if time.time() - w.t > PLAY_IDLE:
+            lk = acc_lock(aid)
+            if lk.acquire(blocking=False):                             # 使用中（持有帳號鎖）的不回收
+                try:
+                    if time.time() - w.t > PLAY_IDLE:
+                        play_kill(aid)
+                finally:
+                    lk.release()
+def play_reap_loop():
+    while True:
+        time.sleep(max(0.5, min(15, PLAY_IDLE / 3)))
+        try:
+            play_reap_once()
+        except Exception:
+            pass
+def play_info(c, aid):
+    r = c.execute('SELECT run, k FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
+    return {'run': r['run'], 'k': r['k']} if r else None
+def play_gate(d):
+    """旗標、登入、角色、單一工作階段；回傳 (帳號, 角色列) 或丟 Err"""
+    f = flags(); need(f.get('auth') and f.get('play'), 403, 'feature off')
+    me = auth(d); need(me, 403, 'login required')
+    return me
+def _cq_ok(cq):
+    return isinstance(cq, list) and len(cq) <= PLAY_CQ and all(x is None or (type(x) is int and x in (0, 1)) or (type(x) is str and len(x) <= 40) for x in cq)
+def play_act(a, start=False):
+    """[name, v, inputs, cq?] → 驗證後回傳正規化的 act；格式與 log_check 的 'a' 紀錄相同"""
+    need(isinstance(a, list) and len(a) in (3, 4), 400, 'bad act')
+    log_check([['a', a[0], a[1], a[2], 0]])
+    cq = a[3] if len(a) == 4 else []
+    need(cq is None or _cq_ok(cq), 400, 'bad confirm')
+    need(a[0] != 'AUTH_SROLL', 400, 'bad action')
+    if start:
+        need(a[0] in RUNSTART, 400, 'not run start')
+    return [a[0], a[1], a[2], cq or []]
+def play_chunk(r):
+    """worker 回傳 → chunk；格式不對視為 worker 故障"""
+    need(isinstance(r, dict) and r.get('ok'), 503, 'play error')
+    end = r.get('end'); need(end in PLAY_ENDS, 503, 'play error')
+    if end == 'confirm':
+        return {'end': 'confirm', 'ask': str(r.get('ask') or '')[:200], 'res': r.get('res') or {}}
+    log, tm = r.get('log'), r.get('tm')
+    need(isinstance(log, list) and log and log[0][:1] == ['k'] and isinstance(tm, list) and len(tm) == len(log), 503, 'play error')
+    ch = {k: r.get(k) for k in ('log', 'tm', 'vt', 'end', 'h', 'hcore', 'res', 'view')}
+    ch['vt'] = max(0, int(ch['vt'] or 0))
+    if r.get('ask'):
+        ch['ask'] = str(r['ask'])[:200]
+    if end == 'quiet':
+        st = r.get('state'); need(isinstance(st, dict) and isinstance(st.get('S'), str) and isinstance(st.get('rng'), list), 503, 'play error')
+    return ch
+def play_open(w, pr):
+    """worker 不在這個 run 的最新段：以開局前快照＋完整紀錄重建，並核對最後一段的 h"""
+    if w.run == pr['run'] and w.k == pr['k']:
+        return
+    r = w.call({'op': 'open', 'S': pr['S0'], 'ui': json.loads(pr['ui0'] or '{}'), 'rng': json.loads(pr['rng0']) if pr['rng0'] else None,
+                'seed': pr['seed0'], 'tseq': pr['tseq0'], 'lastT': pr['lastT0'], 'log': json.loads(pr['log'] or '[]')}, 60)
+    want = (json.loads(pr['last'])['chunk'] or {}).get('h') if pr['last'] else None
+    if not r.get('ok') or (want is not None and r.get('h') != want):
+        with tx() as c:
+            c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen', 'run': pr['run'], 'k': pr['k'], 'want': want, 'got': r.get('h'), 'ok': r.get('ok')})[:20000], now_ms()))
+        play_kill(pr['acc_id'])
+        raise Err(503, 'replay mismatch')
+    w.run, w.k = pr['run'], pr['k']
+def play_settle(c, aid, r, ch, st, run, k):
+    """end='quiet'：寫入角色（kind='play'），清除 play_runs，回傳 settled（同 char_state）"""
+    S1, S0 = json.loads(st['S']), json.loads(r['S'])
+    need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
+    seeds = json.loads(r['seeds'] or '{}')
+    char_store(c, aid, r, st['S'], st.get('ui') or {}, st['rng'], int(st.get('tseq') or 0), r['ver'] + 1, r['ep'], seeds,
+               int(st.get('lastT') or now_ms()), st.get('info'), 'play', 'run %s k=%d' % (run, k))
+    c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL WHERE acc_id=?', (aid,))
+    c.execute('DELETE FROM play_runs WHERE acc_id=?', (aid,))
+    return char_state(char_row(c, aid))
+def play_commit(aid, run, k, ch, st, d, new=None):
+    """單一交易：追加這一段（或建立 play_runs），quiet 時同時結算；回傳回應物件"""
+    try:
+        with tx() as c:
+            r = char_row(c, aid)
+            if new is not None:
+                need(not play_info(c, aid), 409, 'in run', {'play': play_info(c, aid)})
+                need(r['ver'] == new['ver0'], 409, 'stale')
+                pr = None; log, tm, vt = [], [], 0
+            else:
+                pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
+                need(pr and pr['run'] == run and pr['k'] == k - 1, 409, 'order')
+                log, tm, vt = json.loads(pr['log'] or '[]'), json.loads(pr['tm'] or '[]'), int(pr['vt'] or 0)
+            log += ch['log']; tm += ch['tm']; vt += ch['vt']
+            out = {'run': run, 'k': k, 'chunk': ch}
+            t = now_ms()
+            if new is not None:
+                c.execute('INSERT INTO play_runs(acc_id,run,ver0,S0,ui0,rng0,seed0,tseq0,lastT0,log,tm,k,last,vt,started,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t))
+            if ch['end'] == 'quiet':
+                ch['settled'] = play_settle(c, aid, r, ch, st, run, k)
+                c.execute('INSERT OR REPLACE INTO play_done(acc_id,run,k,resp,ts) VALUES(?,?,?,?,?)', (aid, run, k, json.dumps(out, ensure_ascii=False), t))
+            else:
+                c.execute('UPDATE play_runs SET log=?, tm=?, k=?, last=?, vt=?, updated=? WHERE acc_id=?',
+                          (json.dumps(log, ensure_ascii=False), json.dumps(tm), k, json.dumps(out, ensure_ascii=False), vt, t, aid))
+            sess_touch(c, aid, d)
+    except Exception:
+        play_kill(aid)                                                  # 視窗已前進但沒有寫入：丟掉，下一次以 open 重建
+        raise
+    if ch['end'] == 'quiet':
+        play_kill(aid)
+    return out
+def play_start(d):
+    me = play_gate(d); aid = me['id']
+    act = play_act(d.get('act'), start=True)
+    if d.get('cq') is not None:
+        need(_cq_ok(d['cq']), 400, 'bad confirm'); act[3] = d['cq']
+    want = max(0, min(PLAY_WANT, int(d.get('want') if d.get('want') is not None else 1000)))
+    with acc_lock(aid):
+        c = db(); r = char_row(c, aid); need(r, 404, 'no character')
+        if not sess_ok(r, d):
+            return 409, dict(char_state(r), error='session')
+        pi = play_info(c, aid)
+        if pi:
+            return 409, {'error': 'in run', 'play': pi}
+        if int(d.get('base') if d.get('base') is not None else -1) != r['ver']:
+            return 409, dict(char_state(r), error='stale')
+        if r['tick_ep'] is not None and str(r['tick_ep']) in json.loads(r['seeds'] or '{}'):
+            return 409, dict(char_state(r), error='ticket')
+        t = now_ms(); run = _sec.token_hex(8)
+        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': r['ui'] or '{}', 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': r['lastT'] or 0, 'started': t}
+        w = play_worker(aid)
+        try:
+            o = w.call({'op': 'open', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'seed': None, 'tseq': r['tseq'], 'lastT': r['lastT'] or 0, 'log': []}, 60)
+            need(o.get('ok'), 503, 'play error')
+            w.run, w.k = None, -1
+            res = w.call({'op': 'step', 'acts': [act], 'want': want, 'seed': new_seed(), 'dseed': new_seed(), 'now': max(t, r['lastT'] or 0)}, 60)
+        except Err:
+            play_kill(aid); raise
+        except Exception:
+            play_kill(aid); raise Err(503, 'play error')
+        ch = play_chunk(res)
+        if ch['end'] == 'confirm':
+            play_kill(aid)
+            return 200, {'run': None, 'k': 0, 'chunk': ch}
+        rr = ch.get('res') or {}
+        if rr.get('gate') or rr.get('bad') or rr.get('err'):           # 開局操作不合法（不在城鎮、條件不足）：不建立探索
+            play_kill(aid)
+            with tx() as c:
+                c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (aid, r['ver'], json.dumps({'reject': 'play start', 'res': rr}, ensure_ascii=False)[:20000], now_ms()))
+            return 409, dict(char_state(r), error='illegal', res=rr)
+        out = play_commit(aid, run, 0, ch, res.get('state'), d, new)
+        if ch['end'] != 'quiet':
+            w.run, w.k = run, 0
+        return 200, out
+def play_step(d):
+    me = play_gate(d); aid = me['id']
+    run = str(d.get('run') or '')[:40]; k = d.get('k')
+    need(type(k) is int and k >= 0, 400, 'bad k')
+    acts = d.get('acts') or []
+    need(isinstance(acts, list) and len(acts) <= PLAY_ACTS, 400, 'bad acts')
+    acts = [play_act(a) for a in acts]
+    w0 = d.get('want'); need(w0 is None or _is_num(w0), 400, 'bad want')
+    want = max(0, min(PLAY_WANT, int(w0 if w0 is not None else 1000)))
+    with acc_lock(aid):
+        c = db(); r = char_row(c, aid); need(r, 404, 'no character')
+        if not sess_ok(r, d):
+            return 409, dict(char_state(r), error='session')
+        pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
+        if not pr:
+            dn = c.execute('SELECT * FROM play_done WHERE acc_id=?', (aid,)).fetchone()
+            if dn and dn['run'] == run and dn['k'] == k:                 # 結算段重送：回傳已儲存的回應，不再結算
+                return 200, dict(json.loads(dn['resp']), replay=True)
+            return 409, dict(char_state(r), error='no run')
+        if pr['run'] != run:
+            return 409, {'error': 'order', 'play': {'run': pr['run'], 'k': pr['k']}}
+        if k == pr['k'] and pr['last']:                                 # 冪等重送：不重算
+            return 200, dict(json.loads(pr['last']), replay=True)
+        if k != pr['k'] + 1:
+            return 409, {'error': 'order', 'play': {'run': pr['run'], 'k': pr['k']}}
+        if r['ver'] != pr['ver0']:
+            return 409, dict(char_state(r), error='stale', play={'run': pr['run'], 'k': pr['k']})
+        t = now_ms(); left = (t - pr['started']) + PLAY_SLACK - int(pr['vt'] or 0)
+        if left < 50 and want > 0:
+            return 429, {'error': 'too fast', 'wait': 50 - left, 'play': {'run': pr['run'], 'k': pr['k']}}
+        want = min(want, max(0, int(left)))
+        w = play_worker(aid)
+        try:
+            play_open(w, pr)
+            res = w.call({'op': 'step', 'acts': acts, 'want': want, 'seed': new_seed(), 'dseed': new_seed(), 'now': max(pr['started'], pr['lastT0'] or 0) + int(pr['vt'] or 0)}, 60)
+        except Err:
+            raise
+        except Exception:
+            play_kill(aid); raise Err(503, 'play error')
+        try:
+            ch = play_chunk(res)
+        except Err:
+            play_kill(aid); raise
+        if ch['end'] == 'confirm':                                      # worker 已自行回復到上一段結尾；這段不提交
+            return 200, {'run': run, 'k': k, 'chunk': ch}
+        out = play_commit(aid, run, k, ch, res.get('state'), d)
+        if ch['end'] != 'quiet':
+            w.run, w.k = run, k
+        return 200, out
+def play_state(d):
+    me = play_gate(d); aid = me['id']
+    c = db(); r = char_row(c, aid); need(r, 404, 'no character')
+    if not sess_ok(r, d):
+        return 409, dict(char_state(r), error='session')
+    pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
+    if not pr:
+        return 200, {'run': None}
+    last = json.loads(pr['last']) if pr['last'] else None
+    return 200, {'run': {'id': pr['run'], 'k': pr['k'], 'S0': pr['S0'], 'ui0': json.loads(pr['ui0'] or '{}'), 'rng0': json.loads(pr['rng0']) if pr['rng0'] else None,
+                         'seed0': pr['seed0'], 'tseq0': pr['tseq0'], 'lastT0': pr['lastT0'], 'log': json.loads(pr['log'] or '[]'), 'tm': json.loads(pr['tm'] or '[]'),
+                         'vt': pr['vt'], 'h': (last or {}).get('chunk', {}).get('h'), 'end': (last or {}).get('chunk', {}).get('end')}}
 
 # ---------- 伺服器日期結算（台灣時間每日 00:00） ----------
 def settle_once(c, day):
@@ -1664,5 +1977,6 @@ if __name__ == '__main__':
         SIM.start(); print('sim', SIM.ok, SIM.ver, SIM.err, flush=True)
     threading.Thread(target=_sim, daemon=True).start()
     threading.Thread(target=settle_loop, daemon=True).start()
+    threading.Thread(target=play_reap_loop, daemon=True).start()
     ThreadingHTTPServer.daemon_threads = True
     ThreadingHTTPServer((LISTEN, PORT), H).serve_forever()
