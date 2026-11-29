@@ -184,7 +184,7 @@ async def browser():
             s0 = post('/api/char/state', {'name': 'webA', 'token': TB, 'sid': 'tab2', 'claim': 1})[1]   # 另一分頁確認接管後提交（單一操作工作階段）
             sync('webA', TB, [['a', 'tab', 'town', 0, 0]], s0, uuid.uuid4().hex, sid='tab2')
             await pg.evaluate("()=>{ACT.tab('town');ACT.tab('bag')}"); await pg.wait_for_timeout(4000)
-            o = await pg.evaluate("()=>{const O=JSON.parse(localStorage.getItem('ao_auth_orphan')||'[]');const g0=S.gold;try{ACT.tab('bag')}catch(e){}return {orphan:O.length,logs:O.reduce((n,x)=>n+(x.q||[]).reduce((m,b)=>m+((b.log||[]).length),0),0),st:AUTH.st,ver:AUTH.ver,q:AUTH.q.length,blocked:AUTH.log.length===0}}")
+            o = await pg.evaluate("()=>{const O=JSON.parse(localStorage.getItem('ao_auth_orphan')||'[]');const g0=S.gold;try{ACT.tab('bag')}catch(e){}return {orphan:O.length,logs:O.reduce((n,x)=>n+(x.q||[]).reduce((m,b)=>m+((b.log||[]).length),0)+((x.log||[]).length),0),st:AUTH.st,ver:AUTH.ver,q:AUTH.q.length,blocked:AUTH.log.length===0}}")
             sv = st('webA', TB)
             rec('4 多分頁', '被接管的分頁：未送出操作完整保留為孤兒紀錄、不套用、暫停操作', o['orphan'] >= 1 and o['logs'] >= 1 and o['st'] == 'taken' and o['q'] == 0 and o['blocked'], {**o, 'sver': sv['ver']})
         await bcase('4 多分頁', '被接管的分頁：未送出操作完整保留為孤兒紀錄、不套用、暫停操作', orphan)
