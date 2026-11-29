@@ -58,7 +58,7 @@ async def main():
           S.respec=0;S.talR=0;S.gold=99999;const lv=S.lv;
           S.lv=9;spend();const p9=S.pts;CT={};ACT.respec();ACT.respec();o.lv9=S.pts===p9;S.lv=lv;
           o.cost0=respecCost();const g0=S.gold,fp=freePts();CT={};ACT.respec();ACT.respec();o.free={gold:g0-S.gold,back:S.pts>=fp,base:JSON.stringify(S.attr)===JSON.stringify(baseAttr()),flag:S.respec};
-          o.cost1=respecCost();spend();openM('temple');const h=document.querySelector('#modal').innerHTML;o.templeUi=h.includes('屬性重置')&&h.includes('天賦重置')&&h.includes(o.cost1+' G');
+          o.cost1=respecCost();spend();if(typeof TPTAB!=='undefined')TPTAB='reset';openM('temple');const h=document.querySelector('#modal').innerHTML;o.templeUi=h.includes('屬性重置')&&h.includes('天賦重置')&&h.includes(o.cost1+' G');
           const g1=S.gold;CT={};ACT.templeReset('attr');ACT.templeReset('attr');o.paid={gold:g1-S.gold,base:JSON.stringify(S.attr)===JSON.stringify(baseAttr())};MODAL=null;drawModal();
           spend();startRun(1);const g2=S.gold,p2=S.pts;CT={};ACT.respec();ACT.respec();o.inRun=S.gold===g2&&S.pts===p2;RUN=null;
           /* 天賦 */const T=TALS().find(t=>talCan6?talCan6(t):true)||TALS()[0];S.tal={};S.tal[T.id]=1;const skl=JSON.stringify(S.skl);o.tcost0=talResetCost6();const g3=S.gold;CT={};ACT.talReset();ACT.talReset();o.tfree={gold:g3-S.gold,empty:!talUsed6(),skl:JSON.stringify(S.skl)===skl,flag:S.talR};
