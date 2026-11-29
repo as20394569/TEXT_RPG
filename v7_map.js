@@ -55,7 +55,7 @@ function summon7(f){if(!B||!B.rt||!f||f.kind!=='boss'||f.mid7||f.hp<=0||!RUN||RU
 
 /* ---------- 獎勵：死掉的副目標也結算；召喚物不給；掉落倍率 ---------- */
 {const _sp=spoil;spoil=function(){if(!B||B.spoiled||B.summon7)return;B.spoiled=1;const g=B.gmul;if(B.gmul7)B.gmul=(B.gmul||1)*B.gmul7;try{return _sp.apply(this,arguments)}finally{B.gmul=g}}}
-{const _gd=gearDrop6;gearDrop6=function(L,rk,got,opt){if(B&&B.dmul!=null&&B.dmul<1&&!(opt&&opt.force)&&Math.random()>B.dmul)return 0;return _gd.apply(this,arguments)}}
+{const _gd=gearDrop6;gearDrop6=function(L,rk,got,opt){if(B&&B.dmul!=null&&B.dmul<1&&!(opt&&(opt.force||opt.nomul))&&Math.random()>B.dmul)return 0;return _gd.apply(this,arguments)}}
 {const _w=win;win=function(){if(!B||B.hp>0)return _w.apply(this,arguments);
   if(B.kind==='boss'&&!B.mid7)(B.adds||[]).forEach(f=>{if(f.summon7&&f.hp>0){f.hp=0;blog(`${f.name} 消失了`)}});
   (B.adds||[]).forEach((f,i)=>{if(f.hp<=0&&!f.spoiled&&!f.summon7){swapFoe(i);try{spoil()}catch(e){}B.spoiled=1;swapFoe(i)}});
@@ -102,8 +102,8 @@ dgNext=function(){if(!RUN||!RUN.dg||B||!dgCanGo())return;dgEnter()};
 /* 平衡（企劃表註明數值非實測定稿）：八格連戰會帶著損耗打到中段與首領，首領級 HP ×0.55、攻擊 ×0.8，精英 HP ×0.75；Lv10 以下再放輕 */
 const BAL7={B:{hp:.55,atk:.8},E:{hp:.75,atk:1}};
 {const _mk=mkFoe;mkFoe=function(id,kind){const f=_mk.apply(this,arguments);const b=BAL7[f.rank6];if(b&&!(RUN&&(RUN.tower||RUN.trial))){const lk=Math.min(1,.55+(f.L||1)/22);f.hp=f.max=Math.round(f.max*b.hp*lk);f.atk=Math.round(f.atk*b.atk*(.5+lk/2));f.mag=Math.round(f.mag*b.atk*(.5+lk/2))}if(RUN&&RUN.dg){const k=RUN.dg.k||0,h=[1,1.1,1.2][k]||1,a=[1,1.05,1.1][k]||1;f.hp=f.max=Math.round(f.max*h);f.atk=Math.round(f.atk*a);f.mag=Math.round(f.mag*a)}return f}}
-/* 通關寶箱：最後首領額外裝備判定 1 次、首領印記 2、金幣基準 ×10 */
-function dgChest7(){const z=zoneOf6(),L=ZN6[z].hi,got=[];gearDrop6(L,'B',got,{force:1,zone:z});give6(zmat6(z,5),2,got);const g=MLV6(L)[12]*10;S.gold+=g;RUN.loot.gold+=g;RUN.loot.items.push(...got);
+/* 通關寶箱：最後首領額外裝備判定 1 次（80%，首領稀有度表）、首領印記 2、金幣基準 ×10 */
+function dgChest7(){const z=zoneOf6(),L=ZN6[z].hi,got=[];gearDrop6(L,'B',got,{p:GDROP6.CHEST,zone:z});give6(zmat6(z,5),2,got);const g=MLV6(L)[12]*10;S.gold+=g;RUN.loot.gold+=g;RUN.loot.items.push(...got);
   RUN.view.text=(RUN.view.text||'')+`<br>副本寶箱：${g} G${got.length?'、'+got.join('、'):''}。`}
 vDg=function(){return DG.map((D,d)=>{const lv=dgLv7(d),ok=S.lv>=lv&&D.segs.every(areaOpen6);
   return `<div class="panel area" style="border-color:var(--exp)">${art('area_'+AREAS[D.segs[D.segs.length-1]].id,D.n)}<div class="row"><h3 class="grow">${D.n}</h3><span class="tag red">大型副本</span></div><p class="sub">${D.d}</p>

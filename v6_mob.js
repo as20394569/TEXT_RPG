@@ -45,8 +45,8 @@ const NEWM6={
   for(let i=0;i<CHLV.length||i<CH.length;i++)if(ZN6[i])CHLV[i]=ZN6[i].lo;
   /* 新增的戰鬥欄位要跟著主怪／小怪一起換位 */
   FK.push('ft6','role6','race6','tags','rank6','sk6','ai6','pass6','ph6','phx6','mcd','hit6','cd6','pen6','acts6','fhit6','p34','p22','p23','atkM6','eres6','block6','thorn6','ten6','dr6First','critRes6');
-  NODE.rare=['✪','稀有蹤跡','稀有怪・必掉裝備'];NODE.gather=['❀','採集點','採集同區素材'];
-  NRISK.rare='危險 ★★　必掉裝備';NRISK.gather='無危險・素材';
+  NODE.rare=['✪','稀有蹤跡','稀有怪・60% 掉裝備'];NODE.gather=['❀','採集點','採集同區素材'];
+  NRISK.rare='危險 ★★　60% 掉裝備';NRISK.gather='無危險・素材';
   ITEMS.mark6={n:'終局印記',d:'在討伐委託頁換取素材',price:0,sell:0};
 })();
 /* 區域開放：擊敗前一區首領，且達到該區最低等級 */
@@ -375,7 +375,7 @@ function zcons6(z,k){const lo=(ZN6[z]||ZN6[0]).lo;const L=V6.CONS.filter(x=>x.lv
 const itemN6=id=>(ITEMS[id]&&ITEMS[id].n)||((V6.MAT.find(x=>x.id===id)||V6.CONS.find(x=>x.id===id)||{}).n)||id;
 function give6(id,n,got){if(!id||!n)return;addItem(id,n);if(got)got.push(itemN6(id)+(n>1?'×'+n:''))}
 function gearDrop6(L,rk,got,opt){try{if(typeof dropGear6==='function'){const gs=dropGear6(L,rk,opt||{})||[];for(const g of gs)got.push(typeof gearName6==='function'?gearName6(g):(g.n||'裝備'));return gs.length}}catch(e){try{localStorage.setItem('ao_err','dropGear6 '+e)}catch(_){}}
-  if(typeof rollGear==='function'&&typeof GEAR!=='undefined'&&Math.random()<({N:.12,E:.65,B:1}[rk]||.12)||(opt&&opt.force)){try{const g=rollGear(dropTier(RUN.area),rk==='B'?2:rk==='E'?1:0);got.push(gearName(g));return 1}catch(e){}}return 0}
+  if(typeof rollGear==='function'&&typeof GEAR!=='undefined'&&Math.random()*100<(opt&&opt.p!=null?opt.p:({N:12,E:40,B:70}[rk]||12))||(opt&&opt.force)){try{const g=rollGear(dropTier(RUN.area),rk==='B'?2:rk==='E'?1:0);got.push(gearName(g));return 1}catch(e){}}return 0}
 function zst6(z){S.z6=S.z6||{};return S.z6[z]||(S.z6[z]={ex:0,kN:0,kE:0,kB:0,ch:0,ga:0})}
 function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind==='elite'?'E':'N'),T=B.tot||(B.tot={exp:0,gold:0,got:[],names:[]}),got=T.got,s=stats();
   const row=MLV6(L),R=RANK6[rk],xm=(B.nm?2.5:1)*(B.xmul||1),z=zoneOf6();
@@ -385,9 +385,11 @@ function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind
   if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),1,got);if(bs)give6(zmat6(z,5),1,got)}
   if(Math.random()<.04)give6(zcons6(z,0),1,got);
   if(B.id!=='shadow'&&!(RUN&&RUN.trial)){const dr=RUN&&RUN.tower?'tower':RUN&&RUN.dg?'dg':'field';
-    gearDrop6(L,B.rare6?'E':rk,got,{force:!!(B.hoard||B.rare6),src:dr,boss:bs?B.id:null,zone:z});
-    if(B.bonusGear6)gearDrop6(L,'N',got,{force:1,zone:z});
-    if(endOn6()&&S.diff6&&Math.random()<[0,.5,1][S.diff6])gearDrop6(L,rk,got,{zone:z,extra:1})}
+    /* 裝備掉落機率：稀有怪（含寶物守衛）60%（精英表）、中段／末段強敵 50%、其他首領（區域首領、副本各區首領、塔）70%、精英 40%、普通 12%；不再有必掉與保底 */
+    const gp=B.rare6||B.hoard&&rk!=='B'?GDROP6.RARE:rk==='B'?(B.mid7?GDROP6.MID:GDROP6.B):GDROP6[rk]!=null?GDROP6[rk]:GDROP6.N;
+    gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z});
+    if(B.bonusGear6)gearDrop6(L,'N',got,{p:GDROP6.CURSE,nomul:1,zone:z});
+    if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})}
   if(B.bonus6){const b=B.bonus6;if(b.mat!=null)give6(zmat6(z,b.mat),b.n||1,got)}
   got.push(...liveDrop(bs));
   track('kill',B.id);S.st.kills++;if(S.dex){S.dex.m[B.id]=(S.dex.m[B.id]||0)+1}if(bs&&B.nm)S.st.nmboss=(S.st.nmboss||0)+1;
@@ -437,10 +439,10 @@ const _vRun6=vRun;
 vRun=function(){if(RUN&&RUN.view&&RUN.view.type==='ev6')return ev6Html();return _vRun6()};
 function ev6Do(o){const v=RUN.view,i=ev6Idx(v.id),z=zoneOf6(),L=ZN6[z].lo,row=MLV6(L),got=[],res=(title,text)=>{RUN.view={type:'res',title,text};save();render()};
   if(+o===1){res('離開','你沒有多停留。');return}
-  if(i===0){const c=Math.round(shopBase6(L)*.5);if(S.gold<c)return;S.gold-=c;gearDrop6(Math.max(1,S.lv),'N',got,{force:1,rar:'N',zone:z});RUN.loot.items.push(...got);res('交易',got.length?`買到 ${got.join('、')}。`:'商人收了錢，給你一包乾糧。')}
+  if(i===0){const c=Math.round(shopBase6(L)*.5);if(S.gold<c)return;S.gold-=c;gearDrop6(Math.max(1,S.lv),'N',got,{p:GDROP6.EVT,rar:'N',zone:z});RUN.loot.items.push(...got);res('交易',got.length?`買到 ${got.join('、')}。`:'商人收了錢，給你一包乾糧。')}
   else if(i===1){RUN.open6='FOCUS';res('祈禱','心裡安靜了下來。')}
   else if(i===2){RUN.bonus6={mat:2,n:1};startBattle(pick(AREAS[RUN.area].mobs),'elite',0);render()}
-  else if(i===3){if(Math.random()<.7){const g=row[12]*2;S.gold+=g;RUN.loot.gold+=g;const r=Math.random(),rar=r<.05?'R':r<.3?'U':'N';gearDrop6(Math.max(1,S.lv),'N',got,{force:1,rar,zone:z});RUN.loot.items.push(...got);zst6(z).ch++;res('寶箱',`獲得 ${g} G${got.length?'、'+got.join('、'):''}。`)}else{toast('箱子裡跳出了魔物！');startBattle(pick(AREAS[RUN.area].mobs),'',0);render()}}
+  else if(i===3){if(Math.random()<.7){const g=row[12]*2;S.gold+=g;RUN.loot.gold+=g;const r=Math.random(),rar=r<.05?'R':r<.3?'U':'N';gearDrop6(Math.max(1,S.lv),'N',got,{p:GDROP6.EVT,rar,zone:z});RUN.loot.items.push(...got);zst6(z).ch++;res('寶箱',`獲得 ${g} G${got.length?'、'+got.join('、'):''}。`)}else{toast('箱子裡跳出了魔物！');startBattle(pick(AREAS[RUN.area].mobs),'',0);render()}}
   else if(i===4){RUN.open6='CURSE';res('接受','護符碎成了灰。')}
   else if(i===5){const g=row[12]*3;S.gold+=g;RUN.loot.gold+=g;give6(zcons6(z,0),1,got);res('搜尋',`找到 ${g} G、${got.join('、')}。`)}
   else if(i===6){const s=stats();S.hp=Math.min(s.HP,S.hp+Math.round(s.HP*.3));S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*.3));res('飲用','HP 與 MP 回復了 30%。')}
