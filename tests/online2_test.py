@@ -38,7 +38,15 @@ def dbw(sql, a=()):
     c = sqlite3.connect(DBF)
     try: c.execute(sql, a); c.commit()
     finally: c.close()
-code = lambda n, lv: 'AO1.' + base64.b64encode(json.dumps({'name': n, 'lv': lv, 'v': 3}).encode()).decode() + '.x'
+def h36(j):
+    h = 0; b = j.encode('utf-16-le')
+    for i in range(0, len(b), 2): h = (h * 31 + (b[i] | (b[i + 1] << 8))) & 0xffffffff
+    o = ''
+    while True:
+        h, r = divmod(h, 36); o = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + o
+        if not h: return o
+def code(n, lv):   # hotfix1 後註冊存檔需要正確校驗碼
+    j = json.dumps({'name': n, 'lv': lv, 'v': 3}); return 'AO1.' + base64.b64encode(j.encode()).decode() + '.' + h36(j)
 def reg(name, legacy=None):
     s, j = post('/api/acc/register', {'name': name, 'pw': 'secret1', 'data': legacy or code('x', 1)})
     return j['token']
