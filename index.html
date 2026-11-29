@@ -3112,6 +3112,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'21.6',d:'2026-11-29',t:'自動補給',b:'設定新增「自動補給」：可選節省（HP 30% 喝生命藥）、均衡（HP 45%＋MP 15%）、安全（HP 45%＋MP 25%，生命藥冷卻縮短為 8 次行動）、自訂或關閉。自動戰鬥會先防禦大招、再用有效的治療技能，最後才喝藥；魔力藥冷卻 10 次行動，藥品仍共用冷卻。另可設定最低金幣保留額度，全自動回城補藥不會花到低於這個數字。預設為節省，與原本相同。'},
 {v:'21.5',d:'2026-11-28',t:'修正',b:'被動格擋、被動迴避現在會正確觸發「格擋後／迴避後」的效果（反制、聖裁、影步、格擋回魔、迴避回魔、背刺、反擊斬等），同一次攻擊只算一次；敵人自己落空、護盾吸收、同行者代擋與持續傷害不算。疾風、生命、暗殺、獵人套裝的 4 件迴避效果也開始生效。'},
 {v:'21.4',d:'2026-11-28',t:'修正',b:'雙劍士「連擊回魔」原本每場只會觸發一次，改為每次行動之間最多一次。露娜的招式說明改成和實際一致：治療量、誓約回復 7.5%、冷卻以露娜行動次數計算。'},
 {v:'21.3',d:'2026-11-28',t:'修正',b:'格擋回魔、迴避回魔改為每次行動間隔最多一次。穿刺穿透只套用在弓與匕首的物理技能。嗜血斬、噬魂現在吃得到吸血強化，吸血改為每次施放合計後計算一次（上限最大HP 10%）。騎士天賦「反擊冷卻」改用明確對應，反制觸發 4／3／2 次後冷卻減 1。'},
@@ -4521,7 +4522,7 @@ function faTown(){const msgs=[];try{checkDaily();
   if(S.pts>0){const main={'力':'STR','敏':'DEX','智':'INT'}[jobEq().main_attr]||'STR';let n=0;while(S.pts>0&&n<999){const k=(n++%3===2)?'VIT':main;if(S.attr[k]>=ATTRMAX){const o=Object.keys(ATTR).find(x=>S.attr[x]<ATTRMAX);if(!o)break;S.pts--;S.attr[o]++;continue}S.pts--;S.attr[k]++}msgs.push('配點')}
   if(S.sp>0){const ks=mySkills().filter(k=>(S.skl[k]||1)<5&&SK[k].dmg).sort((a,b)=>(S.skl[a]||1)-(S.skl[b]||1));const all=ks.length?ks:mySkills().filter(k=>(S.skl[k]||1)<5);let i=0;while(S.sp>0&&all.length){const k=all[i++%all.length];if((S.skl[k]||1)<5){S.sp--;S.skl[k]=(S.skl[k]||1)+1}else if(all.every(x=>(S.skl[x]||1)>=5))break}msgs.push('升技能')}
   {const ch=autoEquip6();if(ch)msgs.push(`換上 ${ch} 件裝備`)}
-  const keep=S.lv*4*3;let bought=0;
+  const keep=(typeof supKeep7==='function')?supKeep7():S.lv*4*3;let bought=0;
   for(const [kind,want] of [['hp',6],['mp',3]]){const k=potShop(kind);while(potCount(kind)<want&&ITEMS[k]&&S.gold-ITEMS[k].price>=keep){S.gold-=ITEMS[k].price;addItem(k,1);bought++}}
   if(bought)msgs.push(`補了 ${bought} 瓶藥`);
   const top=AREAS.reduce((a,A,i)=>S.main.ch>=i&&A.base<=S.lv?i:a,0);if(!FA.nm&&!FA.tower&&!FA.dg&&top>FA.area&&S.cleared[FA.area]){FA.area=top;msgs.push('前往'+AREAS[top].n)}

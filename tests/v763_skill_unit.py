@@ -74,6 +74,13 @@ async def main():
         await prep(pg, 'cleric', 'bishop')
         r = await pg.evaluate("""()=>{const o={};for(const lv of [30,48,58,69,84,100]){S.lv=lv;EFC=null;const b=V762.build763('主教','輸出');const A=[b.base,...b.a];o[lv]={A,P:b.p,surv:A.some(k=>['J11S3','J11S10','J11S12','J11S9'].includes(k)),big:A.includes('J11S10'),bad:[...A,...b.p].filter(k=>!skOk6(k))}}S.lv=100;return o}""")
         rec('主教輸出：各等級含生存手段（不強制大治療）、技能皆已解鎖', all(v['surv'] and not v['big'] and not v['bad'] for v in r.values()), r)
+        # 9 c763：只開確認保留的候選（冰縛、聖光波、影襲、影步回血），其餘（飛刃毒傷等）關閉
+        await prep(pg, 'ranger', 'assassin')
+        r = await pg.evaluate("""()=>{SIM.knob={mp763:2,c763:1};SIM.preRun();C761.on(C761.KEEP763);BT2({pas:['J10S6'],adds:1});for(const f of [B,...(B.adds||[])]){f.hp=f.max=9e9;f.eva=0;stAdd(f,'POISON',{src:{atk:5},dur:5})}
+          S.mp=999;B.pcd6={};C761.log={};B.actor='p';useSkill6('J10S7',rtS6());useSkill6('J10S8',rtS6());B.pcd6={};useSkill6('J10S3',rtS6());B.actor=null;const lg=Object.assign({},C761.log);
+          SIM.M={an:SIM.anNew()};const s=rtS6();S.hp=Math.round(s.HP*.5);B.inAtk=null;onEvade6('passive');B.acP++;B.actor='p';useSkill6(baseSk7().id,rtS6());B.actor=null;
+          const out={lg,heal:SIM.M.an.j10s6heal||0,only:C761.only,j10s14:JSON.stringify(PSV.J10S14)};C761.off();return out}""")
+        rec('c763：影襲、影步回血開啟；飛刃毒傷、毒針爆擊、流血精通維持關閉', r['lg'].get('J10S3.ward', 0) >= 1 and not r['lg'].get('J10S7.amp') and not r['lg'].get('J10S8.crit') and r['heal'] > 0 and 'POISON' not in r['j10s14'], r)
     ok = sum(v['ok'] for v in R.values()); print(f'{ok}/{len(R)}')
     json.dump(R, open('/tmp/v763_skill_unit.json', 'w'), ensure_ascii=False)
 asyncio.run(main())

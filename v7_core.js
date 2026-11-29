@@ -257,3 +257,41 @@ Object.assign(ACT,{
 (()=>{const st=document.createElement('style');st.textContent=`.lo7{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lo7n{width:18px;text-align:center;color:var(--gold,#d9ae4c)}
 .lo7s{display:flex;align-items:center;gap:6px;flex:1;min-width:0;background:none;border:0;color:inherit;text-align:left;padding:2px}.lo7s span{display:flex;flex-direction:column;min-width:0}.lo7s small{font-size:10.5px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lo7c{display:flex;gap:4px;width:100%;padding-left:24px}.lo7c .chip{font-size:11px;padding:2px 8px}.lo7p{display:grid;grid-template-columns:1fr;gap:4px}.lo7p .lo7s{border:1px solid var(--line,#444);border-radius:10px;padding:5px 8px}`;document.head.appendChild(st)})();
+
+/* ---------- V7.6.3 自動補給：節省／均衡／安全／自訂／關閉；最低金幣保留（全自動回城補藥用） ----------
+   順序：必要防禦（rtAuto 原有判定，成功率不變）→ 蓄力釋放 → 有效治療 → 生命藥 → 魔力藥 → 技能。
+   共用道具冷卻沿用 B.icd；生命藥冷卻依模式，魔力藥 10。 */
+const SUP7={'節省':{hp:.3,mp:0,cd:10},'均衡':{hp:.45,mp:.15,cd:10},'安全':{hp:.45,mp:.25,cd:8}};
+const SUP7M=['關閉','節省','均衡','安全','自訂'];
+const supCl7=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d};
+function supCfg7(){const o=(S&&S.sup7)||{},m=SUP7M.includes(o.mode)?o.mode:'節省';if(m==='關閉')return {mode:m,off:1,hp:0,mp:0,cd:10};
+  if(m==='自訂')return {mode:m,hp:supCl7(o.hp,.1,.9,.45),mp:supCl7(o.mp,0,.9,.15),cd:Math.round(supCl7(o.cd,6,10,10))};return Object.assign({mode:m},SUP7[m])}
+function supKeep7(){const o=(S&&S.sup7)||{};return o.keep!=null&&isFinite(+o.keep)?Math.max(0,Math.floor(+o.keep)):S.lv*12}
+const healK7=k=>{const x=SK[k];return !!x&&x.act&&(!!x.heal||k==='J04S3'||k==='J11S3'||!!(FX7[k]&&FX7[k].heal))};
+/* 有效治療：缺血量至少達預估治療量 70%，或危急（HP<30%） */
+function healOk7(k,s){if(S.hp<s.HP*.3)return true;const x=SK[k]||{},p=k==='J04S3'?.08:k==='J11S3'?.10:(typeof x.heal==='number'?x.heal:(FX7[k]&&FX7[k].heal)||.1);
+  const est=s.HP*p*(1+Math.min(30,s.HEALP||0)/100)*healInM6();return s.HP-S.hp>=est*.7}
+const potHP7=k=>((ITEMS[k]||{}).use||{}).v6==='恢復最大HP';
+autoAct=function(){if(!B||B.busy||!B.auto)return;if(B.rt&&(B.rt.pg<100||B.rt.done))return;if(MODAL&&MODAL.k==='foe')return;
+  const s=rtS6(),hpR=S.hp/s.HP,mpR=S.mp/s.MP,C=supCfg7();
+  if(B.chg7)return pAct('skill',B.chg7);
+  const L=battleSkills(),base=L[L.length-1],th=C.off?.3:C.hp;
+  if(hpR<th){const hk=L.slice(0,-1).find(k=>healK7(k)&&skUsable7(k)&&healOk7(k,s));if(hk)return pAct('skill',hk);
+    if(!C.off&&itemReady7()){const p=potBest('hp');if(p&&pAct('item',p)!==false)return}}
+  if(!C.off&&C.mp>0&&mpR<C.mp&&itemReady7()){const p=potBest('mp');if(p&&pAct('item',p)!==false)return}
+  for(const k of L.slice(0,-1))if(skUsable7(k))return pAct('skill',k);
+  pAct('skill',base)};
+/* 生命藥冷卻依模式（共用冷卻），其餘道具沿用 it.cd（魔力藥 10） */
+{const _ui=useItem6;useItem6=function(k,inB){const r=_ui.apply(this,arguments);try{if(r!==false&&inB&&B&&B.rt&&B.icd>acOf('p')){const C=supCfg7();B.icd=acOf('p')+(potHP7(k)?C.cd:((ITEMS[k]||{}).cd||10))+1}}catch(e){}return r}}
+function supPanel7(){const C=supCfg7(),o=S.sup7||{},pc=v=>Math.round(v*100),kp=supKeep7();
+  return `<div class="panel"><h3>自動補給</h3><p class="sub">自動／全自動戰鬥時的喝藥規則。會先防禦大招、先用有效的治療技能，最後才喝藥。</p>
+    <div class="row wrap">${SUP7M.map(m=>`<button class="btn grow${C.mode===m?' pri':''}" data-a="supMode" data-v="${m}">${m}</button>`).join('')}</div>
+    <p class="sub">${C.off?'不自動喝藥（治療技能仍會在危急時使用）。':`生命藥：HP 低於 ${pc(C.hp)}%（冷卻 ${C.cd} 次行動）・魔力藥：${C.mp?`MP 低於 ${pc(C.mp)}%（冷卻 10 次行動）`:'關閉'}`}</p>
+    ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="6" max="10" value="${C.cd}" style="width:52px"></label></div>`:''}
+    <div class="row" style="margin-top:6px"><label class="grow">最低金幣保留（全自動補藥不會花到低於此數）<input id="supKeep" type="number" min="0" value="${kp}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div>
+    ${o.keep==null?`<p class="sub">目前為預設值（等級×12）。</p>`:''}</div>`}
+{const _st=MV.settings;MV.settings=function(){const o=_st.apply(this,arguments);try{o.b=supPanel7()+o.b}catch(e){}return o}}
+ACT.supMode=function(v){if(!SUP7M.includes(v))return;S.sup7=Object.assign({},S.sup7||{},{mode:v});if(v==='自訂'){const C=supCfg7();Object.assign(S.sup7,{hp:C.hp,mp:C.mp,cd:C.cd})}save();drawModal()};
+ACT.supSet=function(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};const o=Object.assign({},S.sup7||{});
+  if(o.mode==='自訂'){const h=g('supHp'),m=g('supMp'),c=g('supCd');if(h!=null)o.hp=supCl7(h/100,.1,.9,.45);if(m!=null)o.mp=supCl7(m/100,0,.9,.15);if(c!=null)o.cd=Math.round(supCl7(c,6,10,10))}
+  const k=g('supKeep');if(k!=null&&k!==''){o.keep=Math.max(0,Math.floor(+k)||0)}S.sup7=o;save();toast('自動補給已儲存');drawModal()};

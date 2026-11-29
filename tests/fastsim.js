@@ -99,7 +99,7 @@ const MA={'力':'STR','敏':'DEX','智':'INT'};
 const SLOTTY=()=>{const J=jobEq(),o={};for(const sl of SL6){const ks=Object.keys(V6.EQ).filter(k=>{try{return slotsOfType(k).includes(sl)&&canUseType(k,sl)}catch(e){return false}});o[sl]=ks}return o};
 SIM.setup=function(o){/* o:{cls,adv,lv,area,build:'auto'|'opt',rar,style,tal} */
   try{const m=SIM.knob&&SIM.knob.supply;if(m&&window.V762)SIM.knob.pot=V762.SUP[m]}catch(e){}
-  try{if(window.C761){if(SIM.knob&&SIM.knob.c761)C761.on();else C761.off();C761.log={}}}catch(e){SIM.err(e)}
+  try{if(window.C761){if(SIM.knob&&SIM.knob.c761)C761.on();else if(SIM.knob&&SIM.knob.c763)C761.on(C761.KEEP763);else C761.off();C761.log={}}}catch(e){SIM.err(e)}
   const m=document.getElementById('maint');if(m)m.remove();MAINT=false;try{localStorage.clear()}catch(e){}
   newGame('測試',o.cls,'m');S.tut=Object.fromEntries(Object.keys(TIPS).map(k=>[k,1]));while(S.lv<o.lv)gainExp(need(S.lv));if(o.adv)S.adv=o.adv;learn(true);EFC=null;
   const ma=MA[jobEq().main_attr]||'STR';let n=0;while(S.pts>0&&n<999){const k=(n++%3===2)?'VIT':ma;if(S.attr[k]>=ATTRMAX){const x=Object.keys(ATTR).find(a=>S.attr[a]<ATTRMAX);if(!x)break;S.attr[x]++}else S.attr[k]++;S.pts--}

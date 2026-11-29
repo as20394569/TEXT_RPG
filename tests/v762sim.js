@@ -71,8 +71,8 @@ let CK=null;
     if(e.k==='evmp762'){const m0=S.mp;S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*e.v/100)));const a=an();if(a)add(a,'tal762mp',S.mp-m0)}else if(B.rt){B.rt.pgB=(B.rt.pgB||0)+e.v;const a=an();if(a)add(a,'tal762g',e.v)}}}}catch(err){SIM.err(err)}return r}}
 /* ================= 第二輪候選 ================= */
 {const _mc=mpCost6;mpCost6=function(k){const c=_mc.apply(this,arguments);try{if(K().c762r2&&k==='J10S11'&&lastOk7('evade'))return Math.max(1,Math.round(c*12/16))}catch(e){}return c}}
-{const _oe2=onEvade6;onEvade6=function(){const r=_oe2.apply(this,arguments);try{if(K().c762r2&&B&&B.p6&&on('J10S6'))B.p6.j10h=1}catch(e){}return r}}
-{const _h2=hitFoe;hitFoe=function(stat,pow,o){const r=_h2.apply(this,arguments);try{if(K().c762r2&&B&&B.p6&&B.p6.j10h&&o&&o.skill&&r&&!r.miss&&CK){const P=B.p6,now=acOf('p');if(P.j10hT!==now){P.j10hT=now;P.j10h=0;const s=rtS6(),h=Math.round(s.HP*.02*healInM6()),re=Math.min(h,s.HP-S.hp);S.hp+=re;const a=an();if(a)add(a,'j10s6heal',re)}}}catch(e){}return r}}
+{const _oe2=onEvade6;onEvade6=function(){const r=_oe2.apply(this,arguments);try{if((K().c762r2||K().c763)&&B&&B.p6&&on('J10S6'))B.p6.j10h=1}catch(e){}return r}}
+{const _h2=hitFoe;hitFoe=function(stat,pow,o){const r=_h2.apply(this,arguments);try{if((K().c762r2||K().c763)&&B&&B.p6&&B.p6.j10h&&o&&o.skill&&r&&!r.miss&&CK){const P=B.p6,now=acOf('p');if(P.j10hT!==now){P.j10hT=now;P.j10h=0;const s=rtS6(),h=Math.round(s.HP*.02*healInM6()),re=Math.min(h,s.HP-S.hp);S.hp+=re;const a=an();if(a)add(a,'j10s6heal',re)}}}catch(e){}return r}}
 {const _fh=foeHit6;foeHit6=function(f,k,s,o){const r=_fh.apply(this,arguments);try{if(K().c762r2&&B&&B.chg7==='J07S13'&&!B.j713used&&r&&!r.miss&&r.d>0){r.d=Math.max(1,Math.round(r.d*.8));B.j713used=1;const a=an();if(a)add(a,'j713',1)}}catch(e){}return r}}
 {const _us2=useSkill6;useSkill6=function(k){const rel=B&&B.chgRel===k;const r=_us2.apply(this,arguments);try{if(B&&(rel||!B.chg7))B.j713used=0}catch(e){}return r}}
 {const _lr=ls7Rate;ls7Rate=function(r){if(K().c762r2&&CK&&CK.k==='J08S3'&&CK.corr)r=r+5;return _lr.call(this,r)}}
