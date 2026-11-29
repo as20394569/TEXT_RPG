@@ -33,7 +33,7 @@ window.clearTimeout=function(i){if(typeof i==='number'&&i<0){const t=AUTH.T[-i];
 {const _c=window.confirm;window.confirm=function(m){if(!AUTH.on||AUTH.inL===0)return _c.call(window,m);if(AUTH.replay)return AUTH.cq&&AUTH.cq.length?!!AUTH.cq.shift():false;const r=!!_c.call(window,m);authRec(['c',r?1:0]);return r}}
 {const _p=window.prompt;window.prompt=function(m,d){if(!AUTH.on||AUTH.inL===0)return _p.call(window,m,d);if(AUTH.replay)return AUTH.cq&&AUTH.cq.length?AUTH.cq.shift():null;const r=_p.call(window,m,d);authRec(['c',r==null?null:String(r).slice(0,40)]);return r}}
 /* ---------- 紀錄 ---------- */
-function authRec(e){if(!AUTH.on||AUTH.replay)return;const L=AUTH.log;if(AUTH.dbg){if(e[0]==='s')e=['s',1];if(AUTH.rtrAll){if(AUTH.rtr)AUTH.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}AUTH.dbg.push((AUTH.rng?AUTH.rng.s.join('.'):'')+'|'+(B?(B.hp+':'+S.hp+':'+(B.rt?B.rt.pg.toFixed(2):'')):'-'));L.push(e);return}if(e[0]==='s'){const z=L[L.length-1];if(z&&z[0]==='s'){z[1]++;return}e=['s',1]}L.push(e);if(L.length%200===0)authPersist()}
+function authRec(e){if(!AUTH.on||AUTH.replay)return;const L=AUTH.log;if(AUTH.dbg){if(e[0]==='s')e=['s',1];if(AUTH.rtrAll){if(AUTH.rtr)AUTH.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}AUTH.dbg.push(authTr());L.push(e);return}if(e[0]==='s'){const z=L[L.length-1];if(z&&z[0]==='s'){z[1]++;return}e=['s',1]}L.push(e);if(L.length%200===0)authPersist()}
 /* 不記錄（不影響角色資料）：社交、帳號、排行榜、回饋、廣播 */
 const AUTH_NOLOG=/^(copyArt|bcReload)$/;
 /* 線上角色禁止：建立／重置／匯入存檔 */
@@ -78,7 +78,7 @@ function authWrapCore(){
 }
 /* ---------- 重播（伺服器與重新整理還原共用） ---------- */
 function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.replay=true;
-  try{for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;const k=e[0];if(o.rtrAll){if(AUTH.rtr)o.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}if(o.trace)o.trace.push((AUTH.rng?AUTH.rng.s.join('.'):'')+'|'+(B?(B.hp+':'+S.hp+':'+(B.rt?B.rt.pg.toFixed(2):'')):'-'));
+  try{for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;const k=e[0];if(o.rtrAll){if(AUTH.rtr)o.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}if(o.trace)o.trace.push(authTr());
     if(k==='a'||k==='x'){const f=ACT[e[1]];if(!f||AUTH_BLOCK.has(e[1])||AUTH_NOLOG.test(e[1])||AUTH_NOLOG2.test(e[1])||/^(gm|dbg|cheat)/i.test(e[1])){res.bad++;continue}
       if(o.gate&&(k==='a')===AUTH_SROLL.has(e[1])){res.bad++;(res.gate=res.gate||[]).push('roll:'+e[1]);continue}   /* 擲骰操作只能走伺服器擲骰 */
       if(o.gate&&!RUN&&!B&&!STORY&&!AUTH_FREE.has(e[1])&&!authGateOk(e[1],e[2])){   /* 城鎮操作：必須對應畫面上可按的按鈕（探索中的畫面由遊戲狀態檢查） */(res.gate=res.gate||[]).push(e[1]+':'+e[2]);if(o.gate==='enforce'){res.bad++;continue}}
@@ -92,6 +92,8 @@ function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.repl
     else if(k==='b'){AUTH.T={}}}}
   finally{AUTH.replay=!!AUTH.worker;AUTH.cq=null}return res}
 /* 資料指紋（比對客戶端與伺服器） */
+/* 除錯用逐筆狀態：亂數、計時器序號、戰鬥、角色主要數值 */
+function authTr(){try{return (AUTH.rng?AUTH.rng.s.join('.'):'')+'|T'+AUTH.tseq+'|'+(B?(B.hp+':'+S.hp+':'+S.mp+':'+(B.rt?B.rt.pg.toFixed(2)+':'+B.rt.t.toFixed(2):'')+':'+(B.adds||[]).map(f=>f.hp).join(',')):'-')+'|'+S.gold+':'+S.exp+':'+S.lv+'|'+(RUN?RUN.step+':'+(RUN.view&&RUN.view.type):'-')}catch(e){return 'err'}}
 function authHash(o){const s=typeof o==='string'?o:JSON.stringify(o);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')+s.length.toString(16)}
 const authQuiet=()=>!RUN&&!B&&!STORY&&Object.keys(AUTH.T).length===0;
 function authPersist(){if(AUTH.worker||!AUTH.on)return;try{localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,log:AUTH.log,rng:AUTH.rng,tseq:AUTH.tseq,ep:AUTH.ep}))}catch(e){}}
@@ -108,7 +110,8 @@ AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};
   let last=j.tmin||0;const clampT=t=>{t=Math.max(last,Math.min(j.tmax||last,t||last));last=t;return t};
   const tr=j.trace?[]:null;const oo={clampT,trace:tr,rtrAct:j.rtrAct,rtrAll:j.rtrAll?[]:null,gate:j.gate||null,xseeds:j.xseeds||[]};const r=authApply(j.log||[],oo);if(tr)r.trace=tr;if(oo.rtrOut)r.rtr=oo.rtrOut;if(oo.rtrAll){oo.rtrAll.push(AUTH.rtr||[]);AUTH.rtr=null;r.rtrAll=oo.rtrAll}if(RUN||B){r.open=1}
   B=null;RUN=null;STORY=null;
-  return {res:r,S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,pend:Object.keys(AUTH.T).length,lastT:last,quiet:authQuiet(),info:j.info?authInfo():null,hcore:authHashCore(S)}};
+  const Sstr=JSON.stringify(S),hcore=authHashCore(S);   /* 指紋要在 authInfo（會整理角色快取欄位）之前算，否則和回傳的資料不一致 */
+  return {res:r,S:Sstr,ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,pend:Object.keys(AUTH.T).length,lastT:last,quiet:authQuiet(),info:j.info?authInfo():null,hcore}};
 /* 排行榜資料（與 rankSync 上傳內容相同，但由伺服器計算） */
 function authInfo(){EFC=null;const o={lv:S.lv,gold:S.gold,power:0,row:null};try{o.power=power();const s=stats();
   o.row={name:S.name,cls:clsName(),lv:S.lv,hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),
@@ -157,7 +160,7 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
     authStore();setTimeout(authDailyCheck,3000)}
   catch(e){AUTH.st='offline'}finally{AUTH.booting=0;authBar()}}
 async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];AUTH.infl=1;
-  try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,gv:NEWS[0].v},AUTH.dbgS&&b.S?{dbgS:b.S}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
+  try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,hc:b.hc,gv:NEWS[0].v},AUTH.dbgS&&b.S?{dbgS:b.S,dbgT:b.T}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
     const back=()=>{AUTH.fail=(AUTH.fail||0)+1;AUTH.retryAt=Date.now()+Math.min(60000,1000*Math.pow(2,Math.min(6,AUTH.fail)))};   /* 送不出去：保留這批紀錄，逐步拉長重試間隔，不丟棄 */
     if(r.s===0){AUTH.st='offline';back();return}
     if(r.s>=500){AUTH.st='sim';back();return}
@@ -179,7 +182,7 @@ function authTick(){if(AUTH.worker||AUTH.hold)return;
   if(!ACC||!ACC.tk){AUTH.on=false;AUTH.st='';authStore();authBar();return}
   const quiet=authQuiet();
   if(AUTH.adoptQ&&quiet&&!AUTH.infl){const a=AUTH.adoptQ;AUTH.adoptQ=null;AUTH.log=[];AUTH.q=[];if(a==='resync')authResync();else authAdopt(a,true);return}
-  if(AUTH.log.length&&quiet){const SS=JSON.stringify(S);AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:authHash(SS),hc:authHashCore(S),drop:!!AUTH.dropUsed,S:AUTH.dbgS?SS:undefined});AUTH.dropUsed=0;AUTH.log=[];authBatchStart();authStore()}
+  if(AUTH.log.length&&quiet){const SS=JSON.stringify(S);AUTH.q.push({b0:AUTH.b0,log:AUTH.log,h:authHash(SS),hc:authHashCore(S),drop:!!AUTH.dropUsed,S:AUTH.dbgS?SS:undefined,T:AUTH.dbg?AUTH.dbg.concat([authTr()]):undefined});if(AUTH.dbg)AUTH.dbg=[];AUTH.dropUsed=0;AUTH.log=[];authBatchStart();authStore()}
   if(AUTH.q.length&&!AUTH.infl&&AUTH.st!=='version'&&Date.now()>=(AUTH.retryAt||0))authSend();
   if(AUTH.st==='offline'&&!AUTH.infl&&!AUTH.q.length&&Date.now()-(AUTH.lastTry||0)>8000){AUTH.lastTry=Date.now();onlCfg(true).then(()=>{if(ONL.flags){AUTH.st='ok';authBar()}})}}
 async function authIdle(ms){const t0=Date.now();while(Date.now()-t0<(ms||10000)){authTick();if(!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet())return true;await new Promise(r=>AUTH_ST(r,150))}return false}

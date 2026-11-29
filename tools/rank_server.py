@@ -1141,10 +1141,19 @@ def char_sync(d, raw_len):
             return 429, dict(char_state(r), error='too fast')
         nx = sum(1 for e in log if e[0] == 'x')
         need(nx <= 20, 400, 'too many rolls')
-        xseeds = [new_seed() for _ in range(nx)]                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
+        xseeds = [new_seed() for _ in range(nx)]
+        dseed = new_seed()                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
         res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
-                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': new_seed()})   # 掉落用秘密種子
+                        'tmin': r['lastT'] or 0, 'tmax': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed})   # 掉落用秘密種子
         need(res.get('ok'), 500, 'replay failed')
+        if os.environ.get('RANK_KEEPLOG'):                             # 除錯：保存每批重播輸入與客戶端逐筆狀態
+            try:
+                kd = os.environ['RANK_KEEPLOG']; os.makedirs(kd, exist_ok=True)
+                json.dump({'job': {'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log, 'tmin': r['lastT'] or 0, 'tmax': t, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed},
+                           'client': {'h': d.get('h'), 'hc': d.get('hc'), 'dbgT': d.get('dbgT'), 'S': d.get('dbgS')}, 'res': {'h': js_hash(res['S']), 'hcore': res.get('hcore'), 'res': res.get('res')}},
+                          open(os.path.join(kd, '%d_%d.json' % (me['id'], r['ver'])), 'w'), ensure_ascii=False)
+            except Exception:
+                pass
         S1 = json.loads(res['S']); S0 = json.loads(r['S'])
         need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
         ver = r['ver'] + 1; nep = ep

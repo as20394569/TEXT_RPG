@@ -52,5 +52,8 @@ r1 = job(cap['log'], dseed='aa' * 16); r2 = job(cap['log'], dseed='bb' * 16)
 g1 = json.loads(r1['S'])['gear']; g2 = json.loads(r2['S'])['gear']
 rec('掉落改由伺服器秘密種子決定：換種子掉落不同，戰鬥與其他結果相同', r1['hcore'] == r2['hcore'] and json.dumps(g1) != json.dumps(g2), {'gear': [len(g1), len(g2)], 'hcore': r1['hcore'] == r2['hcore']})
 rec('掉落不影響戰鬥亂數（主亂數最後狀態相同）', r1['rng'] == r2['rng'], '')
+# 10 指紋必須對應回傳的資料（排行榜資訊計算不能影響指紋）
+ra = job(cap['log'], info=1, dseed='cc' * 16); rb = job(cap['log'], info=0, dseed='cc' * 16)
+rec('伺服器指紋與回傳資料一致（計算排行資訊前取指紋）', ra['hcore'] == rb['hcore'] and ra['S'] == rb['S'], [ra['hcore'], rb['hcore']])
 W.kill()
 print(f'{sum(R)}/{len(R)}')

@@ -13,7 +13,7 @@ for f in ('rank_server.py', 'db_admin.py'):
     shutil.copy(os.path.join(ROOT, 'tools', f), tmp)
 DBF = os.path.join(tmp, 'game.db')
 open(os.path.join(tmp, 'flags.json'), 'w').write('{"auth": true, "daily": true, "guildfee": true, "market": true, "rank": true}')   # 測試交易所與排行榜功能本身（正式預設關閉）
-ENV = dict(os.environ, RANK_PORT=PORT, RANK_GAME_DIR=ROOT, RANK_WORKERS='2')
+ENV = dict(os.environ, RANK_PORT=PORT, RANK_GAME_DIR=ROOT, RANK_WORKERS='2', RANK_KEEPLOG='/tmp/keeplog')
 def start():
     p = subprocess.Popen([sys.executable, os.path.join(tmp, 'rank_server.py')], env=ENV, stdout=open(os.path.join(tmp, 'out.log'), 'a'), stderr=subprocess.STDOUT)
     for _ in range(60):
@@ -100,7 +100,7 @@ TOKA = reg('playerA', legacy=code('舊勇者', 42))
 async def main():
     global SRV
     async with page(seed=7) as pg:
-        await pg.evaluate("([api,tk])=>{localStorage.setItem('ao_api',api);const m=document.getElementById('maint');if(m)m.remove();MAINT=false;window.confirm=()=>true;MUTE=true;ACC={n:'playerA',tk,ts:0,dirty:0};accStore();AUTH.dbgS=1;AUTH.mon=1;ONL.cfg=null;onlCfg(true)}", [API, TOKA])
+        await pg.evaluate("([api,tk])=>{localStorage.setItem('ao_api',api);const m=document.getElementById('maint');if(m)m.remove();MAINT=false;window.confirm=()=>true;MUTE=true;ACC={n:'playerA',tk,ts:0,dirty:0};accStore();AUTH.dbgS=1;AUTH.mon=1;AUTH.dbg=[];ONL.cfg=null;onlCfg(true)}", [API, TOKA])
         ok = await until(pg, "()=>AUTH.mode==='create'", 15)
         rec('登入後沒有線上角色：進入建立畫面（舊進度不轉入）', ok and await pg.evaluate("()=>!S&&!AUTH.on"), await pg.evaluate("()=>({mode:AUTH.mode,st:AUTH.st})"))
         await pg.evaluate("()=>{ACT.pickCls('swordsman')}"); await pg.fill('#nm', '晨星'); await pg.evaluate("()=>ACT.start()")
