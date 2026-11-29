@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>本機私人封測</title>
+<script>
+/* 本機私人封測入口：把線上伺服器指向本機封測伺服器（127.0.0.1:8788），再進入遊戲。正式網站不使用此頁。 */
+try{localStorage.setItem('ao_api','http://127.0.0.1:8788')}catch(e){}
+location.replace('index.html?beta=1');
+</script>
+<p>正在進入本機封測…</p>
