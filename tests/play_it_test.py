@@ -293,7 +293,9 @@ def c2(_srv):
         same_seeds = [c.get('log', [[None]])[0] for c in pa.chunks.values()][:3] == [c.get('log', [[None]])[0] for c in pb.chunks.values()][:3]
         SETUP = ('.created', '.pid')          # 兩台伺服器各自建角：建立時間、玩家代碼本來就不同（與恢復無關）
         d = [x for x in d if x[0] not in SETUP]
-        la = [pa.chunks[k].get('log') for k in sorted(pa.chunks)]; lb = [pb.chunks[k].get('log') for k in sorted(pb.chunks)]
+        def nt(L):                          # 去掉時間欄位（兩台伺服器建角時間不同，虛擬時鐘起點不同）
+            return [[e[0], e[1], e[2], e[3]] if e and e[0] == 'a' else [e[0], e[1]] if e and e[0] == 't' else [e[0]] if e and e[0] == 'w' else e for e in (L or [])]
+        la = [nt(pa.chunks[k].get('log')) for k in sorted(pa.chunks)]; lb = [nt(pb.chunks[k].get('log')) for k in sorted(pb.chunks)]
         ok = bool(ia['killed']) and Sa is not None and (not d) and la == lb
         rec(K, ok, {'kill': ia, 'S_diff': d, 'S_diff_only_timestamps': bool(d) and epochish(d), 'h_equal': ha == hb, 'log_equal': la == lb, 'chunks': [len(ha), len(hb)],
                     'first_seeds_equal(RANK_SEED_TEST)': same_seeds, 'gold': [(Sa or {}).get('gold'), (Sb or {}).get('gold')], 'exp': [(Sa or {}).get('exp'), (Sb or {}).get('exp')],
@@ -351,7 +353,7 @@ def c5(srv):
 
 def c6(_srv):
     K = '6 速度：虛擬時間超過實際經過＋寬限 → 429 too fast；等待後恢復'
-    srv = Srv(PORT + 4, 'speed', env={'RANK_PLAY_SLACK': '3000'})   # 測試用較小寬限（3 秒），同一規則
+    srv = Srv(PORT + 9, 'speed', env={'RANK_PLAY_SLACK': '3000'})   # 測試用較小寬限（3 秒），同一規則
     try:
         _c6(srv)
     finally:
