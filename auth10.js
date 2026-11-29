@@ -57,7 +57,7 @@ function authWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof
     if(!AUTH.on||AUTH.replay||AUTH.inL>0||AUTH_NOLOG.test(k)||AUTH_NOLOG2.test(k))return f.apply(this,arguments);
     if(AUTH_BLOCK.has(k)){toast('線上角色無法使用這個功能');return}
     if(AUTH_GEARACT.test(k)&&(AUTH.dropUsed||AUTH.dropPend||AUTH.q.some(b=>b.drop))){toast('戰利品待結算：伺服器確認前不能使用、出售或交易');return}
-    if(AUTH.st==='offline'||AUTH.st==='stale'){authBlocked();return}
+    if(AUTH.st==='offline'||AUTH.st==='stale'||AUTH.st==='taken'){authBlocked();return}
     const vv=(v==null||typeof v==='object')?null:(typeof v==='number'?v:String(v).slice(0,80));const t0=authNow();
     if(AUTH_SROLL.has(k)&&!AUTH.worker)return authSroll(k,vv,authInputs(),t0);
     if(AUTH_RUNSTART.has(k)&&!AUTH.worker){const inp=authInputs(),self=this;return authTicket().then(ok=>{if(!ok)return;const t1=authNow();authRec(['a',k,vv,inp,t1]);AUTH.now=t1;return authLogic(f,self,[vv==null?v:vv,t])})}
@@ -103,7 +103,7 @@ function authTr(){try{return (AUTH.rng?AUTH.rng.s.join('.'):'')+'|T'+AUTH.tseq+'
 function authHash(o){const s=typeof o==='string'?o:JSON.stringify(o);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')+s.length.toString(16)}
 const authQuiet=()=>!RUN&&!B&&!STORY&&Object.keys(AUTH.T).length===0;
 function authPersist(){if(AUTH.worker||!AUTH.on)return;try{localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,log:AUTH.log,rng:AUTH.rng,tseq:AUTH.tseq,ep:AUTH.ep}))}catch(e){}}
-function authBlocked(){toast(AUTH.st==='boot'?'正在連線線上角色，請稍候':AUTH.st==='offline'?'伺服器離線：線上角色暫停，恢復連線後即可繼續':'正在同步線上角色，請稍候')}
+function authBlocked(){toast(AUTH.st==='taken'?'這個角色正在其他分頁或裝置操作，重新整理可接管':AUTH.st==='boot'?'正在連線線上角色，請稍候':AUTH.st==='offline'?'伺服器離線：線上角色暫停，恢復連線後即可繼續':'正在同步線上角色，請稍候')}
 /* 介面狀態（選中的裝備、分頁、視窗）：伺服器每次重播前還原，讓同一串點擊得到同樣結果 */
 const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMSRC','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY'];
 function authUiGet(){const o={};for(const k of AUTH_UIV){try{const v=eval(k);o[k]=v===undefined?null:JSON.parse(JSON.stringify(v))}catch(e){}}return o}
@@ -132,6 +132,7 @@ const AUTH_NOLOG2=/^(mk[A-Z]|mail[A-Z]|dly[A-Z]|onlGCreate$)/;   /* 由伺服器
 AUTH.q=[];AUTH.b0=null;AUTH.next=null;AUTH.infl=0;AUTH.mode='';AUTH.booting=0;AUTH.toff=0;AUTH.daily='';AUTH.adoptQ=null;
 const authOnFlag=()=>!!(typeof ONL!=='undefined'&&ONL.flags&&ONL.flags.auth);
 const authNow=()=>AUTH_DN()+((typeof ONL!=='undefined'&&ONL.cfg&&ONL.cfg.time)?ONL.cfg.time-ONL.cfg.at:0);
+const authSid=(()=>{try{let v=sessionStorage.getItem('ao_sid');if(!v){v=Date.now().toString(36)+Math.floor(AUTH_NR()*1e12).toString(36);sessionStorage.setItem('ao_sid',v)}return v}catch(e){return 'nos'+Math.floor(AUTH_NR()*1e12).toString(36)}})();
 const authBid=()=>Date.now().toString(36)+Math.floor(AUTH_NR()*1e12).toString(36);
 function authBatchStart(){if(AUTH.next&&AUTH.next.seed&&AUTH.next.ep>AUTH.ep){AUTH.ep=AUTH.next.ep;AUTH.rng=authSeed(AUTH.next.seed);AUTH.next=null}AUTH.b0={ep:AUTH.ep,rng0:AUTH.rng.s.slice(),tseq0:AUTH.tseq}}
 function authStore(){if(AUTH.worker)return;try{if(!AUTH.on){localStorage.removeItem('ao_auth');return}localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,q:AUTH.q,log:AUTH.log,b0:AUTH.b0,ep:AUTH.ep,next:AUTH.next}))}catch(e){}}
@@ -142,14 +143,15 @@ function authAdopt(st,full,nob){const wasOn=AUTH.on;AUTH.on=false;try{
       authUiSet(st.ui||{});AUTH.rng={s:st.rng.map(x=>x>>>0)};AUTH.tseq=st.tseq|0;AUTH.ep=st.ep|0;AUTH.log=[];AUTH.q=[];AUTH.dropUsed=0;AUTH.dropPend=0;if(!nob)authBatchStart()}
     else if(!AUTH.q.length&&!AUTH.log.length){AUTH.dropUsed=0;AUTH.dropPend=0}
     try{localStorage.setItem(KEY,st.S)}catch(e){}}finally{AUTH.on=true;if(AUTH.mon)AUTH.fp=authFp()}authStore();try{render();if(MODAL)drawModal()}catch(e){}}
-function authBar(){let el=document.getElementById('authbar');const m={boot:'正在連線線上角色…',offline:'伺服器離線：線上角色暫停，恢復連線後自動繼續（本機不會產生正式資產）',version:'遊戲已更新，請重新整理頁面',sim:'伺服器驗證服務暫停，請稍後'}[AUTH.st];
+function authBar(){let el=document.getElementById('authbar');const m={taken:'這個角色正在其他分頁或裝置操作：這裡暫停（重新整理可接管）',boot:'正在連線線上角色…',offline:'伺服器離線：線上角色暫停，恢復連線後自動繼續（本機不會產生正式資產）',version:'遊戲已更新，請重新整理頁面',sim:'伺服器驗證服務暫停，請稍後'}[AUTH.st];
   if(!m||!AUTH.on&&AUTH.st!=='boot'){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='authbar';el.style.cssText='position:fixed;left:0;right:0;top:0;z-index:9999;background:#7a2e1a;color:#fff;font-size:13px;padding:6px 10px;text-align:center';document.body.appendChild(el)}
   el.innerHTML=esc(m)+(AUTH.st==='version'?' <button class="btn sm" onclick="location.reload()">重新整理</button>':'')}
 async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;const pv=AUTH.st;AUTH.st='boot';authBar();
   let pend0=null;try{pend0=JSON.parse(localStorage.getItem('ao_auth')||'null')}catch(e){}
   const resume=!!(pend0&&pend0.n===(ACC&&ACC.n)&&(pend0.q&&pend0.q.length||pend0.log&&pend0.log.length));
-  try{const r=await onlApi('char/state',resume?{resume:1}:{fresh:1});
+  try{let r=await onlApi('char/state',Object.assign(resume?{resume:1}:{fresh:1},{sid:authSid}));
+    if(r.s===200&&r.j.sbusy){if(confirm('這個線上角色正在其他分頁或裝置操作。\n接管後，對方尚未送出的操作不會套用（會在該處保留紀錄），也不會重複扣款。\n要在這裡接管嗎？'))r=await onlApi('char/state',Object.assign(resume?{resume:1}:{fresh:1},{sid:authSid,claim:1}));else{AUTH.st='taken';AUTH.on=true;return}}
     if(r.s===0){AUTH.st='offline';return}
     if(r.s!==200){AUTH.st=pv==='boot'?'':pv;return}
     if(r.j.gv&&r.j.gv!==NEWS[0].v){AUTH.st='version';AUTH.on=true;return}
@@ -169,7 +171,7 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
     authStore();setTimeout(authDailyCheck,3000)}
   catch(e){AUTH.st='offline'}finally{AUTH.booting=0;authBar()}}
 async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];AUTH.infl=1;
-  try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,hc:b.hc,gv:NEWS[0].v,bid:b.bid},AUTH.dbgS&&b.S?{dbgS:b.S,dbgT:b.T}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
+  try{const r=await onlFetch('/api/char/sync',Object.assign({name:ACC.n,token:ACC.tk,base:AUTH.ver,ep:b.b0.ep,log:b.log,h:b.h,hc:b.hc,gv:NEWS[0].v,bid:b.bid,sid:authSid},AUTH.dbgS&&b.S?{dbgS:b.S,dbgT:b.T}:{}),30000).catch(()=>({s:0,j:{}}));const j=r.j||{};
     const back=()=>{AUTH.fail=(AUTH.fail||0)+1;AUTH.retryAt=Date.now()+Math.min(60000,1000*Math.pow(2,Math.min(6,AUTH.fail)))};   /* 送不出去：保留這批紀錄，逐步拉長重試間隔，不丟棄 */
     if(r.s===0){AUTH.st='offline';back();return}
     if(r.s>=500){AUTH.st='sim';back();return}
@@ -180,7 +182,7 @@ async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];
       AUTH.lastOk=authNow()}
     else if(r.s===426){AUTH.st='version'}
     else if(r.s===503){AUTH.st='sim'}
-    else if(r.s===409||r.s===429||r.s===404){try{const O=JSON.parse(localStorage.getItem('ao_auth_orphan')||'[]');O.push({t:Date.now(),err:j.error,ver:AUTH.ver,q:AUTH.q.map(x=>({bid:x.bid,n:x.log.length}))});localStorage.setItem('ao_auth_orphan',JSON.stringify(O.slice(-10)))}catch(e){}if(j.error==='stale'||j.error==='bad epoch')toast('角色已在其他裝置更新，這台未送出的操作無法套用');else if(j.error==='illegal')toast('操作紀錄驗證失敗，已依伺服器資料還原');AUTH.q=[];AUTH.adoptQ=j.S?j:'resync';if(r.s===429)toast('戰鬥速度異常，已依伺服器資料校正')}
+    else if(r.s===409||r.s===429||r.s===404){try{const O=JSON.parse(localStorage.getItem('ao_auth_orphan')||'[]');O.push({t:Date.now(),err:j.error,ver:AUTH.ver,q:AUTH.q.map(x=>({bid:x.bid,b0:x.b0,log:x.log.slice(0,5000)}))});localStorage.setItem('ao_auth_orphan',JSON.stringify(O.slice(-5)))}catch(e){}if(j.error==='session'){AUTH.q=[];AUTH.log=[];AUTH.st='taken';toast('這個角色已在其他分頁或裝置接管；這裡未送出的操作已保留為紀錄，不會套用或扣款');return}if(j.error==='stale'||j.error==='bad epoch')toast('角色已在其他裝置更新，這台未送出的操作無法套用');else if(j.error==='illegal')toast('操作紀錄驗證失敗，已依伺服器資料還原');AUTH.q=[];AUTH.adoptQ=j.S?j:'resync';if(r.s===429)toast('戰鬥速度異常，已依伺服器資料校正')}
     else if(r.s===403){AUTH.st='offline'}
   }finally{AUTH.infl=0;authStore();authBar()}}
 function authMismatchReport(j){try{if(AUTH.dbgS)return;const SS=JSON.stringify(S);if(SS.length>400000)return;onlFetch('/api/char/mismatch',{name:ACC.n,token:ACC.tk,ver:j.ver,S:SS,res:j.res||null},10000).catch(()=>{})}catch(e){}}
@@ -198,7 +200,7 @@ function authTick(){if(AUTH.worker||AUTH.hold)return;
 async function authIdle(ms){const t0=Date.now();while(Date.now()-t0<(ms||10000)){authTick();if(!AUTH.q.length&&!AUTH.log.length&&!AUTH.infl&&authQuiet())return true;await new Promise(r=>AUTH_ST(r,150))}return false}
 async function authTicket(){if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return false}if(AUTH.tkBusy)return false;AUTH.tkBusy=1;
   try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return false}
-    const r=await onlApi('char/ticket',{base:AUTH.ver});if(r.s!==200){if(r.j&&r.j.S)authAdopt(r.j,true);else await authResync();toast('伺服器忙碌，請再試一次');return false}
+    const r=await onlApi('char/ticket',{base:AUTH.ver,sid:authSid});if(r.s===409&&r.j&&r.j.error==='session'){AUTH.st='taken';authBar();authBlocked();return false}if(r.s!==200){if(r.j&&r.j.S)authAdopt(r.j,true);else await authResync();toast('伺服器忙碌，請再試一次');return false}
     AUTH.ep=r.j.ep;AUTH.rng=authSeed(r.j.seed);AUTH.next=null;AUTH.b0={ep:AUTH.ep,rng0:AUTH.rng.s.slice(),tseq0:AUTH.tseq};authStore();return true}finally{AUTH.tkBusy=0}}
 /* 伺服器擲骰：先把前面的紀錄送完，再單獨送這一筆，等伺服器回傳結果後採用 */
 async function authSroll(k,v,inp,t){if(!authQuiet()){toast('請先完成目前的戰鬥或探索');return}if(AUTH.srBusy)return;AUTH.srBusy=1;

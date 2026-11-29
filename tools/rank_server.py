@@ -170,6 +170,11 @@ def init_db():
     c.executescript(SCHEMA)
     c.executescript(SCHEMA2)
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
+    for col in ('sess_ts',):
+        if col not in cols:
+            c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
+    if 'sess' not in cols:
+        c.execute('ALTER TABLE chars ADD COLUMN sess TEXT')                # 單一操作工作階段（分頁／裝置）
     for col in ('tbud', 'tbT', 'tick_ep', 'tick_ver'):                # security1：戰鬥時間預算；探索票券（開局即登記）
         if col not in cols:
             c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
@@ -1206,6 +1211,8 @@ def char_ticket(d):
     with acc_lock(me['id']):
         with tx() as c:
             r = char_row(c, me['id']); need(r, 404, 'no character')
+            if not sess_ok(r, d):
+                return 409, dict(char_state(r), error='session')
             seeds = json.loads(r['seeds'] or '{}')
             if r['tick_ep'] is not None and str(r['tick_ep']) in seeds:   # 票券還沒用掉（重新整理、斷線、換裝置）：發回同一張，不重抽、不扣金
                 return 200, {'ep': r['tick_ep'], 'seed': seeds[str(r['tick_ep'])], 'ver': r['ver'], 'resume': True}
@@ -1214,6 +1221,15 @@ def char_ticket(d):
             seeds = json.loads(r['seeds'] or '{}'); mx = max([int(k) for k in seeds] + [r['ep']]) + 1; sd = new_seed()
             c.execute('UPDATE chars SET seeds=?, tick_ep=?, tick_ver=? WHERE acc_id=?', (json.dumps({str(mx): sd}), mx, r['ver'], me['id']))
     return 200, {'ep': mx, 'seed': sd, 'ver': r['ver']}
+SESS_IDLE = 10 * 60 * 1000
+def sess_ok(r, d):
+    """同一角色只允許一個有效操作工作階段；沒有登記或已閒置超過 10 分鐘時視為空出"""
+    sid = str(d.get('sid') or '')[:40]
+    return not r['sess'] or r['sess'] == sid or now_ms() - (r['sess_ts'] or 0) > SESS_IDLE
+def sess_touch(c, aid, d):
+    sid = str(d.get('sid') or '')[:40]
+    if sid:
+        c.execute('UPDATE chars SET sess=?, sess_ts=? WHERE acc_id=?', (sid, now_ms(), aid))
 def char_get(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     r = char_row(db(), me['id'])
@@ -1228,7 +1244,13 @@ def char_get(d):
                 if not seeds:
                     c.execute('UPDATE chars SET seeds=? WHERE acc_id=?', (json.dumps({str(r['ep'] + 1): new_seed()}), me['id']))
                     r = char_row(c, me['id'])
-    return 200, dict(char_state(r), exists=True)
+    sid = str(d.get('sid') or '')[:40]
+    busy = bool(r['sess'] and sid and r['sess'] != sid and now_ms() - (r['sess_ts'] or 0) <= SESS_IDLE)
+    if sid and (d.get('claim') or not busy):                           # 接管（使用者確認後）或無人使用：登記為這個工作階段
+        with tx() as c:
+            sess_touch(c, me['id'], d)
+        busy = False
+    return 200, dict(char_state(r), exists=True, sbusy=busy)
 def char_create(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     name = text_clean(d.get('cname'), 8); need(re.fullmatch(r'[A-Za-z0-9_一-鿿]{1,8}', name or ''), 400, 'bad name')
@@ -1320,6 +1342,8 @@ def char_sync(d, raw_len):
             done = db().execute('SELECT ver FROM batches WHERE acc_id=? AND bid=?', (me['id'], bid)).fetchone()
             if done:
                 return 200, dict(char_state(r), match=False, dup=True, cver=done['ver'])
+        if not sess_ok(r, d):                                          # 其他分頁／裝置已接管：這批不採用（客戶端保留為孤兒紀錄）
+            return 409, dict(char_state(r), error='session')
         if int(d.get('base') or -1) != r['ver']:
             return 409, dict(char_state(r), error='stale')
         ep = int(d.get('ep') or 0); seeds = json.loads(r['seeds'] or '{}')
@@ -1383,6 +1407,7 @@ def char_sync(d, raw_len):
                 c.execute('UPDATE chars SET tick_ep=NULL, tick_ver=NULL WHERE acc_id=?', (me['id'],))
             c.execute('DELETE FROM batches WHERE acc_id=? AND ts<?', (me['id'], now_ms() - 7 * 86400000))
             c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
+            sess_touch(c, me['id'], d)
             row = char_row(c, me['id'])
     h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
     out = dict(char_state(row, full=not match), match=match, h=h, hcore=res.get('hcore'), res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
