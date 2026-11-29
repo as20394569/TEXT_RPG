@@ -17,7 +17,7 @@ POST /api/guild/create|info|list|apply|cancel|approve|reject|leave|kick|promote|
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
 import json, os, re, threading, time, sqlite3, hashlib, hmac, base64
-import secrets as _sec
+import secrets as _sec, ipaddress
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -27,6 +27,8 @@ DBP = os.environ.get('RANK_DB') or os.path.join(HERE, 'game.db')
 PORT = int(os.environ.get('RANK_PORT', '8787'))
 ORIGINS = {'https://as20394569.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'}
 VER = 'online-2'
+LISTEN = '127.0.0.1'                                              # security1：只聽本機，對外一律經 cloudflared 通道（不提供環境變數改成 0.0.0.0）
+TRUSTED_PROXIES = {'127.0.0.1', '::1'}                            # 只信任本機代理送來的 CF-Connecting-IP
 SESS_DAYS = 30
 LOCK = threading.Lock()          # 只保護記憶體中的限流表
 EVC = threading.Condition()      # 長輪詢喚醒
@@ -128,6 +130,10 @@ def init_db():
     c = db()
     c.executescript(SCHEMA)
     c.executescript(SCHEMA2)
+    cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
+    for col in ('tbud', 'tbT'):                                       # security1：戰鬥時間預算（伺服器累計）
+        if col not in cols:
+            c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
     if not c.execute("SELECT v FROM meta WHERE k='migrated'").fetchone():
         migrate_json(c)
     if not c.execute("SELECT v FROM meta WHERE k='created'").fetchone():
@@ -224,6 +230,9 @@ def limited(key, n, sec):
             RL[key] = h
             return True
         h.append(t); RL[key] = h
+        if len(RL) > 50000:                                       # security1：清掉過期的鍵，限流表不會無限成長
+            for k2 in [k2 for k2, v2 in RL.items() if not v2 or t - v2[-1] > 3600]:
+                RL.pop(k2, None)
         return False
 
 # ---------------- 線上功能（在交易內執行，回傳 (code, obj)） ----------------
@@ -619,7 +628,16 @@ class H(BaseHTTPRequestHandler):
             raise ValueError('bad json')
         return d
     def ip(self):
-        return self.headers.get('CF-Connecting-IP') or self.client_address[0]
+        """security1：只有直接連線端是受信任代理（本機 cloudflared）時才採用 CF-Connecting-IP，且必須是合法 IP；
+        否則用連線位址。避免偽造標頭繞過限流、或用隨機字串灌爆限流表。"""
+        peer = self.client_address[0]
+        if peer in TRUSTED_PROXIES:
+            h = (self.headers.get('CF-Connecting-IP') or '').strip()
+            try:
+                return str(ipaddress.ip_address(h))
+            except ValueError:
+                pass
+        return peer
     def log_message(self, *a):
         pass
 
@@ -678,7 +696,7 @@ class H(BaseHTTPRequestHandler):
         if not acc_ok_name(name):
             return 400, {'error': 'bad name'}
         if act in ('register', 'login'):
-            if limited(('acc', ip), 12, 600):
+            if limited(('acc', ip), 12, 600) or limited(('accn', name.lower()), 20, 600):   # security1：另加帳號名稱上限，換 IP 也擋得住暴力猜密碼
                 return 429, {'error': 'too many tries'}
             pw = d.get('pw')
             if not isinstance(pw, str) or not (6 <= len(pw) <= 64):
@@ -1079,6 +1097,19 @@ def char_store(c, aid, r, S_str, ui, rng, tseq, ver, ep, seeds, lastT, info, kin
         items_sync(c, aid, ver, old, S, kind)
     c.execute('UPDATE accounts SET lv=? WHERE id=?', (int(S.get('lv') or 1), aid))
 
+# ---------- security1：戰鬥時間預算（伺服器累計，寬限只給一次） ----------
+TB_GRACE = 30000                  # 建角／首次啟用時給一次的寬限（毫秒）
+TB_CAP = 12 * 3600 * 1000         # 預算累積上限：離線最多存 12 小時，避免閒置囤積後一次灌入
+def tb_now(r, t):
+    """目前可用的戰鬥時間預算（毫秒，現實時間）"""
+    if r['tbT'] is None:          # 舊資料：以上次伺服器寫入時間起算，加一次寬限
+        base, since = TB_GRACE, (r['srvT'] or t)
+    else:
+        base, since = int(r['tbud'] or 0), int(r['tbT'])
+    return min(TB_CAP, base + max(0, t - since))
+def tb_cost(steps):
+    return steps * 50 / 3         # 每步 0.05 秒、最快 3 倍速
+
 def need_auth_flag():
     need(flags().get('auth'), 403, 'feature off')
 def char_get(d):
@@ -1086,13 +1117,15 @@ def char_get(d):
     r = char_row(db(), me['id'])
     if not r:
         return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
-    if d.get('fresh'):          # 沒有待送紀錄的重新進入：作廢已發但未用的種子，避免放棄結果後用同一顆種子重來
+    # security1：fresh 不再換發新種子。換發等於讓客戶端放棄不理想的結果後重抽一組新亂數；
+    # 保留同一顆種子時，重來得到的是同一串亂數，沒有重抽效果。只在沒有可用種子時補發。
+    if d.get('fresh') and not json.loads(r['seeds'] or '{}'):
         with acc_lock(me['id']):
             with tx() as c:
                 r = char_row(c, me['id']); seeds = json.loads(r['seeds'] or '{}')
-                mx = max([int(k) for k in seeds] + [r['ep']]) + 1
-                c.execute('UPDATE chars SET seeds=? WHERE acc_id=?', (json.dumps({str(mx): new_seed()}), me['id']))
-                r = char_row(c, me['id'])
+                if not seeds:
+                    c.execute('UPDATE chars SET seeds=? WHERE acc_id=?', (json.dumps({str(r['ep'] + 1): new_seed()}), me['id']))
+                    r = char_row(c, me['id'])
     return 200, dict(char_state(r), exists=True)
 def char_create(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
@@ -1113,17 +1146,71 @@ def char_create(d):
             char_store(c, me['id'], None, r['S'], r['ui'], r['rng'], r['tseq'], 1, 0, seeds, t, r.get('info'), 'create', 'new character')
             row = char_row(c, me['id'])
     return 200, dict(char_state(row), exists=True)
+# ---------- security1：操作紀錄格式驗證 ----------
+# 與 auth10.js authRec 的紀錄格式一致：
+#   ['a'|'x', 動作名, 值(null|有限數字|字串≤80), 輸入欄(0|{id:字串≤60|true}), 時間]
+#   ['s', 步數 1..STEP_MAX 的整數]   ['t', 計時器序號(正整數), 時間]   ['w', 時間]   ['c', 0|1|null|字串≤40]   ['b']
+# 任何一筆不合格（浮點步數、負數、布林、超限、缺欄位、多欄位、未知類型）整批拒絕，不做部分接受。
+STEP_MAX = 200000                 # 與重播程式單筆上限相同
+T_MAX = 4102444800000             # 時間欄位上限（2100 年，毫秒）
+ACT_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,39}')
+INP_RE = re.compile(r'[A-Za-z0-9_.:-]{1,40}')
+def _is_int(v):
+    return type(v) is int
+def _is_num(v):
+    return (type(v) is int or type(v) is float) and v == v and v not in (float('inf'), float('-inf'))
+def _is_time(v):
+    return _is_num(v) and 0 <= v <= T_MAX
+def log_check(log):
+    """回傳 (戰鬥時間步總數, 伺服器擲骰筆數)；格式不合格丟 Err(400)"""
+    steps = nx = 0
+    for e in log:
+        need(type(e) is list and e and type(e[0]) is str, 400, 'bad log')
+        k = e[0]
+        if k in ('a', 'x'):
+            need(len(e) == 5, 400, 'bad log')
+            need(type(e[1]) is str and ACT_RE.fullmatch(e[1]), 400, 'bad action')
+            v = e[2]
+            need(v is None or _is_num(v) or (type(v) is str and len(v) <= 80), 400, 'bad value')
+            inp = e[3]
+            if inp != 0 or type(inp) is not int:
+                need(type(inp) is dict and len(inp) <= 40, 400, 'bad input')
+                for ik, iv in inp.items():
+                    need(INP_RE.fullmatch(ik) and (iv is True or (type(iv) is str and len(iv) <= 60)), 400, 'bad input')
+            need(_is_time(e[4]), 400, 'bad time')
+            if k == 'x':
+                nx += 1
+        elif k == 's':
+            need(len(e) == 2 and _is_int(e[1]) and 1 <= e[1] <= STEP_MAX, 400, 'bad steps')
+            steps += e[1]
+        elif k == 't':
+            need(len(e) == 3 and _is_int(e[1]) and e[1] >= 1 and _is_time(e[2]), 400, 'bad timer')   # 計時器必須帶有效時間
+        elif k == 'w':
+            need(len(e) == 2 and _is_time(e[1]), 400, 'bad watchdog')
+        elif k == 'c':
+            need(len(e) == 2 and (e[1] is None or e[1] in (0, 1) and type(e[1]) is int or (type(e[1]) is str and len(e[1]) <= 40)), 400, 'bad confirm')
+        elif k == 'b':
+            need(len(e) == 1, 400, 'bad log')
+        else:
+            raise Err(400, 'bad log')
+    return steps, nx
+
 def char_sync(d, raw_len):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     need(raw_len <= LOG_MAX, 413, 'log too large')
     log = d.get('log'); need(isinstance(log, list) and len(log) <= ENT_MAX, 400, 'bad log')
-    for e in log:
-        need(isinstance(e, list) and e and e[0] in ('a', 's', 't', 'c', 'b', 'x', 'w'), 400, 'bad log')
+    try:
+        steps, nx = log_check(log)                                    # security1：統一格式驗證（型別、範圍、未知操作一律整批拒絕）
+    except Err as e:
+        r0 = char_row(db(), me['id'])                                 # 回 409＋伺服器資料：客戶端丟棄這批並採用伺服器狀態，不會無限重送
+        return (409, dict(char_state(r0), error=e.msg)) if r0 else (e.code, {'error': e.msg})
     gv = str(d.get('gv') or '')
     if SIM.ok and gv != SIM.ver:
         if gv > SIM.ver:
             threading.Thread(target=game_update_check, daemon=True).start()
         return 426, {'error': 'game version', 'gv': SIM.ver}
+    if limited(('sync', me['id']), 120, 60):                         # security1：同步頻率上限（回 503，客戶端退避後保留這批重送）
+        return 503, {'error': 'busy'}
     with acc_lock(me['id']):
         r = char_row(db(), me['id']); need(r, 404, 'no character')
         if int(d.get('base') or -1) != r['ver']:
@@ -1135,11 +1222,10 @@ def char_sync(d, raw_len):
             rng, seed = None, seeds[str(ep)]
         else:
             return 409, dict(char_state(r), error='bad epoch')
-        steps = sum(int(e[1]) for e in log if e[0] == 's' and len(e) > 1 and str(e[1]).isdigit())
         t = now_ms()
-        if steps * 50 / 3 > (t - (r['srvT'] or 0)) + 30000:            # 戰鬥最快 3 倍速：時間步總和不能超過實際經過時間
+        bud = tb_now(r, t); cost = tb_cost(steps)                      # security1：預算由伺服器累計，每批扣除，不再每次給 30 秒寬限
+        if cost > bud:
             return 429, dict(char_state(r), error='too fast')
-        nx = sum(1 for e in log if e[0] == 'x')
         need(nx <= 20, 400, 'too many rolls')
         xseeds = [new_seed() for _ in range(nx)]
         dseed = new_seed()                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
@@ -1156,6 +1242,10 @@ def char_sync(d, raw_len):
                 pass
         S1 = json.loads(res['S']); S0 = json.loads(r['S'])
         need(S1.get('name') == S0.get('name') and S1.get('cls') == S0.get('cls') and S1.get('pid') == S0.get('pid'), 500, 'replay invalid')
+        if (res.get('res') or {}).get('open'):                        # security1：批次結尾仍在探索／戰鬥：正常客戶端只在安靜時送出，
+            with tx() as c:                                            # 不採用（避免預知戰敗時中途送出、讓戰鬥被丟棄而逃過結果）
+                c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (me['id'], r['ver'], json.dumps({'reject': 'open', 'res': res.get('res')}, ensure_ascii=False)[:20000], now_ms()))
+            return 409, dict(char_state(r), error='open')
         ver = r['ver'] + 1; nep = ep
         mx = max([int(k) for k in seeds] + [nep]); seeds = {k: v for k, v in seeds.items() if int(k) > nep}; seeds[str(mx + 1)] = new_seed()
         acts = {}
@@ -1168,6 +1258,7 @@ def char_sync(d, raw_len):
             if cur['ver'] != r['ver']:                                     # 重播期間角色被交易所等改動：要求客戶端重新同步
                 return 409, dict(char_state(cur), error='stale')
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
+            c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
             row = char_row(c, me['id'])
     h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
     out = dict(char_state(row, full=not match), match=match, h=h, hcore=res.get('hcore'), res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
@@ -1420,4 +1511,4 @@ if __name__ == '__main__':
     threading.Thread(target=_sim, daemon=True).start()
     threading.Thread(target=settle_loop, daemon=True).start()
     ThreadingHTTPServer.daemon_threads = True
-    ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+    ThreadingHTTPServer((LISTEN, PORT), H).serve_forever()
