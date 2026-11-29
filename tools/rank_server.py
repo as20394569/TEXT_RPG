@@ -16,6 +16,8 @@ POST /api/dm/send|history                         私人訊息（僅限好友、
 POST /api/guild/create|info|list|apply|cancel|approve|reject|leave|kick|promote|demote|transfer|disband|notice
 GET|POST /api/acct/cos   {owned, sel}            帳號外觀（GET 用標頭 X-Acc／Authorization: Bearer；POST 用 name＋token）
 POST /api/acct/cos/sel {cid|null}                切換外觀（必須已持有）；發放只能用伺服器工具 tools/db_admin.py cos-grant，沒有發放 API
+POST /api/acct/titles (GET 亦可)                 帳號永久稱號收藏 {owned:[tid], show}
+POST /api/acct/title/show {tid|null}              顯示稱號（必須已擁有）；排行榜 /api/top 與聊天訊息帶 ttl
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
 import json, os, re, sys, threading, time, sqlite3, hashlib, hmac, base64
@@ -172,6 +174,7 @@ def init_db():
     c = db()
     c.executescript(SCHEMA)
     c.executescript(SCHEMA2)
+    c.executescript(SCHEMA3)
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
     for col in ('sess_ts',):
         if col not in cols:
@@ -336,7 +339,7 @@ def f_chat_send(c, me, d):
     else:
         raise Err(400, 'bad channel')
     cur = c.execute('INSERT INTO messages(ch,from_id,text,ts) VALUES(?,?,?,?)', (scope if scope != 'world' else 'world', me['id'], text, now_ms()))
-    emit(c, scope, 'chat', {'mid': cur.lastrowid, 'ch': ch, 'from': pub(me), 'text': text}, me['id'])
+    emit(c, scope, 'chat', {'mid': cur.lastrowid, 'ch': ch, 'from': dict(pub(me), ttl=title_shown(c, me['id'])), 'text': text}, me['id'])
     return 200, {'ok': True, 'mid': cur.lastrowid}
 
 def f_report(c, me, d):
@@ -583,7 +586,8 @@ def poll(d):
         last = c.execute('SELECT COALESCE(MAX(id),0) m FROM events').fetchone()['m']
         hist = c.execute("SELECT m.*, a.tag, a.disp, a.name aname, a.lv, a.id aid FROM messages m JOIN accounts a ON a.id=m.from_id WHERE m.ch='world' ORDER BY m.id DESC LIMIT 30").fetchall()
         blk = {r['b'] for r in c.execute("SELECT b FROM rel WHERE a=? AND state='block'", (me['id'],))}
-        msgs = [{'mid': r['id'], 'ch': 'world', 'from': {'id': r['aid'], 'tag': r['tag'], 'name': r['disp'] or r['aname'], 'lv': r['lv']}, 'text': r['text'], 'ts': r['ts']} for r in hist if r['aid'] not in blk][::-1]
+        tt = titles_shown_map(c, {r['aid'] for r in hist})
+        msgs = [{'mid': r['id'], 'ch': 'world', 'from': {'id': r['aid'], 'tag': r['tag'], 'name': r['disp'] or r['aname'], 'lv': r['lv'], 'ttl': tt.get(r['aid'])}, 'text': r['text'], 'ts': r['ts']} for r in hist if r['aid'] not in blk][::-1]
         return 200, {'since': last, 'events': [], 'world': msgs, 'time': now_ms(), 'day': tw_day()}
     with LOCK:                                                          # 長輪詢連線上限：每帳號 2、全服 300
         n_me = POLLN.get(me['id'], 0)
@@ -744,9 +748,11 @@ class H(BaseHTTPRequestHandler):
                 n = max(1, min(300, int(q.get('n', ['50'])[0])))
                 rs_ = db().execute('SELECT acc_id, row FROM rank ORDER BY power DESC LIMIT ?', (n,)).fetchall()
                 cos = cos_sel_map(db(), [r['acc_id'] for r in rs_])
+                tt = titles_shown_map(db(), [r['acc_id'] for r in rs_])
                 rows = []
                 for r in rs_:
                     o = json.loads(r['row'])
+                    o['ttl'] = tt.get(r['acc_id'])
                     if r['acc_id'] in cos:
                         o['cos'] = cos[r['acc_id']]
                     rows.append(o)
@@ -758,6 +764,11 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/acct/cos':
                 h = self.headers.get('Authorization', '')
                 return self.reply(*acct_cos({'name': self.headers.get('X-Acc', ''), 'token': h[7:] if h.startswith('Bearer ') else ''}, 'get'))
+            if u.path == '/api/acct/titles':                          # 帳號稱號（GET 也接受 name/token 查詢參數；客戶端用 POST，token 不進網址）
+                try:
+                    return self.reply(*acct_titles_get({'name': q.get('name', [''])[0], 'token': q.get('token', [''])[0]}))
+                except Err as e:
+                    return self.reply(e.code, {'error': e.msg})
             if u.path == '/api/ping':
                 return self.reply(200, {'ok': True, 'players': db().execute('SELECT COUNT(*) n FROM accounts').fetchone()['n']})
         except ValueError:
@@ -773,6 +784,10 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(*poll(self.body(2048)))
             if path in ('/api/acct/cos', '/api/acct/cos/sel'):
                 return self.reply(*acct_cos(self.body(2048), 'get' if path == '/api/acct/cos' else 'sel'))
+            if path == '/api/acct/titles':
+                return self.reply(*acct_titles_get(self.body(2048)))
+            if path == '/api/acct/title/show':
+                return self.reply(*acct_title_show(self.body(2048)))
             k = path[len('/api/'):]
             if k in ONLINE:
                 return self.reply(*run_online(k, self.body(4096)))
@@ -841,6 +856,8 @@ class H(BaseHTTPRequestHandler):
                 return 200, {'ts': me['ts'], 'dev': me['dev'] or ''}
             return 200, {'ts': me['ts'], 'data': me['data'], 'dev': me['dev'] or ''}
         if act == 'save':
+            if db().execute("SELECT 1 FROM meta WHERE k='reset_epoch'").fetchone():   # 進度重置後不再接受舊式帳號存檔上傳（避免帶回舊進度）
+                return 403, {'error': 'save disabled'}
             if not acc_ok_data(d.get('data')):
                 return 400, {'error': 'bad data'}
             nm, lv = save_meta(d['data'])
@@ -1049,6 +1066,70 @@ CREATE TABLE IF NOT EXISTS play_done(acc_id INTEGER PRIMARY KEY, run TEXT, k INT
 CREATE TABLE IF NOT EXISTS acct_cos(acc_id INTEGER, cid TEXT, ts INTEGER, PRIMARY KEY(acc_id,cid));
 CREATE TABLE IF NOT EXISTS acct_cos_sel(acc_id INTEGER PRIMARY KEY, cid TEXT);
 """
+# 帳號永久稱號收藏：角色重置（刪除 chars）後仍保留。只由伺服器寫入：
+#   一般稱號＝伺服器重播得到的正式角色資料 S.ach（char_store 時同步）；紀念稱號（source=server）只由伺服器工具發放。
+SCHEMA3 = """
+CREATE TABLE IF NOT EXISTS acct_titles(acc_id INTEGER, tid TEXT, ts INTEGER, PRIMARY KEY(acc_id,tid));
+CREATE TABLE IF NOT EXISTS acct_show(acc_id INTEGER PRIMARY KEY, tid TEXT);
+"""
+TID_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,23}')
+def _title_spec():
+    """tools/titles_spec.json：source=ach 的才可由角色資料發放；source=server 只能由伺服器工具發放。檔案不在時：除了紀念稱號以外的合法 id 都可由角色資料發放"""
+    ach, srv = None, {'pioneer'}
+    try:
+        with open(os.path.join(HERE, 'titles_spec.json'), encoding='utf-8') as f:
+            L = json.load(f)['titles']
+        ach = {t['id'] for t in L if t.get('source') == 'ach'}
+        srv |= {t['id'] for t in L if t.get('source') != 'ach'}
+        ach -= srv
+    except Exception:
+        pass
+    return ach, srv
+TITLE_ACH, TITLE_SRV = _title_spec()
+def title_ok_ach(t):
+    return isinstance(t, str) and bool(TID_RE.fullmatch(t)) and t not in TITLE_SRV and (TITLE_ACH is None or t in TITLE_ACH)
+def titles_from_S(c, aid, S):
+    """正式角色資料的成就 → 帳號稱號（INSERT OR IGNORE：新增的才寫入，已有的保留最早取得時間）"""
+    ach = S.get('ach') if isinstance(S, dict) else None
+    if not isinstance(ach, dict):
+        return 0
+    n, t = 0, now_ms()
+    for k, v in ach.items():
+        if v and title_ok_ach(k):
+            n += c.execute('INSERT OR IGNORE INTO acct_titles VALUES(?,?,?)', (aid, k, t)).rowcount
+    return n
+def title_grant_srv(c, aid, tid):
+    """只供伺服器工具（db_admin.py）呼叫：發放紀念稱號"""
+    need(isinstance(tid, str) and TID_RE.fullmatch(tid) and (tid in TITLE_SRV or title_ok_ach(tid)), 400, 'bad title')
+    need(acc_by_id(c, aid), 404, 'no such account')
+    return c.execute('INSERT OR IGNORE INTO acct_titles VALUES(?,?,?)', (aid, tid, now_ms())).rowcount
+def title_shown(c, aid):
+    r = c.execute('SELECT s.tid FROM acct_show s JOIN acct_titles t ON t.acc_id=s.acc_id AND t.tid=s.tid WHERE s.acc_id=?', (aid,)).fetchone()
+    return r['tid'] if r else None
+def titles_shown_map(c, ids):
+    ids = [int(i) for i in ids if i is not None]
+    if not ids:
+        return {}
+    q = ','.join('?' * len(ids))
+    return {r['acc_id']: r['tid'] for r in c.execute('SELECT s.acc_id, s.tid FROM acct_show s JOIN acct_titles t ON t.acc_id=s.acc_id AND t.tid=s.tid WHERE s.acc_id IN (%s)' % q, ids)}
+def acct_titles_get(d):
+    me = auth(d); need(me, 403, 'login required')
+    c = db()
+    owned = [r['tid'] for r in c.execute('SELECT tid FROM acct_titles WHERE acc_id=? ORDER BY ts, tid', (me['id'],))]
+    return 200, {'owned': owned, 'show': title_shown(c, me['id'])}
+def acct_title_show(d):
+    me = auth(d); need(me, 403, 'login required')
+    need(not limited(('ttl', me['id']), 10, 10), 429, 'too fast')
+    tid = d.get('tid')
+    with tx() as c:
+        if tid is None or tid == '':
+            c.execute('DELETE FROM acct_show WHERE acc_id=?', (me['id'],))
+        else:
+            need(isinstance(tid, str) and TID_RE.fullmatch(tid), 400, 'bad title')
+            need(c.execute('SELECT 1 FROM acct_titles WHERE acc_id=? AND tid=?', (me['id'], tid)).fetchone(), 403, 'not owned')
+            c.execute('INSERT INTO acct_show VALUES(?,?) ON CONFLICT(acc_id) DO UPDATE SET tid=excluded.tid', (me['id'], tid))
+        show = title_shown(c, me['id'])
+    return 200, {'ok': True, 'show': show}
 ACC_LOCKS, ACC_LOCKS_L = {}, threading.Lock()
 # ---------- Google 登入（Google Identity Services ID token；不需要 Client Secret） ----------
 def google_cid():
@@ -1289,6 +1370,7 @@ def char_store(c, aid, r, S_str, ui, rng, tseq, ver, ep, seeds, lastT, info, kin
         c.execute('INSERT INTO ledger(acc_id,ver,kind,delta,gold,ref,ts) VALUES(?,?,?,?,?,?,?)', (aid, ver, kind, g1 - g0, g1, why[:200], now_ms()))
     if items:
         items_sync(c, aid, ver, old, S, kind)
+    titles_from_S(c, aid, S)                                            # 帳號稱號：只從伺服器重播後的正式資料發放
     c.execute('UPDATE accounts SET lv=? WHERE id=?', (int(S.get('lv') or 1), aid))
 
 # ---------- security1：戰鬥時間預算（伺服器累計，寬限只給一次） ----------
@@ -2028,11 +2110,13 @@ def settle_loop():
             pass
         time.sleep(60)
 def top_auth(n):
-    rows = db().execute('SELECT acc_id, rankrow, power, lv, updated FROM chars WHERE rankrow IS NOT NULL ORDER BY power DESC LIMIT ?', (n,)).fetchall()
+    c = db()
+    rows = c.execute('SELECT acc_id, rankrow, power, lv, updated FROM chars WHERE rankrow IS NOT NULL ORDER BY power DESC LIMIT ?', (n,)).fetchall()
+    tt = titles_shown_map(c, [r['acc_id'] for r in rows])
     out = []
     cos = cos_sel_map(db(), [r['acc_id'] for r in rows])
     for r in rows:
-        o = json.loads(r['rankrow']); o.update({'id': 'o%d' % r['acc_id'], 'acc': 1, 'auth': 1, 'power': r['power'], 'lv': r['lv'], 'ts': r['updated']})
+        o = json.loads(r['rankrow']); o.update({'id': 'o%d' % r['acc_id'], 'acc': 1, 'auth': 1, 'power': r['power'], 'lv': r['lv'], 'ts': r['updated'], 'ttl': tt.get(r['acc_id'])})
         if r['acc_id'] in cos:
             o['cos'] = cos[r['acc_id']]
         out.append(o)

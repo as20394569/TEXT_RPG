@@ -202,7 +202,7 @@ NPCBODY.temple.trial8=function(){if(!S.adv)return `<div class="gsec"><b>職業�
 function jtFoe8(){const op=openAreas8().filter(i=>S.cleared&&S.cleared[i]);const a=op.length?op[op.length-1]:0;return AREAS[a].boss}
 ACT.jt8=function(){if(!S.adv)return;isoStart8('jt',jtFoe8(),'boss')};
 /* 職業試煉稱號（成就） */
-for(const k in ADV)ACH.push({id:'jt_'+k,n:ADV[k].n+'試煉者',d:`通過${ADV[k].n}的職業試煉`,c:()=>!!(S.npc&&S.npc.jt&&S.npc.jt[k]),rw:{}});
+for(const k in ADV)ACH.push({id:'jt_'+k,cat:'職業',n:ADV[k].n+'試煉者',d:`通過${ADV[k].n}的職業試煉`,c:()=>!!(S.npc&&S.npc.jt&&S.npc.jt[k]),rw:{}});
 
 /* ============================== 占星師：圖鑑、掉落來源、稀有怪預報、事件情報 ============================== */
 NPCTABS.altar=[['星象',[['fort','每日占卜'],['rare','稀有怪預報']]],['情報',[['drop','首領套裝'],['src','掉落來源'],['event','特殊事件']]],['圖鑑',[['dex:m','怪物圖鑑'],['dex:g','裝備圖鑑']]]];

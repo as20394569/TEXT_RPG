@@ -48,7 +48,7 @@ function onlRedraw(){try{if(MODAL&&MODAL.k==='online'){const el=document.querySe
 /* 登入狀態變化時啟停輪詢 */
 setInterval(()=>{if(ACC&&ACC.tk&&S&&!ONL.poll)onlLoop();if((!ACC||!ACC.tk)&&ONL.poll)onlStop()},3000);
 /* ---------- 介面 ---------- */
-const onlName=f=>`${esc(f&&f.name||'?')}<small class="sub">#${esc(f&&f.tag||'')}</small>`;
+const onlName=f=>`${esc(f&&f.name||'?')}<small class="sub">#${esc(f&&f.tag||'')}</small>${f&&f.ttl&&typeof ttlTag==='function'?ttlTag(f.ttl):''}`;
 const onlTime=ts=>{const d=new Date(ts);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function onlState(){if(!ACC||!ACC.tk)return `<div class="gsec"><b>尚未登入</b><span class="sub">線上功能需要雲端帳號。到「設定 → 雲端帳號」註冊或登入後再回來。</span><button class="btn" data-a="openM" data-v="settings">前往設定</button></div>`;
   if(ONL.st==='offline')return `<div class="gsec"><b style="color:#e8794a">伺服器離線</b><span class="sub">目前連不上線上伺服器。單機遊戲與存檔不受影響，恢復連線後會自動重連。</span><button class="btn sm" data-a="onlRetry">重新連線</button></div>`;

@@ -7,7 +7,10 @@ python3 tools/db_admin.py settle [日期]      立即執行伺服器日期結算
 python3 tools/db_admin.py audit             資產稽核：金幣帳本與角色金幣、裝備唯一性
 python3 tools/db_admin.py cos-grant <帳號> [外觀id]    發放帳號綁定外觀（預設 azure＝蒼藍誓約；唯一的發放途徑，沒有 API）
 python3 tools/db_admin.py cos-revoke <帳號> [外觀id]   收回外觀（同時取消選用）
-python3 tools/db_admin.py cos-list [外觀id]           列出持有外觀的帳號"""
+python3 tools/db_admin.py cos-list [外觀id]           列出持有外觀的帳號
+
+python3 tools/db_admin.py title <稱號id> <帳號id…|existing>  發放帳號稱號（紀念稱號只能用這裡發放）
+                                            existing＝目前資料庫裡所有已存在的帳號（例：title pioneer existing）"""
 import os, sys, shutil, sqlite3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rank_server as rs
@@ -32,6 +35,12 @@ def main(a):
         with rs.tx() as c:
             c.execute('DELETE FROM settle WHERE day=?', (day,)); rs.settle_once(c, day)
         print(rs.db().execute('SELECT stats FROM settle WHERE day=?', (day,)).fetchone()[0]); return 0
+    if a[0] == 'title':
+        rs.init_db(); tid = a[1]; tg = a[2:]
+        with rs.tx() as c:
+            ids = [r['id'] for r in c.execute('SELECT id FROM accounts')] if tg == ['existing'] else [int(x) for x in tg]
+            n = sum(rs.title_grant_srv(c, i, tid) for i in ids)
+        print('granted', tid, 'to', n, 'of', len(ids), 'accounts'); return 0
     if a[0] == 'audit':
         rs.init_db(); c = rs.db(); bad = 0
         for r in c.execute('SELECT acc_id, gold, S FROM chars'):
