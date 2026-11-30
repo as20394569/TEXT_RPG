@@ -504,7 +504,7 @@ function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind
     /* 裝備掉落機率：稀有怪（含寶物守衛）60%（精英表）、中段／末段強敵 50%、其他首領（區域首領、副本各區首領、塔）70%、精英 40%、普通 12%；不再有必掉與保底 */
     const gp=(B.rare6||B.hoard&&rk!=='B'?GDROP6.RARE:rk==='B'?(B.mid7?GDROP6.MID:GDROP6.B):GDROP6[rk]!=null?GDROP6[rk]:GDROP6.N)+(B.nm?(rk==='N'&&!B.rare6&&!B.hoard?1:2):0);
     try{lootMat6(L,B.rare6?'E':rk)}catch(e){}   /* 基礎素材：每隻怪一次，不受多怪戰裝備衰減與額外裝備判定影響 */
-    gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z,nmUp:bs&&B.nm?2:0,bonus:dgW>1?dgW:undefined});
+    {const gN=gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z,nmUp:bs&&B.nm?2:0,bonus:dgW>1?dgW:undefined});if(bs&&gN>0&&!m.field&&RUN&&!RUN.trial&&!RUN.tower&&!RUN.dg)S.st.bossgear=(S.st.bossgear||0)+1}   /* v23.1.1：成就「首領的遺物」＝擊敗區域首領並取得其裝備掉落 */
     if(B.bonusGear6)gearDrop6(L,'N',got,{p:GDROP6.CURSE,nomul:1,zone:z});
     if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z})   /* v22.7：原本 extra:1 會在這次額外判定裡再多抽一次（共 2 次），改回設計的 1 次 */
     if(dgD&&Math.random()<[0,.25,.5][dgD])gearDrop6(L,rk,got,{p:gp,zone:z})}   /* 困難／煉獄額外裝備判定 25%／50%：只抽一次、不發基礎素材 */

@@ -280,7 +280,7 @@ autoAct=function(){if(!B||B.busy||!B.auto)return;if(B.rt&&(B.rt.pg<100||B.rt.don
   }
   /* v23.1 共用冷卻的喝藥優先序：HP<25% 先生命藥；否則 MP 低於門檻且付不起最便宜的技能時先魔力藥；其餘依設定（生命藥→魔力藥）。
      缺口不到藥水回復量一半不喝（HP<25% 例外），滿的不喝。回復量、冷卻、行動消耗都不變。 */
-  if(!C.off&&itemReady7()){const pv=p=>p?(ITEMS[p].use.v||0)/100:0,hp=potBest('hp'),mp=potBest('mp'),crit=hpR<.25;
+  if(!C.off&&itemReady7()){const pv=p=>p?(ITEMS[p].use.v||0)/100:0,hp=potBest('hp'),mp=potBest('mp'),crit=hpR<.40;   /* v23.1.1：HP 低於 40% 一律先生命藥水；HP 不低於 40% 才允許因 MP 不足先喝魔力藥水 */
     const wH=!!hp&&hpR<th&&(crit||1-hpR>=pv(hp)*.5),wM=!!mp&&C.mp>0&&mpR<C.mp&&1-mpR>=pv(mp)*.5;
     const cs=L.slice(0,-1).map(k=>mpCost6(k)).filter(c=>c>0),starve=cs.length>0&&S.mp<Math.min.apply(null,cs);
     const ord=wM&&starve&&!(crit&&wH)?[mp,wH?hp:null]:[wH?hp:null,wM?mp:null];
@@ -293,6 +293,7 @@ function supPanel7(){const C=supCfg7(),o=S.sup7||{},pc=v=>Math.round(v*100),kp=s
   return `<div class="panel"><h3>自動補給</h3><p class="sub">自動戰鬥時的喝藥規則。會先防禦大招、先用有效的治療技能，最後才喝藥。</p>
     <div class="row wrap">${SUP7M.map(m=>`<button class="btn grow${C.mode===m?' pri':''}" data-a="supMode" data-v="${m}">${m}</button>`).join('')}</div>
     <p class="sub">${C.off?'不自動喝藥（治療技能仍會在危急時使用）。':`生命藥：HP 低於 ${pc(C.hp)}%（冷卻 ${C.cd} 次行動）・魔力藥：${C.mp?`MP 低於 ${pc(C.mp)}%（冷卻 10 次行動）`:'關閉'}`}</p>
+    <p class="sub">兩種藥水共用冷卻。HP 低於 40% 時先喝生命藥水；HP 在 40% 以上、魔力低到放不出技能時，才會先喝魔力藥水。${C.mode==='節省'?'<b>「節省」模式不會自動喝魔力藥水</b>，需要請改用均衡、安全或自訂。':''}</p>
     ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="6" max="10" value="${C.cd}" style="width:64px"></label></div>`:''}
     <div class="row" style="margin-top:6px"><label class="grow">最低金幣保留（一鍵補給不會花到低於此數）<input id="supKeep" type="number" min="0" value="${kp}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div>
     ${o.keep==null?`<p class="sub">目前為預設值（等級×12）。</p>`:''}</div>`}

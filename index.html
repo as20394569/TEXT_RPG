@@ -3162,7 +3162,7 @@ const TACH=[
   {id:'t10',cat:'副本',n:'登塔者',d:'霧淵到達第 10 層',c:()=>S.tower.best>=10},
   {id:'t30',cat:'副本',n:'雲上之人',d:'霧淵到達第 30 層',c:()=>S.tower.best>=30},
   {id:'leg',cat:'收藏',n:'傳說的重量',d:'取得一件傳說裝備',c:()=>S.gear.some(g=>g.r>=4)},
-  {id:'uniq',cat:'收藏',n:'首領的遺物',d:'取得一件首領專屬裝備',c:()=>false},
+  {id:'uniq',cat:'收藏',n:'首領的遺物',d:'擊敗區域首領並取得牠掉落的裝備',c:()=>(S.st.bossgear||0)>0},
   {id:'dexmh',cat:'收藏',n:'魔物觀察家',d:'魔物圖鑑登錄一半以上',c:()=>{const m=dexMobs();return m.filter(k=>S.dex.m[k]).length>=m.length/2}},
   {id:'dexm',cat:'收藏',n:'魔物博士',d:'魔物圖鑑全部登錄',c:()=>dexMobs().every(k=>S.dex.m[k])},
   {id:'dexg',cat:'收藏',n:'收藏家',d:'裝備圖鑑登錄一半以上',c:()=>{const g=dexGear();return g.filter(k=>S.dex.g[k]).length>=g.length/2}},
@@ -3266,7 +3266,8 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
-{v:'23.1',d:'2026-11-30',t:'核心補完、舊版裝備系統清除',b:'①天賦的共用冷卻分成「回魔」與「其他」兩組，各自 2 次行動；同組的天賦會輪流觸發，不會再有天賦永遠被擋住。②套裝 11～20（旅人、守衛、生命、熔岩、遊俠、騎士、魔盾、獵人、勇士、尋寶）改為各自獨立的效果，不再和前 10 套相同；已持有的裝備會直接顯示新效果。③每隻怪物的普通攻擊與每個招式都有明確的傷害類型（斬／打／刺／炎／霜／雷／聖／暗／無），戰鬥訊息與圖鑑會顯示，屬性減傷詞條依此判定。④怪物「骨盾」吸收最大 HP 的 8%；「獵印」讓標記來源的直接傷害 +10%；成功格擋危險招式會讓對手行動條 -10。⑤自動補給：HP 低於 25% 先喝生命藥水；HP 足夠但魔力低到放不出技能時先喝魔力藥水。⑥舊版裝備系統的殘留程式已清除，不認得的裝備編號不會再被隨機生成。'},
+{v:'23.1.1',d:'2026-11-30',t:'小型收尾修正',b:'①自動補給：HP 低於 40% 一律先喝生命藥水，HP 在 40% 以上才會因魔力不足先喝魔力藥水；設定頁補上說明（「節省」模式不會自動喝魔力藥水）。②成功格擋危險招式後，對手下一次行動會慢一點（行動條 -10）。③成就「首領的遺物」改為：擊敗區域首領並取得牠掉落的裝備。'},
+  {v:'23.1',d:'2026-11-30',t:'核心補完、舊版裝備系統清除',b:'①天賦的共用冷卻分成「回魔」與「其他」兩組，各自 2 次行動；同組的天賦會輪流觸發，不會再有天賦永遠被擋住。②套裝 11～20（旅人、守衛、生命、熔岩、遊俠、騎士、魔盾、獵人、勇士、尋寶）改為各自獨立的效果，不再和前 10 套相同；已持有的裝備會直接顯示新效果。③每隻怪物的普通攻擊與每個招式都有明確的傷害類型（斬／打／刺／炎／霜／雷／聖／暗／無），戰鬥訊息與圖鑑會顯示，屬性減傷詞條依此判定。④怪物「骨盾」吸收最大 HP 的 8%；「獵印」讓標記來源的直接傷害 +10%；成功格擋危險招式會讓對手行動條 -10。⑤自動補給：HP 低於 25% 先喝生命藥水；HP 足夠但魔力低到放不出技能時先喝魔力藥水。⑥舊版裝備系統的殘留程式已清除，不認得的裝備編號不會再被隨機生成。'},
   {v:'23.0',d:'2026-11-30',t:'核心系統完整性修正',b:'①修正戰鬥中按到冷卻中的技能會讓角色停住不動（開著自動也一樣）。②斬／打／刺／炎／霜／雷／聖／暗 的增傷與減傷詞條正式生效。③神話「連擊加速」「耗魔回復」「治療護盾」與 6 組套裝 4 件效果補齊；「每第三次武器技能」改為每次施放只算一次。④怪物攻擊時，守勢、易傷、虛弱、恐懼、狂暴原本被重複計算兩次，改回說明上的數值（守勢減傷 20%）。⑤盾擊精通只加盾系技能；18 個標有共用冷卻的天賦現在確實有冷卻，同一事件的效果會一起觸發。⑥首領在副目標位置倒下也能拿到首領寶箱；首領戰不能再靠切換目標逃跑。⑦主線回報、委託回報、簽到、每日每週獎勵、人物故事、掛機結算在冒險途中一律不能領取，回城後再領。⑧一次性討伐委託不能重複接取領獎。'},
   {v:'22.9',d:'2026-11-30',t:'技能、天賦、裝備錯誤修正',b:'①修正支線委託在冒險途中可重複回報領獎的漏洞。②「下一次攻擊增傷」的被動與天賦不再無限疊加，同一來源重複觸發只會刷新。③同一事件會觸發的多個天賦現在會一起發動，刺客「迴避後行動條 +10」等原本永遠不發動的天賦恢復正常。④劍士天賦「守勢期間斬擊增傷」恢復生效。⑤刺客「毒術」現在對毒針、毒刺也有效。⑥主教「淨化護盾」在黎明祈禱解除負面狀態時也會觸發。⑦百分比詞條補上「%」符號，不再和固定值混淆。⑧大型副本難度由伺服器逐角色保存；召喚物不再算進懸賞討伐。'},
   {v:'22.8',d:'2026-11-30',t:'裝備比較、任務捷徑、技能與天賦說明',b:'①裝備詳情新增「換上後的變化」：逐項列出攻擊、防禦、HP 等實際增減；不能穿會寫原因（等級不足、職業不能用、雙手武器占用副手），換雙手武器會提醒副手將被卸下。②主線與討伐委託可以一鍵前往對應地區，並寫明回報條件。③技能列表標示「配置中／可配置／Lv.X 解鎖」，並顯示 MP 消耗、冷卻與對象；天賦說明會寫出目前不能點的原因。④新手提示可以「不再提示」，也能在設定裡重新查看。數值、掉落、經驗與戰鬥都沒有變動。'},
@@ -3727,7 +3728,7 @@ function rtFoeGo(){const R=B.rt,w=B.rtw;B.rtw=null;B.rtg=0;R.lw=w||{k:'-'};R.ph0
   const nm=w&&w.k==='atk';B.rtPh='act';delete B.stg6;foeTurn();if(!B||!B.rt)return;R.acts++;
   /* 迅捷型：普攻後有機會立刻追擊 */
   if(nm&&B.m&&B.m.ty==='swift'&&B.hp>0&&!R.chase&&Math.random()<.4){R.chase=1;B.rtg=72}else R.chase=0;rtStag(B)}
-function rtStag(f){if(f&&f.stg6){delete f.stg6;f.rtg=Math.max(0,(f.rtg||0)-10)}}
+function rtStag(f){if(f&&f.stg6){delete f.stg6;f.rtg=Math.max(-10,(f.rtg||0)-10)}}   /* v23.1.1：踉蹌＝下一次行動條進度 -10（可暫時為負，最多 -10，不疊加；跑到 100 就照常出手，基礎速度不變） */
 function rtFoeDone(fx){const R=B.rt;B.guard=false;if(B.chg&&B.rtg<35)B.rtg=35;if(B.pst.stun>0){R.pstun=R.t+2.4*B.pst.stun;B.pst.stun=0;R.q=null;blog(`你${HST.stun}了，動彈不得`)}}
 function rtAddGo(f){B.rt.ph0=S.hp;f.rtw=null;f.rtg=0;f.rta=performance.now()+420;const s=rtS(),fx=B.fx&&B.fx.by==='foe'?B.fx:(B.fx={by:'foe'});fx.af=f;
   const base=f.atk*(.9+Math.random()*.2);
@@ -3827,7 +3828,7 @@ function rtFrame(){const R=B.rt,now=performance.now(),s=rtS(),slow=now-RTK.stT>2
   const A=B.ally,a=RTK.a;if(a&&A){a.hp.style.width=Math.max(0,A.hp/A.max*100)+'%';a.pt.style.setProperty('--g',A.hp>0?Math.min(100,R.ag):0);a.el.classList.toggle('down',A.hp<=0)}
   for(const c of RTK.cards){const f=c.m?B:c.f;if(!f)continue;const hp=c.m&&now<R.vhT?R.vh:f.hp,p=Math.max(0,hp/f.max*100);c.hp.style.width=p+'%';c.hu.style.width=p+'%';
     const hv=`${Math.max(0,Math.round(hp))}/${f.max}`;if(c.n.textContent!==hv)c.n.textContent=hv;
-    const w=c.m?B.rtw:f.rtw,g=(c.m?B.rtg:f.rtg)||0,alive=hp>0,stun=f.st&&f.st.stun>0;
+    const w=c.m?B.rtw:f.rtw,g=Math.max(0,(c.m?B.rtg:f.rtg)||0),alive=hp>0,stun=f.st&&f.st.stun>0;
     c.ring.style.setProperty('--p',!alive?0:w?w.t/w.dur*100:Math.min(100,g));
     let cn='';if(alive&&!stun&&R.t>=0){const rem=w?(w.dur-w.t)/fr:(100-g)/(100/rtFT(f,!c.m))/fr;cn=rem<9.95?rem.toFixed(1):''}if(c.cnt.textContent!==cn)c.cnt.textContent=cn;
     const cl=c.el.classList;cl.toggle('wind',!!w&&alive);cl.toggle('soon',!w&&alive&&g>75);cl.toggle('stun',!!stun&&alive);
