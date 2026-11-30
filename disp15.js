@@ -39,3 +39,22 @@ let LG='';setInterval(()=>{try{if(!document.body.classList.contains('pc')||docum
   const h=src.innerHTML;if(h!==LG||dst.innerHTML!==h){LG=h;dst.innerHTML=h;dst.scrollTop=dst.scrollHeight}}catch(e){}},300);
 apply();
 })();
+/* App 內建瀏覽器提示（LINE、Facebook、Instagram、Messenger、微信等）：這類瀏覽器無法完成 Google 登入。
+   每台裝置只顯示一次（localStorage ao_iab），純提示、不影響遊戲資料；伺服器重播環境不顯示 */
+(function(){'use strict';
+try{if(window.__AUTHW)return;const ua=navigator.userAgent||'';
+  const iab=/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|MicroMessenger|KAKAOTALK|Twitter|; wv\)/i.test(ua);
+  if(!iab)return;try{if(localStorage.getItem('ao_iab'))return;localStorage.setItem('ao_iab','1')}catch(e){}
+  const url=location.origin+location.pathname,and=/Android/i.test(ua),line=/\bLine\//i.test(ua);
+  const open=line?url+'?openExternalBrowser=1':and?'intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end':'';
+  const show=()=>{const d=document.createElement('div');d.id='iabtip';
+    d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#1c2233;color:#fff;border-bottom:2px solid #d9ae4c;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;font-size:14px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+    d.innerHTML='<b style="color:#f3d27a">請改用 Chrome 或手機瀏覽器開啟</b><br>目前是 App 內建瀏覽器，Google 登入可能出現空白畫面。<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'+
+      (open?'<a id="iabopen" href="'+open+'" style="flex:1 1 40%;text-align:center;background:#d9ae4c;color:#1c2233;font-weight:800;padding:8px 6px;border-radius:8px;text-decoration:none">用瀏覽器開啟</a>':'')+
+      '<button id="iabcopy" style="flex:1 1 40%;background:#2c3550;color:#fff;border:1px solid #d9ae4c;padding:8px 6px;border-radius:8px;font:inherit">複製網址</button>'+
+      '<button id="iabx" style="flex:0 0 auto;background:none;color:#fff;border:1px solid #666;padding:8px 12px;border-radius:8px;font:inherit">知道了</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('#iabx').onclick=()=>d.remove();
+    d.querySelector('#iabcopy').onclick=async e=>{let ok=false;try{await navigator.clipboard.writeText(url);ok=true}catch(_){try{const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(__){}}
+      e.target.textContent=ok?'已複製，請貼到 Chrome':url}};
+  if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();
