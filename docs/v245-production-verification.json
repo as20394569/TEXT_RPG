@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "version": "24.5",
+  "actualPythonSourceMatches": true,
+  "runtimeFilesCompared": 22,
+  "runtimeFilesAllMatch": true,
+  "checks": {
+    "local": {
+      "configHTTP": 200,
+      "gv": "24.5",
+      "sim": true,
+      "maintenance": true,
+      "play": false,
+      "market": false,
+      "auth": true,
+      "deniedMutations": {
+        "/api/char/sync": 503,
+        "/api/play/start": 503,
+        "/api/play/step": 503,
+        "/api/market/buy": 503
+      }
+    },
+    "public": {
+      "configHTTP": 200,
+      "gv": "24.5",
+      "sim": true,
+      "maintenance": true,
+      "play": false,
+      "market": false,
+      "auth": true,
+      "deniedMutations": {
+        "/api/char/sync": 503,
+        "/api/play/start": 503,
+        "/api/play/step": 503,
+        "/api/market/buy": 503
+      }
+    }
+  },
+  "productionPlayersUsedForTesting": false,
+  "databaseAssetWrites": false,
+  "tunnelStopped": false,
+  "supervisorStopped": false
+}
