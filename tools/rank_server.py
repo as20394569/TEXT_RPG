@@ -179,6 +179,7 @@ def init_db():
     c.executescript(SCHEMA4)                                            # v24 交易所：只新增表／索引／觸發器，不動既有資料
     with tx() as c2:
         market_legacy_migrate(c2)                                       # 舊交易所殘留的 open 掛單退回賣家信箱（可重複執行）
+        items_repair(c2)                                                # v24.1.1：待領箱／倉庫裝備接回永久追蹤識別（可重複執行）
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
     for col in ('sess_ts',):
         if col not in cols:
@@ -1348,20 +1349,50 @@ def char_state(r, full=True):
         o.update({'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'tseq': r['tseq'], 'h': js_hash(r['S'])})
     return o
 def gear_of(S):
-    return {int(g['u']): g for g in (S.get('gear') or []) if isinstance(g, dict) and isinstance(g.get('u'), int)}
+    """角色持有的全部裝備（背包＋待領箱 gbox＋倉庫 npc.wh.g）。v24.1.1：待領箱與倉庫也算持有，永久追蹤識別 gid 不因搬移而中斷"""
+    out = {}
+    wh = ((S.get('npc') or {}).get('wh') or {}) if isinstance(S.get('npc'), dict) else {}
+    for L in (S.get('gear'), S.get('gbox'), wh.get('g') if isinstance(wh, dict) else None):
+        for g in (L or []):
+            if isinstance(g, dict) and isinstance(g.get('u'), int) and not isinstance(g.get('u'), bool):
+                out.setdefault(int(g['u']), g)
+    return out
+def item_own(c, aid, u, g, ver, why, t):
+    """確保 (帳號,u) 有一筆 own 紀錄：先找同一件的舊紀錄（u 不重複使用，同帳號同 u 即同一件）接回，否則新建"""
+    if c.execute("SELECT 1 FROM items WHERE acc_id=? AND u=? AND state IN ('own','market')", (aid, u)).fetchone():
+        return None
+    r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='gone' ORDER BY updated DESC, rowid DESC LIMIT 1", (aid, u)).fetchone()
+    if r:
+        c.execute("UPDATE items SET state='own', updated=? WHERE gid=?", (t, r['gid']))
+        c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (r['gid'], aid, aid, 'restore:' + why, ver, t))
+        return r['gid']
+    gid = 'G%d-%d' % (aid, u)
+    if c.execute('SELECT 1 FROM items WHERE gid=?', (gid,)).fetchone():
+        gid = 'G%d-%d-%d' % (aid, u, ver)
+    c.execute("INSERT INTO items VALUES(?,?,?,?,?,?,'own',?,?,?)", (gid, aid, u, str(g.get('id'))[:24], int(g.get('r') or 0), int(g.get('lv') or 0), 1 if g.get('bind') else 0, t, t))
+    c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (gid, None, aid, 'obtain:' + why, ver, t))
+    return gid
+def items_repair(c):
+    """一次性修復（可重複執行）：把待領箱／倉庫裡被舊規則標成 gone 的裝備接回原本的追蹤識別"""
+    n = 0; t = now_ms()
+    for r in c.execute('SELECT acc_id, S, ver FROM chars').fetchall():
+        try:
+            S = json.loads(r['S'])
+        except Exception:
+            continue
+        bag = {g.get('u') for g in (S.get('gear') or []) if isinstance(g, dict)}
+        for u, g in gear_of(S).items():
+            if u in bag:                                               # 背包裡的裝備維持原本的建檔時機，這裡只補待領箱與倉庫
+                continue
+            if item_own(c, r['acc_id'], u, g, r['ver'], 'repair', t):
+                n += 1
+    return n
 def items_sync(c, aid, ver, old_S, new_S, why):
     """裝備唯一 ID：每件裝備 gid＝G帳號-u，記錄新增、消耗（販售、分解、材料）"""
     og, ng = gear_of(old_S), gear_of(new_S); t = now_ms()
     for u, g in ng.items():
         if u not in og:
-            r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
-            if r:
-                continue
-            gid = 'G%d-%d' % (aid, u)
-            if c.execute('SELECT 1 FROM items WHERE gid=?', (gid,)).fetchone():
-                gid = 'G%d-%d-%d' % (aid, u, ver)
-            c.execute("INSERT INTO items VALUES(?,?,?,?,?,?,'own',?,?,?)", (gid, aid, u, str(g.get('id'))[:24], int(g.get('r') or 0), int(g.get('lv') or 0), 1 if g.get('bind') else 0, t, t))
-            c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (gid, None, aid, 'obtain:' + why, ver, t))
+            item_own(c, aid, u, g, ver, why, t)
     for u in og:
         if u not in ng:
             r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
@@ -2249,7 +2280,8 @@ def market_audit(c):
             bad.append('items %s state pending without pending row' % it['gid'])
     for r in c.execute("SELECT acc_id, S FROM chars"):
         try:
-            us = [g.get('u') for g in json.loads(r['S']).get('gear') or [] if isinstance(g, dict)]
+            _S = json.loads(r['S']); _wh = ((_S.get('npc') or {}).get('wh') or {}) if isinstance(_S.get('npc'), dict) else {}
+            us = [g.get('u') for L in (_S.get('gear'), _S.get('gbox'), _wh.get('g') if isinstance(_wh, dict) else None) for g in (L or []) if isinstance(g, dict)]   # v24.1.1：背包＋待領箱＋倉庫
         except Exception:
             bad.append('char %d save unreadable' % r['acc_id']); continue
         if len(us) != len(set(us)):
@@ -2314,6 +2346,24 @@ def f_daily(c, me, d, act):
     c.execute('INSERT INTO daily VALUES(?,?,?,?,?)', (aid, day, box['g'], streak, now_ms()))
     return 200, dict(st, reward=box['g'], streak=streak)
 
+ERRLOG_MAX = 1_000_000
+def srv_err_log(api, aid, rid, e):
+    """伺服器端錯誤紀錄：時間、操作、帳號 id、請求 ID、錯誤原因與精簡堆疊。不記錄 token、密碼、金鑰與請求內容；超過 1MB 輪替一次（只保留一份舊檔）"""
+    try:
+        import traceback
+        p = os.path.join(HERE, 'server_errors.log')
+        try:
+            if os.path.getsize(p) > ERRLOG_MAX:
+                os.replace(p, p + '.1')
+        except OSError:
+            pass
+        tb = traceback.extract_tb(e.__traceback__)[-4:]
+        line = json.dumps({'ts': time.strftime('%Y-%m-%d %H:%M:%S'), 'api': str(api)[:40], 'acc': int(aid) if aid else None, 'rid': (str(rid)[:40] if rid else None),
+                           'err': type(e).__name__, 'msg': re.sub(r'(?i)(token|password|passwd|secret|key|authorization|cookie)\s*[=:]\s*\S+', r'\1=[redacted]', str(e))[:300], 'at': ['%s:%d %s' % (os.path.basename(x.filename), x.lineno, x.name) for x in tb]}, ensure_ascii=False)
+        with open(p, 'a', encoding='utf-8') as fp:
+            fp.write(line + '\n')
+    except Exception:
+        pass
 def run_econ(key, d):
     flag, fn = ECON[key]
     if not flags().get('auth') or not flags().get(flag):
@@ -2333,7 +2383,12 @@ def run_econ(key, d):
                         if (r['api'] or api) != api or (r['bh'] or bh) != bh:
                             return 409, {'error': 'rid reused'}
                         return r['code'], dict(json.loads(r['resp']), replay=True)
-                code, obj = fn(c, me, d)
+                try:
+                    code, obj = fn(c, me, d)
+                except (Err, sqlite3.IntegrityError):
+                    raise
+                except Exception as e:                                 # v24.1.1：非預期錯誤留紀錄（交易仍整筆回滾，客戶端只收到一般錯誤）
+                    srv_err_log(api, me['id'], rid, e); raise
                 if rid and code == 200:
                     c.execute('INSERT INTO idem(acc_id,rid,code,resp,ts,api,bh) VALUES(?,?,?,?,?,?,?)', (me['id'], rid, code, json.dumps(obj, ensure_ascii=False), now_ms(), api, bh))
     except Err as e:

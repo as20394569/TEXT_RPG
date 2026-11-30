@@ -176,20 +176,20 @@ function inPage(MKJ) {
     } else T('交易所詳情（market24.js 未載入）', false);
     /* 圖鑑 */
     {
-      const exp = { swordsman: 80, mage: 60, ranger: 60, cleric: 60, knight: 70, berserker: 67, dual: 60, archmage: 60, warlock: 64, sniper: 60, assassin: 57, bishop: 60, templar: 67 }, bad = [];
-      for (const key in JOBS) { reset(JOBS[key].cls); setJob(key, 50); const d = dexGear(); if (d.length !== exp[key] || !d.every(id => { const t = tplOf(id); return eqGenOk6(t.k, t.lv) && GEAR[id] }) || new Set(d).size !== d.length) bad.push([key, d.length]) }
-      T('圖鑑分母：每個職業只列目前會生成的模板（專屬類型從 Lv.31 起，共 7 格）', !bad.length, bad);
-      reset('swordsman'); setJob('berserker', 50); dexInit(); S.dex.g.AXE_001 = 1; S.dex.g.AXE_011 = 1; S.dex.g.AXE_021 = 1; S.dex.gr = { AXE_001: 3 }; S.ach.dexga = 1; S.ach.dexg = 1;
+      const exp = { swordsman: 80, mage: 60, ranger: 60, cleric: 60, knight: 70, berserker: 68, dual: 60, archmage: 60, warlock: 66, sniper: 60, assassin: 58, bishop: 60, templar: 68 }, bad = [];
+      for (const key in JOBS) { reset(JOBS[key].cls); setJob(key, 50); const d = dexGear(); if (d.length !== exp[key] || !d.every(id => { const t = tplOf(id); return eqGenOk6(t.k, t.lv + 9) && GEAR[id] }) || new Set(d).size !== d.length) bad.push([key, d.length]) }
+      T('圖鑑分母：每個職業只列目前會生成的模板（專屬類型從「21～30」那格起，共 8 格；Lv.30 計入）', !bad.length, bad);
+      reset('swordsman'); setJob('berserker', 50); dexInit(); S.dex.g.AXE_001 = 1; S.dex.g.AXE_011 = 1; S.dex.g.AXE_021 = 1; /* v24.1.1：021 格現在在清單內 */ S.dex.gr = { AXE_001: 3 }; S.ach.dexga = 1; S.ach.dexg = 1;
       let html = '', err = null; DEXTAB = 'g'; try { html = vDex().b } catch (e) { err = String(e) }
       const cnt0 = /裝備 (\d+)\/(\d+)/.exec(html);
       const all = dexGear(), A = id => ACH.find(a => a.id === id);
       const half0 = A('dexg').c(), full0 = A('dexga').c();
       for (const id of all.slice(0, Math.ceil(all.length / 2))) S.dex.g[id] = 1; const half1 = A('dexg').c();
       for (const id of all) S.dex.g[id] = 1; const full1 = A('dexga').c(); checkAch(); let html2 = ''; try { html2 = vDex().b } catch (e) { err = String(e) } DEXTAB = 'm';
-      T('圖鑑：已登錄但不在清單內的紀錄（AXE_001 等）保留、畫面不壞；成就用新分母（67）；已取得的成就保留', !err && typeof html === 'string' && html.length > 50 && S.dex.g.AXE_001 === 1 && S.dex.g.AXE_021 === 1 && S.dex.gr.AXE_001 === 3 && !all.includes('AXE_001') && all.includes('AXE_031') && all.length === 67 && !half0 && !full0 && half1 && full1 && S.ach.dexga === 1 && S.ach.dexg === 1 && cnt0 && cnt0[1] === '2' && cnt0[2] === '67' && html2.includes('裝備 67/67') && (html.match(/class="item /g) || []).length === 67, [err, all.length, half0, full0, half1, full1, cnt0]);
+      T('圖鑑：已登錄但不在清單內的紀錄（AXE_001 等）保留、畫面不壞；成就用新分母（68）；已取得的成就保留', !err && typeof html === 'string' && html.length > 50 && S.dex.g.AXE_001 === 1 && S.dex.g.AXE_021 === 1 && S.dex.gr.AXE_001 === 3 && !all.includes('AXE_001') && !all.includes('AXE_011') && all.includes('AXE_021') && all.includes('AXE_031') && all.length === 68 && !half0 && !full0 && half1 && full1 && S.ach.dexga === 1 && S.ach.dexg === 1 && cnt0 && cnt0[1] === '3' && cnt0[2] === '68' && html2.includes('裝備 68/68') && (html.match(/class="item /g) || []).length === 68, [err, all.length, half0, full0, half1, full1, cnt0]);
       /* Lv.30 的專屬裝備照常入包（圖鑑鍵記在 021 格，不在清單內也不影響） */
       reset('ranger'); setJob('assassin', 35); const g = addGear('DAGGER_030', 0), g2 = addGear('DAGGER_031', 0);
-      T('Lv.30／31 匕首入包：圖鑑紀錄正常寫入、Lv.31 起計入圖鑑', g && g2 && S.dex.g.DAGGER_021 === 1 && S.dex.g.DAGGER_031 === 1 && dexGear().filter(id => S.dex.g[id]).some(id => id === 'DAGGER_031') && !dexGear().includes('DAGGER_021'));
+      T('Lv.30／31 匕首入包：圖鑑紀錄正常寫入、Lv.30 就計入圖鑑（21～30 格）', g && g2 && S.dex.g.DAGGER_021 === 1 && S.dex.g.DAGGER_031 === 1 && dexGear().includes('DAGGER_021') && dexGear().includes('DAGGER_031') && !dexGear().includes('DAGGER_011') && !dexGear().includes('DAGGER_001'));
     }
   } catch (e) { T('測試執行例外', false, String(e && e.stack || e).slice(0, 500)) }
   finally { Math.random = rnd0 }

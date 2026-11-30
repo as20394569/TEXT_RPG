@@ -218,7 +218,7 @@ const inscCost=g=>({g:0,s:0,d:0});
 const craftCost=(k,lv)=>({ore:matId(zoneOf(lv),1),beast:matId(zoneOf(lv),4),g:Math.round(basePrice(lv)*slotPm(k)*.5)});
 const gemCost=()=>{const z=zoneOf(S.lv);return {cr:matId(z,3),ore:matId(z,1)}};
 /* v24.1 圖鑑只列目前會生成的模板：低於最低生成等級的格子（5 種轉職專屬類型的 Lv.1／11／21）不列入、不算分母；已登錄的 S.dex 紀錄保留不刪 */
-const dexGear=()=>EQK.flatMap(k=>[1,11,21,31,41,51,61,71,81,91].filter(l=>l>=eqMin6(k)).map(l=>tplId(k,l))).filter(id=>{const t=tplOf(id);return canUseType(t.k)});
+const dexGear=()=>EQK.flatMap(k=>[1,11,21,31,41,51,61,71,81,91].filter(l=>l+9>=eqMin6(k)).map(l=>tplId(k,l))/* v24.1.1：格子涵蓋 l～l+9，進階專屬類型保留 21～30 那格（只有 Lv.30 會生成、會計入） */).filter(id=>{const t=tplOf(id);return canUseType(t.k)});
 /* ---------- 使用道具（戰鬥內共用冷卻、消耗行動條） ---------- */
 function useItem6(k,inB){const it=ITEMS[k];if(!it||!S.items[k])return false;const s=stats(),u=it.use||{};if(!u.v6)return false;
   const now=B&&B.rt?B.rt.t:Date.now()/1000;
