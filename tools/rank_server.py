@@ -1550,6 +1550,7 @@ def char_create(d):
 STEP_MAX = 200000                 # 與重播程式單筆上限相同
 T_MAX = 4102444800000             # 時間欄位上限（2100 年，毫秒）
 ACT_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,39}')
+RETIRED_ACTIONS = frozenset({'setTitle', 'craft', 'lbuy', 'bAtk', 'bGuard', 'bFlee', 'bSkill', 'bItem', 'bMenu', 'bAuto'})   # v24.5：新請求關閉；歷史紀錄由 worker 的相容分支重建
 INP_RE = re.compile(r'[A-Za-z0-9_.:-]{1,40}')
 def _is_int(v):
     return type(v) is int
@@ -1566,6 +1567,8 @@ def log_check(log):
         if k in ('a', 'x'):
             need(len(e) == 5, 400, 'bad log')
             need(type(e[1]) is str and ACT_RE.fullmatch(e[1]), 400, 'bad action')
+            need(e[1] != 'k', 400, 'reserved action')             # 種子／規則版本標記只能由伺服器產生
+            need(e[1] not in RETIRED_ACTIONS, 400, 'retired action')
             v = e[2]
             need(v is None or _is_num(v) or (type(v) is str and len(v) <= 80), 400, 'bad value')
             inp = e[3]

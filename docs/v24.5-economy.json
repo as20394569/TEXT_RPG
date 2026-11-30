@@ -1,0 +1,528 @@
+{
+  "version": "24.5",
+  "method": "exact weight enumeration; deterministic runtime tests; no combat simulation",
+  "assumptions": {
+    "routeChoice": "each offered branch equally likely; camp chosen50%; repeated cleared field zone; finalregionboss; nofirststoryoverride except story column",
+    "stoneModel": "conservative expected field income; dismantle ALL dropped gear; gold boss box; excludes events/buffs/new equipment retained; success100%; monster level atzone interior",
+    "hourly": "2/5/10minute scenario only, NOT measured player hourlyrate",
+    "levelBoundary": "gear +/-2 level can move stones to adjacentzone; reported pertrip total assumesinteriorlevel. Stoneuse tied equipmentlevel.",
+    "npc": "bossbounty1stone x3/day/zone; gearorders2/week x1stone; daily quests5+allcomplete3=8/day; shop3/day account-character stock sharedzones; weeklyquests15/week. Count onlyeligible clearedlimits; notpertrip recurring"
+  },
+  "forkMarginals": [
+    {
+      "普通戰鬥": 0.3701129364789394,
+      "伏擊": 0.11760085457107744,
+      "事件": 0.221312820253266,
+      "採集": 0.17149932107230245,
+      "寶箱": 0.09504686723174119,
+      "稀有怪": 0.02442720039267354
+    },
+    {
+      "普通戰鬥": 0.281984372696447,
+      "伏擊": 0.10986780677183154,
+      "事件": 0.281984372696447,
+      "採集": 0.15989974937343357,
+      "寶箱": 0.10986780677183156,
+      "稀有怪": 0.05639589169000934
+    },
+    {
+      "普通戰鬥": 0.3091696766425869,
+      "伏擊": 0.1596506112566484,
+      "事件": 0.20551454049906065,
+      "採集": 0.10970171469397474,
+      "寶箱": 0.15965061125664842,
+      "稀有怪": 0.056312845651080946
+    },
+    {
+      "普通戰鬥": 0.175,
+      "伏擊": 0.05,
+      "事件": 0.1,
+      "採集": 0.075,
+      "寶箱": 0.075,
+      "稀有怪": 0.025,
+      "營地": 0.5
+    },
+    {
+      "普通戰鬥": 0.3091696766425869,
+      "伏擊": 0.1596506112566484,
+      "事件": 0.20551454049906065,
+      "採集": 0.10970171469397474,
+      "寶箱": 0.15965061125664842,
+      "稀有怪": 0.056312845651080946
+    }
+  ],
+  "gatherNodes": 0.6258024998336854,
+  "storyGatherNodes": 0.46590275046025187,
+  "enhanceStoneExpected": {
+    "5": 31.532163742690056,
+    "10": 140.9666606183634,
+    "15": 410.49191314361593
+  },
+  "disStoneRarityEV": {
+    "N": 1.5630000000000002,
+    "E": 2.292,
+    "B": 3.48
+  },
+  "zones": [
+    {
+      "i": 0,
+      "n": "微風草原",
+      "lo": 1,
+      "hi": 10,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.072439943194564,
+      "stoneTotalLowerBound": 7.162322327672095,
+      "stoneHourScenarios": {
+        "2": 214.86966983016285,
+        "5": 85.94786793206514,
+        "10": 42.97393396603257
+      },
+      "enhHours5min": {
+        "5": 0.366875461851057,
+        "10": 1.6401414486486874,
+        "15": 4.7760569636011985
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 586.1988304093568,
+        "10": 5171.165971111791,
+        "15": 23166.570011515832
+      },
+      "mainQuestStoneOnce": 0,
+      "sideQuestStoneOnce": 3,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 1,
+      "n": "迷霧森林",
+      "lo": 11,
+      "hi": 20,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.117811328064716,
+      "stoneTotalLowerBound": 7.2076937125422464,
+      "stoneHourScenarios": {
+        "2": 216.23081137626738,
+        "5": 86.49232455050695,
+        "10": 43.246162275253475
+      },
+      "enhHours5min": {
+        "5": 0.3645660341141246,
+        "10": 1.6298169964902063,
+        "15": 4.745992378825595
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 910.1637426900585,
+        "10": 8018.202096493119,
+        "15": 35914.16169245271
+      },
+      "mainQuestStoneOnce": 2,
+      "sideQuestStoneOnce": 0,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 2,
+      "n": "廢棄礦坑",
+      "lo": 21,
+      "hi": 30,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 1496.3625730994154,
+        "10": 13189.368067604908,
+        "15": 59080.73170396854
+      },
+      "mainQuestStoneOnce": 3,
+      "sideQuestStoneOnce": 3,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 3,
+      "n": "霜雪山脈",
+      "lo": 31,
+      "hi": 40,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 2082.561403508772,
+        "10": 18360.5340387167,
+        "15": 82247.30171548438
+      },
+      "mainQuestStoneOnce": 0,
+      "sideQuestStoneOnce": 8,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 4,
+      "n": "黑霧要塞",
+      "lo": 41,
+      "hi": 50,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 2668.7602339181285,
+        "10": 23531.70000982849,
+        "15": 105413.87172700021
+      },
+      "mainQuestStoneOnce": 5,
+      "sideQuestStoneOnce": 0,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 5,
+      "n": "灰石街道",
+      "lo": 51,
+      "hi": 60,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 3254.9590643274855,
+        "10": 28702.865980940285,
+        "15": 128580.44173851603
+      },
+      "mainQuestStoneOnce": 6,
+      "sideQuestStoneOnce": 2,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 6,
+      "n": "王都地下書庫",
+      "lo": 61,
+      "hi": 70,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 3841.157894736842,
+        "10": 33874.03195205207,
+        "15": 151747.01175003187
+      },
+      "mainQuestStoneOnce": 6,
+      "sideQuestStoneOnce": 2,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 7,
+      "n": "龍之山谷",
+      "lo": 71,
+      "hi": 80,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 4427.356725146199,
+        "10": 39045.19792316387,
+        "15": 174913.5817615477
+      },
+      "mainQuestStoneOnce": 8,
+      "sideQuestStoneOnce": 0,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 8,
+      "n": "地下裂谷",
+      "lo": 81,
+      "hi": 90,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 5013.555555555556,
+        "10": 44216.363894275666,
+        "15": 198080.15177306355
+      },
+      "mainQuestStoneOnce": 9,
+      "sideQuestStoneOnce": 0,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    },
+    {
+      "i": 9,
+      "n": "古城",
+      "lo": 91,
+      "hi": 100,
+      "oreBefore": 0.3129012499168427,
+      "herbBefore": 0.3129012499168427,
+      "oreAfter": 2.8161112492515845,
+      "herbAfter": 2.8161112492515845,
+      "storyOreAfter": 2.0965623770711335,
+      "gatherAffix20": 2.878691499234953,
+      "directStoneLowerBound": 1.0898823844775305,
+      "dismantleStoneLowerBound": 6.220354396314969,
+      "stoneTotalLowerBound": 7.310236780792499,
+      "stoneHourScenarios": {
+        "2": 219.30710342377498,
+        "5": 87.72284136951,
+        "10": 43.861420684755
+      },
+      "enhHours5min": {
+        "5": 0.3594521478148308,
+        "10": 1.6069550235448653,
+        "15": 4.679418800566707
+      },
+      "enhGoldExpectedAtZoneMid": {
+        "5": 5599.754385964912,
+        "10": 49387.52986538745,
+        "15": 221246.72178457936
+      },
+      "mainQuestStoneOnce": 10,
+      "sideQuestStoneOnce": 0,
+      "oreGeneralCraftRuns": 1.420398431014772,
+      "oreBossCraftRuns": 2.840796862029544,
+      "herbPotionRuns": 0.710199215507386
+    }
+  ],
+  "runtimeTests": [
+    {
+      "z": 0,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 0,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 1,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 1,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 2,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 2,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 3,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 3,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 4,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 4,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 5,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 5,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 6,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 6,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 7,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 7,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 8,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 8,
+      "kind": 2,
+      "n": 9
+    },
+    {
+      "z": 9,
+      "kind": 1,
+      "n": 9
+    },
+    {
+      "z": 9,
+      "kind": 2,
+      "n": 9
+    }
+  ],
+  "checks": {
+    "runNextTenZonesBothResources": true,
+    "legacyPotionAssetsPreserved": true,
+    "highLevelLockedZoneSupply": true,
+    "bossRecipe30": true,
+    "bossQualityUnchanged": true,
+    "historicalGatherRecipePotionReplay": true
+  }
+}

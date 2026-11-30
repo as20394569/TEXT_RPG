@@ -1,0 +1,75 @@
+{
+  "historicalCandidates": [
+    {
+      "runtimeVersion": "24.1",
+      "runs": 4,
+      "matched": 3,
+      "previouslyMismatchedNowMatched": 1,
+      "matchingStateVsCurrentFieldPathsAndTypes": [
+        {
+          "path": "S.hp",
+          "historicalType": "int",
+          "currentType": "int"
+        },
+        {
+          "path": "S.exp",
+          "historicalType": "int",
+          "currentType": "int"
+        },
+        {
+          "path": "S.uid",
+          "historicalType": "int",
+          "currentType": "int"
+        },
+        {
+          "path": "S.dex.g.H_LIGHT_032",
+          "historicalType": "int",
+          "currentType": "missing"
+        },
+        {
+          "path": "S.dex.g.H_LIGHT_031",
+          "historicalType": "int",
+          "currentType": "missing"
+        },
+        {
+          "path": "S.dex.gr.H_LIGHT_031",
+          "historicalType": "int",
+          "currentType": "missing"
+        },
+        {
+          "path": "S.gold",
+          "historicalType": "int",
+          "currentType": "int"
+        },
+        {
+          "path": "S.gear",
+          "historicalType": "array",
+          "currentType": "array",
+          "lengthChanged": true
+        },
+        {
+          "path": "S.items.MAT034",
+          "historicalType": "int",
+          "currentType": "int"
+        },
+        {
+          "path": "S.items.ING04",
+          "historicalType": "int",
+          "currentType": "int"
+        },
+        {
+          "path": "S.items.gem_w",
+          "historicalType": "int",
+          "currentType": "missing"
+        }
+      ]
+    },
+    {
+      "runtimeVersion": "24.2",
+      "runs": 4,
+      "matched": 3,
+      "previouslyMismatchedNowMatched": 0,
+      "matchingStateVsCurrentFieldPathsAndTypes": []
+    }
+  ]
+}

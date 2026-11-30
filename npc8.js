@@ -21,7 +21,7 @@ const NPC8CFG={
     fee:[[5,5,5,5],[40,15,10,10],[15,10,10,10],[80,30,20,20],[200,125,25,50],[360,270,90,180],[560,455,245,350],[800,680,440,560],[1080,945,675,810],[1400,1250,950,1100]]},
   warehouse:{gearCap:100},
   supply:{tHp:6,tMp:3,maxT:20},
-  bounty:{max:3,types:{N:{n:10,gold:5,mat:2},E:{n:3,gold:4,mat:3},R:{n:1,gold:2,mat:3},B:{n:1,gold:2,stone:1}}},
+  bounty:{max:3,perDay:3,types:{N:{n:10,gold:5,mat:2},E:{n:3,gold:4,mat:3},R:{n:1,gold:2,mat:3},B:{n:1,gold:2,stone:1}}},
   order:{perWeek:3,matN:10,goldMul:1.5,normalN:2,rareN:1},
   food:{costPerLv:4,pct:5,ingDrop:{N:.06,E:.12,B:.25}},
   ing:[['ING01','野菜','常見的野生蔬菜，可以煮湯',8],['ING02','生肉','魔物身上切下的肉，可以燉煮',10],['ING03','香草','香氣濃郁的草葉，可以泡茶',8],
@@ -34,8 +34,9 @@ const NPC8CFG={
 for(const [id,n,d,sell] of NPC8CFG.ing)ITEMS[id]={n,d,sell,mat:1,v6:1,ing:1};
 
 /* ---------- 共用 ---------- */
+const history8=()=>typeof AUTH!=='undefined'&&AUTH.historical===true;
 const N8=()=>{if(!S.npc||typeof S.npc!=='object')S.npc={v:1};return S.npc};
-const tw8=()=>new Date(Date.now()+8*3600e3);/* 台灣時間 */
+const tw8=()=>new Date((typeof authEconomyNow==='function'?authEconomyNow():Date.now())+8*3600e3);/* 台灣時間 */
 const day8=()=>tw8().toISOString().slice(0,10);
 const week8=()=>{const d=tw8(),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)};
 function rng8(seed){let h=1779033703;for(let i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19}return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296}}
@@ -64,26 +65,26 @@ const shopGearKs8=()=>{try{return craftKs6()}catch(e){return []}};
 const shopGearOk8=(k,lv)=>Number.isInteger(lv)&&shopGearKs8().includes(k)&&eqGenOk6(k,lv)&&shopZones8().some(z=>shopGearLv8(z)===lv);
 /* 可購買的品項與單價（只有這裡列出的才能購買）：已解鎖區域的消耗品與素材、食材 */
 function shopOffer8(k){if(typeof k!=='string')return null;for(const i of shopZones8()){for(let c=1;c<=4;c++){if(consId(i,c)===k&&ITEMS[k]&&ITEMS[k].price>0)return ITEMS[k].price}
-  for(let c=1;c<=5;c++){const m=matId(i,c);if(m===k&&ITEMS[m]&&ITEMS[m].sell)return Math.round(ITEMS[m].sell*NPC8CFG.shop.matMul)}}
+  for(let c=1;c<=(history8()?5:4);c++){const m=matId(i,c);if(m===k&&ITEMS[m]&&ITEMS[m].sell)return Math.round(ITEMS[m].sell*NPC8CFG.shop.matMul)}}
   const ig=NPC8CFG.ing.find(x=>x[0]===k);if(ig)return Math.round(ig[3]*NPC8CFG.shop.ingMul);return null}
 function buyN8(k,n){if(!NPC8CFG.shop.batch.includes(n))return {ok:false,why:'數量不正確'};const p=shopOffer8(k);if(p==null||!(p>0))return {ok:false,why:'無法購買'};
   const t=p*n;if(S.gold<t)return {ok:false,why:`需要 ${t} G`};const g0=S.gold,i0=S.items[k]||0;try{S.gold=g0-t;S.items[k]=i0+n;return {ok:true,t}}catch(e){S.gold=g0;S.items[k]=i0;return {ok:false,why:'購買失敗'}}}
 const qtyBtns8=(k,p)=>NPC8CFG.shop.batch.map(n=>`<button class="btn sm ${n===1?'pri':''}" data-a="buyN8" data-v="${k}|${n}" ${S.gold>=p*n?'':'disabled'}>×${n}${n===1?` ${p} G`:''}</button>`).join('');
 NPCBODY.shop.item=function(){const z=shopZone8(),its=[1,2,3,4].map(k=>consId(z,k)).filter(id=>ITEMS[id]&&shopOffer8(id)!=null);
   return zoneBar8()+`<div class="list">${its.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('potion'))}</span><span class="grow"><b>${ITEMS[k].n}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,ITEMS[k].price)}</span></div>`).join('')}</div><p class="sub">已解鎖的區域都可以選。藥品戰鬥中共用冷卻，使用會用掉這次行動。</p>`};
-NPCBODY.shop.mat=function(){const z=shopZone8(),ms=[1,2,3,4,5].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
+NPCBODY.shop.mat=function(){const z=shopZone8(),ms=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
   const row=k=>{const p=shopOffer8(k);return `<div class="item"><span class="ico c0">${icon('item_'+k,ic('mat'))}</span><span class="grow"><b>${inm8(k)}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,p)}</span></div>`};
-  return zoneBar8()+`<h3>常用素材</h3><div class="list">${ms.map(row).join('')}</div><h3>食材</h3><div class="list">${NPC8CFG.ing.map(x=>row(x[0])).join('')}</div>${special8()}<p class="sub">首領印記等稀有材料不販售。素材售價為回收價 ×${NPC8CFG.shop.matMul}（候選規格）。</p>`};
+  return zoneBar8()+`<h3>常用素材</h3><div class="list">${ms.map(row).join('')}</div><h3>食材</h3><div class="list">${NPC8CFG.ing.map(x=>row(x[0])).join('')}</div>${special8()}<p class="sub">強化石只在每日特殊商品限購 3 個，首領印記不販售。素材售價為回收價 ×${NPC8CFG.shop.matMul}（候選規格）。</p>`};
 /* 每日特殊商品：每日輪替、顯示庫存；不可重抽。
    v24.4：寶石固定售價（NPC8CFG.shop.special.gemPrice），不再隨角色等級變貴；強化石跟著選定的已解鎖區域，三個名額不分區域共用。
    限購紀錄在存檔 S.npc.sp＝{d:日期,b:{0:已買寶石數,1:已買強化石數}}；日期 day8() 在伺服器重播時取自伺服器夾住的時間（不晚於伺服器現在、不早於上一次操作）。 */
 function spList8(z){const d=day8(),r=rng8('sp'+d+S.uid),gems=(V6.GEM||[]).map(x=>x.id).filter(x=>ITEMS[x]),gm=gems.length?gems[Math.floor(r()*gems.length)]:null,C=NPC8CFG.shop.special,st=matId(z,5);
   return [gm?{k:gm,stock:C.gemStock,p:C.gemPrice,v:'0'}:null,ITEMS[st]&&ITEMS[st].sell?{k:st,stock:C.stoneStock,p:Math.round(ITEMS[st].sell*NPC8CFG.shop.matMul),v:'1|'+z}:null]}
-function spState8(){const d=day8(),N=N8();if(!N.sp||typeof N.sp!=='object'||N.sp.d!==d||!N.sp.b||typeof N.sp.b!=='object')N.sp={d,b:{}};return N.sp}
+function spState8(){const d=day8(),N=N8();if(!N.sp||typeof N.sp!=='object'||!/^\d{4}-\d{2}-\d{2}$/.test(N.sp.d)||N.sp.d<d||!N.sp.b||typeof N.sp.b!=='object')N.sp={d,b:{}};return N.sp}
 function special8(){const sp=spState8(),list=spList8(shopZone8());
-  return `<h3>今日特殊商品 <small class="sub">（每日 00:00 更新）</small></h3><div class="list">${list.map((x,i)=>{if(!x)return '';const left=Math.max(0,x.stock-(sp.b[i]|0));return `<div class="item"><span class="ico c3">${icon('item_'+x.k,ic('mat'))}</span><span class="grow"><b>${inm8(x.k)}</b><span class="sub">今日剩餘 ${left}/${x.stock}${i===1?'（各區共用）':''}</span></span><button class="btn sm pri" data-a="buySp8" data-v="${x.v}" ${left>0&&S.gold>=x.p?'':'disabled'}>${x.p} G</button></div>`}).join('')}</div>`}
+  return `<h3>今日特殊商品 <small class="sub">（每日 00:00 更新）</small></h3><div class="list">${list.map((x,i)=>{if(!x)return '';const left=sp.d===day8()?Math.max(0,x.stock-(sp.b[i]|0)):0;return `<div class="item"><span class="ico c3">${icon('item_'+x.k,ic('mat'))}</span><span class="grow"><b>${inm8(x.k)}</b><span class="sub">今日剩餘 ${left}/${x.stock}${i===1?'（各區共用）':''}</span></span><button class="btn sm pri" data-a="buySp8" data-v="${x.v}" ${left>0&&S.gold>=x.p?'':'disabled'}>${x.p} G</button></div>`}).join('')}</div>`}
 ACT.buySp8=function(v){const m=/^(?:(0)|(1)(?:\|(\d))?)$/.exec(String(v));if(!m){toast('無法購買');return}const i=m[1]?0:1,z=i===1&&m[3]!=null?+m[3]:shopTop8();if(!shopZones8().includes(z)){toast('這個區域還沒解鎖');return}
-  const x=spList8(z)[i],sp=spState8(),n0=sp.b[i]|0;if(!x||!ITEMS[x.k]||!(x.p>0)||n0<0||n0>=x.stock||S.gold<x.p){toast('無法購買');return}S.gold-=x.p;sp.b[i]=n0+1;addItem(x.k,1);toast(`買了 ${inm8(x.k)}`);redraw8()};
+  const x=spList8(z)[i],sp=spState8(),n0=sp.b[i]|0;if(sp.d!==day8()||!x||!ITEMS[x.k]||!(x.p>0)||n0<0||n0>=x.stock||S.gold<x.p){toast('無法購買');return}S.gold-=x.p;sp.b[i]=n0+1;addItem(x.k,1);toast(`買了 ${inm8(x.k)}`);redraw8()};
 ACT.buyN8=function(v){const m=/^([A-Z]+\d+)\|(\d{1,2})$/.exec(String(v));if(!m){toast('無法購買');return}const k=m[1],n=+m[2];const r=buyN8(k,n);if(!r.ok){toast(r.why);return}toast(`買了 ${inm8(k)}×${n}（-${r.t} G）`);redraw8()};
 /* 舊的單買入口：改走同一套驗證（只能買已解鎖區域的商品） */
 ACT.buyItem=function(k){const r=buyN8(String(k),1);if(!r.ok){toast(r.why);return}toast(`買了 ${inm8(String(k))}（-${r.t} G）`);redraw8()};
@@ -148,19 +149,26 @@ function bqOffers8(a){const A=AREAS[a],d=day8(),r=rng8('bq'+d+a+S.uid),C=NPC8CFG
     {t:'R',tg:'R',n:C.R.n,gold:goldBase8(A.base)*C.R.gold,items:[[matId(z,3),C.R.mat]],txt:`擊敗本區稀有怪 ${C.R.n} 隻（不保證出現）`},
     {t:'B',tg:A.boss,n:C.B.n,gold:goldBase8(mlv(A.boss))*C.B.gold,items:[[matId(z,5),C.B.stone]],txt:`討伐首領 ${MOBS[A.boss].n}`}].map(o=>Object.assign(o,{a,key:`${a}:${o.t}:${o.tg}`}))}
 const BQ8=()=>{const N=N8();if(!N.bq)N.bq={act:[],done:[]};return N.bq};
+/* v24.5：每角色／地區／類型每日最多完成三次；放棄、重新接取不清除此紀錄。
+   新操作由 authEconomyNow 取得伺服器可信日期；歷史重播仍使用當時日期。 */
+const BQ_CUTOVER8='2026-11-30'; // v24.5 正式切換的台灣日期，不能隨首次登入日期移動
+function bqDay8(){const Q=BQ8(),d=day8();if(history8())return Q.daily||{d,n:{}};if(!Q.daily||!/^\d{4}-\d{2}-\d{2}$/.test(Q.daily.d)||!Q.daily.n||typeof Q.daily.n!=='object'){Q.daily={d,n:{}};if(d===BQ_CUTOVER8&&(Q.done||[]).length)Q.daily.blockedDay=d}if(Q.daily.d<d)Q.daily={d,n:{}};return Q.daily}
+function bqUsed8(a,t){const D=bqDay8();return D.d===day8()&&D.blockedDay!==day8()?Math.max(0,Number(D.n[a+':'+t])||0):NPC8CFG.bounty.perDay}
+function bqRoom8(a,t){if(history8())return true;return bqUsed8(a,t)<NPC8CFG.bounty.perDay}
+
 NPCBODY.guild.bounty=function(){const op=openAreas8();if(BZ8==null||!op.includes(BZ8))BZ8=op[op.length-1]||0;const Q=BQ8(),C=NPC8CFG.bounty;
   const rw=o=>[`${o.gold} G`,...o.items.filter(x=>ITEMS[x[0]]).map(([k,n])=>`${inm8(k)}×${n}`)].join('、');
   const act=Q.act.map(q=>`<div class="item"><span class="grow"><b>${AREAS[q.a].n}・${q.txt}</b><span class="sub">進度 ${Math.min(q.p,q.n)}/${q.n}・獎勵 ${rw(q)}</span></span>${q.p>=q.n?`<button class="btn pri sm" data-a="bqDone8" data-v="${q.id}">領取</button>`:`<button class="btn sm" data-a="bqDrop8" data-v="${q.id}">放棄</button>`}</div>`).join('')||'<p class="empty">目前沒有進行中的懸賞</p>';
-  const offers=bqOffers8(BZ8).map(o=>{const has=Q.act.some(q=>q.key===o.key);return `<div class="item"><span class="grow"><b>${o.txt}</b><span class="sub">獎勵 ${rw(o)}</span></span>${has?'<span class="tag">進行中</span>':`<button class="btn sm" data-a="bqAcc8" data-v="${o.t}" ${Q.act.length<C.max?'':'disabled'}>接受</button>`}</div>`}).join('');
-  return `<div class="gsec"><b>怪物懸賞</b><span class="sub">同時最多 ${C.max} 份；同一目標不能同時接。完成後可再接。擊敗目標時，所有符合的懸賞都會計數。</span></div>
+  const offers=bqOffers8(BZ8).map(o=>{const has=Q.act.some(q=>q.key===o.key),left=Math.max(0,C.perDay-bqUsed8(o.a,o.t));return `<div class="item"><span class="grow"><b>${o.txt}</b><span class="sub">獎勵 ${rw(o)}・今日剩餘 ${left}/${C.perDay}</span></span>${has?'<span class="tag">進行中</span>':`<button class="btn sm" data-a="bqAcc8" data-v="${o.t}" ${Q.act.length<C.max&&left>0?'':'disabled'}>接受</button>`}</div>`}).join('');
+  return `<div class="gsec"><b>怪物懸賞</b><span class="sub">同時最多 ${C.max} 份；同一目標不能同時接。每地區每種類型每日最多完成 ${C.perDay} 次（台灣時間 00:00 更新，不累積）。${bqDay8().blockedDay===day8()?'舊版完成紀錄無法辨認當日次數，更新當日暫停新增領獎，明日恢復；已取得獎勵保留。':''}擊敗目標時，所有符合的懸賞都會計數。</span></div>
     <h3>進行中（${Q.act.length}/${C.max}）</h3><div class="list">${act}</div>
     <h3>懸賞板</h3><div class="chips">${op.map(i=>`<button class="chip ${i===BZ8?'on':''}" data-a="bz8" data-v="${i}">${AREAS[i].n}</button>`).join('')}</div><div class="list">${offers}</div>`};
 ACT.bz8=v=>{BZ8=+v;drawModal()};
-ACT.bqAcc8=function(t){if(!openAreas8().includes(BZ8))return;   /* v24.4：懸賞區域（介面狀態 BZ8）必須是已開放地區，不能靠偽造介面狀態接未開放地區的懸賞 */const Q=BQ8(),o=bqOffers8(BZ8).find(x=>x.t===t);if(!o)return;if(Q.act.length>=NPC8CFG.bounty.max){toast('最多同時接 '+NPC8CFG.bounty.max+' 份');return}if(Q.act.some(q=>q.key===o.key)){toast('已經接了');return}
+ACT.bqAcc8=function(t){if(!openAreas8().includes(BZ8))return;   /* v24.4：懸賞區域（介面狀態 BZ8）必須是已開放地區，不能靠偽造介面狀態接未開放地區的懸賞 */const Q=BQ8(),o=bqOffers8(BZ8).find(x=>x.t===t);if(!o)return;if(!bqRoom8(o.a,o.t)){toast('這個地區的這類懸賞今天已完成 3 次');return}if(Q.act.length>=NPC8CFG.bounty.max){toast('最多同時接 '+NPC8CFG.bounty.max+' 份');return}if(Q.act.some(q=>q.key===o.key)){toast('已經接了');return}
   Q.act.push(Object.assign({},o,{id:'bq'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),p:0}));toast('接受懸賞');redraw8()};
 ACT.bqDrop8=function(id){const Q=BQ8();Q.act=Q.act.filter(q=>q.id!==id);redraw8()};
-function bqClaim8(id){const Q=BQ8(),i=Q.act.findIndex(q=>q.id===id);if(i<0)return {ok:false,why:'找不到懸賞'};const q=Q.act[i];if(q.p<q.n)return {ok:false,why:'尚未完成'};if(Q.done.includes(id))return {ok:false,why:'已領取'};
-  Q.act.splice(i,1);Q.done.push(id);if(Q.done.length>50)Q.done=Q.done.slice(-50);S.gold+=q.gold;for(const [k,n] of q.items)if(ITEMS[k])addItem(k,n);return {ok:true,q}}
+function bqClaim8(id){const Q=BQ8(),i=Q.act.findIndex(q=>q.id===id);if(i<0)return {ok:false,why:'找不到懸賞'};const q=Q.act[i];if(q.p<q.n)return {ok:false,why:'尚未完成'};if(Q.done.includes(id))return {ok:false,why:'已領取'};if(!bqRoom8(q.a,q.t))return {ok:false,why:'這個地區的這類懸賞今天已完成 3 次'};
+  if(!history8()){const D=bqDay8(),key=q.a+':'+q.t;D.n[key]=bqUsed8(q.a,q.t)+1}Q.act.splice(i,1);Q.done.push(id);if(Q.done.length>50)Q.done=Q.done.slice(-50);S.gold+=q.gold;for(const [k,n] of q.items)if(ITEMS[k])addItem(k,n);return {ok:true,q}}
 ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toast(`懸賞完成：+${r.q.gold} G`);redraw8()};
 /* 擊殺計數（含食材掉落）：在 spoil 之後 */
 {const _sp=spoil;spoil=function(){const skip=!B||B.spoiled||B.summon7;const r=_sp.apply(this,arguments);try{if(!skip&&B&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso){const a=RUN.area,rk=B.kind==='boss'?'B':B.rare6?'R':B.kind==='elite'?'E':'N';
@@ -168,7 +176,7 @@ ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toas
     const pr=NPC8CFG.food.ingDrop[rk==='R'?'E':rk]||0;if(Math.random()<pr){const ig=NPC8CFG.ing[Math.floor(Math.random()*NPC8CFG.ing.length)][0];addItem(ig,1);try{(B.tot&&B.tot.got||[]).push(inm8(ig))}catch(e){}}}}catch(e){console.error(e)}return r}}
 
 /* ============================== 巴爾德：製作訂單 ============================== */
-const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||N.ord.wk!==wk){/* v24.3：訂單區域不超過已解鎖的最高區域（等級超前但尚未通關前一區時，不再要求拿不到的素材與裝備） */let z=zoneOf(S.lv);try{const zs=gemZones6();z=Math.min(z,zs[zs.length-1]||0)}catch(e){}const r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
+const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||!/^\d{4}-\d{2}-\d{2}$/.test(N.ord.wk)||N.ord.wk<wk){/* v24.3：訂單區域不超過已解鎖的最高區域（等級超前但尚未通關前一區時，不再要求拿不到的素材與裝備） */let z=zoneOf(S.lv);try{const zs=gemZones6();z=Math.min(z,zs[zs.length-1]||0)}catch(e){}const r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
     const L=[{t:'mat',k:mats[Math.floor(r()*mats.length)],n:C.matN},{t:'gear',r:0,n:C.normalN},{t:'gear',r:2,n:C.rareN}].slice(0,C.perWeek).map((o,i)=>Object.assign(o,{id:wk+'-'+i,z,done:0}));N.ord={wk,list:L}}
   else{/* v24.4：本週已產生、但區域超過已解鎖最高區域的訂單（v24.3 之前產生）：只把「尚未交付」的項目調到已解鎖最高區域，素材訂單換成該區同種類素材；不改訂單 id、不動已交付紀錄。修正後條件不再成立，重複執行不會再變動 */try{const zs=gemZones6(),top=zs.length?zs[zs.length-1]:0;for(const o of N.ord.list||[]){if(!o||o.done||!(o.z>top))continue;if(o.t==='mat'){const k=matId(top,+String(o.k).slice(-1));if(!(ITEMS[k]&&ITEMS[k].sell))continue;o.k=k}o.z=top}}catch(e){}}
   return N.ord};
@@ -179,7 +187,7 @@ function vOrders8(){const O=ORD8(),z=O.list[0]?O.list[0].z:zoneOf(S.lv);
     const need=o.t==='mat'?`${inm8(o.k)}×${o.n}（持有 ${S.items[o.k]||0}）`:`${RAR[o.r].n}裝備×${o.n}（Lv.${(ZN6[o.z]||ZN6[0]).lo}–${(ZN6[o.z]||ZN6[0]).hi}、未穿戴、未鎖定；符合 ${ordGear8(o).length} 件）`;
     const can=!o.done&&v!=null&&(o.t!=='mat'||(S.items[o.k]||0)>=o.n);
     return `<div class="item"><span class="grow"><b>${need}</b><span class="sub">報酬：${v!=null?v+' G':'—'}${o.t==='gear'?'、'+inm8(matId(o.z,5))+'×1':''}</span></span>${o.done?'<span class="tag ok">已交付</span>':`<button class="btn pri sm" data-a="ordDo8" data-v="${o.id}" ${can?'':'disabled'}>交付</button>`}</div>`}).join('')}</div>`}
-function ordDeliver8(id){const O=ORD8(),o=O.list.find(x=>x.id===id);if(!o)return {ok:false,why:'找不到訂單'};if(o.done)return {ok:false,why:'已交付'};const v=ordValue8(o);if(v==null)return {ok:false,why:'物品不足'};
+function ordDeliver8(id){const O=ORD8(),o=O.list.find(x=>x.id===id);if(O.wk!==week8())return {ok:false,why:'訂單日期不正確'};if(!o)return {ok:false,why:'找不到訂單'};if(o.done)return {ok:false,why:'已交付'};const v=ordValue8(o);if(v==null)return {ok:false,why:'物品不足'};
   if(o.t==='mat'){if((S.items[o.k]|0)<o.n)return {ok:false,why:'物品不足'};S.items[o.k]-=o.n;if(S.items[o.k]<=0)delete S.items[o.k]}
   else{const gs=ordGear8(o).slice(0,o.n);if(gs.length<o.n)return {ok:false,why:'物品不足'};const ids=new Set(gs.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));addItem(matId(o.z,5),1)}
   o.done=1;S.gold+=v;return {ok:true,v}}

@@ -1,0 +1,12 @@
+{
+  "status": "FAIL",
+  "runs": 4,
+  "matched": 3,
+  "mismatch": 1,
+  "missingExpectedHash": 0,
+  "workerError": 0,
+  "replayActionError": 0,
+  "source": "read-only SQLite backup",
+  "productionDatabaseWritten": false,
+  "playerDataIncluded": false
+}

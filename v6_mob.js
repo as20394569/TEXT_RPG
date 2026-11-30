@@ -548,7 +548,7 @@ const _runNext6=runNext;
 runNext=function(){if(!RUN)return _runNext6();const n=RUN.step+1,t=RUN.nodes[n],z=zoneOf6(),pend=(RUN.nodes[n]==='boss'&&!RUN.gate&&RUN.step>=0)||(RUN.forks&&RUN.forks[n]&&!RUN.nodes[n]);
   if(!pend&&!RUN.tower&&(t==='rare'||t==='gather'||(t==='event'&&Math.random()<.6))){RUN.step++;zst6(z).ex++;
     if(t==='rare'){RUN.rare6=1;startBattle(pick(AREAS[RUN.area].mobs),'elite',0)}
-    else if(t==='gather'){const k=Math.random()<.5?0:1,n2=1+(Math.random()*100<Math.min(20,stats().MAT||0)?1:0),got=[];give6(zmat6(z,k),n2,got);zst6(z).ga++;RUN.loot.items.push(...got);RUN.view={type:'res',title:'採集',text:`採到 ${got.join('、')}。`}}
+    else if(t==='gather'){const k=Math.random()<.5?0:1,n2=gatherQty6(),got=[];give6(zmat6(z,k),n2,got);zst6(z).ga++;RUN.loot.items.push(...got);RUN.view={type:'res',title:'採集',text:`採到 ${got.join('、')}。`}}
     else{const L=ZN6[z].lo,pool=V6.EVT.filter(e=>L>=e.lo&&L<=e.hi),seen=RUN.ev6s||(RUN.ev6s=[]),p2=pool.filter(e=>!seen.includes(e.id)),ev=pick(p2.length?p2:pool);seen.push(ev.id);RUN.view={type:'ev6',id:ev.id}}
     save();render();$('#main').scrollTop=0;return}
   const s0=RUN.step;if(!pend&&t==='chest')zst6(z).ch++;const r=_runNext6();if(RUN&&RUN.step>s0&&!RUN.tower)zst6(z).ex++;return r};

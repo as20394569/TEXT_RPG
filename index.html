@@ -1833,9 +1833,9 @@ const ALLY={
   gale:{n:'蓋爾',img:'npc_gale',d:'以前是王國騎士。攻擊力高，會幫你擋傷害。',role:'坦克・物理',open:()=>!!S.flags.galeBack}};
 
 /* 占星師：每日星象，整天有效的小祝福 */
-const FORT={exp:{n:'智者之星',d:'戰鬥經驗 +15%',say:'學到的東西會比平常多。'},gold:{n:'商人之星',d:'金幣 +25%',say:'錢包會變重的。'},drop:{n:'獵人之星',d:'稀有裝備掉落率提高',say:'好東西在等你。'},crit:{n:'戰士之星',d:'爆擊率 +8%',say:'你的刀會找到縫隙。'},chain:{n:'元素之星',d:'屬性連鎖傷害再 +20%',say:'火與冰今天特別躁動。'}};
+const FORT={exp:{n:'智者之星',d:'戰鬥經驗 +15%',say:'學到的東西會比平常多。'},gold:{n:'商人之星',d:'金幣 +25%',say:'錢包會變重的。'},drop:{n:'獵人之星',d:'稀有裝備掉落率提高',say:'好東西在等你。'},crit:{n:'戰士之星',d:'爆擊率 +8%',say:'你的刀會找到縫隙。'}};
 /* v24.4：每日判定一律用台灣時間（UTC+8）的日期，不再依賴瀏覽器或伺服器程序的時區；字串格式與 toDateString() 相同（例：Mon Nov 30 2026），台灣時區的既有存檔不會因此重置 */
-const twDS=()=>{const d=new Date(Date.now()+8*3600e3);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+String(d.getUTCDate()).padStart(2,'0')+' '+String(d.getUTCFullYear()).padStart(4,'0')};
+const twDS=()=>{const d=new Date((typeof authEconomyNow==='function'?authEconomyNow():Date.now())+8*3600e3);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+String(d.getUTCDate()).padStart(2,'0')+' '+String(d.getUTCFullYear()).padStart(4,'0')};
 const fortune=()=>{const d=twDS();return S.fort&&S.fort.d===d?S.fort:null},fortK=k=>{const f=fortune();return !!f&&f.k===k};
 const DAILY=[{k:'kill',c:10,n:'擊敗 10 隻魔物',rw:{gold:800,items:{stone:2}}},{k:'run',c:2,n:'完成 2 次冒險',rw:{gold:800,items:{stone:1,pot2:2}}},{k:'enh',c:1,n:'強化裝備 1 次',rw:{gold:500,items:{stone:2}}}];
 
@@ -2276,7 +2276,7 @@ function pcDraw(){if(!PCW)return;const L=$('#pcL'),Rr=$('#pcR');if(!L||!Rr)retur
   L.innerHTML=`<div class="pcc pchero"><div class="pcav">${art(HKC(),S.name,'r34')}${cosBadge()}</div><div><h3>${esc(S.name)}${ttlTag(ttlCur())}</h3><p class="sub">${clsName()}・Lv.${S.lv}・戰力 <b>${power()}</b></p>${bar('hp',S.hp,s.HP)}${bar('mp',S.mp,s.MP)}
      <div class="pcst"><span>${mg?'魔法攻擊':'物理攻擊'}<b>${mg?s.MAG:s.ATK}</b></span><span>防禦<b>${s.DEF}</b></span><span>魔抗<b>${s.MRES}</b></span><span>爆擊<b>${s.CRIT}%</b></span><span>金幣<b>${S.gold}</b></span><span>強化石<b>${S.items.stone||0}</b></span></div></div></div>
     <div class="pcc"><h4>裝備 <button class="btn sm" data-a="pcTab" data-v="char">角色</button></h4>${eq}</div>
-    <div class="pcc"><h4>今日</h4><p class="sub">✦ 星象：${ft?`<b>${FORT[ft.k].n}</b>（${FORT[ft.k].d}）`:'尚未占卜（星象台）'}</p>${DAILY.map(d=>`<p class="sub">${S.daily.got[d.k]?'✅':'▫'} ${d.n}　${Math.min(d.c,S.daily[d.k]||0)}/${d.c}</p>`).join('')}</div>`;
+    <div class="pcc"><h4>今日</h4><p class="sub">✦ 星象：${ft?`<b>${FORT[ft.k]?FORT[ft.k].n:'舊星象（已停用）'}</b>（${FORT[ft.k]?FORT[ft.k].d:'本日占卜已使用'}）`:'尚未占卜（星象台）'}</p>${DAILY.map(d=>`<p class="sub">${S.daily.got[d.k]?'✅':'▫'} ${d.n}　${Math.min(d.c,S.daily[d.k]||0)}/${d.c}</p>`).join('')}</div>`;
   const top0=pcRun();
   const top=Array.isArray(RANKTOP)?RANKTOP.slice().sort((a,b)=>b.power-a.power).slice(0,10):[];
   Rr.innerHTML=top0+`<div class="pcc"><h4>排行榜 <button class="btn sm" data-a="pcOpen" data-v="rank">全部</button></h4>${(typeof ONL!=='undefined'&&ONL.flags&&!ONL.flags.rank)?'<p class="sub">競爭排行榜暫停中（可信結算完成後開放）。</p>':top.length?top.map((x,i)=>`<div class="pcrk"><span>${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="grow">${esc(x.name)}<small>${esc(x.cls)}・Lv.${x.lv}</small></span><b>${x.power}</b></div>`).join(''):`<p class="sub">${RANKTOP===null&&!RANKERR?'讀取中……':'目前還沒有排名資料。'}</p>`}</div>
@@ -2545,10 +2545,7 @@ function vBattle(){const s=stats(),fx=B.fx||{},intro=B.intro,a=AREAS[RUN.area];B
   if(mHit){swap('.spr.me',mB+'_fh',tM);swap('.spr.me',mIdle(B.php),tM+650)}
   else if(mine&&(sk||atk))swap('.spr.me',mIdle(B.php),(sk?950:250)+500);
   if(AL&&ARTSET&&ARTSET.has('an_'+AL.id+'_fn')&&(aD||aH||aHit)&&AL.hp>0)swap('.stage .ally','an_'+AL.id+'_'+(AL.hp<AL.max*.3?'fh':'fn'),1200);
-  let cmd;
-  if(B.menu==='skill')cmd=`<div class="cmd col">${battleSkills().map(k=>{const lv=S.skl[k]||1;return `<button class="btn" data-a="bSkill" data-v="${k}" ${S.mp<mpCost(k)||(SK[k].ult&&B.ultUsed)?'disabled':''} ${SK[k].ult?'style="border-color:var(--r4);color:var(--r4)"':''}>${('skill_'+k) in ATL?`<i class="bi at" style="background-position:${(ATL['skill_'+k]%ATC)/(ATC-1)*100}% ${Math.floor(ATL['skill_'+k]/ATC)/(ATR-1)*100}%"></i>`:''}${SK[k].n} Lv${lv}<small>${SK[k].ult?(B.ultUsed?'已使用':'奧義'):'MP '+mpCost(k)}</small></button>`}).join('')}<button class="btn" data-a="bMenu" data-v="main">返回</button></div>`;
-  else if(B.menu==='item'){const us=Object.keys(S.items).filter(k=>ITEMS[k].use);cmd=`<div class="cmd col">${us.map(k=>`<button class="btn" data-a="bItem" data-v="${k}">${ITEMS[k].n} ×${S.items[k]}<small>${ITEMS[k].d}</small></button>`).join('')||'<p class="empty">沒有可用的道具</p>'}<button class="btn" data-a="bMenu" data-v="main">返回</button></div>`}
-  else cmd=`<div class="cmd"><button class="btn pri" data-a="bAtk">攻擊</button><button class="btn" data-a="bMenu" data-v="skill">技能</button><button class="btn" data-a="bMenu" data-v="item">道具</button><button class="btn" data-a="bGuard">防禦</button><button class="btn" data-a="bFlee">逃跑</button><button class="btn ${B.auto?'pri':''}" data-a="bAuto">自動 ${B.auto?'開':'關'}</button></div>`;
+  const cmd=''; /* v24.5：舊回合制按鈕移除；現行 ATB 使用 rtView/rtCmd。 */
   return `<div class="battle"><div class="stage v2 ${pd?'pd':''} ${AL?'hasal':''} bg-${a.id} ${S.hp>0&&S.hp<stats().HP*.3?'danger':''} ${atk&&fx.d>0&&(fx.cr||B.hp<=0)?(sk?'punchl':'punch'):''} ${fx.quake&&!fk?'quake':''} ${(sk&&sk[0]==='meteor')||(fk&&fk.fx==='slam')?'quakel':''}" ${sk?`style="--c:${sk[1]}"`:fk?`style="--c:${fk.c}"`:''}><img class="bg" src="art/${bgKey(a)}.webp" alt="" ${MISS.has(bgKey(a))?'hidden':''} onerror="reTry(this,'${bgKey(a)}')||(MISS.add('${bgKey(a)}'),this.remove())">
    <div class="ibox foe-i" data-a="openM" data-v="foe" role="button" aria-label="查看怪物情報"><div class="nm"><span>${B.name} <small style="opacity:.6;font-weight:400">${RACE[raceOf(B.id)]}</small>${B.kind==='boss'?' <span class="tag red">首領</span>':''}${B.trait&&TRX(B.trait)?` <span class="tag">${TRX(B.trait).n}</span>`:''}</span><span>${(B.adds||[]).length?'<span class="tag">目標</span> ':''}Lv${B.L} ⓘ</span></div>${bbar(B.hp,B.max,fp)}${(()=>{const e=MEL[B.id];if(!e||!(S.dex&&S.dex.m&&S.dex.m[B.id]||B.kind==='boss'))return '';return `<div class="elw">${e[0]?`<span class="elt el-${e[0]}">弱 ${ELI[e[0]]||e[0]}</span>`:''}${e[1]?`<span class="elt" style="color:#777">抗 ${ELI[e[1]]||e[1]}</span>`:''}</div>`})()}${B.fogMax?`<div class="elw"><span class="fogp">${B.fog>0?'霧蝕':'霧散'} ${Array.from({length:B.fogMax},(_,i)=>`<i class="${i<B.fog?'on':''}"></i>`).join('')}</span></div>`:''}${B.trait?`<div class="elw"><span class="elt" style="color:#c2410c">${trIc(B.trait,16)}${TRX(B.trait).n}${(B.trait==='grudge'||B.trait==='swell')&&grudgeM()>1?' +'+Math.round((grudgeM()-1)*100)+'%':''}</span></div>`:''}${intentHtml()}${(B.adds||[]).length?`<div class="addrow">${B.adds.map((f,i)=>`<button class="addf" data-a="bTarget" data-v="${i}" aria-label="切換目標：${f.name}">${art('mob_'+f.id,f.m.n,'r11')}<span>${f.m.n}${bbar(f.hp,f.max)}</span></button>`).join('')}</div><div class="sub" style="font-size:10px">點小頭像切換目標</div>`:''}</div>
    <div class="spr foe ${B.m.fly?'fly':''} ${B.kind==='boss'?'boss':''} ${MSMALL.has(mobBase(B.id))?'szs':MMID.has(mobBase(B.id))?'szm':''} ${foeC}" data-a="openM" data-v="foe" role="button" aria-label="查看怪物情報" style="cursor:pointer"><div class="plat"></div>${B.id==='shadow'?art(HK(),'試煉之影','r34','shadowimg'):art(fKey0,B.m.n,'r11','','mob_'+B.id)}${foeFx}</div>
@@ -2661,7 +2658,7 @@ const MV={
   inn(){const c=S.lv*4;return{t:'旅店',b:npcSay('npc_martha','瑪莎','累了吧？睡一覺就能恢復精神。')+(RUN||B?`<button class="btn big" disabled>冒險途中不能休息</button><p class="sub">結束探索或副本、回到城鎮後再來。</p>`:`<button class="btn pri big" data-a="rest" ${S.gold>=c?'':'disabled'}>休息一晚（${c} G）</button>`)}},
   altar(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`<span class="subl" style="color:#c2410c">⚠ 本週惡夢首領特性【${BTRAIT[weekTrait(A.boss)].n}】${BTRAIT[weekTrait(A.boss)].d}</span>`}</div>`}).join('');
     const ft=fortune(),FI=FORT[ft&&ft.k];
-    return{t:'星象台',b:npcSay('npc_oracle','占星師',FI?`今天的星象是【${FI.n}】。${FI.say}`:'星辰不賣裝備，只告訴你去哪裡找。……要看看今天的星象嗎？')+`<div class="gsec"><b>今日星象</b>${FI?`<span class="subl">✦ ${FI.n}：${FI.d}（今天有效）</span>`:`<span class="sub">每天免費占卜一次，抽一個整天有效的祝福。</span><button class="btn pri" data-a="fortune">占卜今天的星象</button>`}</div>`+rows}},
+    return{t:'星象台',b:npcSay('npc_oracle','占星師',FI?`今天的星象是【${FI.n}】。${FI.say}`:'星辰不賣裝備，只告訴你去哪裡找。……要看看今天的星象嗎？')+`<div class="gsec"><b>今日星象</b>${FI?`<span class="subl">✦ ${FI.n}：${FI.d}（今天有效）</span>`:ft?'<span class="sub">本日占卜已使用；舊星象已停用，明日可再次占卜。</span>':`<span class="sub">每天免費占卜一次，抽一個整天有效的祝福。</span><button class="btn pri" data-a="fortune">占卜今天的星象</button>`}</div>`+rows}},
   temple(){let b=npcSay('npc_edwin','艾德溫','轉職是冒險者的第二次誕生。先證明你能贏過自己的影子。');
     if(!CLS[S.cls].adv.length)b+=`<p>${CLS[S.cls].n}沒有轉職，招式會隨等級自己學會。</p>`;
     else if(S.adv)b+=`<p>${you('你')}已轉職為 <b>${ADV[S.adv].n}</b>。</p>`;
@@ -2769,7 +2766,7 @@ function runNext(){const n=RUN.step+1;if(RUN.nodes[n]==='boss'&&!RUN.gate&&RUN.s
   else if(t==='story'){const i=RUN.area;play(CH[i].mid,SKEY(i+1,'mid'),a.n,()=>{S.main.mid=true;if(RUN)RUN.view={type:'res',title:'旅途見聞',text:you('你把這件事記在心裡，繼續前進。')};save();render()});return}
   else if(t==='event'){const wid=Math.random()<.3?wanderPick():null;if(wid){RUN.wSeen=1;RUN.view={type:'event',ev:wanderEv(wid),phase:'ask',fate:false}}else{const seen=RUN.evSeen||(RUN.evSeen=[]),ar=AREAS[RUN.area].id,pool=EVENTS.filter(e=>!seen.includes(e.id)&&(!e.ar||e.ar===ar)&&!e.c),loc=pool.filter(e=>e.ar),cs=RUN.core&&!RUN.tower&&!seen.includes('coreswap')&&Math.random()<.4&&EVENTS.find(e=>e.id==='coreswap'),ev=cs||(loc.length&&Math.random()<.75?pick(loc):pick(pool.length?pool:EVENTS.filter(e=>!e.ar&&!e.c)));seen.push(ev.id);RUN.view={type:'event',ev,phase:'ask',fate:tg==='fate'}}}
   else if(t==='shrine')RUN.view={type:'shrine'};
-  else if(t==='merchant'){const u=12+a.base*6;RUN.view={type:'shop',items:[['pot',Math.round(ITEMS.pot.price*.7)],['pot2',Math.round(ITEMS.pot2.price*.7)],['eth',Math.round(ITEMS.eth.price*.7)],['box',u*12],['hunt',u*5]],bought:{}}}
+  else if(t==='merchant'){const u=12+a.base*6,hp=consId(RUN.area,1),mp=consId(RUN.area,2),legacy=typeof AUTH!=='undefined'&&AUTH.historical;RUN.view={type:'shop',items:legacy?[['pot',Math.round(ITEMS.pot.price*.7)],['pot2',Math.round(ITEMS.pot2.price*.7)],['eth',Math.round(ITEMS.eth.price*.7)],['box',u*12],['hunt',u*5]]:[[hp,Math.round(ITEMS[hp].price*.7)],[mp,Math.round(ITEMS[mp].price*.7)],['box',u*12],['hunt',u*5]],bought:{}}}
   else if(t==='chest'&&tg==='rich'&&Math.random()<.3){toast('寶箱張開了大嘴——是寶箱怪！');startBattle(pick(a.mobs),'elite',0);if(B){B.hoard=1;B.gmul=2;B.name='寶箱怪・'+B.m.n;B.log.push('👑 寶箱怪！打倒牠，寶物就是你的')}}
   else if(t==='chest'){const g=Math.round((12+a.base*6)*(1.5+Math.random())*(tg==='rich'?2:1));S.gold+=g;RUN.loot.gold+=g;let x=`你在岩縫中發現一只小寶箱，獲得 ${g} G`;
     if(Math.random()<.5){addItem('pot',1);x+='、治療藥水'}if(Math.random()<.15){addItem('stone',1);x+='、強化石'}{const gg=rollGear(dropTier(RUN.area),tg==='rich'?2:1,undefined,undefined,GDROP6.EVT);if(gg){x+='、'+gearName(gg);RUN.loot.items.push(gearName(gg))}}RUN.view={type:'res',title:'發現寶箱',drop:dropFx(),text:x+'。'}}
@@ -3212,7 +3209,7 @@ function vAch(){dexInit();const TITLES=TTL().L;const onl=ttlOnl();if(onl)attlLoa
 /* ============ 霧淵（原無盡之塔）：每週換詞條，層數無上限 ============ */
 const towerOpen=()=>S.main.ch>=3;
 function towerLv(f){return 15+Math.round(f*1.1+Math.max(0,f-30)*.9)}
-const abW=()=>Math.floor((Date.now()+8*3600e3-4*86400e3)/604800e3);
+const abW=()=>Math.floor(((typeof authEconomyNow==='function'?authEconomyNow():Date.now())+8*3600e3-4*86400e3)/604800e3);
 const ABA={plate:'魔物的殼一層疊一層。',veil:'魔物的輪廓看不清楚。',grudge:'受傷的魔物記得每一刀。',swell:'魔物越拖越兇。',rebound:'打得越重，震得越痛。',spike:'魔物身上長滿了刺。'};
 const ABB={dusk:{n:'黃昏',s:'霧裡的鐘停在黃昏。',d:'魔物攻擊 +20%、HP -20%'},thick:{n:'濃霧',s:'霧濃得化不開。',d:'每隻魔物都纏著霧'},crowd:{n:'群聚',s:'牠們不再單獨行動。',d:'魔物多帶一隻同伴'},dry:{n:'枯竭',s:'這裡的水是靜止的。',d:'突破後的回復減半'}};
 const ABFRAG=['地上有一排腳印，走到一半就停了。沒有回頭的痕跡。','一只茶杯浮在半空，茶還冒著煙。','遠征隊的旗子插在這裡。布面沒有褪色，像昨天才插的。','有人在石頭上刻了記號：第七天。旁邊又刻了一次：第七天。','一頂營帳。裡面的人睜著眼，沒有呼吸，也沒有腐壞。','簽到簿翻開在最後一頁。最後一個名字只寫到一半。','霧裡有人在哼歌，調子很舊。','一封沒寄出的信：「告訴他們，我們沒有死。只是這裡的今天還沒過完。」'];
@@ -3267,6 +3264,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'24.5',d:'2026-11-30',t:'素材經濟與每日名額修正',b:'採集單次收益提高，探索路線權重不變。首領裝備改需印記30、同區礦石8與獸材4，金幣與品質機率維持。取消一般商店不限量強化石，每日特殊商品仍3個。怪物懸賞每角色每區每類每日最多3次，依伺服器台灣時間判定；名額不跨日週累積。流浪商人依探索區域販售藥品，清理舊操作及停用星象，保留玩家資產。'},
 {v:'24.4',d:'2026-11-30',t:'製藥、首領裝備與商店改版',b:'①蜜可新增「製藥」：用草藥等素材製作各區藥品，可一次做 1、5、10 次。②巴爾德新增「首領裝備」：用首領印記 10、礦石 8、獸材 4 與金幣製作，成品至少稀有品質。③蜜可的素材、藥品、裝備改為所有已解鎖區域都能選，未解鎖區域不能購買；每日特殊寶石改為固定 100 G。④修正：多條支線與人物故事要求拿不到的素材或找不到的魔物、本週訂單要求未解鎖區域素材、撤退後料理卡住、終局印記可能被 0 G 賣掉、每日占卜抽到沒有效果的星象。⑤移除已停用的舊合成工坊；成就「巧手」改為製作裝備 10 次。'},
 {v:'24.3',d:'2026-11-30',t:'裝備製作可以選等級',b:'①鐵匠「製作」新增裝備等級選擇：可以做該類裝備最低等級到自己目前等級之間的任何等級，需要的礦石、獸材和金幣會跟著選擇的等級改變，等級超前但還沒到下一區時，可以用手上的素材做低等裝備；介面會顯示需要、持有、缺少的數量和素材來源。②製作寶石可以選擇已解鎖區域的素材（魔晶×3、礦石×2 不變），並顯示各區持有數量。③每週製作訂單不會再要求尚未解鎖區域的素材和裝備（下週的訂單起生效）。'},
 {v:'24.2',d:'2026-11-30',t:'成長節奏調整',b:'①經驗倍率：精英怪由 ×4 改為 ×2；區域首領「第一次擊敗」維持 ×12，之後重複擊敗改為 ×3（中途強敵、區域領主、副本與霧淵首領同為 ×3）。金幣與裝備掉落不變。②區域經驗衰減：等級超過該區最高建議等級後，在該區打怪、探索完成、可重複委託與掛機的經驗會遞減（高 1 級 80%、2 級 60%、3 級 40%、4 級 20%、5 級以上 10%），請前往下一個地區。一次性的主線、支線與人物故事獎勵不受影響。③舊制寶石（紅玉、藍玉、翠玉、黃玉、月石）已移除，寶石只保留新版 10 種。不會降低任何人的等級或扣除經驗。'},
@@ -3479,9 +3477,9 @@ const LIVE_DRAFT=[
   {id:'fest1',n:'霧散祭',start:'2026-11-17',end:'2026-12-08',img:'banner_fest1',
    d:'慶祝北方大道重新開通！活動期間所有戰鬥經驗 +20%，並會掉落「霧散祭徽章」，可以在活動商店兌換好禮。',
    exp:1.2,tok:{id:'tok',p:.5,boss:5},
-   shop:[{k:'stone',n:1,c:10,lim:20},{k:'pot2',n:3,c:6,lim:10},{k:'eth2',n:2,c:8,lim:10},{k:'dust',n:20,c:15,lim:10}]}];
+   shop:[] /* 未定案活動商店維持關閉；舊制兌換草稿已移除 */}];
 const LIVE=[];/* 活動上線時把 LIVE_DRAFT 的項目搬進來 */
-const today=()=>{const d=new Date(Date.now()+8*3600e3);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')};   /* v24.4：台灣時間的日期（與 day8() 相同），不依賴程序時區 */
+const today=()=>{const d=new Date((typeof authEconomyNow==='function'?authEconomyNow():Date.now())+8*3600e3);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')};   /* v24.4：台灣時間的日期（與 day8() 相同），不依賴程序時區 */
 const liveNow=()=>LIVE.filter(e=>today()>=e.start&&today()<=e.end);
 const liveSoon=()=>LIVE.filter(e=>today()<e.start);
 const liveExp=()=>liveNow().reduce((a,e)=>a*(e.exp||1),1);
@@ -4604,9 +4602,6 @@ const ACT={
   startNm(v){if(S.hp<=1){toast('HP 太低，先到旅店休息');return}startRun(+v,true)},
   runNext(){runNext()},bossGo(){if(!RUN)return;RUN.gate=1;runNext()},gatePrep(v){doPrep(v)},bossBox(v){bossBox(v)},core(v){corePick(v)},kiln(v){kilnPick(v)},camp(v){campPick(v)},retreat(){if(!RUN)return;if(FA&&!FA.selfRet)faStop('已撤退，全自動關閉');if(RUN.step<0){RUN=null;render()}else finish(false)},retreatAsk(){if(!RUN||B)return;if(confirm('要撤退回城嗎？\n已獲得的金幣、經驗與戰利品都會保留。'))ACT.retreat()},finish(){finish(true)},
   evPick(v){evPick(+v)},
-  bAtk(){pAct('atk')},bGuard(){pAct('guard')},bFlee(){pAct('flee')},bSkill(v){pAct('skill',v)},bItem(v){pAct('item',v)},
-  bMenu(v){if(B.busy)return;B.menu=v;render()},
-  bAuto(){AUTO=B.auto=!B.auto;render();if(B.auto)setTimeout(autoAct,300)},
   rtCmd(v){if(!B||!B.rt||B.rt.done)return;const R=B.rt,xi=$('#xitems');if(xi)xi.hidden=true;if(R.paused)return;
     if(v[0]!=='@'&&SK[v]&&(S.mp<mpCost(v)||(SK[v].ult&&B.ultUsed))){toast(SK[v].ult&&B.ultUsed?'奧義每場戰鬥只能用一次':'MP 不足');return}
     if(R.pg>=100&&R.t>=R.pstun&&R.t>=0)rtDo(v);else R.q=R.q===v?null:v;try{SFX.ui()}catch(e){}},
@@ -4643,7 +4638,7 @@ const ACT={
   mainDone(){if(!mainReady())return;const m=S.main,c=CH[m.ch];play(c.outro,SKEY(m.ch+1,'outro'),c.t+' 結尾',()=>{const t=give(c.rw);m.ch++;m.acc=false;m.step=0;m.prog=0;m.mid=false;m.pre=false;sys(`${S.name} 完成了「${c.t}」！`);save();render();
     openM('msg',{t:'章節完成',b:`<div class="panel"><h3>${c.t}</h3><p>獲得：${t}</p>${m.ch<CH.length?`<p class="sub">新地點「${AREAS[m.ch].n}」已開放，商店也進了新貨。</p>`:''}</div><button class="btn pri big" data-a="closeM">確定</button>`})})},
   replay(i){const c=CH[+i];play([...c.intro,...(c.mid||[]),...(c.pre||[]),...c.outro],SKEY(+i+1,'intro'),c.t,null,true)},
-  dexTab(v){DEXTAB=v;drawModal()},setTitle(v){S.title=v||null;save();render();drawModal()},
+  dexTab(v){DEXTAB=v;drawModal()},
   ttlCat(v){TTLCAT=v==='all'||TCAT.includes(v)?v:'all';drawModal()},
   async ttlShow(v){const tid=v||null;if(ttlOnl()){const r=await onlApi('acct/title/show',{tid});if(r.s===200){ATTL.show=r.j.show||null;toast(tid?`稱號已設為「${ttlName(tid)}」`:'已取消稱號')}else toast(r.j&&r.j.error==='not owned'?'尚未擁有這個稱號':onlMsg(r.j))}
     else{if(tid&&!ttlOwned(tid))return;S.title=tid;save()}render();drawModal()},
@@ -4658,12 +4653,12 @@ const ACT={
   evFight(){if(!RUN||!RUN.view||!RUN.view.amb)return;RUN.view.amb=0;startBattle(pick(AREAS[RUN.area].mobs),'',nAdds());render()},
   pickFork(v){if(!RUN||RUN.view.type!=='fork')return;const n=RUN.step+1;RUN.nodes[n]=RUN.view.opts[+v];RUN.tagAt=RUN.tagAt||{};RUN.tagAt[n]=((RUN.ftags||[])[n]||[])[+v]||null;runNext()},
   bless(v){if(!RUN||RUN.view.type!=='shrine'||RUN.view.done)return;RUN.bless=v;const s=stats();S.hp=Math.min(s.HP,S.hp+Math.round(s.HP*.15));RUN.view.done={atk:'劍之紋發出光芒。你感到力量湧了上來。',def:'盾之紋包覆全身，像是有人站在你身前。',luck:'星之紋閃爍了一下。今天好像會有好事。'}[v]+'（並回復少許 HP）';SFX.buff();save();render()},
-  buyRun(v){const V=RUN&&RUN.view;if(!V||V.type!=='shop')return;const [k,pr]=V.items[+v];if(S.gold<pr||((k==='box'||k==='hunt')&&V.bought[k])||(k==='hunt'&&RUN.hunt))return;S.gold-=pr;
+  buyRun(v){const V=RUN&&RUN.view;if(!V||V.type!=='shop'||!/^\d+$/.test(String(v))||!V.items[+v]||!gemZones6().includes(RUN.area))return;const [k,pr]=V.items[+v];if(k!=='box'&&k!=='hunt'&&![consId(RUN.area,1),consId(RUN.area,2)].includes(k)&&!(typeof AUTH!=='undefined'&&AUTH.historical&&['pot','pot2','eth'].includes(k)))return;if(S.gold<pr||((k==='box'||k==='hunt')&&V.bought[k])||(k==='hunt'&&RUN.hunt))return;S.gold-=pr;
     if(k==='hunt'){V.bought.hunt=1;RUN.hunt=1;toast('記下了懸賞目標的位置——下一場戰鬥會遇上牠')}else if(k==='box'){V.bought.box=1;const g=rollGear(dropTier(RUN.area),1,1.5,undefined,GDROP6.EVT);if(g){RUN.loot.items.push(gearName(g));toast('開出了 '+gearName(g))}else toast('箱子裡是空的')}else{addItem(k,1);toast(`買了 ${ITEMS[k].n}`)}SFX.ui();save();render()},
   bTarget(v){if(!B||B.busy||!B.adds||!B.adds[+v])return;swapFoe(+v);B.fx=null;render()},
   sqAccept(id){const q=SQ.find(x=>x.id===id);if(!q||S.side[id]||q.ch>S.main.ch)return;S.side[id]={prog:0,done:false};toast('已接受委託');save();render()},
   sqDone(id){const q=SQ.find(x=>x.id===id);if(!q||!S.side[id]||S.side[id].done||sqProg(q)<q.c)return;   /* v22.9：已完成／未接受的支線不能再回報（探索中可繞過畫面按鈕檢查，重複領獎） */if(q.type==='item')addItem(q.item,-q.c);S.side[id].done=true;const t=give(q.rw);toast(`委託完成：${t}`);save();render()},
-  fortune(){if(fortune())return;const k=pick(Object.keys(FORT).filter(x=>x!=='chain'));   /* v24.4：「元素之星」（屬性連鎖傷害 +20%）在現行戰鬥系統沒有任何效果，不再抽出；已抽到的當天照常顯示 */S.fort={d:twDS(),k};SFX.holy(0);toast(`今日星象：${FORT[k].n}（${FORT[k].d}）`);save();render()},
+  fortune(){if(fortune())return;const k=pick(Object.keys(FORT));   /* v24.5：停用星象僅保留歷史占卜已使用狀態，不新增效果或補發次數。 */S.fort={d:twDS(),k};SFX.holy(0);toast(`今日星象：${FORT[k].n}（${FORT[k].d}）`);save();render()},
   pcOpen(v){openM(v)},pcTab(v){if(B)return;MODAL=null;drawModal();TAB=v;render()},
   rkTab(v){RKTAB=v;drawModal()},rkCls(v){RKCLS=v;drawModal()},
   weekGet(k){const d=WEEKLY.find(x=>x.k===k),W=wkSt();if(!d||W.got[k]||wkP(k)<d.c)return;W.got[k]=true;toast('獲得 '+give(d.rw));save();render()},

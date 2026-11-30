@@ -1,0 +1,30 @@
+{
+  "baselineCommit": "1bed95e7512782917f998dd37ba83a5b7509aaa2",
+  "apiConfig": {
+    "gv": "24.4",
+    "sim": true,
+    "ver": "online-2",
+    "day": "20261130"
+  },
+  "livePythonSameNormalized": true,
+  "livePythonSHA256": "069a1aa35e56d5dba50c9d00a9208483f03ebe3524dbd4440addf97d8a903586",
+  "bossCraftIsolatedLiveFiles": {
+    "marks": 10,
+    "ore": 8,
+    "beast": 4,
+    "sampleLv10SwordGold": 812,
+    "quality": [
+      0,
+      0,
+      61.5,
+      35,
+      3.25,
+      0.25
+    ],
+    "craft8": true,
+    "bind": false,
+    "AUTH_SROLL": true,
+    "PLAY_SROLL": true
+  },
+  "productionAssetsMutated": false
+}

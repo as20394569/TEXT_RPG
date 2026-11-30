@@ -1008,6 +1008,10 @@ import json as _json244
 for _t in _json244.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'v244_tables.json'), encoding='utf8')):
     _n = _t['cols']
     new_sheet(_t['name'], ['V24.4（2026-11-30）'] + [''] * (_n - 1), [r + [''] * (_n - len(r)) for r in _t['rows']], [28] + [18] * (_n - 1))
+# v24.5 正式規格與精確期望核算；重產正式表時不得遺失本次規格。
+for _t in json.load(open(os.path.join(HERE, 'v245_tables.json'), encoding='utf8')):
+    _n = _t['cols']
+    new_sheet(_t['name'], ['V24.5（2026-11-30）'] + [''] * (_n - 1), [r + [''] * (_n - len(r)) for r in _t['rows']], [26] + [22] * (_n - 1))
 fx_ = _spec('fx_audio')
 if fx_:
     P = fx_['presentation']

@@ -110,7 +110,10 @@ function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const p=opt.p!=null?o
   return got}   /* v22.7：素材不再跟著裝備判定發放；每隻怪的基礎素材由 spoil 呼叫 lootMat6 結算一次（裝備與素材獨立） */
 function lootMat6(lv,rank){const z=zoneOf(lv),add=(k,n)=>{if(n>0)addItem(matId(z,k),n)};const r=Math.random;
   if(rank==='B'){add(6,2);add(3,1+(r()<.5?1:0));add(4,2)}else if(rank==='E'){add(4,1+(r()<.5?1:0));if(r()<.6)add(3,1)}else{if(r()<.3)add(4,1);if(r()<.12)add(3,1)}}
-function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2;let n=1;if(Math.random()*100<stats().MAT)n++;addItem(matId(z,k),n);return [matId(z,k),n]}
+/* v24.5：保留採集節點與礦石／草藥各半；提高單次產量，不排擠戰鬥或劇情。採集詞條仍是最多20%機率額外1個。 */
+const GATHER_BASE6=9;
+function gatherQty6(){const base=typeof AUTH!=='undefined'&&AUTH.historical?1:GATHER_BASE6;return base+(Math.random()*100<Math.max(0,Math.min(20,stats().MAT||0))?1:0)}
+function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2,n=gatherQty6();addItem(matId(z,k),n);return [matId(z,k),n]}
 /* 舊程式的掉寶入口：保留名字，改用新規則 */
 /* 舊入口；p（%）有給時先判定一次掉落，沒掉回傳 null */
 function rollGear(tier,minR,bonus,hard,p){if(p!=null&&!(Math.random()*100<p))return null;const r=Math.max(minR||0,rollRar6('N',bonus)),lv0=gearLvNow(),g=genGear(pickDrop6(lv0),lv0,r);bagAdd(g);if(r>=2)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`);return g}
@@ -225,9 +228,9 @@ const gemHave6=z=>Math.min(Math.floor((S.items[matId(z,3)]||0)/3),Math.floor((S.
 const gemZone6=()=>{const zs=gemZones6();if(SMGZ!=null&&zs.includes(+SMGZ))return +SMGZ;for(let i=zs.length-1;i>=0;i--)if(gemHave6(zs[i])>0)return zs[i];return zs[zs.length-1]||0};
 const gemCost=z=>{z=z==null?gemZone6():z;return {cr:matId(z,3),ore:matId(z,1),z}};
 const zoneN6=z=>{try{return AREAS[z].n}catch(e){return '第 '+(z+1)+' 區'}};
-/* v24.4 首領裝備製作：同區首領印記 10＋礦石 8＋獸材 4＋金幣（基礎價×部位係數×1.5）。成品最低稀有；品質權重 BCW6 見下。
+/* v24.4 首領裝備製作：同區首領印記 30＋礦石 8＋獸材 4＋金幣（基礎價×部位係數×1.5）。成品最低稀有；品質權重 BCW6 見下。
    類型＝craftKs6()、等級＝該素材區域內且通過 craftLvOk6（不超過角色等級、進階專屬類型 Lv.30 起）、素材區域必須已解鎖；全部由 ACT.bcraft6 重新驗證 */
-const BCN6={mark:10,ore:8,beast:4};
+const BCN6={get mark(){return typeof AUTH!=='undefined'&&AUTH.historical?10:30},ore:8,beast:4};
 /* 品質權重（%）：首領掉落表 V6.DROP[2].r＝[5,25,40,23,6.5,0.5]。排除普通、精良後直接正規化會是 57.1／32.9／9.29／0.71，單件傳說、神話機率比首領掉落高 43%，
    且成品可指定類型；採保守方案：傳說、神話取首領表的一半（3.25／0.25），其餘依 40：23 分給稀有、史詩並取整 */
 const BCW6=[0,0,61.5,35,3.25,.25];
@@ -436,7 +439,7 @@ newGame=function(name,cls,sex){_newGame6(name,cls,sex);S.gear=[];S.eq={main:null
 MV.altar=function(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`<span class="subl" style="color:#c2410c">⚠ 本週霧淵首領特性【${t.n}】${t.d}</span>`}catch(e){}
   const z=Math.min(9,i),ss=zoneSets(z).map(id=>SETX[id].n).join('、');return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`${tr}<span class="subl">◆ 首領裝備可能帶套裝：${ss}</span>`}</div>`}).join('');
   const ft=fortune(),FI=FORT[ft&&ft.k];
-  return{t:'星象台',b:npcSay('npc_oracle','占星師',FI?`今天的星象是【${FI.n}】。${FI.say}`:'星辰不賣裝備，只告訴你去哪裡找。……要看看今天的星象嗎？')+`<div class="gsec"><b>今日星象</b>${FI?`<span class="subl">✦ ${FI.n}：${FI.d}（今天有效）</span>`:`<span class="sub">每天免費占卜一次，抽一個整天有效的祝福。</span><button class="btn pri" data-a="fortune">占卜今天的星象</button>`}</div>`+rows}};
+  return{t:'星象台',b:npcSay('npc_oracle','占星師',FI?`今天的星象是【${FI.n}】。${FI.say}`:'星辰不賣裝備，只告訴你去哪裡找。……要看看今天的星象嗎？')+`<div class="gsec"><b>今日星象</b>${FI?`<span class="subl">✦ ${FI.n}：${FI.d}（今天有效）</span>`:ft?'<span class="sub">本日占卜已使用；舊星象已停用，明日可再次占卜。</span>':`<span class="sub">每天免費占卜一次，抽一個整天有效的祝福。</span><button class="btn pri" data-a="fortune">占卜今天的星象</button>`}</div>`+rows}};
 
 /* 舊獎勵的強化石、星塵：換成目前所在區的強化石／魔晶 */
 const _addItem6=addItem;
@@ -447,13 +450,14 @@ const POTOLD={pot:'hp',pot2:'hp',pot3:'hp',eth:'mp',eth2:'mp'};
 function potList(kind){const fx=CONSK[kind];if(!S||!fx)return [];return Object.keys(S.items||{}).filter(k=>S.items[k]>0&&ITEMS[k]&&ITEMS[k].v6&&ITEMS[k].use&&ITEMS[k].use.v6===fx)}
 function potCount(kind){return potList(kind).reduce((a,k)=>a+S.items[k],0)}
 function potBest(kind){return potList(kind).sort((a,b)=>(ITEMS[b].use.v||0)-(ITEMS[a].use.v||0))[0]||null}
-function potShop(kind){return consId(zoneOf(S?S.lv:1),{hp:1,mp:2,clean:3,shield:4}[kind]||1)}
+/* v24.5：新藥品與補給依已解鎖區域，角色等級不代表區域進度。 */
+function potShop(kind){const zs=S?gemZones6():[0],z=typeof AUTH!=='undefined'&&AUTH.historical?zoneOf(S?S.lv:1):zs.length?zs[zs.length-1]:0;return consId(z,{hp:1,mp:2,clean:3,shield:4}[kind]||1)}
 function itemCount(id){return POTOLD[id]?potCount(POTOLD[id]):((S&&S.items[id])||0)}
 addItem=function(id,n){if(id==='stone'&&S)id=matId(zoneOf(S.lv),5);else if(id==='dust'&&S&&n>0){id=matId(zoneOf(S.lv),3);n=Math.max(1,Math.ceil(n/10))}
   else if(POTOLD[id]&&S){const kind=POTOLD[id];if(n>0)id=potShop(kind);else{let left=-n;for(const k of potList(kind).sort((a,b)=>(ITEMS[a].use.v||0)-(ITEMS[b].use.v||0))){const t=Math.min(left,S.items[k]);_addItem6(k,-t);left-=t;if(!left)break}return}}
   return _addItem6(id,n)};
 /* 舊存檔裡的舊版藥水換成新版 */
-function migratePots6(){if(!S||!S.items)return;for(const k of Object.keys(POTOLD)){const n=S.items[k]||0;if(n>0){delete S.items[k];_addItem6(potShop(POTOLD[k]),n)}else delete S.items[k]}}
+function migratePots6(){if(!S||!S.items)return;for(const k of Object.keys(POTOLD)){const n=S.items[k]||0;if(n>0){delete S.items[k];_addItem6(consId(zoneOf(S.lv),{hp:1,mp:2}[POTOLD[k]]),n)}else delete S.items[k]}}
 {const _ld=load;load=function(){const r=_ld.apply(this,arguments);try{migratePots6()}catch(e){}return r}}
 /* ---------- 戰鬥掛鉤（給戰鬥程式呼叫）：神話效果與套裝 4 件效果 ----------
    gearDmgMul6(o)：o={wsk:武器技能累計次數, mag:是否魔法, hpPct:自己HP比例, foeHpPct, foe:{burn,slow,poison,debuff}}，回傳傷害倍率
