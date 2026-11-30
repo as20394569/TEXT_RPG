@@ -119,14 +119,20 @@ function inPage(MKJ) {
       T('(10) buyGear：低等專屬模板不賣、不扣錢；Lv.30 專屬與一般模板可買', mid[0] === g0 && mid[1] === n1 && S.gear.length === n1 + 6 && S.gold < g0 && S.gear.slice(n1).every(g => eqGenOk6(g.k, g.lv)), [mid, S.gear.length - n1]);
       /* craft6：製作等級＝角色等級 */
       const res = [];
-      for (const k of ADVK) for (const lv of [29, 30]) {
+      /* v24.3：製作類型必須屬於目前職業可用類型（由 craft6 驗證），所以每種專屬類型用對應的進階職業測；他職一律拒絕 */
+      const jobOf = k => Object.keys(JOBS).find(key => { reset(JOBS[key].cls); setJob(key, 30); return craftKs6().includes(k) });
+      for (const k of ADVK) { const jk = jobOf(k); if (!jk) { res.push([k, 'no job']); continue }
+        const ok2 = Object.keys(JOBS).find(key => { reset(JOBS[key].cls); setJob(key, 30); return !craftKs6().includes(k) });
+        reset(JOBS[ok2].cls); setJob(ok2, 30); strip(); { const c = craftCost(k, 30); S.items[c.ore] = 10; S.items[c.beast] = 10; S.gold = 1e7; SMCK = k; const n = S.gear.length; ACT.craft6(k + '|30'); if (S.gear.length !== n || S.items[c.ore] !== 10 || S.gold !== 1e7) res.push([k, 'other job crafted', ok2]) }
+        reset(JOBS[jk].cls); setJob(jk, 30);
+        for (const lv of [29, 30]) {
         strip(); S.lv = lv; const c = craftCost(k, lv); S.items[c.ore] = 10; S.items[c.beast] = 10; S.gold = 1e7; SMCK = k; const n = S.gear.length;
         try { ACT.craft6() } catch (e) { res.push([k, lv, 'throw', String(e)]) }
         const made = S.gear.length - n, used = 10 - S.items[c.ore];
         if (lv === 29 ? (made !== 0 || used !== 0 || S.gold !== 1e7) : (made !== 1 || used !== 4 || S.gear[S.gear.length - 1].id !== tplId(k, 30))) res.push([k, lv, made, used]);
-      }
-      strip(); S.lv = 29; { const c = craftCost('SWORD', 29); S.items[c.ore] = 10; S.items[c.beast] = 10; SMCK = 'SWORD'; const n = S.gear.length; ACT.craft6(); if (S.gear.length !== n + 1) res.push(['SWORD', 29]) }
-      T('(10) craft6：5 種專屬類型 Lv.29 拒絕（不扣素材與金幣）、Lv.30 成功；一般類型 Lv.29 正常', !res.length, res);
+      } }
+      reset('swordsman'); setJob('swordsman', 29); strip(); S.lv = 29; { const c = craftCost('SWORD', 29); S.items[c.ore] = 10; S.items[c.beast] = 10; SMCK = 'SWORD'; const n = S.gear.length; ACT.craft6(); if (S.gear.length !== n + 1) res.push(['SWORD', 29]) }
+      T('(10) craft6：5 種專屬類型 Lv.29 拒絕（不扣素材與金幣）、對應職業 Lv.30 成功、他職拒絕；一般類型 Lv.29 正常', !res.length, res);
       /* 起始裝備 */
       const st = [];
       for (const cls of Object.keys(CLS)) { reset(cls); const eq = Object.entries(S.eq).filter(x => x[1]); if (!eq.length || !S.gear.every(g => eqGenOk6(g.k, g.lv) && g.lv === 1 && !ADVK.includes(g.k)) || !eq.every(([sl, u]) => { const g = gearBy(u); return g && canUseType(g.k, sl) })) st.push([cls, S.gear.map(g => g.id)]) }

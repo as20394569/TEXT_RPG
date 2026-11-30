@@ -117,7 +117,7 @@ ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toas
     const pr=NPC8CFG.food.ingDrop[rk==='R'?'E':rk]||0;if(Math.random()<pr){const ig=NPC8CFG.ing[Math.floor(Math.random()*NPC8CFG.ing.length)][0];addItem(ig,1);try{(B.tot&&B.tot.got||[]).push(inm8(ig))}catch(e){}}}}catch(e){console.error(e)}return r}}
 
 /* ============================== 巴爾德：製作訂單 ============================== */
-const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||N.ord.wk!==wk){const z=zoneOf(S.lv),r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
+const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||N.ord.wk!==wk){/* v24.3：訂單區域不超過已解鎖的最高區域（等級超前但尚未通關前一區時，不再要求拿不到的素材與裝備） */let z=zoneOf(S.lv);try{const zs=gemZones6();z=Math.min(z,zs[zs.length-1]||0)}catch(e){}const r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
     const L=[{t:'mat',k:mats[Math.floor(r()*mats.length)],n:C.matN},{t:'gear',r:0,n:C.normalN},{t:'gear',r:2,n:C.rareN}].slice(0,C.perWeek).map((o,i)=>Object.assign(o,{id:wk+'-'+i,z,done:0}));N.ord={wk,list:L}}return N.ord};
 const ordGear8=o=>{const eqd=Object.values(S.eq);return S.gear.filter(g=>g.r===o.r&&zoneOf(g.lv)===o.z&&!g.lock&&!g.bind&&!eqd.includes(g.u)&&!g.shop8&&!g.craft8).sort((a,b)=>gearSell(a)-gearSell(b))};
 function ordValue8(o){const C=NPC8CFG.order;if(o.t==='mat')return Math.round((ITEMS[o.k].sell||0)*o.n*C.goldMul);const gs=ordGear8(o).slice(0,o.n);return gs.length<o.n?null:Math.round(gs.reduce((a,g)=>a+gearSell(g),0)*C.goldMul)}
