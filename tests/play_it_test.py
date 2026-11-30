@@ -573,6 +573,53 @@ async def browser(srv):
             except Exception as e: rec('10 瀏覽器：戰鬥中重新整理→鏡像恢復並播完、無 JS 錯誤', False, {'exception': repr(e)[:300], 'tb': traceback.format_exc()[-600:]})
         else: rec('10 瀏覽器：戰鬥中重新整理→鏡像恢復並播完、無 JS 錯誤', False, 'skipped: case 9 setup failed')
 
+    # 11：全新角色第一場戰鬥，玩家在戰鬥中用真實點擊按「加速」「自動」（不預設 fixture），必須能打完
+    async with page(seed=12) as pg:
+        K = '11 瀏覽器：新角色第一場戰鬥中點加速＋自動→不卡住、打完結算'
+        try:
+            n = 'pitnew'; ip = '10.78.0.2'
+            c, j, _ = srv.post('/api/acc/register', {'name': n, 'pw': 'secret1', 'data': code({'name': n, 'lv': 1, 'v': 3})}, ip); tok = j['token']
+            await pg.evaluate("([api,n,tk])=>{localStorage.setItem('ao_api',api);const m=document.getElementById('maint');if(m)m.remove();MAINT=false;window.confirm=()=>true;MUTE=true;ACC={n,tk,ts:0,dirty:0};accStore();ONL.cfg=null;onlCfg(true)}", [srv.api, n, tok])
+            await until(pg, "()=>AUTH.mode==='create'", 25)
+            await pg.evaluate("()=>{ACT.pickCls('mage')}"); await pg.fill('#nm', '新手'); await pg.evaluate("()=>ACT.start()")
+            await until(pg, "()=>AUTH.on&&S&&S.name==='新手'", 25); await until(pg, RUN_DONE, 15)
+            NOAUTO = DRIVE.replace("if(B){if(!B.auto&&!(L.auto&&now-L.auto<4000)){L.auto=now;ACT.rtAuto()}return 'battle'}", "if(B)return 'battle';")
+            for _ in range(80):
+                await pg.evaluate(NOAUTO); await pg.wait_for_timeout(250)
+                if not await pg.evaluate("()=>!!STORY||!!MODAL"): break
+            pre = await pg.evaluate("()=>({story:!!STORY,modal:MODAL&&MODAL.k||null,tip:!!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden),st:AUTH.st})")
+            await pg.evaluate("()=>{ACT.tab('adv')}"); await pg.wait_for_timeout(500)
+            pre['btns'] = await pg.evaluate("()=>[...new Set([...document.querySelectorAll('#main [data-a]')].map(b=>b.dataset.a))].join(',')")
+            try: await pg.click('#main [data-a="startRun"]', timeout=4000)
+            except Exception as e: pre['click_err'] = repr(e)[:120]
+            started = await until(pg, "()=>!!AUTH.pr", 20)
+            pre['after'] = await pg.evaluate("()=>({pr:!!AUTH.pr,RUN:!!RUN,B:!!B,st:AUTH.st})")
+            inb = False; t0 = time.time()
+            while time.time() - t0 < 90:
+                await pg.evaluate(NOAUTO)
+                if await pg.evaluate("()=>!!(B&&B.rt&&document.querySelector('#xspd')&&document.querySelector('#xspd').offsetParent)&&!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden)&&!STORY&&!MODAL"): inb = True; break
+                await pg.wait_for_timeout(300)
+            clicks = []
+            if inb:
+                for sel in ('#xspd', '#xspd', '#xauto'):
+                    try: await pg.click(sel, timeout=3000); clicks.append(sel)
+                    except Exception as e: clicks.append(sel + ' ERR ' + repr(e)[:80])
+                    await pg.wait_for_timeout(400)
+            st1 = await pg.evaluate("()=>({auto:!!(B&&B.auto),spd:S.rtSpd,B:!!B})")
+            tl = []
+            for _ in range(24):
+                tl.append(await pg.evaluate("()=>[B&&B.rt?+B.rt.t.toFixed(1):null,!!(B&&B.auto),S.rtSpd||0,!!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden),AUTH.pr?[AUTH.pr.k,AUTH.pr.q.length,AUTH.pr.pend.length,!!AUTH.pr.inf,AUTH.pr.fail||0,AUTH.pr.end||'']:null,(document.querySelector('#xspd')||{}).textContent]"))
+                await pg.wait_for_timeout(500)
+            st1['tl'] = tl
+            done = False; t0 = time.time()
+            while time.time() - t0 < 240:
+                await pg.evaluate(NOAUTO)
+                if await pg.evaluate(RUN_DONE): done = True; break
+                await pg.wait_for_timeout(400)
+            dg = None if done else await pg.evaluate(DIAG)
+            rec(K, bool(started and inb and done and not pg.errs), {'pre': pre, 'started': started, 'in_battle': inb, 'clicks': clicks, 'after_click': st1, 'done': done, 'errs': pg.errs[:3], 'diag': dg})
+        except Exception as e: rec(K, False, {'exception': repr(e)[:300], 'tb': traceback.format_exc()[-600:]})
+
 # ================= 乾跑（現有基準即可執行） =================
 def dry(srv):
     rec('D1 伺服器啟動、/api/config sim 就緒', bool(srv.cfg and srv.cfg.get('sim')), {k: srv.cfg.get(k) for k in ('sim', 'flags') if k in srv.cfg})
