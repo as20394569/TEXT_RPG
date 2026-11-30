@@ -249,6 +249,20 @@ def epochish(d):
 def S_of(st): return json.loads(st['S']) if isinstance(st.get('S'), str) else st.get('S')
 
 # ================= 伺服器 API 案例 =================
+def cnm(srv):
+    K = 'NM 惡夢模式：未通關被擋；通關後可開始；整趟結算後等級與經驗不變、金幣增加'
+    p = P(srv, 'pitnm')
+    c0, j0, _ = p.post('/api/play/start', base=p.row()['ver'], act=['startNm', '0', 0])
+    blocked = not (c0 == 200 and (j0.get('chunk') or {}).get('view', {}).get('run'))
+    if not blocked:
+        rec(K, False, {'blocked': False, 'http': c0, 'j': str(j0)[:200]}); return
+    S0 = json.loads(p.row()['S']); cl = S0.get('cleared'); cl = (cl if isinstance(cl, list) else []) or []; cl = [1] + cl[1:]
+    p.fixture({'cleared': cl if not isinstance(S0.get('cleared'), dict) else dict(S0['cleared'], **{'0': 1})})
+    r0 = json.loads(p.row()['S'])
+    p.start(act=('startNm', '0', 0)); ch = p.drive()
+    r1 = json.loads(p.row()['S']); st = ch.get('settled') or {}
+    rec(K, bool(st) and r1.get('lv') == r0.get('lv') and r1.get('exp') == r0.get('exp') and (r1.get('st') or {}).get('kills', 0) > (r0.get('st') or {}).get('kills', 0),
+        {'blocked_before_clear': blocked, 'end': ch.get('end'), 'lv': [r0.get('lv'), r1.get('lv')], 'exp': [r0.get('exp'), r1.get('exp')], 'gold': [r0.get('gold'), r1.get('gold')], 'kills': [(r0.get('st') or {}).get('kills'), (r1.get('st') or {}).get('kills')], 'hp': r1.get('hp')})
 def c1(srv):
     K = '1 完整探索：settled 一次、ver+1、帳本、play_runs 清空、settled S＝chars.S'
     p = P(srv, 'pit1'); r0 = p.row(); L0 = p.ledger()
@@ -647,13 +661,13 @@ def dry(srv):
 
 # ================= 主程式 =================
 def main():
-    sel = set(int(a) if a.isdigit() else a.upper() for a in ARGS) if ARGS else set(range(1, 11)) | {'R1', 'R2', 'R3'}
+    sel = set(int(a) if a.isdigit() else a.upper() for a in ARGS) if ARGS else set(range(1, 11)) | {'R1', 'R2', 'R3', 'NM'}
     srv = Srv(PORT, 'main')
     try:
         if DRY:
             case('D 乾跑', dry, srv)
         else:
-            api = [(i, f) for i, f in ((1, c1), (3, c3), (4, c4), (5, c5), (7, c7), (8, c8), (2, c2), ('R1', r1), ('R2', r2), ('R3', r3)) if i in sel]
+            api = [(i, f) for i, f in ((1, c1), (3, c3), (4, c4), (5, c5), (7, c7), (8, c8), (2, c2), ('R1', r1), ('R2', r2), ('R3', r3), ('NM', cnm)) if i in sel]
             with ThreadPoolExecutor(max(1, PAR)) as ex:
                 list(ex.map(lambda x: case(f'{x[0]} (案例整體)', x[1], srv), api))
             if 6 in sel: case('6 (案例整體)', c6, srv)

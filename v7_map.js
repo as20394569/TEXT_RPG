@@ -61,7 +61,7 @@ function summon7(f){if(!B||!B.rt||!f||f.kind!=='boss'||f.mid7||f.hp<=0||!RUN||RU
   (B.adds||[]).forEach((f,i)=>{if(f.hp<=0&&!f.spoiled&&!f.summon7){swapFoe(i);try{spoil()}catch(e){}B.spoiled=1;swapFoe(i)}});
   const last=!!RUN&&!RUN.tower&&!RUN.trial&&RUN.step===RUN.nodes.length-1&&!(B.adds||[]).some(f=>f.hp>0);
   const r=_w.apply(this,arguments);
-  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=Math.round(expBase6(lo)*2),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
+  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(lo)*2),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
     if(RUN.dg){const D=DG[RUN.dg.d];if(D&&RUN.dg.k===D.segs.length-1)dgChest7()}save();render()}
   return r}}
 

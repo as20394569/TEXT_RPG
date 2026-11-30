@@ -1087,7 +1087,7 @@ def _title_spec():
     return ach, srv
 TITLE_ACH, TITLE_SRV = _title_spec()
 def title_ok_ach(t):
-    return isinstance(t, str) and bool(TID_RE.fullmatch(t)) and t not in TITLE_SRV and (TITLE_ACH is None or t in TITLE_ACH)
+    return isinstance(t, str) and bool(TID_RE.fullmatch(t)) and t not in TITLE_SRV and (TITLE_ACH is None or t in TITLE_ACH or bool(re.fullmatch(r'nmz\d{1,2}', t)))   # nmz*＝惡夢征服稱號（V7.7 新增，舊 spec 檔沒有也可發放）
 def titles_from_S(c, aid, S):
     """正式角色資料的成就 → 帳號稱號（INSERT OR IGNORE：新增的才寫入，已有的保留最早取得時間）"""
     ach = S.get('ach') if isinstance(S, dict) else None
@@ -1396,7 +1396,7 @@ def tb_cost(steps):
 def need_auth_flag():
     need(flags().get('auth'), 403, 'feature off')
 # ---------- 探索票券：開始探索／副本／試煉前才發種子；票券存在伺服器，重新整理或換裝置都拿回同一張 ----------
-RUNSTART = {'startRun', 'startDg', 'startTower', 'trial', 'nstStart'}
+RUNSTART = {'startRun', 'startNm', 'startDg', 'startTower', 'trial', 'nstStart'}
 def char_ticket(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     with acc_lock(me['id']):

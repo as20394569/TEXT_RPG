@@ -100,7 +100,8 @@ let DROPS6=[];
 const GDROP6={N:12,E:40,RARE:60,MID:50,B:70,CHEST:80,EVT:40,CURSE:40};
 /* 依掉落機率表產生裝備（rank: N 普通 E 精英 B 首領＝稀有度表）。opt.p＝掉落機率%（預設依 rank），opt.extra＝額外判定次數（終局難度用），opt.force＝必掉（只給任務固定獎勵用） */
 function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const p=opt.p!=null?opt.p:GDROP6[rank]!=null?GDROP6[rank]:GDROP6.N,got=[];let n=0;const tries=1+(opt.extra||0);for(let i=0;i<tries;i++)if(opt.force||Math.random()*100<p)n++;
-  for(let i=0;i<n;i++){const glv=rank==='B'?lv:Math.max(1,Math.min(100,lv+R(-2,2))),k=pickDrop6();let r=rollRar6(rank,opt.bonus);if(opt.rar)r=Math.max(r,{N:0,U:1,R:2,E:3}[opt.rar]||0);
+  for(let i=0;i<n;i++){const glv=rank==='B'?lv:Math.max(1,Math.min(100,lv+R(-2,2))),k=pickDrop6();let r=rollRar6(rank,opt.bonus);if(opt.nmUp&&r<2&&Math.random()*100<opt.nmUp)r=2;   /* 惡夢首領：稀有以上機率 +2 個百分點 */
+    if(opt.rar)r=Math.max(r,{N:0,U:1,R:2,E:3}[opt.rar]||0);
     const g=genGear(k,glv,r);if(rank==='B'&&slotsOfType(k).some(s=>SETSL.has(s))&&Math.random()<.2)g.set=pick(zoneSets(zoneOf(lv)));
     bagAdd(g);got.push(g);if(r>=2||g.set)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`)}
   lootMat6(lv,rank);return got}

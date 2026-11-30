@@ -442,24 +442,24 @@ function gearDrop6(L,rk,got,opt){try{if(typeof dropGear6==='function'){const gs=
   if(typeof rollGear==='function'&&typeof GEAR!=='undefined'&&Math.random()*100<(opt&&opt.p!=null?opt.p:({N:12,E:40,B:70}[rk]||12))||(opt&&opt.force)){try{const g=rollGear(dropTier(RUN.area),rk==='B'?2:rk==='E'?1:0);got.push(gearName(g));return 1}catch(e){}}return 0}
 function zst6(z){S.z6=S.z6||{};return S.z6[z]||(S.z6[z]={ex:0,kN:0,kE:0,kB:0,ch:0,ga:0})}
 function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind==='elite'?'E':'N'),T=B.tot||(B.tot={exp:0,gold:0,got:[],names:[]}),got=T.got,s=stats();
-  const row=MLV6(L),R=RANK6[rk],xm=(B.nm?2.5:1)*(B.xmul||1),z=zoneOf6();
+  const row=MLV6(L),R=RANK6[rk],xm=(B.xmul||1),z=zoneOf6();   /* V7.7 惡夢重開：不給經驗、金幣 ×1.2、裝備掉落 +1（普通）／+2（精英、首領）個百分點 */
   const dgD=RUN&&RUN.dg?(RUN.dg.diff||0):0,dgK=[1,1.25,1.6][dgD]||1;   /* V7.7：困難／煉獄副本 EXP、金幣 ×1.25／×1.6，另有額外裝備掉落判定 */
   const EL=RUN&&RUN.tower?Math.min(L,S.lv+3):L;   /* V7.7：霧淵怪物等級固定，EXP 最多以「玩家等級＋3」計算，防止低等刷高層 */
-  const exp=Math.round(expBase6(EL)*dgK*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(L)*(1+(s.EXP||0)/100));
-  const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?2.5:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
+  const exp=B.nm?0:Math.round(expBase6(EL)*dgK*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(L)*(1+(s.EXP||0)/100));
+  const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?1.2:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
   S.gold+=gold;T.exp+=exp;T.gold+=gold;T.names.push(B.name);
   if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),1,got);if(bs)give6(zmat6(z,5),1,got)}
   if(Math.random()<.04)give6(zcons6(z,0),1,got);
   if(B.id!=='shadow'&&!(RUN&&RUN.trial)){const dr=RUN&&RUN.tower?'tower':RUN&&RUN.dg?'dg':'field';
     /* 裝備掉落機率：稀有怪（含寶物守衛）60%（精英表）、中段／末段強敵 50%、其他首領（區域首領、副本各區首領、塔）70%、精英 40%、普通 12%；不再有必掉與保底 */
-    const gp=B.rare6||B.hoard&&rk!=='B'?GDROP6.RARE:rk==='B'?(B.mid7?GDROP6.MID:GDROP6.B):GDROP6[rk]!=null?GDROP6[rk]:GDROP6.N;
-    gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z});
+    const gp=(B.rare6||B.hoard&&rk!=='B'?GDROP6.RARE:rk==='B'?(B.mid7?GDROP6.MID:GDROP6.B):GDROP6[rk]!=null?GDROP6[rk]:GDROP6.N)+(B.nm?(rk==='N'&&!B.rare6&&!B.hoard?1:2):0);
+    gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z,nmUp:bs&&B.nm?2:0});
     if(B.bonusGear6)gearDrop6(L,'N',got,{p:GDROP6.CURSE,nomul:1,zone:z});
     if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})
     if(dgD&&Math.random()<[0,.25,.5][dgD])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})}
   if(B.bonus6){const b=B.bonus6;if(b.mat!=null)give6(zmat6(z,b.mat),b.n||1,got)}
   got.push(...liveDrop(bs));
-  track('kill',B.id);S.st.kills++;if(S.dex){S.dex.m[B.id]=(S.dex.m[B.id]||0)+1}if(bs&&B.nm)S.st.nmboss=(S.st.nmboss||0)+1;
+  track('kill',B.id);S.st.kills++;if(S.dex){S.dex.m[B.id]=(S.dex.m[B.id]||0)+1}if(bs&&B.nm){S.st.nmboss=(S.st.nmboss||0)+1;if(!m.field&&RUN&&!RUN.trial&&!RUN.tower&&!RUN.dg){S.nmc=S.nmc||{};S.nmc[RUN.area]=1}}
   if(!(RUN&&(RUN.tower||RUN.trial))){const Z=zst6(z);if(rk==='B')Z.kB++;else if(rk==='E')Z.kE++;else Z.kN++}
   if(bs&&B.id!=='shadow'&&!(RUN&&RUN.trial)){const rec=(S.brec6=S.brec6||{})[B.id]||(S.brec6[B.id]={w:0,t:null,dm:null}),t=Math.round((B.rt?B.rt.t:B.turn*3)*10)/10,dm=B.dmgT6||0;rec.w++;rec.t=rec.t==null?t:Math.min(rec.t,t);rec.dm=rec.dm==null?dm:Math.min(rec.dm,dm)}
   const fld=!!m.field;if(bs&&!fld&&!RUN.trial&&!RUN.tower){S.cleared[RUN.area]=1;track('boss',B.id);sys(`${S.name} 討伐了首領【${m.n}】！`)}}

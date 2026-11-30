@@ -1770,6 +1770,106 @@
    "tradable": false,
    "bonus": "none",
    "ach_reward": ""
+  },
+  {
+   "id": "nmz0",
+   "name": "惡夢・微風草原征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗微風草原的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz1",
+   "name": "惡夢・迷霧森林征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗迷霧森林的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz2",
+   "name": "惡夢・廢棄礦坑征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗廢棄礦坑的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz3",
+   "name": "惡夢・霜雪山脈征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗霜雪山脈的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz4",
+   "name": "惡夢・黑霧要塞征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗黑霧要塞的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz5",
+   "name": "惡夢・灰石街道征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗灰石街道的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz6",
+   "name": "惡夢・王都地下書庫征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗王都地下書庫的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz7",
+   "name": "惡夢・龍之山谷征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗龍之山谷的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz8",
+   "name": "惡夢・地下裂谷征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗地下裂谷的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "nmz9",
+   "name": "惡夢・古城征服者",
+   "category": "討伐",
+   "condition": "在惡夢模式擊敗古城的首領",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }
