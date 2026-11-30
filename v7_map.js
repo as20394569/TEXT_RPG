@@ -61,7 +61,7 @@ function summon7(f){if(!B||!B.rt||!f||f.kind!=='boss'||f.mid7||f.hp<=0||!RUN||RU
   (B.adds||[]).forEach((f,i)=>{if(f.hp<=0&&!f.spoiled&&!f.summon7){swapFoe(i);try{spoil()}catch(e){}B.spoiled=1;swapFoe(i)}});
   const last=!!RUN&&!RUN.tower&&!RUN.trial&&RUN.step===RUN.nodes.length-1&&!(B.adds||[]).some(f=>f.hp>0);
   const r=_w.apply(this,arguments);
-  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(lo)*2),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
+  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(lo)*2*(RUN.dg?([.5,.6,.8][RUN.dg.diff||0]||.5):1)),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
     if(RUN.dg){const D=DG[RUN.dg.d];if(D&&RUN.dg.k===D.segs.length-1)dgChest7()}save();render()}
   return r}}
 
@@ -94,7 +94,7 @@ DG.length=0;DG.push({id:'D01',n:'深林礦脈',d:'從迷霧森林走進廢棄礦
   {id:'D03',n:'龍谷之路',d:'沿灰石街道穿過地下書庫，直到龍之山谷。',segs:[5,6,7]},{id:'D04',n:'裂谷古城',d:'下到地下裂谷，再走進古城。',segs:[8,9]});
 for(const k in DGX)delete DGX[k];
 const dgLv7=d=>ZN6[DG[d].segs[DG[d].segs.length-1]].hi;
-{const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;if(k===0&&(S.lv<dgLv7(d)||!D.segs.every(areaOpen6))){toast(`需要 Lv.${dgLv7(d)}，並開放所有路線上的地圖`);return}return _sd.apply(this,arguments)}}
+{const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;if(S.lv<dgLv7(d)||!D.segs.every(i=>S.cleared&&S.cleared[i])){toast(`需要 Lv.${dgLv7(d)}，並先在主線區域通關路線上的所有地圖`);return}   /* v22.5：副本不推進主線，路線上的地區必須先在冒險地點通關 */return _sd.apply(this,arguments)}}
 dgEnter=function(){const o=RUN,D=dgOf(),nk=o.dg.k+1,na=D.segs[nk];track('run');
   RUN={dg:{diff:o.dg.diff||0}};startRun(na,o.nm);if(!RUN)return;RUN.loot=o.loot;RUN.dg={d:o.dg.d,k:nk,depth:(o.dg.depth||0)+1,diff:o.dg.diff||0};save();render();toast(`第 ${nk+1} 區：${AREAS[na].n}`)};
 dgNext=function(){if(!RUN||!RUN.dg||B||!dgCanGo())return;dgEnter()};
@@ -105,8 +105,9 @@ const BAL7={B:{hp:.55,atk:.8},E:{hp:.75,atk:1}};
 /* 通關寶箱：最後首領額外裝備判定 1 次（80%，首領稀有度表）、首領印記 2、金幣基準 ×10 */
 function dgChest7(){const z=zoneOf6(),L=ZN6[z].hi,got=[];gearDrop6(L,'B',got,{p:GDROP6.CHEST,zone:z});give6(zmat6(z,5),2,got);const g=MLV6(L)[12]*10;S.gold+=g;RUN.loot.gold+=g;RUN.loot.items.push(...got);
   RUN.view.text=(RUN.view.text||'')+`<br>副本寶箱：${g} G${got.length?'、'+got.join('、'):''}。`}
-vDg=function(){return DG.map((D,d)=>{const lv=dgLv7(d),ok=S.lv>=lv&&D.segs.every(areaOpen6);
-  return `<div class="panel area" style="border-color:var(--exp)">${art('area_'+AREAS[D.segs[D.segs.length-1]].id,D.n)}<div class="row"><h3 class="grow">${D.n}</h3><span class="tag red">大型副本</span></div><p class="sub">${D.d}</p>
+vDg=function(){return DG.map((D,d)=>{const lv=dgLv7(d),ok=S.lv>=lv&&D.segs.every(i=>S.cleared&&S.cleared[i]),wk=(S.wk&&S.wk.w===abW()&&S.wk.dgf)||{};
+  return `<div class="panel area" style="border-color:var(--exp)">${art('area_'+AREAS[D.segs[D.segs.length-1]].id,D.n)}<div class="row"><h3 class="grow">${D.n}</h3><span class="tag red">大型副本</span><span class="tag">刷裝備</span></div><p class="sub">${D.d}</p>
+  <p class="sub">刷裝備用：經驗較少（普通 ×0.5、困難 ×0.6、煉獄 ×0.8），不推進主線。每週首次通關各難度另送強化石（普通 3、困難 5、煉獄 8）${[0,1,2].map(i=>wk[d+':'+i]?`　<span class="tag ok">${DGDN[i]}本週已領</span>`:'').join('')}</p>
   <p class="sub">${D.segs.map(i=>AREAS[i].n).join(' → ')}・共 ${D.segs.length*8} 格・最終首領 ${MOBS[AREAS[D.segs[D.segs.length-1]].boss].n}</p>
   <div class="lbl">難度</div><div class="chips">${DGDN.map((n,i)=>`<button class="chip ${Math.min(DGDIFF,dgMax(d))===i?'on':''}" data-a="dgDiff" data-v="${i}" ${i>dgMax(d)?'disabled':''}>${n}${i>dgMax(d)?' 🔒':''}</button>`).join('')}</div>
-  ${ok?`<button class="btn pri big" data-a="startDg" data-v="${d}:0">進入副本</button>`:`<p class="sub">需要 Lv.${lv}，並開放 ${D.segs.map(i=>AREAS[i].n).join('、')}</p>`}</div>`}).join('')};
+  ${ok?`<button class="btn pri big" data-a="startDg" data-v="${d}:0">進入副本</button>`:`<p class="sub">需要 Lv.${lv}，並先在主線區域通關 ${D.segs.map(i=>AREAS[i].n).join('、')}</p>`}</div>`}).join('')};
