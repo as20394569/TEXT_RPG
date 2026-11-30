@@ -85,8 +85,15 @@ function bagAdd(g){if(!S.gbox)S.gbox=[];if(S.gear.length>=100){S.gbox.push(g);re
 function gearLvNow(){let L=S.lv;try{if(B&&B.L)L=B.L;else if(RUN&&AREAS[RUN.area]&&AREAS[RUN.area].base)L=Math.max(AREAS[RUN.area].base,Math.min(S.lv,AREAS[RUN.area].base+9))}catch(e){}return Math.max(1,Math.min(100,L+R(-2,2)))}
 /* 掉落池：全職業均等（22 種，雙手劍由狂戰士使用） */
 const DROP_EQK=EQK.slice();
-function pickDrop6(){return pick(DROP_EQK)}
-function pickType6(){if(Math.random()<.8){const J=jobEq(),c=[TYK[J.main],'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'];if(!['空','占用'].includes(J.off))c.push(TYK[J.off]);return pick(c)}return pick(DROP_EQK)}
+/* v24.0.1 最低生成等級：5 種進階專屬類型（巨斧、匕首、短杖、咒術書、戰錘）Lv.30 起才生成，且只在「已完成轉職」後進入隨機掉落池；其餘 17 種 Lv.1～100。
+   有效生成模板 17×100＋5×71＝2055。只限制「新生成」，既有的低等專屬裝備照常讀取、顯示、穿戴、出售、分解、交易。 */
+const EQMIN6={AXE:30,DAGGER:30,WAND:30,BOOK:30,MACE:30};
+const eqMin6=k=>EQMIN6[k]||1;
+const eqGenOk6=(k,lv)=>!!V6.EQ[k]&&lv>=eqMin6(k)&&lv<=100;
+/* 掉落池：先決定最終裝備等級（含 ±2 浮動），再依等級與轉職狀態建立合法類型池，池內等機率；抽取仍是一次亂數 */
+function dropPool6(lv){const adv=!!(S&&S.adv);return DROP_EQK.filter(k=>!EQMIN6[k]||(adv&&lv>=EQMIN6[k]))}
+function pickDrop6(lv){return pick(dropPool6(lv==null?1:lv))}
+function pickType6(){if(Math.random()<.8){const J=jobEq(),c=[TYK[J.main],'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'];if(!['空','占用'].includes(J.off))c.push(TYK[J.off]);return pick(c)}return pick(dropPool6(S?S.lv:1))}
 /* 幸運：每點總 LUK 讓稀有以上（index 2..5）權重 +0.2%，上限 +20%；與裝備「掉寶」、運勢 ×1.3 相乘後重新正規化。權重 0 的稀有度維持 0；不影響掉落機率 */
 const luckUp6=()=>{try{return 1+Math.min(20,Math.max(0,((S&&stats().A||{}).LUK||0)*.2))/100}catch(e){return 1}};
 function rollRar6(rank,bonus){const row=V6.DROP[{N:0,E:1,B:2}[rank]||0].r.slice();let up=(1+Math.min(20,(S?stats().DROP:0))/100)*(S?luckUp6():1);if(S&&typeof fortK==='function'&&fortK('drop'))up*=1.3;if(bonus)up*=bonus;for(let i=2;i<6;i++)row[i]*=up;const tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw;for(let i=0;i<6;i++){x-=row[i];if(x<0)return i}return 0}
@@ -96,7 +103,7 @@ let DROPS6=[];
 const GDROP6={N:12,E:40,RARE:60,MID:50,B:70,CHEST:80,EVT:40,CURSE:40};
 /* 依掉落機率表產生裝備（rank: N 普通 E 精英 B 首領＝稀有度表）。opt.p＝掉落機率%（預設依 rank），opt.extra＝額外判定次數（終局難度用），opt.force＝必掉（只給任務固定獎勵用） */
 function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const p=opt.p!=null?opt.p:GDROP6[rank]!=null?GDROP6[rank]:GDROP6.N,got=[];let n=0;const tries=1+(opt.extra||0);for(let i=0;i<tries;i++)if(opt.force||Math.random()*100<p)n++;
-  for(let i=0;i<n;i++){const glv=rank==='B'?lv:Math.max(1,Math.min(100,lv+R(-2,2))),k=pickDrop6();let r=rollRar6(rank,opt.bonus);if(opt.nmUp&&r<2&&Math.random()*100<opt.nmUp)r=2;   /* 惡夢首領：稀有以上機率 +2 個百分點 */
+  for(let i=0;i<n;i++){const glv=rank==='B'?lv:Math.max(1,Math.min(100,lv+R(-2,2))),k=pickDrop6(glv);let r=rollRar6(rank,opt.bonus);if(opt.nmUp&&r<2&&Math.random()*100<opt.nmUp)r=2;   /* 惡夢首領：稀有以上機率 +2 個百分點 */
     if(opt.rar)r=Math.max(r,{N:0,U:1,R:2,E:3}[opt.rar]||0);
     const g=genGear(k,glv,r);if(rank==='B'&&slotsOfType(k).some(s=>SETSL.has(s))&&Math.random()<.2)g.set=pick(zoneSets(zoneOf(lv)));
     bagAdd(g);got.push(g);if(r>=2||g.set)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`)}
@@ -106,9 +113,9 @@ function lootMat6(lv,rank){const z=zoneOf(lv),add=(k,n)=>{if(n>0)addItem(matId(z
 function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2;let n=1;if(Math.random()*100<stats().MAT)n++;addItem(matId(z,k),n);return [matId(z,k),n]}
 /* 舊程式的掉寶入口：保留名字，改用新規則 */
 /* 舊入口；p（%）有給時先判定一次掉落，沒掉回傳 null */
-function rollGear(tier,minR,bonus,hard,p){if(p!=null&&!(Math.random()*100<p))return null;const r=Math.max(minR||0,rollRar6('N',bonus)),g=genGear(pickDrop6(),gearLvNow(),r);bagAdd(g);if(r>=2)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`);return g}
+function rollGear(tier,minR,bonus,hard,p){if(p!=null&&!(Math.random()*100<p))return null;const r=Math.max(minR||0,rollRar6('N',bonus)),lv0=gearLvNow(),g=genGear(pickDrop6(lv0),lv0,r);bagAdd(g);if(r>=2)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`);return g}
 /* 依正式樣板 ID 發放一件裝備；ID 不是正式樣板時回傳 null，不會隨機產生 */
-function addGear(id,r){const t=tplOf(id);if(!t)return null;return bagAdd(genGear(t.k,t.lv,r||0))}
+function addGear(id,r){const t=tplOf(id);if(!t||!eqGenOk6(t.k,t.lv))return null;return bagAdd(genGear(t.k,t.lv,r||0))}
 /* ---------- 數值 ---------- */
 const ENHM=p=>(V6.ENH[p]||V6.ENH[0]).m;
 function gearStat(g){gfix(g);const e=V6.EQ[g.k],o={};if(!e)return o;const m=RAR[g.r].m*ENHM(g.p);for(const k in e.st){const v=e.st[k][g.lv-1];if(v)o[k]=Math.round(v*m)}return o}
@@ -313,7 +320,7 @@ Object.assign(ACT,{
   bulkAll(){S.bulkAll=!S.bulkAll;toast(S.bulkAll?'一鍵出售／分解：包含其他職業裝備':'一鍵出售／分解：保護其他職業裝備');save();if(MODAL)drawModal();else render()},
   sellAll(v){const mx=+v||1,eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=mx&&!g.lock&&!eqd.includes(g.u)&&!g.set&&bulkOk6(g));if(!L.length){toast('沒有可賣的裝備');return}const sum=L.reduce((a,g)=>a+gearSell(g),0);if(!confirm(`賣出 ${L.length} 件，得到 ${sum} G？`))return;const ids=new Set(L.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));S.gold+=sum;toast(`賣出 ${L.length} 件，+${sum} G`);save();render()},
   sellGear(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const p=gearSell(g);S.gold+=p;S.gear=S.gear.filter(x=>x.u!==g.u);toast(`出售獲得 ${p} G`);save();closeM();render()},
-  buyGear(id){const t=tplOf(id);if(!t)return;const p=Math.round(basePrice(t.lv)*slotPm(t.k));if(S.gold<p)return;if(S.gear.length>=100){toast('背包已滿');return}S.gold-=p;const g=genGear(t.k,t.lv,0);bagAdd(g);toast(`買了 ${gearName(g)}`);save();render()},
+  buyGear(id){const t=tplOf(id);if(!t||!eqGenOk6(t.k,t.lv))return;const p=Math.round(basePrice(t.lv)*slotPm(t.k));if(S.gold<p)return;if(S.gear.length>=100){toast('背包已滿');return}S.gold-=p;const g=genGear(t.k,t.lv,0);bagAdd(g);toast(`買了 ${gearName(g)}`);save();render()},
   enh(u){const g=gearBy(+u);if(!canEnh(g)||document.querySelector('.enhfx'))return;S.gold-=enhCost(g);addItem(enhMat(g),-enhStone(g));try{track('enh')}catch(e){}
     const rate=enhRate(g),p0=g.p,ok=Math.random()*100<rate;let msg,cls;if(ok){g.p++;cls='ok';msg=`成功！+${p0} → +${g.p}`;if(g.p>=10)sys(`${S.name} 將【${tplName(g.k,g.lv)}】強化到 +${g.p}！`)}else{cls='ng';msg='失敗……強化等級沒有變'}clamp();save();enhFx(g,p0,rate,cls,msg)},
   smithOpen(v){SMSEL=+v;MODAL={k:'smith'};drawModal()},
@@ -329,7 +336,7 @@ Object.assign(ACT,{
   sockIn(v){const [u,gm]=String(v).split('|'),g=gearBy(+u);if(!g||!(S.items[gm]>0)||!ITEMS[gm]||!ITEMS[gm].gem6)return;const i=(g.sock||[]).indexOf(null);if(i<0||g.sock.includes(gm))return;g.sock[i]=gm;addItem(gm,-1);toast(`鑲上 ${ITEMS[gm].n}`);clamp();save();drawModal()},
   sockOut(v){const [u,i]=String(v).split('|'),g=gearBy(+u);if(!g||!g.sock[+i])return;const c=Math.round(gBase(g)*.2);if(S.gold<c){toast(`需要 ${c} G`);return}S.gold-=c;addItem(g.sock[+i],1);g.sock[+i]=null;clamp();save();drawModal()},
   gemMake(id){const c=gemCost();if((S.items[c.cr]||0)<3||(S.items[c.ore]||0)<2)return;addItem(c.cr,-3);addItem(c.ore,-2);addItem(id,1);toast(`做好了 ${ITEMS[id].n}`);save();drawModal()},
-  craft6(){const k=SMCK,c=craftCost(k,S.lv);if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=V6.DROP[0].r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,S.lv,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
+  craft6(){const k=SMCK,c=craftCost(k,S.lv);if(!eqGenOk6(k,S.lv)){toast(`這類裝備 Lv.${eqMin6(k)} 起才能製作`);return}if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=V6.DROP[0].r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,S.lv,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
   disSel(u){if(!confirmTap('dis'+u))return;ACT.dis(u)},
   lock(u){const g=gearBy(+u);if(!g)return;g.lock=!g.lock;save();if(MODAL)drawModal();else render()},
   dis(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const [st,cr,z]=dismantle(g);toast(`分解得到 ${ITEMS[matId(z,5)].n}×${st}${cr?'、魔晶×1':''}`);save();if(MODAL&&MODAL.k==='smith')drawModal();else{closeM();render()}},
