@@ -162,6 +162,7 @@ input,textarea{font:inherit;width:100%;padding:8px 10px;border:2px solid var(--l
 
 /* 冒險 */
 .area{position:relative;text-align:left;display:flex;flex-direction:column;gap:6px;width:100%}
+.advtabs{display:flex;gap:6px;margin:6px 0 10px;position:sticky;top:0;z-index:5;background:var(--bg,#14161f);padding:6px 0}.advtabs .chip{flex:1 1 0;min-width:0;text-align:center;padding:9px 4px;font-size:15px;font-weight:700;white-space:nowrap}.advsec[hidden]{display:none}.advtabs .chip.on{background:var(--gold,#d9ae4c);color:#1a1d2a;border-color:var(--gold,#d9ae4c)}
 .area.lock{opacity:.55}
 .pips{display:flex;gap:6px;justify-content:center}
 .pip{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:11px;color:var(--sub)}
@@ -2387,11 +2388,26 @@ setInterval(()=>{if(!S||!S.idle)return;const t=$('#idleT'),g=$('#idleG');if(!t)r
 function idleSettle(){const c=idleCalc();if(!c)return;const lv0=S.lv,gs=[];S.idle=null;gainExp(c.exp);S.gold+=c.gold;if(c.stone)addItem('stone',c.stone);if(c.pot)addItem('pot',c.pot);
   const nG=idleRoll(c.kills,.014,8),nR=c.eff>=.6?idleRoll(Math.floor(c.h),1/3,4):0;
   for(let i=0;i<nG;i++){const g=rollGear(AREAS.indexOf(c.a),0);gs.push(g)}for(let i=0;i<nR;i++)gs.push(rollGear(AREAS.indexOf(c.a),2));DROPS=[];IDLERES={c,lv0,lv1:S.lv,gs};save();openM('idleRes')}
-function vAreas(){return `<h2>選擇冒險地點</h2>`+vIdle()+vDg()+AREAS.map((a,i)=>{const open=typeof areaOpen6==='function'?areaOpen6(i):S.main.ch>=i,bossOn=bossReady(i);
-  return `<div class="panel area ${open?'':'lock'}">${art('area_'+a.id,a.n)}
-  <div class="row"><h3 class="grow">${a.n}</h3><span class="tag">主線區域</span><span class="tag">Lv ${a.lv}</span>${S.cleared[i]?'<span class="tag ok">已通關</span>':''}</div>
-  <p class="sub">${a.d}</p><div class="chips">${a.mobs.map(m=>`<span class="chip">${MOBS[m].n}</span>`).join('')}<span class="chip" style="color:var(--hp)">首領 ${MOBS[a.boss].n}${bossOn?'':'（未現身）'}</span></div>${open&&bossOn&&!S.cleared[i]&&S.lv<MOBS[a.boss].lv?`<p class="sub" style="color:var(--hp)">⚠ ${MOBS[a.boss].n} 已在深處等著（Lv ${MOBS[a.boss].lv}）。現在 Lv ${S.lv}，這趟終點會直接碰上它——不夠強就先在岔路多打幾場、換好裝備。</p>`:''}
-  ${open?`<div class="row"><button class="btn pri grow" data-a="startRun" data-v="${i}">出發冒險</button>${S.cleared[i]?`<button class="btn" style="border-color:#c0262d;color:#ff8a8a" data-a="startNm" data-v="${i}">惡夢</button>`:''}</div>${S.cleared[i]?`<p class="sub"><span class="tag red">挑戰</span> 惡夢：怪物 +10 級；<b>不提供經驗</b>；金幣 ×1.2、裝備掉落略高${S.nmc&&S.nmc[i]?'　<span class="tag ok">惡夢已征服</span>':''}</p>`:''}`:`<button class="btn" disabled>${S.cleared[i-1]?`Lv.${a.base} 開放`:`擊敗 ${MOBS[AREAS[i-1].boss].n} 後開放`}</button>`}</div>`}).join('')+vTowerCard()}
+/* 冒險頁分頁（v22.6）：主線區域／挑戰／刷裝備／掛機。四個區塊都在畫面裡（只是隱藏），所以伺服器的按鈕檢查不受分頁影響；
+   分頁狀態 ADVT 只是顯示用，切換由 disp15.js 的 data-advt 處理，不進操作紀錄 */
+var ADVT='main';
+function vAreaCard(i,front){const a=AREAS[i],bossOn=bossReady(i);
+  return `<div class="panel area">${art('area_'+a.id,a.n)}
+  <div class="row"><h3 class="grow">${a.n}</h3>${front?'<span class="tag red">目前進度</span>':''}<span class="tag">Lv ${a.lv}</span>${S.cleared[i]?'<span class="tag ok">已通關</span>':''}</div>
+  <p class="sub">${a.d}</p><div class="chips">${a.mobs.map(m=>`<span class="chip">${MOBS[m].n}</span>`).join('')}<span class="chip" style="color:var(--hp)">首領 ${MOBS[a.boss].n}${bossOn?'':'（未現身）'}</span></div>${bossOn&&!S.cleared[i]&&S.lv<MOBS[a.boss].lv?`<p class="sub" style="color:var(--hp)">⚠ ${MOBS[a.boss].n} 已在深處等著（Lv ${MOBS[a.boss].lv}）。現在 Lv ${S.lv}，這趟終點會直接碰上它——不夠強就先在岔路多打幾場、換好裝備。</p>`:''}
+  <div class="row"><button class="btn pri grow" data-a="startRun" data-v="${i}">出發冒險</button></div></div>`}
+function vAreas(){const isOpen=i=>typeof areaOpen6==='function'?areaOpen6(i):S.main.ch>=i,idx=AREAS.map((a,i)=>i),op=idx.filter(isOpen),lk=idx.filter(i=>!isOpen(i));
+  const front=op.length?op[op.length-1]:0,rest=op.filter(i=>i!==front).reverse(),nm=idx.filter(i=>S.cleared[i]);
+  const row=(i,btn)=>`<div class="item"><span class="grow"><b>${AREAS[i].n}</b>　<span class="sub">Lv ${AREAS[i].lv}${S.cleared[i]?'・已通關':''}</span></span>${btn}</div>`;
+  const T=[['main','主線區域'],['chal','挑戰'],['gear','刷裝備'],['idle','掛機']],on=T.some(t=>t[0]===ADVT)?ADVT:'main';
+  const sec=(k,h)=>`<div class="advsec" data-sec="${k}" ${on===k?'':'hidden'}>${h}</div>`;
+  return `<h2>冒險</h2><div class="advtabs">${T.map(([k,n])=>`<button class="chip ${on===k?'on':''}" data-advt="${k}">${n}${k==='idle'&&S.idle?' ●':''}</button>`).join('')}</div>`+
+  sec('main',`<p class="sub">推進主線、練等。打倒首領後開放下一個地區。</p>`+vAreaCard(front,true)+
+    (rest.length?`<div class="panel"><h3>其他已開放地區</h3><div class="list">${rest.map(i=>row(i,`<button class="btn sm" data-a="startRun" data-v="${i}">出發</button>`)).join('')}</div></div>`:'')+
+    (lk.length?`<div class="panel"><h3>尚未開放</h3><div class="list">${lk.map(i=>row(i,`<span class="sub">${S.cleared[i-1]?`Lv.${AREAS[i].base} 開放`:`擊敗 ${MOBS[AREAS[i-1].boss].n} 後開放`}</span>`)).join('')}</div></div>`:''))+
+  sec('chal',`<p class="sub">高難度挑戰，拿稱號用。</p><div class="panel"><div class="row"><h3 class="grow">惡夢模式</h3><span class="tag red">挑戰</span></div><p class="sub">怪物 +10 級；<b>不提供經驗</b>；金幣 ×1.2、裝備掉落略高。擊敗該地區首領後開放，在惡夢擊敗首領可得專屬稱號。</p>${nm.length?`<div class="list">${nm.map(i=>row(i,`${S.nmc&&S.nmc[i]?'<span class="tag ok">已征服</span>':''}<button class="btn sm" style="border-color:#c0262d;color:#ff8a8a" data-a="startNm" data-v="${i}">惡夢</button>`)).join('')}</div>`:'<p class="sub">還沒有已通關的地區。</p>'}</div>`+vTowerCard())+
+  sec('gear',`<p class="sub">大型副本：連打多個地區刷裝備，經驗較少、不推進主線。</p>`+vDg())+
+  sec('idle',`<p class="sub">選一張地圖放著累積收益；掛機中不能出發冒險。</p>`+vIdle())}
 function vTowerCard(){if(!towerOpen())return `<div class="panel area lock"><div class="row"><h3 class="grow">霧淵</h3></div><button class="btn" disabled>完成第三章後開放</button></div>`;const W=abWeek(),A=abSt();return `<div class="panel area" style="border-color:var(--r3)">${art('area_tower','霧淵')}<div class="row"><h3 class="grow">霧淵</h3><span class="tag red">每週更換</span></div><p class="sub">本週　${ABB[W.b].n}・${TRX(W.a).n}　｜　最深 第 ${A.best} 層　｜　剩 ${abDays()} 天</p><button class="btn pri" data-a="startTower">走進霧淵</button></div>`}
 /* 首領前哨的戰前準備：三選一，各有代價 */
 const PREP={scout:{n:'🔭 偵察動向',d:'摸清首領的習慣，開戰時首領 HP -12%'},trap:{n:'🪤 布置陷阱',d:'用一瓶治療藥水當誘餌，首領開場中毒 12 秒、攻擊下降 6 秒'},camp:{n:'🔥 營火調息',d:'免費回復 30% HP／MP，但火光驚動首領：攻擊 +12%'}};
@@ -3296,6 +3312,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'22.6',d:'2026-11-30',t:'冒險頁改版',b:'冒險頁改成四個分頁：主線區域、挑戰、刷裝備、掛機。主線區域最上面直接顯示目前進度的地區，其他已開放與尚未開放的地區改成精簡列表；惡夢與霧淵放在「挑戰」，大型副本放在「刷裝備」，背景掛機放在「掛機」。'},
 {v:'22.5.1',d:'2026-11-30',t:'修正：換上按鈕可重複按',b:'線上探索中，戰利品的「換上」按下後會立刻停用，裝備生效後按鈕消失，不會再能重複按。'},
 {v:'22.5',d:'2026-11-30',t:'三種玩法分工',b:'①主線區域（冒險地點）：推進主線、練等。②挑戰（惡夢）：不給經驗，拿稱號與略高掉落。③刷裝備（大型副本）：不再推進主線，需先在主線區域通關路線上的所有地圖才能進入；經驗改為普通 ×0.5、困難 ×0.6、煉獄 ×0.8，金幣與額外裝備掉落不變；每個副本每個難度每週首次通關另送強化石（普通 3、困難 5、煉獄 8）。已通關的地區不受影響。'},
 {v:'22.4',d:'2026-11-30',t:'惡夢模式重新開放',b:'惡夢模式改為挑戰型玩法：擊敗該地區首領後，冒險頁會出現「惡夢」按鈕。怪物 +10 級；惡夢中不提供任何經驗；金幣 ×1.2；裝備掉落率略高（普通 +1、精英與首領 +2 個百分點），首領掉稀有以上的機率 +2 個百分點；沒有次數限制。在惡夢模式擊敗各區首領可取得專屬稱號「惡夢・○○征服者」。'},

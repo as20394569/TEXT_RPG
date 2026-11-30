@@ -39,6 +39,11 @@ let LG='';setInterval(()=>{try{if(!document.body.classList.contains('pc')||docum
   const h=src.innerHTML;if(h!==LG||dst.innerHTML!==h){LG=h;dst.innerHTML=h;dst.scrollTop=dst.scrollHeight}}catch(e){}},300);
 apply();
 })();
+/* 冒險頁分頁切換（主線區域／挑戰／刷裝備／掛機）：純顯示，不走 ACT、不進操作紀錄 */
+(function(){try{if(window.__AUTHW)return;document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-advt]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const k=b.dataset.advt;try{ADVT=k}catch(_){window.ADVT=k}
+  document.querySelectorAll('.advtabs [data-advt]').forEach(x=>x.classList.toggle('on',x.dataset.advt===k));
+  document.querySelectorAll('.advsec').forEach(x=>{x.hidden=x.dataset.sec!==k});const m=document.getElementById('main');if(m)m.scrollTop=0},true)}catch(e){}})();
 /* App 內建瀏覽器提示（LINE、Facebook、Instagram、Messenger、微信等）：這類瀏覽器無法完成 Google 登入。
    每台裝置只顯示一次（localStorage ao_iab），純提示、不影響遊戲資料；伺服器重播環境不顯示 */
 (function(){'use strict';
