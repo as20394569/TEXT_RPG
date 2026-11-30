@@ -56,11 +56,22 @@ async function rebuild() { NREB++; const L = [].concat(BASE.log || [], ...CHUNKS
 async function run(j) {
   if (j.op === 'ping') return { ok: true, ver: VER, open: !!BASE, k: CHUNKS.length, steps: NSTEP, rebuilds: NREB, rss: Math.round(process.memoryUsage().rss / 1048576) };
   if (j.op === 'open') {
-    const p = { S: j.S, ui: j.ui || {}, rng: j.rng || null, seed: j.seed || null, dseed: j.dseed || null, tseq: j.tseq | 0, lastT: +j.lastT || 0, log: Array.isArray(j.log) ? j.log : [] };
+    // Only the Python authority supplies expectedH/profile from its committed database row.
+    const allowed = ['24.1','24.1.1','24.4','24.5'];
+    if (j.rulesVersion != null && !allowed.includes(j.rulesVersion)) return {ok:false,error:'unsupported replay profile'};
+    const logs = Array.isArray(j.log) ? j.log : [];
+    const legacy = logs.some(e => Array.isArray(e) && e[0] === 'k' && e[4] !== '24.5');
+    const expected = typeof j.expectedH === 'string' ? j.expectedH : null;
+    const candidates = j.rulesVersion ? [j.rulesVersion] : expected && legacy ? ['24.4','24.1','24.1.1'] : [legacy ? '24.4' : '24.5'];
     BASE = null; CHUNKS = [];
-    const r = await openFresh(p);
-    BASE = p;
-    return Object.assign({ ok: true, ver: VER }, r);
+    for (const rulesVersion of candidates) {
+      const p = { S:j.S, ui:j.ui||{}, rng:j.rng||null, seed:j.seed||null, dseed:j.dseed||null, tseq:j.tseq|0, lastT:+j.lastT||0, log:logs, rulesVersion };
+      const r = await openFresh(p);
+      if ((r.res && (r.res.bad || (r.res.err||[]).length)) || expected && r.h !== expected) continue;
+      BASE=p;
+      return Object.assign({ok:true,ver:VER},r,{rulesVersion});
+    }
+    return {ok:false,error:'replay mismatch',ver:VER};
   }
   if (j.op === 'step') {
     if (!BASE) return { ok: false, error: 'not open' };

@@ -1,0 +1,160 @@
+{
+  "input": "same historical snapshot, RNG, operation log and timestamps; read-only backup",
+  "nativeVisualRandom": "fixed .999999 in all six runtimes; unrecorded visual stream only",
+  "gameplayAndDropSeedsChanged": false,
+  "privateTracesOutsideGit": true,
+  "versions": [
+    {
+      "version": "24.1",
+      "commit": "53752c0",
+      "matchesStoredHash": true,
+      "operations": 107
+    },
+    {
+      "version": "24.1.1",
+      "commit": "7a0c771",
+      "matchesStoredHash": true,
+      "operations": 107
+    },
+    {
+      "version": "24.2",
+      "commit": "4be5ae8",
+      "matchesStoredHash": false,
+      "operations": 107,
+      "firstStateDifference": {
+        "operationIndex": -1,
+        "kind": "initial",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      },
+      "firstCoreDifference": {
+        "operationIndex": 27,
+        "kind": "t",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.exp",
+            "oldType": "int",
+            "newType": "int"
+          },
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      }
+    },
+    {
+      "version": "24.3",
+      "commit": "7c9aacb",
+      "matchesStoredHash": false,
+      "operations": 107,
+      "firstStateDifference": {
+        "operationIndex": -1,
+        "kind": "initial",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      },
+      "firstCoreDifference": {
+        "operationIndex": 27,
+        "kind": "t",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.exp",
+            "oldType": "int",
+            "newType": "int"
+          },
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      }
+    },
+    {
+      "version": "24.4",
+      "commit": "1bed95e",
+      "matchesStoredHash": false,
+      "operations": 107,
+      "firstStateDifference": {
+        "operationIndex": -1,
+        "kind": "initial",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      },
+      "firstCoreDifference": {
+        "operationIndex": 27,
+        "kind": "t",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.exp",
+            "oldType": "int",
+            "newType": "int"
+          },
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      }
+    },
+    {
+      "version": "24.5",
+      "commit": "aadfff1",
+      "matchesStoredHash": false,
+      "operations": 107,
+      "firstStateDifference": {
+        "operationIndex": -1,
+        "kind": "initial",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      },
+      "firstCoreDifference": {
+        "operationIndex": 27,
+        "kind": "t",
+        "action": null,
+        "fieldPathsAndTypes": [
+          {
+            "path": "S.exp",
+            "oldType": "int",
+            "newType": "int"
+          },
+          {
+            "path": "S.items.gem_w",
+            "oldType": "int",
+            "newType": "missing"
+          }
+        ]
+      }
+    }
+  ]
+}

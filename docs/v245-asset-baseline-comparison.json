@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "read_only": true,
+  "contains_player_identifiers_or_values": false,
+  "characters": {
+    "before": 5,
+    "after": 5,
+    "missing": 0,
+    "added": 0
+  },
+  "categories": {
+    "level_experience": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "gold": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "equipment_all_properties": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "enhancement": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "sockets": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "items": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "quests": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "achievements_collection": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "npc_warehouse": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "npc_orders_food": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "npc_bounty_progress_rewards": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    },
+    "daily_weekly_fortune": {
+      "compared": 5,
+      "changed_characters": 0,
+      "equal": true
+    }
+  },
+  "asset_tables": {
+    "mk_pending": {
+      "before_count": 0,
+      "after_count": 0,
+      "equal": true
+    },
+    "mk_listings": {
+      "before_count": 0,
+      "after_count": 0,
+      "equal": true
+    },
+    "market": {
+      "before_count": 0,
+      "after_count": 0,
+      "equal": true
+    },
+    "mail": {
+      "before_count": 0,
+      "after_count": 0,
+      "equal": true
+    },
+    "items": {
+      "before_count": 332,
+      "after_count": 332,
+      "equal": true
+    },
+    "acct_titles": {
+      "before_count": 109,
+      "after_count": 109,
+      "equal": true
+    },
+    "acct_show": {
+      "before_count": 2,
+      "after_count": 2,
+      "equal": true
+    },
+    "acct_cos": {
+      "before_count": 3,
+      "after_count": 3,
+      "equal": true
+    },
+    "acct_cos_sel": {
+      "before_count": 2,
+      "after_count": 2,
+      "equal": true
+    },
+    "play_done": {
+      "before_count": 4,
+      "after_count": 4,
+      "equal": true
+    }
+  },
+  "pending_explorations": {
+    "before": 4,
+    "after": 4,
+    "missing": 0,
+    "added": 0,
+    "changed_committed_records": 0
+  },
+  "scope": "Stored assets and committed exploration inputs only; replay-derived effective assets require separate worker equality tests.",
+  "input_files_unchanged": true
+}

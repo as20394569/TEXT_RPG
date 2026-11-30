@@ -104,12 +104,12 @@ function prTaken(){AUTH.st='taken';try{authBar();authBlocked()}catch(e){}}
 function prRebuild(pr,run){
   if(pr.inf){if((run.k|0)<pr.inf.k)pr.pend=pr.inf.acts.map(a=>[a[0],a[1],a[2],[]]).concat(pr.pend);pr.inf=null}
   const s0=typeof run.S0==='string'?run.S0:JSON.stringify(run.S0);
-  const wasOn=AUTH.on;AUTH.on=false;
+  const wasOn=AUTH.on;AUTH.on=false;AUTH.originVersion=['24.1','24.1.1','24.4','24.5'].includes(run.rulesVersion)?run.rulesVersion:'24.4';const firstRule=(run.log||[]).find(e=>e&&e[0]==='k');AUTH.ruleVersion=firstRule?(firstRule[4]==='24.5'?'24.5':AUTH.originVersion):'24.5';AUTH.rules=AUTH.ruleVersion==='24.5'?'current':'legacy';AUTH.historical=AUTH.rules==='legacy';
   try{S=JSON.parse(s0);try{oldGemPurge6()}catch(e){}EFC=null;B=null;RUN=null;STORY=null;MODAL=null;try{DROPS=[];DROPS6=[]}catch(e){}
     try{prCAF(RTK.raf);RTK.raf=0;RTK.acc=0}catch(e){}for(const k in AUTH.T){try{if(AUTH.T[k].h)AUTH_CT(AUTH.T[k].h)}catch(e){}}AUTH.T={};
     try{const tp=document.getElementById('tip');if(tp)tp.hidden=true}catch(e){}
     authUiSet(run.ui0||{});AUTH.rng=run.rng0?{s:run.rng0.map(x=>x>>>0)}:authSeed(run.seed0);AUTH.tseq=run.tseq0|0;AUTH.now=AUTH.lastA=+run.lastT0||0;AUTH.log=[]}
-  finally{AUTH.on=wasOn}
+  finally{AUTH.on=wasOn;AUTH.historical=false}
   prOptReset();pr.srvModal=MODAL;prAp(run.log||[]);
   pr.run=run.id!=null?run.id:pr.run;pr.k=run.k|0;pr.q=[];pr.end=run.end&&run.end!=='quiet'&&run.end!=='confirm'?run.end:'more';pr.fail=0;   /* 上一段的停點（沒有就直接要下一段；伺服器若在等操作會立刻回 input） */
   try{render();if(MODAL)drawModal()}catch(e){}
@@ -133,7 +133,7 @@ async function prStart(k,vv,inp){if(PR.starting||AUTH.pr)return;if(!authQuiet())
   PR.starting=1;prInd();
   try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return}
     const act=[k,vv,inp];
-    for(let n=0;n<8;n++){const r=await onlApi('play/start',{sid:authSid,base:AUTH.ver,act});const j=r.j||{};
+    for(let n=0;n<8;n++){const r=await onlApi('play/start',{sid:authSid,base:AUTH.ver,act,gv:NEWS[0].v});const j=r.j||{};
       if(r.s===200&&j.chunk){if(j.chunk.end==='confirm'){if(!prAsk(j.chunk.ask))return;act[3]=(act[3]||[]).concat([1]);continue}
         const pr=prNew(j.run);pr.k=j.k|0;prPush(pr,j.chunk);return}
       if(r.s===409){if(j.error==='session'){prTaken();return}if(j.error==='in run'){await prRestore();return}if(j.error==='stale'){await authResync();toast('角色已在其他裝置更新，請再試一次');return}toast('無法開始探索：'+(j.error||r.s));return}

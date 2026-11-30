@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "groups": [
+    {
+      "runs": 4,
+      "rounds": 12,
+      "attempts": 48,
+      "passed": 48,
+      "failureCategories": {}
+    },
+    {
+      "runs": 3,
+      "rounds": 12,
+      "attempts": 36,
+      "passed": 36,
+      "failureCategories": {}
+    }
+  ],
+  "originalAndMixedFreshWorkerHashAndStateExact": true,
+  "profileSelectionChanges": 0,
+  "sourceFilesUnchangedDuringVerification": true,
+  "sourceFingerprint": "3a6dcea46d12ac8a419b341e5e94ac2efc8d6d7bf6f7c1d308519d84038d0b54",
+  "backupOpenedReadOnly": true,
+  "productionDatabaseWritten": false,
+  "playerDataIncluded": false
+}

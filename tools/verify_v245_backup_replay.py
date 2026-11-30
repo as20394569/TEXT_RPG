@@ -21,6 +21,7 @@ def main():
         state, ui, rng, seed, tseq, last_t, log, last = row
         jobs.append({'id': i, 'op': 'open', 'S': state, 'ui': json.loads(ui or '{}'), 'rng': json.loads(rng) if rng else None, 'seed': seed, 'tseq': tseq, 'lastT': last_t, 'log': json.loads(log or '[]')})
         expected[i] = (json.loads(last).get('chunk') or {}).get('h') if last else None
+        jobs[-1]['expectedH'] = expected[i]
     jobs.append({'id': len(jobs) + 1, 'op': 'close'})
     result = subprocess.run([shutil.which('node') or r'C:\Program Files\nodejs\node.exe', str(game_root / 'tools/play_worker.js'), str(game_root)], input='\n'.join(json.dumps(job, ensure_ascii=False) for job in jobs) + '\n', text=True, encoding='utf-8', stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90, cwd=ROOT)
     outcomes = {}

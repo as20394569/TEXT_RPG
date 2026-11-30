@@ -1,8 +1,8 @@
 {
-  "status": "FAIL",
+  "status": "PASS",
   "runs": 4,
-  "matched": 3,
-  "mismatch": 1,
+  "matched": 4,
+  "mismatch": 0,
   "missingExpectedHash": 0,
   "workerError": 0,
   "replayActionError": 0,

@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "runs": 4,
+  "originalHashMatched": 4,
+  "stepWithoutStateChange": 2,
+  "normalTimerOrATBStateChange": 2,
+  "newRuleMarker": 4,
+  "freshWorkerMixedHashMatched": 4,
+  "freshWorkerMixedStateMatched": 4,
+  "profilePersisted": 4,
+  "profileAutoDetected": {
+    "24.4": 3,
+    "24.1": 1
+  },
+  "failureCategories": {},
+  "backupOpenedReadOnly": true,
+  "productionDatabaseWritten": false,
+  "playerDataIncluded": false
+}

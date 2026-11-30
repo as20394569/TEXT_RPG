@@ -497,8 +497,8 @@ function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind
   const EL=RUN&&RUN.tower?Math.min(L,S.lv+3):RUN&&RUN.dg?Math.min(L,S.lv,(ZN6[z]||ZN6[0]).hi):L;   /* v22.7：副本怪物會跟著玩家與難度升級，但經驗只以「玩家等級、該區等級上限」較低者計算，再套等級差衰減——不會比同區探索多 */   /* V7.7：霧淵怪物等級固定，EXP 最多以「玩家等級＋3」計算，防止低等刷高層 */
   /* v24.2 經驗倍率：普通 ×1、精英 ×2；區域首領「首次擊殺」×12（以存檔的 S.cleared 判定，伺服器權威、每區一次），其餘首領類（重複擊殺的區域首領、中途強敵、區域領主、副本首領、霧淵首領、試煉）一律 ×3。金幣與掉落倍率不變。 */
   const firstB=rk==='B'&&bs&&!m.field&&!B.mid7&&!!RUN&&!RUN.trial&&!RUN.tower&&!RUN.dg&&!(S.cleared&&S.cleared[RUN.area]);
-  const xr=rk==='E'?2:rk==='B'?(firstB?12:3):R.exp;
-  const xp6=RUN&&RUN.dg?xpPen(EL):RUN&&(RUN.tower||RUN.trial)?xpPen(L):Math.min(xpPen(L),regPen6(S.lv,(ZN6[z]||ZN6[0]).hi));
+  const xr=historyPre242()?R.exp:rk==='E'?2:rk==='B'?(firstB?12:3):R.exp;
+  const xp6=historyPre242()?xpPen(RUN&&RUN.dg?EL:L):RUN&&RUN.dg?xpPen(EL):RUN&&(RUN.tower||RUN.trial)?xpPen(L):Math.min(xpPen(L),regPen6(S.lv,(ZN6[z]||ZN6[0]).hi));
   const exp=B.nm?0:Math.round(expBase6(EL)*dgX*xr*xm*(fortK('exp')?1.15:1)*liveExp()*xp6*(1+(s.EXP||0)/100));
   const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?1.2:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
   S.gold+=gold;T.exp+=exp;T.gold+=gold;T.names.push(B.name);

@@ -34,14 +34,14 @@ function run1(e,cs,R){const k=e[0];let r;
 function replay(log,R){for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;
   if(e[0]==='a'){const cs=[];for(let j=i+1;j<log.length&&Array.isArray(log[j])&&log[j][0]==='c';j++)cs.push(log[j]);run1(e,cs,R)}else run1(e,null,R)}}
 const hs=()=>({h:authHash(JSON.stringify(S)),hcore:authHashCore(S)});
-P.open=function(j){const firstRules=(Array.isArray(j.log)?j.log:[]).find(e=>Array.isArray(e)&&e[0]==='k');AUTH.rules=firstRules&&firstRules[4]!=='24.5'?'legacy':'current';AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.cq=null;try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}
+P.open=function(j){const firstRules=(Array.isArray(j.log)?j.log:[]).find(e=>Array.isArray(e)&&e[0]==='k');AUTH.originVersion=['24.1','24.1.1','24.4','24.5'].includes(j.rulesVersion)?j.rulesVersion:'24.4';AUTH.ruleVersion=firstRules?(firstRules[4]==='24.5'?'24.5':AUTH.originVersion):'24.5';AUTH.rules=AUTH.ruleVersion==='24.5'?'current':'legacy';AUTH.historical=AUTH.rules==='legacy';AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.cq=null;try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}
   S=typeof j.S==='string'?JSON.parse(j.S):j.S;try{oldGemPurge6()}catch(e){}B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;try{CT={};if(!AUTH_UIV.includes('CT'))AUTH_UIV.push('CT')}catch(e){}   /* v24.4：二次確認（confirmTap）的狀態不可跨工作／跨角色殘留；改為每個角色各自保存、還原（CT 併入介面狀態清單） */
   
   authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;
   V=+j.lastT||0;AUTH.now=V;AUTH.lastA=V;lastW=-1e15;
   const oldHistory=AUTH.historical;AUTH.historical=AUTH.rules==='legacy';try{render();if(MODAL)drawModal()}catch(e){}finally{AUTH.historical=oldHistory}AUTH.T={};
   const R=nres();replay(j.log||[],R);
-  return Object.assign(hs(),{quiet:authQuiet(),vt:V,inRun:!!(RUN||B),res:R})};
+  const opened=Object.assign(hs(),{quiet:authQuiet(),vt:V,inRun:!!(RUN||B),res:R,rulesVersion:AUTH.originVersion});AUTH.historical=false;return opened};
 P.step=function(j){if(isFinite(+j.v0)&&+j.v0>V)V=+j.v0;   /* 伺服器帶回上一段的精確結束時間：worker 重建後補回閒置推進的時間（必須在計算段起點前） */
   const R=nres(),log=[],tm=[],V0=V,want=Math.max(0,Math.min(60000,+j.want||1000));let end=V0+want,tele=0;
   const rec=(e,t0)=>{log.push(e);tm.push(Math.round(t0-V0))};

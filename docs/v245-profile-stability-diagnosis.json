@@ -1,0 +1,118 @@
+{
+  "attemptedOpens": 12,
+  "selectedProfiles": {
+    "24.1": 11,
+    "24.1.1": 1
+  },
+  "profile24_1Success": 11,
+  "profile24_1Failure": 1,
+  "failureResSummary": [
+    {
+      "bad": 30,
+      "errCount": 0,
+      "hashMismatch": true
+    }
+  ],
+  "finalStateDifferentPaths": [
+    {
+      "path": "S.dex.g.H_LIGHT_031",
+      "oldType": "int",
+      "newType": "missing"
+    },
+    {
+      "path": "S.dex.g.H_LIGHT_032",
+      "oldType": "int",
+      "newType": "missing"
+    },
+    {
+      "path": "S.dex.gr.H_LIGHT_031",
+      "oldType": "int",
+      "newType": "missing"
+    },
+    {
+      "path": "S.gear",
+      "oldType": "array",
+      "newType": "array",
+      "lengthChanged": true
+    },
+    {
+      "path": "S.gold",
+      "oldType": "int",
+      "newType": "int"
+    },
+    {
+      "path": "S.hp",
+      "oldType": "int",
+      "newType": "int"
+    },
+    {
+      "path": "S.items.ING04",
+      "oldType": "int",
+      "newType": "int"
+    },
+    {
+      "path": "S.items.MAT034",
+      "oldType": "int",
+      "newType": "int"
+    },
+    {
+      "path": "S.uid",
+      "oldType": "int",
+      "newType": "int"
+    }
+  ],
+  "firstDifference": {
+    "operationIndex": 87,
+    "kind": "s",
+    "action": null,
+    "fields": [
+      {
+        "path": "S.hp",
+        "oldType": "int",
+        "newType": "int"
+      }
+    ],
+    "rngSame": false,
+    "rngDSame": true,
+    "randomCallsSame": false
+  },
+  "forcedNativeProof": {
+    "forcedNativeVisualRandom": [
+      {
+        "visualNativeRng": "low",
+        "exactExpectedHash": false,
+        "badOperations": 30
+      },
+      {
+        "visualNativeRng": "high",
+        "exactExpectedHash": true,
+        "badOperations": 0
+      }
+    ],
+    "firstBattleCounterDifference": {
+      "operationIndex": 9,
+      "kind": "t",
+      "action": null,
+      "talkCountLow": 1,
+      "talkCountHigh": 0,
+      "SFieldPaths": []
+    },
+    "firstLogicRngDifference": {
+      "operationIndex": 87,
+      "kind": "s",
+      "action": null,
+      "talkCountLow": 3,
+      "talkCountHigh": 0,
+      "SFieldPaths": [
+        {
+          "path": "S.hp",
+          "oldType": "int",
+          "newType": "int"
+        }
+      ]
+    }
+  },
+  "diagnosisStage": "pre-fix evidence; current fix verified separately",
+  "resolution": "Canonicalize only unrecorded historical native visual random (.999999), retaining historical shared dialogue counter. Gameplay and drop RNG seeds unchanged. Current visuals use separate counter.",
+  "postFixVerification": "84/84 original plus mixed fresh-worker checks, 12 rounds per source run, stable profile selection, unchanged source fingerprint."
+}

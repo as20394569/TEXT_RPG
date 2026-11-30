@@ -41,7 +41,22 @@ DEFAULT_FLAGS = {'chat': True, 'friends': True, 'dm': True, 'guild': True, 'poll
                  'auth': False, 'daily': False, 'guildfee': False,    # 第二階段：重播一致性未通過驗收，預設關閉（測試時以 flags.json 開啟）
                  'market': False, 'rank': False,                      # 交易所、競爭排行榜：安全驗收通過前不開放
                  'worldboss': False,                                  # 世界首領：尚未實作可信結算
-                 'play': False}                                       # 伺服器權威探索（authoritative1）：驗收前關閉
+                 'play': False,                                       # 伺服器權威探索（authoritative1）：驗收前關閉
+                 'maintenance': False}                                # 維修期間阻擋資產變更，不重置或切回舊帳號存檔
+
+def maintenance_blocks(path):
+    """Mutation boundary, checked before body parsing, authentication or DB work."""
+    if path in ('/api/char/create', '/api/char/sync', '/api/char/ticket',
+                '/api/play/start', '/api/play/step', '/api/acc/save',
+                '/api/xfer', '/api/xfer/get', '/api/submit',
+                '/api/acct/cos/sel', '/api/acct/title/show'):
+        return True
+    if path.startswith(('/api/market/', '/api/mail/', '/api/daily/')):
+        # Some read-like market calls expire listings and enqueue returns.
+        return True
+    if path.startswith('/api/guild/') and path not in ('/api/guild/info', '/api/guild/list'):
+        return True
+    return False
 
 def flags():
     f = dict(DEFAULT_FLAGS)
@@ -180,7 +195,8 @@ def init_db():
     with tx() as c2:
         market_legacy_migrate(c2)                                       # 舊交易所殘留的 open 掛單退回賣家信箱（可重複執行）
         items_repair(c2)                                                # v24.1.1：待領箱／倉庫裝備接回永久追蹤識別（可重複執行）
-        oldgem_purge(c2)                                                # v24.2：舊制寶石清理（可重複執行）
+        # Legacy owned gems remain player assets. Destructive cleanup requires an
+        # explicitly approved admin migration; startup must never purge them.
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
     for col in ('sess_ts',):
         if col not in cols:
@@ -192,7 +208,7 @@ def init_db():
             c.execute('ALTER TABLE chars ADD COLUMN %s INTEGER' % col)
     pcols = {r['name'] for r in c.execute('PRAGMA table_info(play_runs)')}   # authoritative1：play_runs 舊庫補欄位
     for col in ('ver0 INTEGER', 'S0 TEXT', 'ui0 TEXT', 'rng0 TEXT', 'seed0 TEXT', 'tseq0 INTEGER', 'lastT0 INTEGER', 'log TEXT', 'tm TEXT',
-                'k INTEGER', 'last TEXT', 'vt INTEGER', 'started INTEGER', 'updated INTEGER', 'rkey TEXT'):
+                'k INTEGER', 'last TEXT', 'vt INTEGER', 'started INTEGER', 'updated INTEGER', 'rkey TEXT', 'rules_version TEXT'):
         if col.split()[0] not in pcols:
             c.execute('ALTER TABLE play_runs ADD COLUMN ' + col)
     for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
@@ -787,6 +803,8 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         try:
+            if flags().get('maintenance') and maintenance_blocks(path):
+                return self.reply(503, {'error': 'maintenance', 'maintenance': True})
             if path.startswith('/api/acc/'):
                 return self.reply(*self.acc(path[len('/api/acc/'):], self.body(800000)))
             if path == '/api/poll':
@@ -1068,7 +1086,7 @@ CREATE TABLE IF NOT EXISTS batches(acc_id INTEGER, bid TEXT, ver INTEGER, ts INT
 CREATE TABLE IF NOT EXISTS google_accounts(sub TEXT PRIMARY KEY, acc_id INTEGER UNIQUE, email TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS mismatch(id INTEGER PRIMARY KEY, acc_id INTEGER, ver INTEGER, diff TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS play_runs(acc_id INTEGER PRIMARY KEY, run TEXT NOT NULL, ver0 INTEGER, S0 TEXT, ui0 TEXT, rng0 TEXT, seed0 TEXT, tseq0 INTEGER, lastT0 INTEGER,
-  log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER, rkey TEXT);
+  log TEXT, tm TEXT, k INTEGER, last TEXT, vt INTEGER, started INTEGER, updated INTEGER, rkey TEXT, rules_version TEXT);
 CREATE TABLE IF NOT EXISTS play_done(acc_id INTEGER PRIMARY KEY, run TEXT, k INTEGER, resp TEXT, ts INTEGER);
 CREATE TABLE IF NOT EXISTS acct_cos(acc_id INTEGER, cid TEXT, ts INTEGER, PRIMARY KEY(acc_id,cid));
 CREATE TABLE IF NOT EXISTS acct_cos_sel(acc_id INTEGER PRIMARY KEY, cid TEXT);
@@ -1505,7 +1523,8 @@ def char_get(d):
         return 200, {'exists': False, 'legacy': bool(me['data']), 'gv': SIM.ver, 'sim': SIM.ok}
     # security1：fresh 不再換發新種子。換發等於讓客戶端放棄不理想的結果後重抽一組新亂數；
     # 保留同一顆種子時，重來得到的是同一串亂數，沒有重抽效果。只在沒有可用種子時補發。
-    if d.get('fresh') and not json.loads(r['seeds'] or '{}'):
+    maintenance = flags().get('maintenance')
+    if not maintenance and d.get('fresh') and not json.loads(r['seeds'] or '{}'):
         with acc_lock(me['id']):
             with tx() as c:
                 r = char_row(c, me['id']); seeds = json.loads(r['seeds'] or '{}')
@@ -1514,7 +1533,7 @@ def char_get(d):
                     r = char_row(c, me['id'])
     sid = str(d.get('sid') or '')[:40]
     busy = bool(r['sess'] and sid and r['sess'] != sid and now_ms() - (r['sess_ts'] or 0) <= SESS_IDLE)
-    if sid and (d.get('claim') or not busy):                           # 接管（使用者確認後）或無人使用：登記為這個工作階段
+    if not maintenance and sid and (d.get('claim') or not busy):       # 維修只讀，不補種子或接管遊玩工作階段
         with tx() as c:
             sess_touch(c, me['id'], d)
         busy = False
@@ -2538,9 +2557,9 @@ def play_reap_loop():
 def play_info(c, aid):
     r = c.execute('SELECT run, k FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
     return {'run': r['run'], 'k': r['k']} if r else None
-def play_gate(d):
+def play_gate(d, read_only=False):
     """旗標、登入、角色、單一工作階段；回傳 (帳號, 角色列) 或丟 Err"""
-    f = flags(); need(f.get('auth') and f.get('play'), 403, 'feature off')
+    f = flags(); need(f.get('auth') and (f.get('play') or read_only), 403, 'feature off')
     me = auth(d); need(me, 403, 'login required')
     return me
 PLAY_SROLL = {'enh', 'refine', 'reforge', 'gemMake', 'craft6', 'bcraft6', 'dis', 'disAll', 'disSel', 'sockOut', 'lbuy', 'cook8', 'fortune', 'ordDo8', 'advance', 'advFix'}   # 與 auth10.js AUTH_SROLL 相同
@@ -2574,24 +2593,33 @@ def play_chunk(r):
     if end == 'quiet':
         st = r.get('state'); need(isinstance(st, dict) and isinstance(st.get('S'), str) and isinstance(st.get('rng'), list), 503, 'play error')
     return ch
+PLAY_RULES_VERSIONS = frozenset(('24.5', '24.4', '24.1', '24.1.1'))
+
 def play_open(w, pr):
-    """worker 不在這個 run 的最新段：以開局前快照＋完整紀錄重建，並核對最後一段的 h"""
-    if w.run == pr['run'] and w.k == pr['k']:
+    """Reconstruct committed state exactly; only server-owned rows select legacy rules."""
+    known = pr['rules_version'] if 'rules_version' in pr.keys() else None
+    if w.run == pr['run'] and w.k == pr['k'] and known in PLAY_RULES_VERSIONS:
         return
-    r = w.call({'op': 'open', 'S': pr['S0'], 'ui': json.loads(pr['ui0'] or '{}'), 'rng': json.loads(pr['rng0']) if pr['rng0'] else None,
-                'seed': pr['seed0'], 'tseq': pr['tseq0'], 'lastT': pr['lastT0'], 'log': json.loads(pr['log'] or '[]')}, 60)
     want = (json.loads(pr['last'])['chunk'] or {}).get('h') if pr['last'] else None
-    if not r.get('ok'):
+    # A committed run must have its authoritative checkpoint. Missing or unknown metadata
+    # must not silently default to a different set of economic rules.
+    need(want is not None and (known is None or known in PLAY_RULES_VERSIONS), 503, 'replay mismatch')
+    r = w.call({'op': 'open', 'S': pr['S0'], 'ui': json.loads(pr['ui0'] or '{}'), 'rng': json.loads(pr['rng0']) if pr['rng0'] else None,
+                'seed': pr['seed0'], 'tseq': pr['tseq0'], 'lastT': pr['lastT0'], 'log': json.loads(pr['log'] or '[]'),
+                'expectedH': want, 'rulesVersion': known}, 60)
+    resolved = r.get('rulesVersion')
+    if not r.get('ok') or r.get('h') != want or resolved not in PLAY_RULES_VERSIONS or (known and known != resolved):
         with tx() as c:
-            c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen', 'run': pr['run'], 'k': pr['k'], 'want': want, 'got': r.get('h'), 'ok': r.get('ok')})[:20000], now_ms()))
-        play_kill(pr['acc_id'])
+            c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-rejected', 'k': pr['k'], 'want': want, 'got': r.get('h'), 'ok': r.get('ok')})[:20000], now_ms()))
+        w.run, w.k = None, -1
         raise Err(503, 'replay mismatch')
-    if want is not None and r.get('h') != want:
-        # 已提交的紀錄才是權威：重建結果與記錄的指紋不同（例如探索途中遊戲檔更新）時記錄下來，但以紀錄重播出的狀態繼續，
-        # 不再回 503 讓玩家永久卡在探索中；客戶端下一段比對指紋不符會自動以 play/state 完整重播，與伺服器一致
+    if known is None:
         with tx() as c:
-            c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-accept', 'run': pr['run'], 'k': pr['k'], 'want': want, 'got': r.get('h')})[:20000], now_ms()))
+            cur = c.execute('UPDATE play_runs SET rules_version=? WHERE acc_id=? AND run=? AND k=? AND rules_version IS NULL AND log=? AND last=?',
+                            (resolved, pr['acc_id'], pr['run'], pr['k'], pr['log'], pr['last']))
+            need(cur.rowcount == 1, 409, 'stale')
     w.run, w.k = pr['run'], pr['k']
+
 def play_settle(c, aid, r, ch, st, run, k):
     """end='quiet'：寫入角色（kind='play'），清除 play_runs，回傳 settled（同 char_state）"""
     S1, S0 = json.loads(st['S']), json.loads(r['S'])
@@ -2619,8 +2647,8 @@ def play_commit(aid, run, k, ch, st, d, new=None):
             out = {'run': run, 'k': k, 'chunk': ch}
             t = now_ms()
             if new is not None:
-                c.execute('INSERT INTO play_runs(acc_id,run,ver0,S0,ui0,rng0,seed0,tseq0,lastT0,log,tm,k,last,vt,started,updated,rkey) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t, new.get('rkey')))
+                c.execute('INSERT INTO play_runs(acc_id,run,ver0,S0,ui0,rng0,seed0,tseq0,lastT0,log,tm,k,last,vt,started,updated,rkey,rules_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t, new.get('rkey'), '24.5'))
             if ch['end'] == 'quiet':
                 ch['settled'] = play_settle(c, aid, r, ch, st, run, k)
                 c.execute('INSERT OR REPLACE INTO play_done(acc_id,run,k,resp,ts) VALUES(?,?,?,?,?)', (aid, run, k, json.dumps(out, ensure_ascii=False), t))
@@ -2636,6 +2664,7 @@ def play_commit(aid, run, k, ch, st, d, new=None):
     return out
 def play_start(d):
     me = play_gate(d); aid = me['id']
+    need(SIM.ok and str(d.get('gv') or '') == SIM.ver, 426, 'game version', {'gv': SIM.ver})
     act = play_act(d.get('act'), start=True)
     if d.get('cq') is not None:
         need(_cq_ok(d['cq']), 400, 'bad confirm'); act[3] = d['cq']
@@ -2735,17 +2764,24 @@ def play_step(d):
             w.run, w.k = run, k
         return 200, out
 def play_state(d):
-    me = play_gate(d); aid = me['id']
-    c = db(); r = char_row(c, aid); need(r, 404, 'no character')
-    if not sess_ok(r, d):
-        return 409, dict(char_state(r), error='session')
-    pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
-    if not pr:
-        return 200, {'run': None}
-    last = json.loads(pr['last']) if pr['last'] else None
-    return 200, {'run': {'id': pr['run'], 'k': pr['k'], 'S0': pr['S0'], 'ui0': json.loads(pr['ui0'] or '{}'), 'rng0': json.loads(pr['rng0']) if pr['rng0'] else None,
-                         'seed0': pr['seed0'], 'tseq0': pr['tseq0'], 'lastT0': pr['lastT0'], 'log': json.loads(pr['log'] or '[]'), 'tm': json.loads(pr['tm'] or '[]'),
-                         'vt': pr['vt'], 'h': (last or {}).get('chunk', {}).get('h'), 'end': (last or {}).get('chunk', {}).get('end')}}
+    me = play_gate(d, read_only=True); aid = me['id']
+    with acc_lock(aid):
+        c = db(); r = char_row(c, aid); need(r, 404, 'no character')
+        if not sess_ok(r, d):
+            return 409, dict(char_state(r), error='session')
+        pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
+        if not pr:
+            return 200, {'run': None}
+        # Resolve and verify using server-owned committed data before exposing a profile.
+        # Never consume a rules/profile field from the caller.
+        play_open(play_worker(aid), pr)
+        pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
+        need(pr and pr['rules_version'] in PLAY_RULES_VERSIONS, 503, 'replay mismatch')
+        last = json.loads(pr['last']) if pr['last'] else None
+        return 200, {'run': {'id': pr['run'], 'k': pr['k'], 'S0': pr['S0'], 'ui0': json.loads(pr['ui0'] or '{}'), 'rng0': json.loads(pr['rng0']) if pr['rng0'] else None,
+                             'seed0': pr['seed0'], 'tseq0': pr['tseq0'], 'lastT0': pr['lastT0'], 'log': json.loads(pr['log'] or '[]'), 'tm': json.loads(pr['tm'] or '[]'),
+                             'rulesVersion': pr['rules_version'],
+                             'vt': pr['vt'], 'h': (last or {}).get('chunk', {}).get('h'), 'end': (last or {}).get('chunk', {}).get('end')}}
 
 # ---------- 伺服器日期結算（台灣時間每日 00:00） ----------
 def settle_once(c, day):

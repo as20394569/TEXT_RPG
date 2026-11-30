@@ -1,0 +1,34 @@
+{
+  "sameLatestInput": true,
+  "runs": 3,
+  "failedRuns": 1,
+  "comparisons": {
+    "old_visual_low": {
+      "matchesExpected": false,
+      "badOperations": 22
+    },
+    "old_visual_high": {
+      "matchesExpected": true,
+      "badOperations": 0
+    },
+    "current_split": {
+      "matchesExpected": false,
+      "badOperations": 21
+    }
+  },
+  "firstExpectedVsCurrentDivergence": {
+    "operationIndex": 187,
+    "kind": "s",
+    "action": null,
+    "fields": [],
+    "rngSame": false,
+    "rngDSame": true,
+    "oldTalkCount": 3,
+    "newLogicTalkCount": 2,
+    "newVisualTalkCount": 3
+  },
+  "diagnosisStage": "pre-fix evidence; current fix verified separately",
+  "rootCause": "Historical mandatory dialogue shares B.talkN with lunaSkill; global visual split changed a committed gameplay RNG branch.",
+  "resolution": "Historical talk uses canonical high native visual random and legacy shared counter. New/current chunks use separate visualTalkN. Stored expected hash remains mandatory.",
+  "postFixVerification": "Both read-only backup groups: 84/84 original and mixed fresh-worker replays exact across 12 rounds, no profile selection changes."
+}

@@ -1868,7 +1868,8 @@ function newGame(name,cls,sex){
   learn(true);const s=stats();S.hp=s.HP;S.mp=s.MP;checkDaily();save();
 }
 /* 舊存檔升級：三格裝備 → 六格、四階稀有度 → 五階 */
-function oldGemPurge6(){let n=0;try{if(!S)return 0;const wh=S.npc&&S.npc.wh;for(const k of OLDGEM6){if(S.items&&S.items[k]!=null){n+=+S.items[k]||0;delete S.items[k]}if(wh&&wh.i&&wh.i[k]!=null){n+=+wh.i[k]||0;delete wh.i[k]}}
+function historyPre242(){try{return AUTH.historical===true&&['24.1','24.1.1'].includes(AUTH.ruleVersion)}catch(e){return false}}
+function oldGemPurge6(){/* v24.5：當前載入不回收既有資產；只模擬已驗證歷史載入時的舊遷移。 */try{if(!(AUTH.historical===true&&AUTH.ruleVersion==='24.4'))return 0}catch(e){return 0}let n=0;try{if(!S)return 0;const wh=S.npc&&S.npc.wh;for(const k of OLDGEM6){if(S.items&&S.items[k]!=null){n+=+S.items[k]||0;delete S.items[k]}if(wh&&wh.i&&wh.i[k]!=null){n+=+wh.i[k]||0;delete wh.i[k]}}
   for(const L of [S.gear,S.gbox,wh&&wh.g])for(const g of (L||[]))if(g&&Array.isArray(g.sock)&&g.sock.some(x=>OLDGEM6.includes(x))){n+=g.sock.filter(x=>OLDGEM6.includes(x)).length;g.sock=g.sock.map(x=>OLDGEM6.includes(x)?null:x)}}catch(e){}return n}
 function migrate(){if(!S)return;oldGemPurge6();try{if(!S.expv2){if(S.lv<99&&S.exp>0)S.exp=Math.max(0,Math.min(need(S.lv)-1,Math.round(S.exp*need(S.lv)/needOld(S.lv))));S.expv2=1}}catch(e){}try{if(S.cleared&&S.main&&!S.main.done&&!S.fixTowerClr){for(const k in S.cleared){const i=+k,bi=(CH[i]&&CH[i].steps||[]).findIndex(x=>x.type==='boss'),ok=S.main.ch>i||(S.main.ch===i&&bi>=0&&S.main.step>bi);if(!ok)delete S.cleared[k]}S.fixTowerClr=1}}catch(e){}if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10)}try{localStorage.setItem('ao_pid',S.pid)}catch(e){}dexInit();if(!S.tut){S.tut={};if(S.lv>=5)for(const k in TIPS)if(k!=='tower'&&k!=='ally'&&k!=='adv20')S.tut[k]=1}if(!S.nst)S.nst={};if(S.gem){S.gold+=S.gem*5;S.gem=0}if(!S.sex)S.sex='m';if(!S.flags)S.flags={};if(S.bond==null)S.bond=0}
 function checkDaily(){const d=twDS();if(S.daily.date!==d)S.daily={date:d,kill:0,run:0,enh:0,got:{},sign:false}}
@@ -2030,7 +2031,7 @@ const CHLV=[1,7,13,19,24,26];const chLvOk=()=>S.lv>=(CHLV[S.main.ch]||1);
 const xpPen=L=>{const d=S.lv-L-5;return d>0?Math.max(.2,1-d*.15):1};
 /* v24.2 區域經驗衰減：以該區最高建議等級 H 為準，玩家等級 ≤H 100%、H+1 80%、H+2 60%、H+3 40%、H+4 20%、H+5 以上 10%。和怪物等級差衰減取較低者，不相乘。
    適用：區域怪物、探索完成、可重複討伐委託、背景掛機；不適用：一次性主線／支線／NPC 任務、大型副本、迷霧深淵。 */
-const regPen6=(lv,H)=>{const d=lv-H;return d<=0?1:d===1?.8:d===2?.6:d===3?.4:d===4?.2:.1};
+const regPen6=(lv,H)=>{if(historyPre242())return 1;const d=lv-H;return d<=0?1:d===1?.8:d===2?.6:d===3?.4:d===4?.2:.1};
 const OLDGEM6=['gem_r','gem_b','gem_g','gem_y','gem_w'];   /* v24.2：舊制寶石（紅玉、藍玉、翠玉、黃玉、月石）已全面移除 */
 const clsName=()=>S.adv?ADV[S.adv].n:CLS[S.cls].n;
 const gearBy=u=>S.gear.find(g=>g.u===u);
@@ -2206,9 +2207,12 @@ function bubShow(who,text){try{const el=document.querySelector(who==='luna'?'.st
 let BUBQ=[],BUBW=0,BUBN=0;
 function bub(who,text){if(!B||!text)return;if(BUBQ.length>=2)BUBQ.shift();BUBQ.push([who,text]);if(!B.bubAt)B.bubAt=performance.now()+650;bubPump()}
 function bubPump(){if(BUBW||!BUBQ.length)return;if(!B){BUBQ=[];return}const now=performance.now(),w=Math.max(0,(B.bubAt||0)-now,BUBN-now);BUBW=1;setTimeout(()=>{BUBW=0;if(!B){BUBQ=[];return}if((B.bubAt||0)-performance.now()>40){bubPump();return}const x=BUBQ.shift();if(x){bubShow(x[0],x[1]);BUBN=performance.now()+1500}bubPump()},w)}
-function talk(ev,force){if(!B||!S)return;B.talkN=B.talkN||0;if(B.talkN>=3&&!force)return;const ch={start:.35,boss:1,crit:.3,low:1,guard:.8,win:.5,charge:1,rage:.9,brk:.9,dodge:.25,drag:.7,near:.5,fogbrk:1}[ev]||.3;if(!force&&Math.random()>ch)return;
+/* 新操作分離視覺計數。舊已提交段保留必然對話的原計數，並固定未記錄的視覺亂數；
+   只有伺服器以原始完整 h 精確驗證後才接受，不變更戰鬥或掉落的種子。 */
+function talk(ev,force){let historical=false;try{historical=AUTH.historical===true}catch(e){}const random=Math.random;if(historical)Math.random=()=>.999999;try{return talkBody(ev,force,historical?'talkN':'visualTalkN')}finally{if(historical)Math.random=random}}
+function talkBody(ev,force,countKey){if(!B||!S)return;B[countKey]=B[countKey]||0;if(B[countKey]>=3&&!force)return;const ch={start:.35,boss:1,crit:.3,low:1,guard:.8,win:.5,charge:1,rage:.9,brk:.9,dodge:.25,drag:.7,near:.5,fogbrk:1}[ev]||.3;if(!force&&Math.random()>ch)return;
   if(ev==='low'){if(B.talkLow)return;B.talkLow=1}
-  const L=withLuna()&&(!BT.me[ev]||Math.random()<.7)&&!(B.ally&&B.ally.hp<=0);const line=pickC((L?BT.luna:BT.me)[ev]||[]);if(!line)return;B.talkN++;
+  const L=withLuna()&&(!BT.me[ev]||Math.random()<.7)&&!(B.ally&&B.ally.hp<=0);const line=pickC((L?BT.luna:BT.me)[ev]||[]);if(!line)return;B[countKey]++;
   if(ev==='win'){blog(`${L?'露娜':S.name}：「${you(tx(line))}」`);return}
   bub(L?'luna':'me',line);if(L&&Math.random()<.35)setTimeout(()=>{if(B)bub('me',pickC(BT.me.reply))},1500)}
 /* 營火閒聊：和露娜依章節慢慢聊開；沒帶夥伴時是主角的心聲 */

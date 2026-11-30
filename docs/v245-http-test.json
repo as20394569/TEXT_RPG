@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "checks": 33,
+  "checks": 34,
   "apis": [
     "GET /api/config",
     "POST /api/acc/register",
@@ -15,6 +15,7 @@
     "HTTP authoritative character creation",
     "HTTP boss craft accepted through secret-roll settlement",
     "HTTP craft deducts exactly 30 marks 8 ore 4 beast",
+    "HTTP ignores client-forged historical profile and checkpoint hash",
     "HTTP craft preserves gold recipe and creates exactly one item",
     "HTTP output trade-eligible and NPC-order excluded marker retained",
     "HTTP duplicate batch does not charge or create gear again",
