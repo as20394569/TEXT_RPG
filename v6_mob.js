@@ -443,20 +443,20 @@ function gearDrop6(L,rk,got,opt){try{if(typeof dropGear6==='function'){const gs=
 function zst6(z){S.z6=S.z6||{};return S.z6[z]||(S.z6[z]={ex:0,kN:0,kE:0,kB:0,ch:0,ga:0})}
 function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind==='elite'?'E':'N'),T=B.tot||(B.tot={exp:0,gold:0,got:[],names:[]}),got=T.got,s=stats();
   const row=MLV6(L),R=RANK6[rk],xm=(B.xmul||1),z=zoneOf6();   /* V7.7 惡夢重開：不給經驗、金幣 ×1.2、裝備掉落 +1（普通）／+2（精英、首領）個百分點 */
-  const dgD=RUN&&RUN.dg?(RUN.dg.diff||0):0,dgK=[1,1.25,1.6][dgD]||1,dgX=RUN&&RUN.dg?([.5,.6,.8][dgD]||.5):1;   /* V7.7（v22.5）：大型副本定位為刷裝備——經驗 ×0.5／×0.6／×0.8（普通／困難／煉獄），金幣與額外掉落不變 */   /* V7.7：困難／煉獄副本 EXP、金幣 ×1.25／×1.6，另有額外裝備掉落判定 */
-  const EL=RUN&&RUN.tower?Math.min(L,S.lv+3):L;   /* V7.7：霧淵怪物等級固定，EXP 最多以「玩家等級＋3」計算，防止低等刷高層 */
-  const exp=B.nm?0:Math.round(expBase6(EL)*dgX*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(L)*(1+(s.EXP||0)/100));
+  const dgD=RUN&&RUN.dg?(RUN.dg.diff||0):0,dgK=[1,1.15,1.3][dgD]||1,dgM=RUN&&RUN.dg?([1,1.25,1.5][dgD]||1):1,dgW=RUN&&RUN.dg?([1,1.1,1.25][dgD]||1):1;const mN=n=>{const x=n*dgM,f=Math.floor(x);return f+(Math.random()<x-f?1:0)};   /* V7.7（v22.7）：大型副本＝裝備與素材養成。經驗不加倍率；金幣 ×1／1.15／1.3、強化素材 ×1／1.25／1.5、稀有以上權重 ×1／1.1／1.25 */   /* V7.7（v22.5）：大型副本定位為刷裝備——經驗 ×0.5／×0.6／×0.8（普通／困難／煉獄），金幣與額外掉落不變 */   /* V7.7：困難／煉獄副本 EXP、金幣 ×1.25／×1.6，另有額外裝備掉落判定 */
+  const EL=RUN&&RUN.tower?Math.min(L,S.lv+3):RUN&&RUN.dg?Math.min(L,S.lv,(ZN6[z]||ZN6[0]).hi):L;   /* v22.7：副本怪物會跟著玩家與難度升級，但經驗只以「玩家等級、該區等級上限」較低者計算，再套等級差衰減——不會比同區探索多 */   /* V7.7：霧淵怪物等級固定，EXP 最多以「玩家等級＋3」計算，防止低等刷高層 */
+  const exp=B.nm?0:Math.round(expBase6(EL)*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(RUN&&RUN.dg?EL:L)*(1+(s.EXP||0)/100));
   const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?1.2:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
   S.gold+=gold;T.exp+=exp;T.gold+=gold;T.names.push(B.name);
-  if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),1,got);if(bs)give6(zmat6(z,5),1,got)}
+  if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),mN(1),got);if(bs)give6(zmat6(z,5),mN(1),got)}
   if(Math.random()<.04)give6(zcons6(z,0),1,got);
   if(B.id!=='shadow'&&!(RUN&&RUN.trial)){const dr=RUN&&RUN.tower?'tower':RUN&&RUN.dg?'dg':'field';
     /* 裝備掉落機率：稀有怪（含寶物守衛）60%（精英表）、中段／末段強敵 50%、其他首領（區域首領、副本各區首領、塔）70%、精英 40%、普通 12%；不再有必掉與保底 */
     const gp=(B.rare6||B.hoard&&rk!=='B'?GDROP6.RARE:rk==='B'?(B.mid7?GDROP6.MID:GDROP6.B):GDROP6[rk]!=null?GDROP6[rk]:GDROP6.N)+(B.nm?(rk==='N'&&!B.rare6&&!B.hoard?1:2):0);
-    gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z,nmUp:bs&&B.nm?2:0});
+    gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z,nmUp:bs&&B.nm?2:0,bonus:dgW>1?dgW:undefined});
     if(B.bonusGear6)gearDrop6(L,'N',got,{p:GDROP6.CURSE,nomul:1,zone:z});
     if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})
-    if(dgD&&Math.random()<[0,.25,.5][dgD])gearDrop6(L,rk,got,{p:gp,zone:z,extra:1})}
+    }   /* v22.7：取消舊版困難／煉獄的額外裝備判定（25%／50%），改用稀有以上權重，不重複加成 */
   if(B.bonus6){const b=B.bonus6;if(b.mat!=null)give6(zmat6(z,b.mat),b.n||1,got)}
   got.push(...liveDrop(bs));
   track('kill',B.id);S.st.kills++;if(S.dex){S.dex.m[B.id]=(S.dex.m[B.id]||0)+1}if(bs&&B.nm){S.st.nmboss=(S.st.nmboss||0)+1;if(!m.field&&RUN&&!RUN.trial&&!RUN.tower&&!RUN.dg){S.nmc=S.nmc||{};S.nmc[RUN.area]=1}}
@@ -468,7 +468,11 @@ const _gainExp6=gainExp;
 gainExp=function(n){if(S&&S.lv>=LVMAX&&n>0){S.endx=(S.endx||0)+n;const nd=need(LVMAX-1);let k=0;while(S.endx>=nd){S.endx-=nd;k++}if(k){addItem('mark6',k);toast(`終局印記 +${k}`)}return}return _gainExp6(n)};
 /* 戰敗：回據點、扣 5% 金幣（上限＝同級普通怪金幣×10），HP／MP 全滿 */
 function lose(){try{SFX.lose()}catch(e){}try{if(typeof FA!=='undefined'&&FA)faStop('戰敗，全自動停止')}catch(e){}const lid=B?B.id:null,L=B?B.L:S.lv;const lost=Math.min(Math.round(S.gold*.05),MLV6(L)[12]*10),s=stats();S.gold=Math.max(0,S.gold-lost);S.hp=s.HP;S.mp=s.MP;B=null;RUN=null;TAB='town';save();render();
-  openM('msg',{t:'戰敗',b:`<div class="panel"><div class="duo">${art(ARTSET&&ARTSET.has(AK()+'_dm')?AK()+'_dm':HK()+'_lose','戰敗','r34')}${lid&&lid!=='shadow'?art('mob_'+lid+'_win','','r11'):''}</div><p>${you('你')}倒下了。巡邏隊把你送回晨星鎮，途中遺失了 ${lost} G。</p></div><button class="btn pri big" data-a="closeM">確定</button>`})}
+  openM('msg',{t:'戰敗',b:`<div class="panel"><div class="duo">${art(ARTSET&&ARTSET.has(AK()+'_dm')?AK()+'_dm':HK()+'_lose','戰敗','r34')}${lid&&lid!=='shadow'?art('mob_'+lid+'_win','','r11'):''}</div><p>${you('你')}倒下了。巡邏隊把你送回晨星鎮，途中遺失了 ${lost} G。</p></div>${loseTips6(L)}<button class="btn pri big" data-a="closeM">確定</button>`})}
+/* v22.7 戰敗後的養成建議：只看目前狀態，最多 3 條 */
+function loseTips6(L){try{const t=[],eq=S.eq||{},sl=Object.keys(SLOTS),emp=sl.filter(k=>!eq[k]).length,gs=sl.map(k=>gearBy(eq[k])).filter(Boolean),low=gs.filter(g=>(g.lv||g.L||0)&&(g.lv||g.L)<S.lv-8).length,en=gs.length?gs.reduce((a,g)=>a+(g.p||0),0)/gs.length:0;
+  if(L>S.lv+2)t.push(`對手 Lv.${L}，比你高 ${L-S.lv} 級：先在已通關的地區練幾級。`);if(emp)t.push(`還有 ${emp} 個裝備欄是空的：到背包按「一鍵換裝」，或去商店補裝備。`);if(low)t.push(`有 ${low} 件裝備比你低 8 級以上：重複探索目前地區換新裝。`);if(gs.length&&en<Math.min(5,S.lv/8))t.push('裝備強化偏低：到鐵匠鋪強化武器與防具。');if(!(S.items&&(S.items.pot||S.items.pot2||S.items.pot3)))t.push('身上沒有治療藥水：到道具商店補貨。');if(!t.length)t.push('調整技能配置或換一種打法；首領蓄力時記得用打斷技能。');
+  return `<div class="panel"><h3>下次可以這樣準備</h3>${t.slice(0,3).map(x=>`<p class="sub">・${x}</p>`).join('')}</div>`}catch(e){return ''}}
 /* 逃跑：普通 80%、精英 50%、首領 0%（耗掉一次行動） */
 function fleeChance6(){if(!B)return 0;return B.kind==='boss'?0:B.kind==='elite'?.5:.8}
 

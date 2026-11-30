@@ -254,7 +254,7 @@ for(const k of ['shop','smith']){const _f=MV[k];MV[k]=function(){const o=_f.appl
 {const f=ACT.idleStart;if(typeof f==='function')ACT.idleStart=function(){if(RUN||B){toast('探索或戰鬥中不能開始掛機');return}return f.apply(this,arguments)}}
 /* 惡夢模式（V7.7 重開）：需先通關該區首領；怪物 +10 級；不給任何經驗；金幣 ×1.2；裝備掉落 +1／+2 個百分點；首領稀有以上 +2 個百分點。
    伺服器重播同一套程式，門檻與獎勵都由伺服器判定 */
-ACT.startNm=function(v){const i=+v;if(!(i>=0&&i<AREAS.length)||!S.cleared||!S.cleared[i]){toast('需要先擊敗這個地區的首領，才能挑戰惡夢模式');return}
+ACT.startNm=function(v){toast('惡夢模式已關閉');return;const i=+v;if(!(i>=0&&i<AREAS.length)||!S.cleared||!S.cleared[i]){toast('需要先擊敗這個地區的首領，才能挑戰惡夢模式');return}
   if(S&&S.idle){toast('背景掛機中不能出發，請先到冒險頁結束掛機');return}if(S.hp<=1){toast('HP 太低，先到旅店休息');return}startRun(i,true)};
-{const _sr=startRun;startRun=function(i,nm){return _sr.call(this,i,!!(nm&&S.cleared&&S.cleared[+i]))}}
+{const _sr=startRun;startRun=function(i,nm){return _sr.call(this,i,false)   /* v22.7：惡夢模式關閉 */}}
 {const _g=gainExp;gainExp=function(x){if(RUN&&RUN.nm)return;return _g.apply(this,arguments)}}   /* 惡夢中任何來源（戰鬥、事件、完成獎勵）都不給經驗 */

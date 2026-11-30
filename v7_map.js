@@ -61,7 +61,7 @@ function summon7(f){if(!B||!B.rt||!f||f.kind!=='boss'||f.mid7||f.hp<=0||!RUN||RU
   (B.adds||[]).forEach((f,i)=>{if(f.hp<=0&&!f.spoiled&&!f.summon7){swapFoe(i);try{spoil()}catch(e){}B.spoiled=1;swapFoe(i)}});
   const last=!!RUN&&!RUN.tower&&!RUN.trial&&RUN.step===RUN.nodes.length-1&&!(B.adds||[]).some(f=>f.hp>0);
   const r=_w.apply(this,arguments);
-  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(lo)*2*(RUN.dg?([.5,.6,.8][RUN.dg.diff||0]||.5):1)),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
+  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(RUN.dg?Math.min(lo,S.lv):lo)*2*(RUN.dg?xpPen(Math.min(ZN6[z].hi,S.lv)):1)),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
     if(RUN.dg){const D=DG[RUN.dg.d];if(D&&RUN.dg.k===D.segs.length-1)dgChest7()}save();render()}
   return r}}
 
@@ -94,7 +94,12 @@ DG.length=0;DG.push({id:'D01',n:'深林礦脈',d:'從迷霧森林走進廢棄礦
   {id:'D03',n:'龍谷之路',d:'沿灰石街道穿過地下書庫，直到龍之山谷。',segs:[5,6,7]},{id:'D04',n:'裂谷古城',d:'下到地下裂谷，再走進古城。',segs:[8,9]});
 for(const k in DGX)delete DGX[k];
 const dgLv7=d=>ZN6[DG[d].segs[DG[d].segs.length-1]].hi;
-{const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;if(S.lv<dgLv7(d)||!D.segs.every(i=>S.cleared&&S.cleared[i])){toast(`需要 Lv.${dgLv7(d)}，並先在主線區域通關路線上的所有地圖`);return}   /* v22.5：副本不推進主線，路線上的地區必須先在冒險地點通關 */return _sd.apply(this,arguments)}}
+/* v22.7 解鎖：路線上每個地區都要「主線章節完成＋區域首領已擊敗」，再加等級；不能只靠等級提前進入 */
+const dgMainOk=i=>i>=CH.length||S.main.done||S.main.ch>i;
+function dgNeed7(d){const D=DG[d],o=[];for(const i of D.segs){if(!dgMainOk(i))o.push({k:'main',i,t:`完成第 ${i+1} 章主線（${AREAS[i].n}）`});else if(!(S.cleared&&S.cleared[i]))o.push({k:'boss',i,t:`擊敗 ${AREAS[i].n} 的首領 ${MOBS[AREAS[i].boss].n}`})}
+  if(S.lv<dgLv7(d))o.push({k:'lv',t:`等級達到 Lv.${dgLv7(d)}（目前 Lv.${S.lv}）`});return o}
+const dgRecLv=(d,df)=>Math.min(100,dgLv7(d)+[0,3,6][df||0]),dgRecPow=(d,df)=>Math.round((250+15.5*dgRecLv(d,df))*[1,1.1,1.2][df||0]/10)*10;
+{const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;const nd=dgNeed7(d);if(nd.length){toast('還不能進入：'+nd[0].t);return}return _sd.apply(this,arguments)}}
 dgEnter=function(){const o=RUN,D=dgOf(),nk=o.dg.k+1,na=D.segs[nk];track('run');
   RUN={dg:{diff:o.dg.diff||0}};startRun(na,o.nm);if(!RUN)return;RUN.loot=o.loot;RUN.dg={d:o.dg.d,k:nk,depth:(o.dg.depth||0)+1,diff:o.dg.diff||0};save();render();toast(`第 ${nk+1} 區：${AREAS[na].n}`)};
 dgNext=function(){if(!RUN||!RUN.dg||B||!dgCanGo())return;dgEnter()};
@@ -103,11 +108,20 @@ dgNext=function(){if(!RUN||!RUN.dg||B||!dgCanGo())return;dgEnter()};
 const BAL7={B:{hp:.55,atk:.8},E:{hp:.75,atk:1}};
 {const _mk=mkFoe;mkFoe=function(id,kind){const f=_mk.apply(this,arguments);const b=BAL7[f.rank6];if(b&&!(RUN&&(RUN.tower||RUN.trial))){const lk=Math.min(1,.55+(f.L||1)/22);f.hp=f.max=Math.round(f.max*b.hp*lk);f.atk=Math.round(f.atk*b.atk*(.5+lk/2));f.mag=Math.round(f.mag*b.atk*(.5+lk/2))}if(RUN&&RUN.dg){const k=RUN.dg.k||0,h=[1,1.1,1.2][k]||1,a=[1,1.05,1.1][k]||1;f.hp=f.max=Math.round(f.max*h);f.atk=Math.round(f.atk*a);f.mag=Math.round(f.mag*a)}return f}}
 /* 通關寶箱：最後首領額外裝備判定 1 次（80%，首領稀有度表）、首領印記 2、金幣基準 ×10 */
-function dgChest7(){const z=zoneOf6(),L=ZN6[z].hi,got=[];gearDrop6(L,'B',got,{p:GDROP6.CHEST,zone:z});give6(zmat6(z,5),2,got);const g=MLV6(L)[12]*10;S.gold+=g;RUN.loot.gold+=g;RUN.loot.items.push(...got);
+function dgChest7(){const z=zoneOf6(),L=ZN6[z].hi,got=[],df=RUN&&RUN.dg?(RUN.dg.diff||0):0,mm=2*[1,1.25,1.5][df],mf=Math.floor(mm);gearDrop6(L,'B',got,{p:[80,85,90][df],zone:z,bonus:[1,1.1,1.25][df]});give6(zmat6(z,5),mf+(Math.random()<mm-mf?1:0),got);const g=MLV6(L)[12]*10;S.gold+=g;RUN.loot.gold+=g;RUN.loot.items.push(...got);
   RUN.view.text=(RUN.view.text||'')+`<br>副本寶箱：${g} G${got.length?'、'+got.join('、'):''}。`}
-vDg=function(){return DG.map((D,d)=>{const lv=dgLv7(d),ok=S.lv>=lv&&D.segs.every(i=>S.cleared&&S.cleared[i]),wk=(S.wk&&S.wk.w===abW()&&S.wk.dgf)||{};
-  return `<div class="panel area" style="border-color:var(--exp)">${art('area_'+AREAS[D.segs[D.segs.length-1]].id,D.n)}<div class="row"><h3 class="grow">${D.n}</h3><span class="tag red">大型副本</span><span class="tag">刷裝備</span></div><p class="sub">${D.d}</p>
-  <p class="sub">刷裝備用：經驗較少（普通 ×0.5、困難 ×0.6、煉獄 ×0.8），不推進主線。每週首次通關各難度另送強化石（普通 3、困難 5、煉獄 8）${[0,1,2].map(i=>wk[d+':'+i]?`　<span class="tag ok">${DGDN[i]}本週已領</span>`:'').join('')}</p>
-  <p class="sub">${D.segs.map(i=>AREAS[i].n).join(' → ')}・共 ${D.segs.length*8} 格・最終首領 ${MOBS[AREAS[D.segs[D.segs.length-1]].boss].n}</p>
-  <div class="lbl">難度</div><div class="chips">${DGDN.map((n,i)=>`<button class="chip ${Math.min(DGDIFF,dgMax(d))===i?'on':''}" data-a="dgDiff" data-v="${i}" ${i>dgMax(d)?'disabled':''}>${n}${i>dgMax(d)?' 🔒':''}</button>`).join('')}</div>
-  ${ok?`<button class="btn pri big" data-a="startDg" data-v="${d}:0">進入副本</button>`:`<p class="sub">需要 Lv.${lv}，並先在主線區域通關 ${D.segs.map(i=>AREAS[i].n).join('、')}</p>`}</div>`}).join('')};
+vDg=function(){return DG.map((D,d)=>{const nd=dgNeed7(d),ok=!nd.length,wk=(S.wk&&S.wk.w===abW()&&S.wk.dgf)||{},mx=dgMax(d),df=Math.min(DGDIFF,mx),last=D.segs[D.segs.length-1],rl=dgRecLv(d,df),rp=dgRecPow(d,df),pw=power();
+  const chs=D.segs.filter(i=>i<CH.length).map(i=>i+1),lowX=S.lv>ZN6[D.segs[0]].hi+5;
+  return `<div class="panel area" style="border-color:var(--exp)">${art('area_'+AREAS[last].id,D.n)}<div class="row"><h3 class="grow">${D.n}</h3><span class="tag red">大型副本</span>${ok?'':'<span class="tag">未解鎖</span>'}</div><p class="sub">${D.d}</p>
+  <div class="dginfo"><div><span>路線</span><b>${D.segs.map(i=>AREAS[i].n).join(' → ')}（${D.segs.length*8} 格）</b></div>
+  <div><span>所屬主線</span><b>${chs.length?'第 '+chs.join('、')+' 章':'主線完結後'}</b></div>
+  <div><span>推薦等級</span><b class="${S.lv>=rl?'':'bad'}">Lv.${rl}（你 Lv.${S.lv}）</b></div>
+  <div><span>推薦戰力</span><b class="${pw>=rp?'':'bad'}">${rp}（你 ${pw}）</b></div>
+  <div><span>最終首領</span><b>${MOBS[AREAS[last].boss].n}</b></div>
+  <div><span>主要獎勵</span><b>裝備、強化素材；通關寶箱裝備率 ${[80,85,90][df]}%</b></div>
+  <div><span>${DGDN[df]}加成</span><b>金幣 ×${[1,1.15,1.3][df]}、強化素材 ×${[1,1.25,1.5][df]}、稀有以上 ×${[1,1.1,1.25][df]}</b></div>
+  <div><span>經驗</span><b>不加倍率，不超過同區探索${lowX?'；<span class="bad">你的等級高出太多，經驗已衰減</span>':''}</b></div>
+  <div><span>通關紀錄</span><b>${DGDN.map((n,i)=>`${n} ${i<mx?'✔':'—'}`).join('　')}</b></div>
+  <div><span>每週首通</span><b>強化石 ${[3,5,8].map((n,i)=>`${DGDN[i]} ${n}${wk[d+':'+i]?'（已領）':''}`).join('、')}</b></div></div>
+  <div class="lbl">難度</div><div class="chips">${DGDN.map((n,i)=>`<button class="chip ${df===i?'on':''}" data-a="dgDiff" data-v="${i}" ${i>mx?'disabled':''}>${n}${i>mx?' 🔒':''}</button>`).join('')}</div>${mx<2?`<p class="sub">通關${DGDN[mx]}後解鎖${DGDN[mx+1]}。副本不影響主線進度。</p>`:''}
+  ${ok?`<button class="btn pri big" data-a="startDg" data-v="${d}:0">進入副本（${DGDN[df]}）</button>`:`<div class="gsec"><b>解鎖條件</b>${nd.map(x=>`<span class="sub">✗ ${x.t}</span>`).join('')}</div>${nd.some(x=>x.k!=='lv')?`<button class="btn big" data-advt="main">前往主線區域</button>`:''}`}</div>`}).join('')};
