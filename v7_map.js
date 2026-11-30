@@ -61,7 +61,7 @@ function summon7(f){if(!B||!B.rt||!f||f.kind!=='boss'||f.mid7||f.hp<=0||!RUN||RU
   (B.adds||[]).forEach((f,i)=>{if(f.hp<=0&&!f.spoiled&&!f.summon7){swapFoe(i);try{spoil()}catch(e){}B.spoiled=1;swapFoe(i)}});
   const last=!!RUN&&!RUN.tower&&!RUN.trial&&RUN.step===RUN.nodes.length-1&&!(B.adds||[]).some(f=>f.hp>0);
   const r=_w.apply(this,arguments);
-  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(RUN.dg?Math.min(lo,S.lv):lo)*2*(RUN.dg?xpPen(Math.min(ZN6[z].hi,S.lv)):1)),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
+  if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(RUN.dg?Math.min(lo,S.lv):lo)*2*(RUN.dg?xpPen(Math.min(ZN6[z].hi,S.lv))*([.5,.6,.8][RUN.dg.diff||0]||.5):1)),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
     if(RUN.dg){const D=DG[RUN.dg.d];if(D&&RUN.dg.k===D.segs.length-1)dgChest7()}save();render()}
   return r}}
 
@@ -98,7 +98,10 @@ const dgLv7=d=>ZN6[DG[d].segs[DG[d].segs.length-1]].hi;
 const dgMainOk=i=>i>=CH.length||S.main.done||S.main.ch>i;
 function dgNeed7(d){const D=DG[d],o=[];for(const i of D.segs){if(!dgMainOk(i))o.push({k:'main',i,t:`完成第 ${i+1} 章主線（${AREAS[i].n}）`});else if(!(S.cleared&&S.cleared[i]))o.push({k:'boss',i,t:`擊敗 ${AREAS[i].n} 的首領 ${MOBS[AREAS[i].boss].n}`})}
   if(S.lv<dgLv7(d))o.push({k:'lv',t:`等級達到 Lv.${dgLv7(d)}（目前 Lv.${S.lv}）`});return o}
-const dgRecLv=(d,df)=>Math.min(100,dgLv7(d)+[0,3,6][df||0]),dgRecPow=(d,df)=>Math.round((250+15.5*dgRecLv(d,df))*[1,1.1,1.2][df||0]/10)*10;
+const dgRecLv=(d,df)=>Math.min(100,dgLv7(d)+[0,3,6][df||0]),/* 推薦戰力（僅供參考，不擋進入）：依實際怪物強度推算。
+   基準＝劍士穿同等級優良裝、未強化的實測戰力曲線 250＋15.5×等級；等級取「最終首領等級」＝最終區等級上限＋難度加級（0／3／6）＋首領 +2；
+   再乘 √(HP 倍率×攻擊倍率)：難度 HP ×1／1.4／1.95、攻擊 ×1／1.2／1.45，以及最後一區的 HP／攻擊加成（第 2 區 1.1／1.05、第 3 區 1.2／1.1） */
+dgRecPow=(d,df)=>{df=df||0;const k=DG[d].segs.length-1,hp=[1,1.4,1.95][df]*([1,1.1,1.2][k]||1),at=[1,1.2,1.45][df]*([1,1.05,1.1][k]||1),L=Math.min(100,dgLv7(d)+[0,3,6][df]+2);return Math.round((250+15.5*L)*Math.sqrt(hp*at)/10)*10};
 {const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;const nd=dgNeed7(d);if(nd.length){toast('還不能進入：'+nd[0].t);return}return _sd.call(this,d,0)}}   /* 一律從第一區開始，不能直接挑戰後段 */
 dgEnter=function(){const o=RUN,D=dgOf(),nk=o.dg.k+1,na=D.segs[nk];track('run');
   RUN={dg:{diff:o.dg.diff||0}};startRun(na,o.nm);if(!RUN)return;RUN.loot=o.loot;RUN.dg={d:o.dg.d,k:nk,depth:(o.dg.depth||0)+1,diff:o.dg.diff||0};save();render();toast(`第 ${nk+1} 區：${AREAS[na].n}`)};
@@ -118,10 +121,11 @@ vDg=function(){return DG.map((D,d)=>{const nd=dgNeed7(d),ok=!nd.length,wk=(S.wk&
   <div><span>推薦等級</span><b class="${S.lv>=rl?'':'bad'}">Lv.${rl}（你 Lv.${S.lv}）</b></div>
   <div><span>推薦戰力</span><b class="${pw>=rp?'':'bad'}">${rp}（你 ${pw}）</b></div>
   <div><span>最終首領</span><b>${MOBS[AREAS[last].boss].n}</b></div>
-  <div><span>主要獎勵</span><b>裝備、強化素材；通關寶箱裝備率 ${[80,85,90][df]}%</b></div>
+  <div><span>主要獎勵</span><b>裝備、強化素材；通關寶箱裝備率 ${[80,85,90][df]}%${df?`；每隻怪 ${[0,25,50][df]}% 機率多一次裝備判定`:''}</b></div>
   <div><span>${DGDN[df]}加成</span><b>金幣 ×${[1,1.15,1.3][df]}、強化素材 ×${[1,1.25,1.5][df]}、稀有以上 ×${[1,1.1,1.25][df]}</b></div>
-  <div><span>經驗</span><b>不加倍率，不超過同區探索${lowX?'；<span class="bad">你的等級高出太多，經驗已衰減</span>':''}</b></div>
+  <div><span>經驗</span><b>同區探索的 ×${[.5,.6,.8][df]}（副本不是練等場所）${lowX?'；<span class="bad">你的等級高出太多，經驗已衰減</span>':''}</b></div>
   <div><span>通關紀錄</span><b>${DGDN.map((n,i)=>`${n} ${i<mx?'✔':'—'}`).join('　')}</b></div>
   <div><span>每週首通</span><b>強化石 ${[3,5,8].map((n,i)=>`${DGDN[i]} ${n}${wk[d+':'+i]?'（已領）':''}`).join('、')}</b></div></div>
+  ${ok&&(pw<rp||S.lv<rl)?`<p class="sub bad">⚠ ${S.lv<rl?'等級':'戰力'}低於推薦值，仍可進入。建議：換上同等級裝備、到鐵匠鋪強化、補滿藥水再來。</p>`:''}
   <div class="lbl">難度</div><div class="chips">${DGDN.map((n,i)=>`<button class="chip ${df===i?'on':''}" data-a="dgDiff" data-v="${i}" ${i>mx?'disabled':''}>${n}${i>mx?' 🔒':''}</button>`).join('')}</div>${mx<2?`<p class="sub">通關${DGDN[mx]}後解鎖${DGDN[mx+1]}。副本不影響主線進度。</p>`:''}
   ${ok?`<button class="btn pri big" data-a="startDg" data-v="${d}:0">進入副本（${DGDN[df]}）</button>`:`<div class="gsec"><b>解鎖條件</b>${nd.map(x=>`<span class="sub">✗ ${x.t}</span>`).join('')}</div>${nd.some(x=>x.k!=='lv')?`<button class="btn big" data-advt="main">前往主線區域</button>`:''}`}</div>`}).join('')};

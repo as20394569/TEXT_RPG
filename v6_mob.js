@@ -443,9 +443,9 @@ function gearDrop6(L,rk,got,opt){try{if(typeof dropGear6==='function'){const gs=
 function zst6(z){S.z6=S.z6||{};return S.z6[z]||(S.z6[z]={ex:0,kN:0,kE:0,kB:0,ch:0,ga:0})}
 function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind==='elite'?'E':'N'),T=B.tot||(B.tot={exp:0,gold:0,got:[],names:[]}),got=T.got,s=stats();
   const row=MLV6(L),R=RANK6[rk],xm=(B.xmul||1),z=zoneOf6();   /* V7.7 惡夢重開：不給經驗、金幣 ×1.2、裝備掉落 +1（普通）／+2（精英、首領）個百分點 */
-  const dgD=RUN&&RUN.dg?(RUN.dg.diff||0):0,dgK=[1,1.15,1.3][dgD]||1,dgM=RUN&&RUN.dg?([1,1.25,1.5][dgD]||1):1,dgW=RUN&&RUN.dg?([1,1.1,1.25][dgD]||1):1;const mN=n=>{const x=n*dgM,f=Math.floor(x);return f+(Math.random()<x-f?1:0)};   /* V7.7（v22.7）：大型副本＝裝備與素材養成。經驗不加倍率；金幣 ×1／1.15／1.3、強化素材 ×1／1.25／1.5、稀有以上權重 ×1／1.1／1.25 */   /* V7.7（v22.5）：大型副本定位為刷裝備——經驗 ×0.5／×0.6／×0.8（普通／困難／煉獄），金幣與額外掉落不變 */   /* V7.7：困難／煉獄副本 EXP、金幣 ×1.25／×1.6，另有額外裝備掉落判定 */
+  const dgD=RUN&&RUN.dg?(RUN.dg.diff||0):0,dgK=[1,1.15,1.3][dgD]||1,dgX=RUN&&RUN.dg?([.5,.6,.8][dgD]||.5):1,dgM=RUN&&RUN.dg?([1,1.25,1.5][dgD]||1):1,dgW=RUN&&RUN.dg?([1,1.1,1.25][dgD]||1):1;const mN=n=>{const x=n*dgM,f=Math.floor(x);return f+(Math.random()<x-f?1:0)};   /* V7.7（v22.7）：大型副本＝裝備與素材養成。經驗 ×0.5／0.6／0.8（且以玩家等級、該區等級上限較低者計算）；金幣 ×1／1.15／1.3、強化素材 ×1／1.25／1.5、稀有以上權重 ×1／1.1／1.25 */   /* V7.7（v22.5）：大型副本定位為刷裝備——經驗 ×0.5／×0.6／×0.8（普通／困難／煉獄），金幣與額外掉落不變 */   /* V7.7：困難／煉獄副本 EXP、金幣 ×1.25／×1.6，另有額外裝備掉落判定 */
   const EL=RUN&&RUN.tower?Math.min(L,S.lv+3):RUN&&RUN.dg?Math.min(L,S.lv,(ZN6[z]||ZN6[0]).hi):L;   /* v22.7：副本怪物會跟著玩家與難度升級，但經驗只以「玩家等級、該區等級上限」較低者計算，再套等級差衰減——不會比同區探索多 */   /* V7.7：霧淵怪物等級固定，EXP 最多以「玩家等級＋3」計算，防止低等刷高層 */
-  const exp=B.nm?0:Math.round(expBase6(EL)*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(RUN&&RUN.dg?EL:L)*(1+(s.EXP||0)/100));
+  const exp=B.nm?0:Math.round(expBase6(EL)*dgX*R.exp*xm*(fortK('exp')?1.15:1)*liveExp()*xpPen(RUN&&RUN.dg?EL:L)*(1+(s.EXP||0)/100));
   const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?1.2:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
   S.gold+=gold;T.exp+=exp;T.gold+=gold;T.names.push(B.name);
   if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),mN(1),got);if(bs)give6(zmat6(z,5),mN(1),got)}
@@ -457,7 +457,7 @@ function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind
     gearDrop6(L,B.rare6?'E':rk,got,{p:gp,src:dr,boss:bs?B.id:null,zone:z,nmUp:bs&&B.nm?2:0,bonus:dgW>1?dgW:undefined});
     if(B.bonusGear6)gearDrop6(L,'N',got,{p:GDROP6.CURSE,nomul:1,zone:z});
     if(endOn6()&&S.diff6&&Math.random()<[0,.5,.8][S.diff6])gearDrop6(L,rk,got,{p:gp,zone:z})   /* v22.7：原本 extra:1 會在這次額外判定裡再多抽一次（共 2 次），改回設計的 1 次 */
-    }   /* v22.7：取消舊版困難／煉獄的額外裝備判定（25%／50%），改用稀有以上權重，不重複加成 */
+    if(dgD&&Math.random()<[0,.25,.5][dgD])gearDrop6(L,rk,got,{p:gp,zone:z})}   /* 困難／煉獄額外裝備判定 25%／50%：只抽一次、不發基礎素材 */
   if(B.bonus6){const b=B.bonus6;if(b.mat!=null)give6(zmat6(z,b.mat),b.n||1,got)}
   got.push(...liveDrop(bs));
   track('kill',B.id);S.st.kills++;if(S.dex){S.dex.m[B.id]=(S.dex.m[B.id]||0)+1}if(bs&&B.nm){S.st.nmboss=(S.st.nmboss||0)+1;if(!m.field&&RUN&&!RUN.trial&&!RUN.tower&&!RUN.dg){S.nmc=S.nmc||{};S.nmc[RUN.area]=1}}
@@ -528,12 +528,13 @@ const zMid6=z=>Math.round((ZN6[z].lo+ZN6[z].hi)/2);
 function q6Need(q){const c=q.cond;let m;if((m=c.match(/普通怪(\d+)/)))return['kN',+m[1]];if((m=c.match(/探索區域(\d+)/)))return['ex',+m[1]];if((m=c.match(/草藥(\d+)/)))return['herb',+m[1]];if((m=c.match(/精英(\d+)/)))return['kE',+m[1]];if((m=c.match(/首領(\d+)/)))return['kB',+m[1]];return['ex',1]}
 const q6Z=q=>parseInt(q.z.slice(1),10)-1;
 function q6Prog(q){const st=(S.q6||{})[q.id];if(!st||!st.acc)return 0;const [k,n]=q6Need(q),z=q6Z(q);if(k==='herb')return Math.min(n,S.items[zmat6(z,1)]||0);return Math.min(n,zst6(z)[k]-(st.b||0))}
+const Q6GEAR=40;
 function q6Rw(q,doit){const z=q6Z(q),row=MLV6(zMid6(z)),out=[];let m;const r=q.rw;
   const ex=(m=r.match(/EXP(?:基準)?×(\d+)/))?expBase6(row[0])*+m[1]:0,gd=(m=r.match(/金幣×(\d+)/))?row[12]*+m[1]:0;
   if(ex)out.push(`${ex} EXP`);if(gd)out.push(`${gd} G`);
   const mats=[];if((m=r.match(/魔晶(\d+)/)))mats.push([zmat6(z,2),+m[1]]);if((m=r.match(/首領印記(\d+)/)))mats.push([zmat6(z,5),+m[1]]);mats.forEach(([id,n])=>out.push(itemN6(id)+'×'+n));
-  const rg=/稀有裝備1/.test(r);if(rg)out.push('稀有裝備');
-  if(doit){if(gd)S.gold+=gd;mats.forEach(([id,n])=>addItem(id,n));if(rg){const got=[];gearDrop6(zMid6(z),'E',got,{force:1,rar:'R',zone:z});if(got.length)out.push(...got)}if(ex)gainExp(ex)}
+  const rg=/稀有裝備1/.test(r);if(rg&&!doit)out.push(`${Q6GEAR}% 機率獲得裝備（稀有以上）`);   /* v22.7：精英討伐不再必得稀有裝備，改為 40% 裝備掉落、掉落時最低稀有 */
+  if(doit){if(gd)S.gold+=gd;mats.forEach(([id,n])=>addItem(id,n));if(rg){const got=[];gearDrop6(zMid6(z),'E',got,{p:Q6GEAR,nomul:1,rar:'R',zone:z});out.push(got.length?got.join('、'):'這次沒有掉裝備')}if(ex)gainExp(ex)}
   return out.join('、')}
 /* V7.7：可重接委託每條每天最多回報 Q6CAP 次（一次性委託不受影響） */
 const Q6CAP=3;
