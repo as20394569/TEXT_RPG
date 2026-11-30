@@ -180,6 +180,7 @@ def init_db():
     with tx() as c2:
         market_legacy_migrate(c2)                                       # 舊交易所殘留的 open 掛單退回賣家信箱（可重複執行）
         items_repair(c2)                                                # v24.1.1：待領箱／倉庫裝備接回永久追蹤識別（可重複執行）
+        oldgem_purge(c2)                                                # v24.2：舊制寶石清理（可重複執行）
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
     for col in ('sess_ts',):
         if col not in cols:
@@ -1372,6 +1373,41 @@ def item_own(c, aid, u, g, ver, why, t):
     c.execute("INSERT INTO items VALUES(?,?,?,?,?,?,'own',?,?,?)", (gid, aid, u, str(g.get('id'))[:24], int(g.get('r') or 0), int(g.get('lv') or 0), 1 if g.get('bind') else 0, t, t))
     c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (gid, None, aid, 'obtain:' + why, ver, t))
     return gid
+OLD_GEMS = ('gem_r', 'gem_b', 'gem_g', 'gem_y', 'gem_w')                # v24.2：舊制寶石（紅玉、藍玉、翠玉、黃玉、月石）全面移除
+def oldgem_purge(c):
+    """一次性清理（可重複執行）：移除所有角色背包、倉庫的舊制寶石與鑲嵌在裝備上的舊制寶石（只清孔位，裝備本身不動），
+    以及交易所託管／待領取中的舊制寶石。不兌換、不補償。每個角色實際移除數量寫入 mk_admin 稽核。"""
+    total = 0
+    for r in c.execute('SELECT acc_id, S FROM chars').fetchall():
+        try:
+            S = json.loads(r['S'])
+        except Exception:
+            continue
+        got = {}
+        wh = ((S.get('npc') or {}).get('wh') or {}) if isinstance(S.get('npc'), dict) else {}
+        for bag, tag in ((S.get('items'), 'bag'), (wh.get('i') if isinstance(wh, dict) else None, 'wh')):
+            if isinstance(bag, dict):
+                for k in OLD_GEMS:
+                    if k in bag:
+                        n = bag.pop(k)
+                        got['%s:%s' % (tag, k)] = n if isinstance(n, int) else 0
+        for L in (S.get('gear'), S.get('gbox'), wh.get('g') if isinstance(wh, dict) else None):
+            for g in (L or []):
+                if isinstance(g, dict) and isinstance(g.get('sock'), list) and any(x in OLD_GEMS for x in g['sock']):
+                    got['socket'] = got.get('socket', 0) + sum(1 for x in g['sock'] if x in OLD_GEMS)
+                    g['sock'] = [None if x in OLD_GEMS else x for x in g['sock']]
+        if got:
+            c.execute('UPDATE chars SET S=? WHERE acc_id=?', (json.dumps(S, ensure_ascii=False, separators=(',', ':')), r['acc_id']))
+            c.execute('INSERT INTO mk_admin(ts,actor,action,listing,acc_id,detail) VALUES(?,?,?,?,?,?)', (now_ms(), 'system', 'oldgem-purge', None, r['acc_id'], json.dumps(got, ensure_ascii=False)[:500]))
+            total += sum(v for v in got.values() if isinstance(v, int))
+    for tb in ('mk_pending', 'mk_listings'):                             # 交易所內的舊制寶石（正式服為 0 筆；有才處理）
+        try:
+            rows = c.execute("SELECT id, code, qty FROM %s WHERE code IN (%s)" % (tb, ','.join('?' * len(OLD_GEMS))), OLD_GEMS).fetchall()
+        except sqlite3.Error:
+            rows = []
+        for x in rows:
+            c.execute('INSERT INTO mk_admin(ts,actor,action,listing,acc_id,detail) VALUES(?,?,?,?,?,?)', (now_ms(), 'system', 'oldgem-market-found', x['id'] if tb == 'mk_listings' else None, None, '%s id=%d code=%s qty=%s（未自動刪除，請人工處理）' % (tb, x['id'], x['code'], x['qty'])))
+    return total
 def items_repair(c):
     """一次性修復（可重複執行）：把待領箱／倉庫裡被舊規則標成 gone 的裝備接回原本的追蹤識別"""
     n = 0; t = now_ms()
@@ -1767,8 +1803,7 @@ MK_JOBS = {    # 職業（S.adv 優先，其次 S.cls）→ 可穿戴的裝備�
 }
 MK_ITEMS = {   # 可交易物品白名單 code → (名稱, cat)；不在表內一律拒絕
     'pot': ("治療藥水", 'use'), 'pot2': ("高級治療藥水", 'use'), 'pot3': ("特級治療藥水", 'use'), 'eth': ("魔力藥水", 'use'),
-    'eth2': ("高級魔力藥水", 'use'), 'stone': ("強化石", 'mat'), 'gem_r': ("紅玉", 'gem'), 'gem_b': ("藍玉", 'gem'),
-    'gem_g': ("翠玉", 'gem'), 'gem_y': ("黃玉", 'gem'), 'gem_w': ("月石", 'gem'), 'm_gel': ("史萊姆凝膠", 'mat'),
+    'eth2': ("高級魔力藥水", 'use'), 'stone': ("強化石", 'mat'), 'm_gel': ("史萊姆凝膠", 'mat'),
     'm_fang': ("黑狼之牙", 'mat'), 'm_ore': ("魔像礦石", 'mat'), 'm_ice': ("永凍冰晶", 'mat'), 'm_dark': ("蝕霧碎片", 'mat'),
     'm_gear': ("雷擊齒輪", 'mat'), 'm_page': ("泡水的檔案頁", 'mat'), 'MAT011': ("草原礦石", 'mat'), 'MAT012': ("草原草藥", 'mat'),
     'MAT013': ("草原魔晶", 'mat'), 'MAT014': ("草原獸材", 'mat'), 'MAT015': ("草原強化石", 'mat'), 'MAT021': ("森林礦石", 'mat'),

@@ -133,7 +133,7 @@ function mkMineView(){const C=mkCfg();if(MKT.err.mine)return `<div class="gsec">
     <p class="sub">上架 ${C.hours} 小時後到期，到期或下架的商品退回「待領取」。上架費 ${Math.round(C.listFee*100)}%（上架時扣，不退）；成交稅 ${Math.round(C.tax*100)}%（售出時從所得扣）。</p>`}
 /* 可上架的東西：裝備＝未穿戴、未鎖定、未綁定；物品＝伺服器設定有白名單（market.codes）就照白名單，否則全部列出、由伺服器把關 */
 /* 伺服器白名單（124 個 code：藥水、強化石、寶石、怪物／採集素材、消耗品、食材）；星塵、活動徽章、首領印記（MATxx6）、終局印記不在內。設定若提供 market.codes 則以設定為準 */
-const MK_OK=/^(pot[23]?|eth2?|stone|gem_[rbgyw]|m_(gel|fang|ore|ice|dark|gear|page)|MAT(0[1-9]|10)[1-5]|IT(0[1-9]|10)[1-4]|GEM(0[1-9]|10)|ING0[1-6])$/;
+const MK_OK=/^(pot[23]?|eth2?|stone|m_(gel|fang|ore|ice|dark|gear|page)|MAT(0[1-9]|10)[1-5]|IT(0[1-9]|10)[1-4]|GEM(0[1-9]|10)|ING0[1-6])$/;
 function mkCodes(){const c=mkCfg().codes;if(c){if(Array.isArray(c))return new Set(c.map(x=>typeof x==='string'?x:(x&&x.code)));if(typeof c==='object')return new Set(Object.keys(c))}return {has:k=>MK_OK.test(k)}}
 function mkPickView(){const eqd=Object.values(S.eq||{}),gs=(S.gear||[]).filter(g=>V6.EQ[g.k]&&!eqd.includes(g.u)&&!g.lock&&!g.bind).sort((a,b)=>b.r-a.r||b.lv-a.lv),W=mkCodes(),its=Object.keys(S.items||{}).filter(k=>S.items[k]>0&&ITEMS[k]&&W.has(k)),nt=Object.keys(S.items||{}).filter(k=>S.items[k]>0&&ITEMS[k]&&!W.has(k)).length;
   const hid=(S.gear||[]).length-gs.length;

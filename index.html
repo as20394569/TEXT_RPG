@@ -1026,11 +1026,6 @@ const ITEMS={
   stone:{n:'強化石',d:'鐵匠強化裝備的材料',price:120,mat:1},
   tok:{n:'霧散祭徽章',d:'活動期間戰鬥掉落，可在活動商店兌換',mat:1},
   dust:{n:'星塵',d:'分解裝備取得，用來洗練詞條',sell:5,mat:1},
-  gem_r:{n:'紅玉',d:'鑲嵌寶石：攻擊 +12',gem:{atk:12},sell:60,mat:1},
-  gem_b:{n:'藍玉',d:'鑲嵌寶石：魔攻 +12',gem:{mag:12},sell:60,mat:1},
-  gem_g:{n:'翠玉',d:'鑲嵌寶石：HP +90',gem:{hp:90},sell:60,mat:1},
-  gem_y:{n:'黃玉',d:'鑲嵌寶石：爆擊率 +4%',gem:{crit:4},sell:60,mat:1},
-  gem_w:{n:'月石',d:'鑲嵌寶石：迴避 +3%',gem:{eva:3},sell:60,mat:1},
   m_gel:{n:'史萊姆凝膠',d:'黏稠的素材',sell:8,mat:1},
   m_fang:{n:'黑狼之牙',d:'鋒利的獸牙',sell:20,mat:1},
   m_ore:{n:'魔像礦石',d:'含魔力的礦石',sell:45,mat:1},
@@ -1193,7 +1188,7 @@ const EVENTS=[
     {l:'解讀碑文',a:'INT',dc:12,ok:{t:'碑文記載著古王國的祈禱文。讀完時，你覺得心裡很平靜。',exp:3,mp:.5},ng:{t:'古字太難了，你只認出「燈」這個字。',exp:.5}},
     {l:'搬開碎石',a:'STR',dc:13,ok:{t:'碎石下藏著一只古老的鐵盒！',loot:1,gold:1},ng:{t:'碎石崩落，砸傷了你的腳。',hp:-.15}}]},
   {id:'wisp',n:'林間的光點',t:'無數藍白色的小光點在你身邊打轉，像是在邀你一起玩。',o:[
-    {l:'伸手去碰',a:'LUK',dc:11,ok:{t:'光點鑽進你的掌心，化成一顆閃亮的寶石。',item:['gem_w',1]},ng:{t:'光點一哄而散，順便把你的錢袋也帶走了一點。',gold:-1}},
+    {l:'伸手去碰',a:'LUK',dc:11,ok:{t:'光點鑽進你的掌心，凝成一顆強化石。',item:['stone',1]},ng:{t:'光點一哄而散，順便把你的錢袋也帶走了一點。',gold:-1}},
     {l:'跟著光點走',a:'DEX',dc:12,ok:{t:'光點帶你找到一處隱密的泉水。',hp:.4,mp:.4},ng:{t:'你被樹根絆倒，光點們在頭上笑成一團。',hp:-.06}},
     {l:'靜靜看著',safe:1,ok:{t:'光點繞了你三圈，慢慢飄走了。你覺得精神好多了。',mp:.2}}]},
   {id:'dice',n:'哥布林的賭局',t:'三隻哥布林圍著一塊木板擲骨頭骰子。其中一隻看到你，咧嘴笑：「人類，賭不賭？」',o:[
@@ -1777,7 +1772,7 @@ const NST=[
   rw:{exp:300,items:{pot2:2}}},
  {id:'mar2',npc:'瑪莎',fac:'inn',pre:'mar1',ch:4,n:'櫃台下的地圖',key:'side_mar2',
   a:[['瑪莎','{name}，坐下。要上山之前，阿姨有樣東西要給{你|妳}。'],['旁白','瑪莎從櫃台底下拿出一張折得很舊的地圖，邊角都磨破了。'],['瑪莎','你姨丈的。二十年前他跟著第一支遠征隊走了，沒有回來。','m'],['瑪莎','妳姨丈的。二十年前他跟著第一支遠征隊走了，沒有回來。','f'],['瑪莎','上面的記號是他走過的路。哪裡有洞穴可以躲雪，哪裡的冰會裂，他都畫了。'],['瑪莎','我本來想燒掉的。燒了好幾次，都下不了手。'],['瑪莎','你小時候爬屋頂看北邊，我那麼兇，就是怕……算了。拿去吧。','m'],['瑪莎','妳小時候爬屋頂看北邊，我那麼兇，就是怕……算了。拿去吧。','f'],['瑪莎','只要{你|妳}答應我一件事：走到他沒走完的地方，然後回來告訴我。']],
-  rw:{exp:2500,items:{gem_w:1}}},
+  rw:{exp:2500,items:{}}},
 
  /* ---- 托托（小男孩） ---- */
  {id:'boy1',npc:'托托',fac:'inn',ch:1,n:'托托的最後一隻羊',key:'side_boy1',
@@ -1802,14 +1797,14 @@ const NST=[
   a:[['艾德溫','第一支遠征隊，二十個人。我把他們的名字刻在一塊木板上，二十年沒敢拿出來。'],['艾德溫','聽說要塞裡的墮落黑騎士，有些身上還掛著遠征隊的徽章。……那是被霧吞掉的人。'],['艾德溫','如果可以，把徽章帶回來。至少讓名字回到晨星鎮。']],
   req:{type:'kill',mob:'darkknight',c:4,d:'在黑霧要塞擊敗墮落黑騎士 4 隻，帶回遠征隊徽章'},
   b:[['旁白','艾德溫把四枚生鏽的徽章，一枚一枚擺在木板的名字旁邊。'],['艾德溫','……巴爾德的搭檔、瑪莎的丈夫，都在這裡。'],['艾德溫','這塊板子明天就掛到公會大廳。以後每支出發的隊伍，都要從它前面走過。'],['艾德溫','謝謝你，{name}。你讓一個老人終於能好好睡一覺了。']],
-  rw:{gold:3000,exp:2500,items:{gem_b:1}}},
+  rw:{gold:3000,exp:2500,items:{}}},
 
  /* ---- 占星師與蓋爾的歸來（主線完結後） ---- */
  {id:'ora1',npc:'占星師',fac:'altar',ch:2,n:'霧裡的星星',key:'side_ora1',
   a:[['占星師','你相信星星會告訴人方向嗎？'],['占星師','黑霧來了以後，北方的星空就看不見了。旅人在霧裡迷路，就是因為少了星星。'],['占星師','可是最近，礦坑那邊的夜空有一顆星特別亮。……亮得像是有人在下面點燈。'],['占星師','吸血蝙蝠一直在擋那個方向的光。去趕走牠們，讓我看清楚那顆星。']],
   req:{type:'kill',mob:'bat',c:6,d:'擊敗吸血蝙蝠 6 隻，讓星光重現'},
   b:[['占星師','看清楚了。那不是星，是一盞燈，藍色的。'],['占星師','……守著那盞燈的，是一個銀頭髮的騎士。他每天晚上都朝晨星鎮的方向看。'],['占星師','露娜那孩子，每天晚上也朝北方看。你知道嗎？']],
-  rw:{gold:900,exp:800,items:{gem_y:1}}},
+  rw:{gold:900,exp:800,items:{}}},
  {id:'gale1',npc:'占星師',fac:'altar',pre:'ora1',ch:5,n:'城頭的頭盔',key:'side_gale1',
   a:[['占星師','北方的那盞藍燈，還亮著。'],['露娜','……我知道。我每天晚上都看得到。'],['露娜','{name}，我想回要塞看看。哥哥的頭盔還在城頭，也許他留下了什麼。'],['占星師','要塞裡還有沒散掉的騎士在遊蕩。小心。']],
   req:{type:'kill',mob:'darkknight',c:5,d:'在黑霧要塞擊敗殘存的墮落黑騎士 5 隻'},
@@ -1819,7 +1814,7 @@ const NST=[
   a:[['露娜','村子在冰龍棲地的後面。晶石正在融化，但冰川巨人把那裡當成了地盤。'],['露娜','哥哥一個人……一定撐不了多久。']],
   req:{type:'kill',mob:'frostgiant',c:4,d:'在霜雪山脈擊敗冰川巨人 4 隻，打開通往村子的路'},
   b:[['旁白','雪地裡，一座小村子的屋頂露出了一半。蓋爾跪在一棟木屋前，用手一點一點地挖著冰。'],['蓋爾','……你們不該來的。'],['露娜','你也不該一個人來。'],['蓋爾','我替那台機器收集了三年的晶石。這個村子變成這樣，有一半是我害的。我沒有資格——'],['{name}','巴爾德說，你還欠他一把劍的尾款。'],['蓋爾','……什麼？'],['{name}','劍柄上刻著「給要回家的人」。是你自己寫的。'],['旁白','蓋爾低下頭，很久很久以後，才慢慢站了起來。'],['蓋爾','……那就回去吧。總不能讓老頭子一直等。'],['露娜','嗯。村子我們一起挖。先回家。']],
-  rw:{exp:4000,items:{gem_g:1},flag:'galeBack'}},
+  rw:{exp:4000,items:{},flag:'galeBack'}},
  {id:'gale3',npc:'巴爾德',fac:'smith',pre:'gale2',ch:5,n:'給要回家的人',key:'side_gale3',
   a:[['巴爾德','喲，欠錢的總算上門了。'],['蓋爾','……我是來付尾款的。'],['巴爾德','拿去。錢先欠著，用一輩子還。'],['蓋爾','（握住劍柄）……比我記得的還輕。'],['巴爾德','是你變壯了。……歡迎回來，小子。'],['蓋爾','{name}。從今天起，讓我跟著你們。這次，我想用這把劍保護別人回家。'],['旁白','鐵匠舖的牆上空出一個位置。那把劍，終於跟著它的主人走了。']],
   rw:{exp:2000,items:{pot2:5}}}
@@ -1843,7 +1838,7 @@ const fortune=()=>{const d=new Date().toDateString();return S.fort&&S.fort.d===d
 const DAILY=[{k:'kill',c:10,n:'擊敗 10 隻魔物',rw:{gold:800,items:{stone:2}}},{k:'run',c:2,n:'完成 2 次冒險',rw:{gold:800,items:{stone:1,pot2:2}}},{k:'enh',c:1,n:'強化裝備 1 次',rw:{gold:500,items:{stone:2}}}];
 
 /* 每週目標：跟霧淵同一天換週 */
-const WEEKLY=[{k:'ab',c:20,n:'霧淵走到第 20 層',rw:{gold:6000,items:{stone:6}}},{k:'hell',c:1,n:'通關一次煉獄副本',rw:{gold:6000,items:{stone:4,gem_w:1}}},{k:'sal',c:30,n:'分解 30 件裝備',rw:{items:{stone:5,dust:60}}}];
+const WEEKLY=[{k:'ab',c:20,n:'霧淵走到第 20 層',rw:{gold:6000,items:{stone:6}}},{k:'hell',c:1,n:'通關一次煉獄副本',rw:{gold:6000,items:{stone:4}}},{k:'sal',c:30,n:'分解 30 件裝備',rw:{items:{stone:5,dust:60}}}];
 function wkSt(){const w=abW();if(!S.wk||S.wk.w!==w)S.wk={w,sal:0,hell:0,got:{}};return S.wk}
 const wkP=k=>k==='ab'?abSt().best:(wkSt()[k]||0);
 /* ============ 狀態 ============ */
@@ -1871,7 +1866,9 @@ function newGame(name,cls,sex){
   learn(true);const s=stats();S.hp=s.HP;S.mp=s.MP;checkDaily();save();
 }
 /* 舊存檔升級：三格裝備 → 六格、四階稀有度 → 五階 */
-function migrate(){if(!S)return;try{if(!S.expv2){if(S.lv<99&&S.exp>0)S.exp=Math.max(0,Math.min(need(S.lv)-1,Math.round(S.exp*need(S.lv)/needOld(S.lv))));S.expv2=1}}catch(e){}try{if(S.cleared&&S.main&&!S.main.done&&!S.fixTowerClr){for(const k in S.cleared){const i=+k,bi=(CH[i]&&CH[i].steps||[]).findIndex(x=>x.type==='boss'),ok=S.main.ch>i||(S.main.ch===i&&bi>=0&&S.main.step>bi);if(!ok)delete S.cleared[k]}S.fixTowerClr=1}}catch(e){}if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10)}try{localStorage.setItem('ao_pid',S.pid)}catch(e){}dexInit();if(!S.tut){S.tut={};if(S.lv>=5)for(const k in TIPS)if(k!=='tower'&&k!=='ally'&&k!=='adv20')S.tut[k]=1}if(!S.nst)S.nst={};if(S.gem){S.gold+=S.gem*5;S.gem=0}if(!S.sex)S.sex='m';if(!S.flags)S.flags={};if(S.bond==null)S.bond=0}
+function oldGemPurge6(){let n=0;try{if(!S)return 0;const wh=S.npc&&S.npc.wh;for(const k of OLDGEM6){if(S.items&&S.items[k]!=null){n+=+S.items[k]||0;delete S.items[k]}if(wh&&wh.i&&wh.i[k]!=null){n+=+wh.i[k]||0;delete wh.i[k]}}
+  for(const L of [S.gear,S.gbox,wh&&wh.g])for(const g of (L||[]))if(g&&Array.isArray(g.sock)&&g.sock.some(x=>OLDGEM6.includes(x))){n+=g.sock.filter(x=>OLDGEM6.includes(x)).length;g.sock=g.sock.map(x=>OLDGEM6.includes(x)?null:x)}}catch(e){}return n}
+function migrate(){if(!S)return;oldGemPurge6();try{if(!S.expv2){if(S.lv<99&&S.exp>0)S.exp=Math.max(0,Math.min(need(S.lv)-1,Math.round(S.exp*need(S.lv)/needOld(S.lv))));S.expv2=1}}catch(e){}try{if(S.cleared&&S.main&&!S.main.done&&!S.fixTowerClr){for(const k in S.cleared){const i=+k,bi=(CH[i]&&CH[i].steps||[]).findIndex(x=>x.type==='boss'),ok=S.main.ch>i||(S.main.ch===i&&bi>=0&&S.main.step>bi);if(!ok)delete S.cleared[k]}S.fixTowerClr=1}}catch(e){}if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10)}try{localStorage.setItem('ao_pid',S.pid)}catch(e){}dexInit();if(!S.tut){S.tut={};if(S.lv>=5)for(const k in TIPS)if(k!=='tower'&&k!=='ally'&&k!=='adv20')S.tut[k]=1}if(!S.nst)S.nst={};if(S.gem){S.gold+=S.gem*5;S.gem=0}if(!S.sex)S.sex='m';if(!S.flags)S.flags={};if(S.bond==null)S.bond=0}
 function checkDaily(){const d=new Date().toDateString();if(S.daily.date!==d)S.daily={date:d,kill:0,run:0,enh:0,got:{},sign:false}}
 
 /* ============ 音效：8-bit 復古 ============ */
@@ -2029,6 +2026,10 @@ const needOld=lv=>Math.round(40+18*Math.pow(lv,1.65));
 const need=lv=>NEEDV2[Math.max(1,Math.min(99,Math.round(lv)))-1];
 const CHLV=[1,7,13,19,24,26];const chLvOk=()=>S.lv>=(CHLV[S.main.ch]||1);
 const xpPen=L=>{const d=S.lv-L-5;return d>0?Math.max(.2,1-d*.15):1};
+/* v24.2 區域經驗衰減：以該區最高建議等級 H 為準，玩家等級 ≤H 100%、H+1 80%、H+2 60%、H+3 40%、H+4 20%、H+5 以上 10%。和怪物等級差衰減取較低者，不相乘。
+   適用：區域怪物、探索完成、可重複討伐委託、背景掛機；不適用：一次性主線／支線／NPC 任務、大型副本、迷霧深淵。 */
+const regPen6=(lv,H)=>{const d=lv-H;return d<=0?1:d===1?.8:d===2?.6:d===3?.4:d===4?.2:.1};
+const OLDGEM6=['gem_r','gem_b','gem_g','gem_y','gem_w'];   /* v24.2：舊制寶石（紅玉、藍玉、翠玉、黃玉、月石）已全面移除 */
 const clsName=()=>S.adv?ADV[S.adv].n:CLS[S.cls].n;
 const gearBy=u=>S.gear.find(g=>g.u===u);
 const baseAttr=()=>{const a=Object.assign({},CLS[S.cls].base),g=CLS[S.cls].grow;for(const k in g)a[k]+=g[k]*(S.lv-1);if(S.adv){const b=ADV[S.adv].bonus;for(const k in b)a[k]+=b[k]}return a};
@@ -2053,7 +2054,7 @@ const SKX={
 const skxOn=(id,c)=>Object.keys(SKX).filter(w=>(c[w]||0)>=2&&SKX[w].ok(SK[id]));
 /* 技能配置：最多帶 4 招進戰鬥（Lv.30 起 5 招），招式組合就是流派的一部分 */
 const loadMax=()=>3;
-function addItem(id,n){S.items[id]=(S.items[id]||0)+n;if(S.items[id]<=0)delete S.items[id]}
+function addItem(id,n){if(OLDGEM6.includes(id))return;S.items[id]=(S.items[id]||0)+n;if(S.items[id]<=0)delete S.items[id]}
 let DROPS=[];
 function gainExp(n){
   S.exp+=n;let up=false;
@@ -2375,7 +2376,7 @@ function vTown(){
 /* ============ 背景掛機 ============ */
 const IDLE_CAP=12*3600e3;
 function idleCalc(){const I=S.idle;if(!I)return null;const a=AREAS[I.area],ms=Math.min(IDLE_CAP,Date.now()-I.start),h=ms/3600e3,L=a.base+1,eff=Math.max(.25,Math.min(1.2,.7+(S.lv-a.base)*.08)),kills=Math.floor(h*90*eff);
-  return{a,ms,h,eff,kills,exp:Math.round(kills*(10+L*6)*.4),gold:Math.round(kills*(6+L*4)*.45),gear:Math.round(idleExp(kills,.014,8)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/3,4)*10)/10:0,stone:Math.floor(kills*.02),pot:Math.floor(kills*.01)}}
+  return{a,ms,h,eff,kills,exp:Math.round(kills*(10+L*6)*.4*(typeof ZN6!=='undefined'&&ZN6[I.area]?regPen6(S.lv,ZN6[I.area].hi):1)),gold:Math.round(kills*(6+L*4)*.45),gear:Math.round(idleExp(kills,.014,8)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/3,4)*10)/10:0,stone:Math.floor(kills*.02),pot:Math.floor(kills*.01)}}
 const hms=ms=>{const t=Math.floor(ms/1000);return `${String(Math.floor(t/3600)).padStart(2,'0')}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`};
 function vIdle(){if(S.idle){const c=idleCalc();return `<div class="panel idlep on"><div class="row"><h3 class="grow">⏳ 掛機中・${c.a.n}</h3><span class="tag ${c.eff>=1?'ok':c.eff<.6?'red':''}">效率 ${Math.round(c.eff*100)}%</span></div>
   <div class="idle-t" id="idleT">${hms(c.ms)}</div><div class="idle-g" id="idleG">${idleLine(c)}</div><p class="sub">最多 12 小時，關掉遊戲也算。掛機中不能出發冒險。</p><button class="btn pri big" data-a="idleEnd">結束掛機・結算</button></div>`}
@@ -3266,7 +3267,8 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
-{v:'24.1.1',d:'2026-11-30',t:'交易所開放前收尾',b:'①圖鑑：進階職業專屬裝備（巨斧、匕首、短杖、咒術書、戰錘）拿到 Lv.30 就會計入「21～30」那一格；更低等級的格子不再列入收集目標，已收集的紀錄保留。②放在待領箱或倉庫的裝備，交易追蹤紀錄不再中斷。其餘為伺服器端的穩定性調整。'},
+{v:'24.2',d:'2026-11-30',t:'成長節奏調整',b:'①經驗倍率：精英怪由 ×4 改為 ×2；區域首領「第一次擊敗」維持 ×12，之後重複擊敗改為 ×3（中途強敵、區域領主、副本與霧淵首領同為 ×3）。金幣與裝備掉落不變。②區域經驗衰減：等級超過該區最高建議等級後，在該區打怪、探索完成、可重複委託與掛機的經驗會遞減（高 1 級 80%、2 級 60%、3 級 40%、4 級 20%、5 級以上 10%），請前往下一個地區。一次性的主線、支線與人物故事獎勵不受影響。③舊制寶石（紅玉、藍玉、翠玉、黃玉、月石）已移除，寶石只保留新版 10 種。不會降低任何人的等級或扣除經驗。'},
+  {v:'24.1.1',d:'2026-11-30',t:'交易所開放前收尾',b:'①圖鑑：進階職業專屬裝備（巨斧、匕首、短杖、咒術書、戰錘）拿到 Lv.30 就會計入「21～30」那一格；更低等級的格子不再列入收集目標，已收集的紀錄保留。②放在待領箱或倉庫的裝備，交易追蹤紀錄不再中斷。其餘為伺服器端的穩定性調整。'},
   {v:'24.1',d:'2026-11-30',t:'職業裝備定案：轉職保障、移除強化繼承',b:'①轉職時會檢查新職業需要的武器與防具：優先沿用你已經有、能穿的裝備，缺少的部位才補發 Lv.30 精良入門裝備（雙劍士、刺客會補兩把）。入門裝備永久綁定：不能交易、出售 0 G、分解沒有素材，但可以正常強化、重鑄、精煉。背包滿時會把一件未穿戴的裝備移到溢出箱，不會消失。轉職畫面會先列出哪些裝備可沿用、哪些會被卸下。②強化繼承功能已移除：每件裝備的強化等級永久跟著那件裝備，現有裝備的強化等級完全不變。③裝備詳情新增「可使用職業、需求等級、主副手限制、是否需要轉職、綁定狀態」。④圖鑑只列目前會生成的裝備，已收集的紀錄與成就保留。'},
   {v:'24.0.1',d:'2026-11-30',t:'裝備掉落修正',b:'進階職業專屬的 5 種裝備（巨斧、匕首、短杖、咒術書、戰錘）不再掉落 Lv.30 以下的版本，而且完成轉職後才會進入隨機掉落；轉職前只會掉 17 種基礎與共通裝備。掉落率與稀有度機率不變。已經持有的低等專屬裝備完全不受影響。'},
   {v:'24.0',d:'2026-11-30',t:'冒險者交易所',b:'新增玩家市場「冒險者交易所」：Lv.15 起可到城鎮商人蜜可使用。可以用金幣買賣裝備（保留強化、詞條、寶石、套裝與神話）、素材、寶石與藥水；一口價、整筆購買。每個帳號最多同時上架 10 筆、期限 72 小時；上架費 1%（上架時扣、不退）、成交稅 5%（成交時扣）。買到的商品與賣出的金幣都先放在「待領取」，回到城鎮後領取；下架或到期的商品也會退回待領取，不會消失。冒險、副本、戰鬥、劇情與掛機中不能操作。交易所會在伺服器確認正常後開放。'},
@@ -3475,7 +3477,7 @@ const LIVE_DRAFT=[
   {id:'fest1',n:'霧散祭',start:'2026-11-17',end:'2026-12-08',img:'banner_fest1',
    d:'慶祝北方大道重新開通！活動期間所有戰鬥經驗 +20%，並會掉落「霧散祭徽章」，可以在活動商店兌換好禮。',
    exp:1.2,tok:{id:'tok',p:.5,boss:5},
-   shop:[{k:'stone',n:1,c:10,lim:20},{k:'pot2',n:3,c:6,lim:10},{k:'eth2',n:2,c:8,lim:10},{k:'gem_r',n:1,c:40,lim:3},{k:'gem_b',n:1,c:40,lim:3},{k:'gem_y',n:1,c:60,lim:2},{k:'dust',n:20,c:15,lim:10}]}];
+   shop:[{k:'stone',n:1,c:10,lim:20},{k:'pot2',n:3,c:6,lim:10},{k:'eth2',n:2,c:8,lim:10},{k:'dust',n:20,c:15,lim:10}]}];
 const LIVE=[];/* 活動上線時把 LIVE_DRAFT 的項目搬進來 */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const liveNow=()=>LIVE.filter(e=>today()>=e.start&&today()<=e.end);

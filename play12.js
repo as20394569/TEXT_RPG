@@ -105,7 +105,7 @@ function prRebuild(pr,run){
   if(pr.inf){if((run.k|0)<pr.inf.k)pr.pend=pr.inf.acts.map(a=>[a[0],a[1],a[2],[]]).concat(pr.pend);pr.inf=null}
   const s0=typeof run.S0==='string'?run.S0:JSON.stringify(run.S0);
   const wasOn=AUTH.on;AUTH.on=false;
-  try{S=JSON.parse(s0);EFC=null;B=null;RUN=null;STORY=null;MODAL=null;try{DROPS=[];DROPS6=[]}catch(e){}
+  try{S=JSON.parse(s0);try{oldGemPurge6()}catch(e){}EFC=null;B=null;RUN=null;STORY=null;MODAL=null;try{DROPS=[];DROPS6=[]}catch(e){}
     try{prCAF(RTK.raf);RTK.raf=0;RTK.acc=0}catch(e){}for(const k in AUTH.T){try{if(AUTH.T[k].h)AUTH_CT(AUTH.T[k].h)}catch(e){}}AUTH.T={};
     try{const tp=document.getElementById('tip');if(tp)tp.hidden=true}catch(e){}
     authUiSet(run.ui0||{});AUTH.rng=run.rng0?{s:run.rng0.map(x=>x>>>0)}:authSeed(run.seed0);AUTH.tseq=run.tseq0|0;AUTH.now=AUTH.lastA=+run.lastT0||0;AUTH.log=[]}

@@ -113,7 +113,7 @@ function authUiSet(o){for(const k of AUTH_UIV){if(!(k in o))continue;try{AUTH.__
 /* 伺服器重播工作：j={S,ui,rng|seed,tseq,log,t0,tmin,tmax} */
 AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}  /* 強化遮罩殘留：上一個工作的特效元素會擋住下一次強化 */
   
-  S=typeof j.S==='string'?JSON.parse(j.S):j.S;B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
+  S=typeof j.S==='string'?JSON.parse(j.S):j.S;try{oldGemPurge6()}catch(e){}B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
   authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;AUTH.now=j.t0||j.tmin||0;
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
   let last=j.tmin||0;const clampT=t=>{t=Math.max(last,Math.min(j.tmax||last,t||last));last=t;return t};
@@ -127,7 +127,7 @@ function authInfo(){EFC=null;const o={lv:S.lv,gold:S.gold,power:0,row:null};try{
     st:[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT],ex:{ch:S.main.done?CH.length:S.main.ch,kills:S.st.kills||0,enh:Math.max(0,...(S.gear||[]).map(g=>g.p||0)),nm:S.st.nmboss||0,ab:abSt().best,abw:abW()}}}catch(e){o.err=String(e).slice(0,100)}return o}
 AUTH.newChar=function(name,cls,sex,seed,t){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.now=t;B=null;RUN=null;MODAL=null;STORY=null;
   authLogic(()=>{newGame(name,cls,sex);S.pid=AUTH.__pid||S.pid},null,[]);STORY=null;MODAL=null;TAB='town';return {S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,info:authInfo()}};
-AUTH.info=function(Sj){S=typeof Sj==='string'?JSON.parse(Sj):Sj;EFC=null;let p=0;try{p=power()}catch(e){}return {lv:S.lv,gold:S.gold,power:p,cls:S.cls,name:S.name,adv:S.adv||''}};
+AUTH.info=function(Sj){S=typeof Sj==='string'?JSON.parse(Sj):Sj;try{oldGemPurge6()}catch(e){}EFC=null;let p=0;try{p=power()}catch(e){}return {lv:S.lv,gold:S.gold,power:p,cls:S.cls,name:S.name,adv:S.adv||''}};
 
 /* ============================ 客戶端：線上角色控制 ============================ */
 const AUTH_NOLOG2=/^(mk[A-Z]|mail[A-Z]|dly[A-Z]|ttl[A-Z]|onlGCreate$)/;   /* 由伺服器直接改角色的操作（交易所、信箱、每日、公會費用）與帳號稱號（ttlShow／ttlCat，伺服器端點）：不進操作紀錄 */
@@ -140,7 +140,7 @@ function authBatchStart(){if(AUTH.next&&AUTH.next.seed&&AUTH.next.ep>AUTH.ep){AU
 function authStore(){if(AUTH.worker||AUTH.st==='taken')return;try{if(!AUTH.on){localStorage.removeItem('ao_auth');return}localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,sid:authSid,ver:AUTH.ver,q:AUTH.q,log:AUTH.log,b0:AUTH.b0,ep:AUTH.ep,next:AUTH.next}))}catch(e){}}
 authPersist=authStore;
 function authAdopt(st,full,nob){const wasOn=AUTH.on;AUTH.on=false;try{
-    S=JSON.parse(st.S);EFC=null;AUTH.ver=st.ver;if(st.next&&(!AUTH.next||st.next.ep>=AUTH.next.ep))AUTH.next=st.next;
+    S=JSON.parse(st.S);try{oldGemPurge6()}catch(e){}EFC=null;AUTH.ver=st.ver;if(st.next&&(!AUTH.next||st.next.ep>=AUTH.next.ep))AUTH.next=st.next;
     if(full){B=null;RUN=null;STORY=null;MODAL=null;try{cancelAnimationFrame(RTK.raf);RTK.raf=0}catch(e){}for(const k in AUTH.T){try{if(AUTH.T[k].h)AUTH_CT(AUTH.T[k].h)}catch(e){}}AUTH.T={};
       authUiSet(st.ui||{});AUTH.rng={s:st.rng.map(x=>x>>>0)};AUTH.tseq=st.tseq|0;AUTH.ep=st.ep|0;AUTH.log=[];AUTH.q=[];AUTH.dropUsed=0;AUTH.dropPend=0;if(!nob)authBatchStart()}
     else if(!AUTH.q.length&&!AUTH.log.length){AUTH.dropUsed=0;AUTH.dropPend=0}

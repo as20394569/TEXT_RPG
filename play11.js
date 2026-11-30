@@ -35,7 +35,7 @@ function replay(log,R){for(let i=0;i<log.length;i++){const e=log[i];if(!Array.is
   if(e[0]==='a'){const cs=[];for(let j=i+1;j<log.length&&Array.isArray(log[j])&&log[j][0]==='c';j++)cs.push(log[j]);run1(e,cs,R)}else run1(e,null,R)}}
 const hs=()=>({h:authHash(JSON.stringify(S)),hcore:authHashCore(S)});
 P.open=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.cq=null;try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}
-  S=typeof j.S==='string'?JSON.parse(j.S):j.S;B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
+  S=typeof j.S==='string'?JSON.parse(j.S):j.S;try{oldGemPurge6()}catch(e){}B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
   authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;
   V=+j.lastT||0;AUTH.now=V;AUTH.lastA=V;lastW=-1e15;
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
