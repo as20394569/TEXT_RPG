@@ -310,7 +310,7 @@ Object.assign(MV,{
 function eqSet(g,sl){if(!canEquip(g,sl))return false;if(sl==='main'&&V6.EQ[g.k].occ===2)S.eq.off=null;for(const s of SL6)if(S.eq[s]===g.u)S.eq[s]=null;S.eq[sl]=g.u;clamp();return true}
 Object.assign(ACT,{
   equip(v){const [u,sl0]=String(v).split('|'),g=gearBy(+u);if(!g)return;const sl=sl0||equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl)){toast(g.lv>S.lv?`需要 Lv.${g.lv}`:sl==='off'&&canUseType(g.k,'off')&&offBlocked()?'雙手武器不能搭配副手':'目前無法裝備');return}toast(`裝備了 ${gearName(g)}`);save();closeM();render()},
-  dropEq(u,el){const g=gearBy(+u);if(!g||!dropUp(g))return;const sl=equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl))return;if(el&&el.closest){const d=el.closest('.drop');if(d){d.classList.add('done');el.remove()}}save();toast(`換上 ${gearName(g)}`)},
+  dropEq(u,el){const g=gearBy(+u);if(!g||!dropUp(g))return;const sl=equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl))return;try{const b=el&&el.closest?el:document.querySelector('.drop [data-a="dropEq"][data-v="'+g.u+'"]');if(b){const d=b.closest('.drop');if(d)d.classList.add('done');b.remove()}}catch(e){}save();   /* 線上重播時沒有按鈕元素：改從畫面找到那顆按鈕移除，避免還能再按 */toast(`換上 ${gearName(g)}`)},
   unequip(sl){S.eq[sl]=null;clamp();save();closeM();render()},
   gboxTake(){let n=0;while((S.gbox||[]).length&&S.gear.length<100){S.gear.push(S.gbox.shift());n++}toast(n?`領取 ${n} 件`:'背包已滿');save();render()},
   bulkAll(){S.bulkAll=!S.bulkAll;toast(S.bulkAll?'一鍵出售／分解：包含其他職業裝備':'一鍵出售／分解：保護其他職業裝備');save();if(MODAL)drawModal();else render()},

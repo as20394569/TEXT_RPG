@@ -161,7 +161,7 @@ function prWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof f
     if(AUTH.st==='taken'){authBlocked();return}
     const a=[k,prVV(v),authInputs(),[]],z=pr.pend[pr.pend.length-1];
     if(z&&z[0]===a[0]&&z[1]===a[1]&&!/^rt(Auto|Pause|Spd)$/.test(k))return;   /* 連點同一顆按鈕 */
-    pr.pend.push(a);prOptClick(k);prInd();if(pr.end==='more'&&prPrioAct(k))pr.prio=1;   /* 不等預取門檻：立刻送（途中則等回來後立刻送）；伺服器在下一段開頭生效 */
+    pr.pend.push(a);prOptClick(k);if(k==='dropEq'&&t&&t.tagName){try{t.disabled=true;t.textContent='換上中…'}catch(e){}}prInd();   /* 換上：按下立刻停用按鈕，伺服器生效後移除 */if(pr.end==='more'&&prPrioAct(k))pr.prio=1;   /* 不等預取門檻：立刻送（途中則等回來後立刻送）；伺服器在下一段開頭生效 */
     if((pr.end==='input'||pr.prio)&&!pr.busy&&!pr.inf)prTick()};
   w.__pr=1;w.__auth=f.__auth;w.__f=f.__f||f;ACT[k]=w}}
 prWrapAct();
