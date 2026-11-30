@@ -131,6 +131,36 @@ function eqList(){const L=[];for(const sl of SL6){const g=gearBy(S.eq&&S.eq[sl])
 function fixEq6(){let n=0;if(!S||!S.eq)return 0;for(const sl of ['main',...SL6.filter(x=>x!=='main')]){const g=gearBy(S.eq[sl]);if(g&&!wornOk6(g,sl)){S.eq[sl]=null;n++}}return n}
 const ownGear6=g=>{try{return equipSlots(g).length>0}catch(e){return true}};
 const bulkOk6=g=>!!S.bulkAll||ownGear6(g);
+/* ---------- v24.1 首次轉職入門裝備保證 ----------
+   必要部位＝新職業的主手（狂戰士：巨斧或雙手劍擇一）、有副手的職業再加副手（騎士／聖殿騎士盾牌、咒術師咒術書、雙劍士／刺客第二把同類武器＝兩件不同實例）、身體、腳部（與新角色的起始裝備相同部位；頭部與飾品不補發）。
+   每個部位先看身上合法穿著的、再看背包裡現在就能穿的（類型相符、等級不超過角色）；有就不補發，背包裡的只會裝進「空的」必要欄位，不會換下玩家原本合法的裝備。
+   都沒有才生成 Lv.30 精良 +0（正常詞條）並標記 bind:1（角色綁定，伺服器 gear_take 拒絕上架）＋ st:1（入門：出售 0 G、分解無材料）。
+   背包已滿：先把一件未穿戴的裝備移到待領箱（S.gbox，優先移新職業不能用的），不刪除任何東西。整段在同一個操作內完成（伺服器重播＝原子結算），S.advGear 保證每個角色只發一次。 */
+const STG6={lv:30,r:1};
+function advNeed6(){const J=jobEq(),A=ARMK[J.armor],N=[{sl:'main',ks:[TYK[J.main],...(MAINALT[J.job]||[])]}];if(!['空','占用'].includes(J.off))N.push({sl:'off',ks:[TYK[J.off]]});N.push({sl:'body',ks:['B_'+A]},{sl:'feet',ks:['F_'+A]});return N}
+function advPlan6(){const used=new Set(),P=[];for(const sl of SL6){const g=gearBy(S.eq[sl]);if(g&&wornOk6(g,sl))used.add(g.u)}
+  for(const n of advNeed6()){const w=gearBy(S.eq[n.sl]);if(w&&wornOk6(w,n.sl)){P.push({sl:n.sl,worn:w});continue}
+    const c=S.gear.filter(g=>!used.has(g.u)&&gfix(g)&&V6.EQ[g.k]&&n.ks.includes(g.k)&&g.lv<=S.lv&&canUseType(g.k,n.sl)).sort((a,b)=>gearPower(b)-gearPower(a)||a.u-b.u)[0];
+    if(c){used.add(c.u);P.push({sl:n.sl,use:c})}else P.push({sl:n.sl,gen:n.ks[0]})}
+  return P}
+const advWpnMiss6=()=>{try{return advPlan6().some(p=>p.gen&&(p.sl==='main'||p.sl==='off'))}catch(e){return false}};
+const advFixOk6=()=>!!(S&&S.adv&&!S.advGear&&advWpnMiss6());
+function advGear6(){const out={eq:[],gen:[],box:[]},P=advPlan6(),keep=new Set(P.filter(p=>p.use).map(p=>p.use.u));if(!S.gbox)S.gbox=[];
+  for(const p of P){if(p.worn)continue;let g=p.use||null;
+    if(!g){if(!eqGenOk6(p.gen,STG6.lv))continue;
+      if(S.gear.length>=100){const eqd=Object.values(S.eq),free=S.gear.filter(x=>!eqd.includes(x.u)&&!keep.has(x.u)),mv=free.filter(x=>!ownGear6(x)).pop()||free.pop();if(mv){S.gear=S.gear.filter(x=>x.u!==mv.u);S.gbox.push(mv);out.box.push(mv)}}
+      g=genGear(p.gen,STG6.lv,STG6.r);g.p=0;g.bind=1;g.st=1;bagAdd(g);keep.add(g.u);out.gen.push(g)}
+    if(S.gear.includes(g)&&!S.eq[p.sl]&&eqSet(g,p.sl))out.eq.push(g)}
+  return out}
+function advMsg6(o){if(!o)return '';const m=[];if(o.gen.length)m.push(`獲得入門裝備 ${o.gen.length} 件（Lv.${STG6.lv} ${RAR[STG6.r].n}・已綁定）`);const n=o.eq.length-o.eq.filter(g=>g.st).length;if(n>0)m.push(`背包裡 ${n} 件可用裝備已裝上`);if(o.box.length)m.push(`背包已滿：${o.box.length} 件裝備移到待領箱`);return m.join('；')}
+/* 轉職確認畫面：這個職業能用什麼、身上哪些沿用／卸下、會補發什麼（只計算，不改資料） */
+function advPrev6(k){if(!S||!ADV[k])return '';const a0=S.adv;try{S.adv=k;const J=jobEq(),nm=x=>V6.EQ[x]?V6.EQ[x].type:x,mk=[TYK[J.main],...(MAINALT[J.job]||[])],two=mk.every(x=>V6.EQ[x]&&V6.EQ[x].occ===2);
+    const wp='主手 '+mk.map(nm).join(' 或 ')+(['空','占用'].includes(J.off)?(two?'（雙手武器，占用副手）':''):'＋副手 '+nm(TYK[J.off])+(TYK[J.off]===TYK[J.main]?'（雙持，需要兩把）':''));
+    const kp=[],un=[];for(const sl of SL6){const g=gearBy(S.eq[sl]);if(g)(wornOk6(g,sl)?kp:un).push(esc(gearName(g)))}
+    const P=advPlan6(),gen=P.filter(p=>p.gen).map(p=>nm(p.gen)+(/^[HBF]_/.test(p.gen)?'（'+SLOTS[p.sl]+'）':'')),use=P.filter(p=>p.use).map(p=>esc(gearName(p.use)));
+    return `<div class="gsec"><span class="subl">◆ 可用武器：${wp}</span><span class="subl">◆ 防具：${J.armor}</span><span class="subl">◆ 身上沿用：${kp.join('、')||'無'}</span><span class="subl">◆ 會卸下（留在背包）：${un.join('、')||'無'}</span>${use.length?`<span class="subl">◆ 背包裡可用、會自動裝上：${use.join('、')}</span>`:''}<span class="subl">◆ ${gen.length?`補發入門裝備：${gen.join('、')}`:'必要部位都已有可用裝備，不補發'}</span><span class="sub">缺少的必要裝備（武器、身體、腳部）會補發 Lv.${STG6.lv} ${RAR[STG6.r].n}入門裝備：已綁定、不可交易、出售 0 G、分解沒有材料；每個角色只發一次。</span></div>`}catch(e){return ''}finally{S.adv=a0}}
+const advFixBtn6=()=>{try{return advFixOk6()?`<div class="row"><span class="grow sub">目前職業缺少可用的武器，可領取一次轉職入門裝備（Lv.${STG6.lv} ${RAR[STG6.r].n}・已綁定）</span><button class="btn sm pri" data-a="advFix">領取轉職入門裝備</button></div>`:''}catch(e){return ''}};
+ACT.advFix=function(){if(!S||!S.adv||S.advGear)return;if(RUN||B){toast('冒險途中不能領取，回到城鎮後再試');return}fixEq6();if(!advWpnMiss6()){toast('目前已有可用的武器');return}const o=advGear6();S.advGear=1;EFC=null;clamp();toast(advMsg6(o)||'已確認裝備');save();if(MODAL)drawModal();else render()};
 function setCount6(){const c={};for(const [sl,g] of eqList())if(g.set&&SETSL.has(sl))c[g.set]=(c[g.set]||0)+1;return c}
 function mythOn6(){const out=[];for(const [sl,g] of eqList())if(g.my&&!out.includes(g.my)&&out.length<2)out.push(g.my);return out}
 function setFx6(){const c=setCount6(),o=[];for(const id in c)if(c[id]>=4)o.push(id);return o}
@@ -171,8 +201,8 @@ const gIco=id=>{const t=tplOf(id);if(!t)return ic('weapon');const k=t.k,ti=Math.
   return icon(key,SLOTCH[slotsOfType(k)[0]])};
 function dropUp(g){const sl=equipSlots(g).find(s=>canEquip(g,s));if(!sl)return 0;const cur=gearBy(S.eq[sl]);if(!cur)return 100;const a=gearPower(g),c=gearPower(cur);return a>c?Math.max(1,Math.round((a-c)/Math.max(1,c)*100)):0}
 function dropFx(){if(!DROPS.length)return '';const h=DROPS.map(g=>{const up=dropUp(g);return `<div class="drop d${g.r}"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・Lv.${g.lv}${g.set?'・'+SETX[g.set].n:''}${g.my?'・'+MYX[g.my].n:''}</span>${up?`<span class="dup">▲ 比身上的強 ${up}%</span>`:''}</span>${up?`<button class="btn sm pri deq" data-a="dropEq" data-v="${g.u}">換上</button>`:''}</div>`}).join('');DROPS=[];setTimeout(()=>{try{SFX.holy(0);buzz([30,40,60])}catch(e){}},350);return `<div class="drops">${h}</div>`}
-const gearSell=g=>Math.max(1,Math.round(basePrice(g.lv)*slotPm(g.k)*.2*RMUL[g.r]));
-function dismantle(g){try{wkSt().sal++}catch(e){}const z=zoneOf(g.lv),st=DISST[g.r],cr=g.r>=4?1:0;addItem(matId(z,5),st);if(cr)addItem(matId(z,3),cr);for(const gm of g.sock||[])if(gm)addItem(gm,1);S.gear=S.gear.filter(x=>x.u!==g.u);return [st,cr,z]}
+const gearSell=g=>g&&g.st?0:Math.max(1,Math.round(basePrice(g.lv)*slotPm(g.k)*.2*RMUL[g.r]));
+function dismantle(g){/* v24.1 轉職入門裝備（g.st）：不給強化石、魔晶，也不計入每週分解次數；玩家自己鑲的寶石照常退回 */const fr=!!g.st;if(!fr)try{wkSt().sal++}catch(e){}const z=zoneOf(g.lv),st=fr?0:DISST[g.r],cr=fr?0:(g.r>=4?1:0);if(st)addItem(matId(z,5),st);if(cr)addItem(matId(z,3),cr);for(const gm of g.sock||[])if(gm)addItem(gm,1);S.gear=S.gear.filter(x=>x.u!==g.u);return [st,cr,z]}
 /* ---------- 工坊費用 ---------- */
 const enhNext=g=>V6.ENH[g.p+1];
 const enhCost=g=>g.p>=15?0:Math.round(enhNext(g).g*Math.max(.1,g.lv/100));
@@ -187,7 +217,8 @@ const canReforge=g=>{if(!g||!(g.af||[]).length)return false;const c=reforgeCost(
 const inscCost=g=>({g:0,s:0,d:0});
 const craftCost=(k,lv)=>({ore:matId(zoneOf(lv),1),beast:matId(zoneOf(lv),4),g:Math.round(basePrice(lv)*slotPm(k)*.5)});
 const gemCost=()=>{const z=zoneOf(S.lv);return {cr:matId(z,3),ore:matId(z,1)}};
-const dexGear=()=>EQK.flatMap(k=>[1,11,21,31,41,51,61,71,81,91].map(l=>tplId(k,l))).filter(id=>{const t=tplOf(id);return canUseType(t.k)});
+/* v24.1 圖鑑只列目前會生成的模板：低於最低生成等級的格子（5 種轉職專屬類型的 Lv.1／11／21）不列入、不算分母；已登錄的 S.dex 紀錄保留不刪 */
+const dexGear=()=>EQK.flatMap(k=>[1,11,21,31,41,51,61,71,81,91].filter(l=>l>=eqMin6(k)).map(l=>tplId(k,l))).filter(id=>{const t=tplOf(id);return canUseType(t.k)});
 /* ---------- 使用道具（戰鬥內共用冷卻、消耗行動條） ---------- */
 function useItem6(k,inB){const it=ITEMS[k];if(!it||!S.items[k])return false;const s=stats(),u=it.use||{};if(!u.v6)return false;
   const now=B&&B.rt?B.rt.t:Date.now()/1000;
@@ -235,30 +266,53 @@ function vBag(){
     body=`<div class="fchips">${[['all','全部'],['main','主手'],['off','副手'],['head','頭'],['body','身'],['feet','腳'],['neck','項鍊'],['ring','戒指']].map(([k,n])=>ch('gearF',k,BAGF===k,n)).join('')}</div>
       <div class="fchips">${[[0,'全部'],[2,'稀有+'],[3,'史詩+'],[4,'傳說+'],[5,'神話']].map(([k,n])=>ch('gearR',k,(BF.r||0)===k,n)).join('')}${ch('gearT','up',BF.up,'▲更強')}</div>
       <div class="fchips">排序：${[['pow','戰力'],['rar','稀有度'],['lv','等級'],['new','最新']].map(([k,n])=>ch('gearS',k,BF.sort===k,n)).join('')}<span class="sub" style="margin-left:auto">${S.gear.length}/100</span></div>
-      ${(S.gbox||[]).length?`<div class="row"><span class="grow sub">待領箱 ${S.gbox.length} 件（背包滿了先放這裡）</span><button class="btn sm pri" data-a="gboxTake">領取</button></div>`:''}
+      ${(S.gbox||[]).length?`<div class="row"><span class="grow sub">待領箱 ${S.gbox.length} 件（背包滿了先放這裡）</span><button class="btn sm pri" data-a="gboxTake">領取</button></div>`:''}${advFixBtn6()}
       <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-a="disAll">分解普通、精良</button><button class="btn sm" data-a="sellAll" data-v="1">賣出普通、精良</button><button class="btn sm" data-a="sellAll" data-v="2">賣出稀有以下</button><button class="btn sm${S.bulkAll?' pri':''}" data-a="bulkAll">${S.bulkAll?'☑':'☐'} 一鍵處理含他職裝備</button></div>`+
       (gs.map(g=>`<button class="item" data-a="openGear" data-v="${g.u}"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・${gearDesc(g)}</span></span>${eqd.includes(g.u)?'<span class="tag ok">裝備中</span>':!equipSlots(g).length?'<span class="tag off">不可用</span>':g.lv>S.lv?`<span class="tag off">Lv.${g.lv}</span>`:up(g)?'<span class="tag upt">▲</span>':''}${g.lock?'<span class="tag off">鎖</span>':''}</button>`).join('')||'<p class="empty">沒有裝備</p>')}
   else{const ks=Object.keys(S.items).filter(k=>ITEMS[k]&&(BAGTAB==='use'?ITEMS[k].use:ITEMS[k].mat));
     body=ks.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic(BAGTAB==='use'?'potion':'mat'))}</span><span class="grow"><b>${ITEMS[k].n} ×${S.items[k]}</b><span class="sub">${ITEMS[k].d}</span></span>${ITEMS[k].use?`<button class="btn sm" data-a="useItem" data-v="${k}">使用</button>`:''}<button class="btn sm" data-a="sellItem" data-v="${k}">賣 ${sellPrice(k)}G</button></div>`).join('')||'<p class="empty">空空如也</p>'}
   return `<h2>背包</h2>${BAGTAB==='gear'?`<div class="panel">${dollHtml()}</div>`:''}${tabs}<div class="panel"><div class="list">${body}</div></div>`}
 function affRows(g,selI){return (g.af||[]).map((x,i)=>`<div class="g6af ${selI===i?'sel':''}"><span>${affText(x)}<span class="g6t t${V6.TIER.length-x.t}">${tierN(x.t)}</span></span>${g.rf===i?'<small>重鑄位置</small>':''}</div>`).join('')||'<p class="sub">沒有詞條</p>'}
-let SMTAB='enh',SMSEL=null,SMAF=0,SMSRC=null,SMCK='main';
+let SMTAB='enh',SMSEL=null,SMAF=0,SMCK='main';
 /* v21.8 工坊預覽：只顯示機率與範圍，不先抽結果（避免免費重抽） */
 const smLack6=(g,have,need)=>S.gold<g?'<b style="color:#e8794a">　金幣不足</b>':have<need?'<b style="color:#e8794a">　材料不足</b>':'';
-function disPrev6(g){const z=zoneOf(g.lv),out=[`${ITEMS[matId(z,5)]?ITEMS[matId(z,5)].n:'強化石'}×${DISST[g.r]}`];if(g.r>=4&&ITEMS[matId(z,3)])out.push(`${ITEMS[matId(z,3)].n}×1`);const gm=(g.sock||[]).filter(Boolean);if(gm.length)out.push('退回寶石 '+gm.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'));return out.join('、')}
+function disPrev6(g){if(g.st){const gm0=(g.sock||[]).filter(Boolean);return '無材料（轉職入門裝備）'+(gm0.length?'、退回寶石 '+gm0.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'):'')}const z=zoneOf(g.lv),out=[`${ITEMS[matId(z,5)]?ITEMS[matId(z,5)].n:'強化石'}×${DISST[g.r]}`];if(g.r>=4&&ITEMS[matId(z,3)])out.push(`${ITEMS[matId(z,3)].n}×1`);const gm=(g.sock||[]).filter(Boolean);if(gm.length)out.push('退回寶石 '+gm.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'));return out.join('、')}
 function craftOdds6(){const row=V6.DROP[0].r,tw=row.reduce((a,b)=>a+b,0);return row.map((w,i)=>w>0?`${RAR[i].n} ${+(w/tw*100).toFixed(1)}%`:'').filter(Boolean).join('、')}
 function smPrev6(g,tab,ai){if(!g||!(g.af||[]).length)return '';const i=tab==='reforge'&&g.rf!=null?g.rf:Math.min(ai||0,g.af.length-1),x=g.af[i];if(!x)return '';
   if(tab==='refine'){const top=affVal(AFF6[x.id],x.t,g.lv,true);return `<span class="sub">預覽：${affText(x)} → <b>${affText(Object.assign({},x,{v:top}))}</b>${x.v>=top?'（已是上限）':''}</span>`}
   const exG=new Set(g.af.filter((y,j)=>j!==i).map(y=>AFF6[y.id].g)),pool=V6.AFF.filter(a=>affOk(a,g.k)&&!exG.has(a.g)),tw=pool.reduce((a,b)=>a+b.w,0);
   return `<span class="sub">重鑄第 ${i+1} 條（${affText(x)}）。結果在按下後才決定，預覽不會先抽。</span><span class="sub">可能出現：${pool.map(a=>`${a.n} ${+(a.w/tw*100).toFixed(1)}%`).join('、')}</span><span class="sub">品質機率：${V6.TIER.map((t,j)=>`${tierN(j)} ${t.p}%`).join('、')}</span>`}
-/* v21.7 強化繼承檢查：全部條件通過才可執行（ok／why／cost） */
-function inhCheck6(g,s){if(!S||S.lv<30)return {ok:false,why:'Lv.30 開放'};if(!g||!s)return {ok:false,why:'請選擇目標與來源'};if(g.u===s.u)return {ok:false,why:'目標與來源不能是同一件'};
-  if(!gearBy(g.u)||!gearBy(s.u))return {ok:false,why:'裝備不在背包'};const eqd=Object.values(S.eq);
-  if(g.lock||s.lock)return {ok:false,why:'鎖定的裝備不能繼承'};if(eqd.includes(g.u)||eqd.includes(s.u))return {ok:false,why:'穿戴中的裝備不能繼承'};
-  if(s.k!==g.k)return {ok:false,why:'必須是同類型裝備'};if(g.lv<s.lv)return {ok:false,why:'目標裝備等級不能低於來源'};
-  if(!(s.p>0))return {ok:false,why:'來源沒有強化'};if((g.p||0)!==0)return {ok:false,why:'目標必須是 +0'};
-  const cost=Math.round(s.p*g.lv*10);if(!(cost>0)||S.gold<cost)return {ok:false,why:`需要 ${cost} G（持有 ${S.gold}）`,cost};return {ok:true,cost}}
 /* v22.8 裝備比較（純顯示）：暫時換上再算 stats()，算完還原，不存檔、不動任何狀態 */
+/* v24.1 裝備資訊：可使用職業／部位／是否需要轉職（顯示用，不影響任何判定；來源 V6.JOBEQ＋MAINALT／OFFALT，與 canUseType 相同） */
+function eqJobs6(k){if(!V6.EQ[k])return [];return V6.JOBEQ.filter(J=>/^[HBF]_/.test(k)?k.endsWith('_'+ARMK[J.armor]):(k==='NECK'||k==='RING')?true:(TYK[J.main]===k||(MAINALT[J.job]||[]).includes(k)||offTypes6(J).includes(k))).map(J=>J.job)}
+/* 這個類型是不是「只有轉職後的職業」能用（巨斧、匕首、短杖、咒術書、戰錘） */
+function eqAdvOnly6(k){const base=Object.keys(CLS).map(c=>CLS[c].n),js=eqJobs6(k);return js.length>0&&js.every(j=>!base.includes(j))}
+function eqHand6(k){const e=V6.EQ[k];if(!e)return '';const sl=slotsOfType(k);if(!WPN.has(k)&&k!=='SHIELD')return SLOTS[sl[0]];
+  const oj=V6.JOBEQ.filter(J=>offTypes6(J).includes(k)).map(J=>J.job).join('、');
+  if(e.occ===2)return '主手（雙手武器，裝備後副手會被占用，不能再拿副手裝備）';
+  if(sl.includes('main')&&sl.includes('off'))return `主手或副手（單手武器；副手限 ${oj||'無'}）`;
+  if(sl[0]==='off')return `副手（限 ${oj||'無'}；主手是雙手武器時不能裝備）`;
+  return '主手（單手武器，可搭配副手）'}
+/* 職業可用裝備的一句話說明；jobKey 可用職業代碼（swordsman、assassin…）或職業名稱 */
+function jobGearText6(jobKey){const n=(ADV[jobKey]&&ADV[jobKey].n)||(CLS[jobKey]&&CLS[jobKey].n)||jobKey,J=V6.JOBEQ.find(j=>j.job===n);if(!J)return '';
+  const two=t=>V6.EQ[TYK[t]]&&V6.EQ[TYK[t]].occ===2?'（雙手）':'',ty=k=>V6.EQ[k].type,hasOff=!['空','占用'].includes(J.off);
+  let w=hasOff&&J.off===J.main?`雙${J.main}（主手＋副手各一把）`:J.main+two(J.main)+(hasOff?'＋'+J.off:'');
+  if((OFFALT[J.job]||[]).length)w+=`（可搭配${OFFALT[J.job].map(ty).join('、')}）`;
+  for(const k of MAINALT[J.job]||[])w+=`，或${ty(k)}${V6.EQ[k].occ===2?'（雙手）':''}`;
+  return `武器：${w}；防具：${J.armor}；飾品：項鍊、戒指`}
+/* 裝備詳情的資訊區塊；mk=1 為交易所（別人的裝備）：多顯示稀有度／強化與「你現在能不能穿」 */
+function eqInfo6(g,mk){try{const e=V6.EQ[g.k];if(!e)return '';const js=eqJobs6(g.k),advOnly=eqAdvOnly6(g.k),L=[];
+  L.push(`可使用職業：${js.length>=V6.JOBEQ.length?'全部職業':js.join('、')||'無'}`);
+  L.push(`需求等級：Lv.${g.lv}`);
+  L.push(`部位／主副手：${eqHand6(g.k)}`);
+  L.push(`是否需要轉職：${advOnly?`需完成轉職（${js.join('、')}專用）`:'不需要'}`);
+  if(mk){L.push(`稀有度：${RAR[g.r]?RAR[g.r].n:'普通'}・強化 +${g.p||0}`);
+    const why=[];if(!equipSlots(g).length){if(advOnly&&!S.adv)why.push('需完成轉職');why.push(eqWhy6(g,slotsOfType(g.k)[0]))}if(g.lv>S.lv)why.push(`需要 Lv.${g.lv}（目前 Lv.${S.lv}）`);
+    L.push(`你現在能否穿戴：${why.length?'不能（'+why.filter((x,i,a)=>x&&a.indexOf(x)===i).join('；')+'）':'可以'}`);
+    if(advOnly&&!S.adv)L.push('尚未轉職也可以購買，但完成轉職前不能穿戴。');
+    L.push('綁定狀態：可交易（交易所的裝備都沒有綁定）')}
+  else L.push(`綁定狀態：${g.bind?'已綁定（不可交易）':'可交易'}`);
+  return `<div class="gsec"><b>裝備資訊</b>${L.map(x=>`<span class="subl">${x}</span>`).join('')}</div>`}catch(e){return ''}}
 function eqWhy6(g,sl){const J=jobEq(),e=V6.EQ[g.k];if(!canUseType(g.k,sl)){return `${J.job||'目前職業'}不能使用「${e.type}」`}if(g.lv>S.lv)return `需要 Lv.${g.lv}（目前 Lv.${S.lv}）`;if(sl==='off'&&offBlocked()){return offTypes6(J).length?'主手是雙手武器，副手被占用（先換成單手武器）':'這個職業沒有副手欄'}return ''}
 function eqDiff6(g,sl){const eq0=Object.assign({},S.eq),hp0=S.hp,mp0=S.mp;let a,b,p0,p1;try{a=stats();p0=power();if(sl==='main'&&V6.EQ[g.k].occ===2)S.eq.off=null;for(const s of SL6)if(S.eq[s]===g.u)S.eq[s]=null;S.eq[sl]=g.u;EFC=null;b=stats();p1=power()}catch(e){b=null}finally{S.eq=eq0;S.hp=hp0;S.mp=mp0;try{EFC=null}catch(e){}}
   if(!a||!b)return '';const N={HP:'HP',MP:'MP',ATK:'攻擊',MAG:'魔力',DEF:'防禦',MRES:'魔抗',CRIT:'爆擊%',CD:'爆傷%',EVA:'閃避%',SPD:'速度',PEN:'物穿',MPEN:'魔穿',DOUBLE:'連擊%',BLOCK:'格擋%',SKILL:'技能傷害%',LS:'吸血%'};
@@ -273,17 +327,18 @@ Object.assign(MV,{
     let cmpH='';try{if(!onSl)cmpH=sls.filter(sl=>canEquip(g,sl)).map(sl=>eqDiff6(g,sl)).join('')}catch(e){}
     return{t:gearName(g),b:`<div class="row"><span class="ico c${g.r}">${gIco(g.id)}</span><div class="grow"><b class="c${g.r}" style="display:block">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・${V6.EQ[g.k].type}・${sls.map(x=>SLOTS[x]).join('／')||SLOTS[slotsOfType(g.k)[0]]}・需求 Lv.${g.lv}・評分 ${gearPower(g)}${cmp!=null?`（${cmp>=0?'+':''}${cmp}）`:''}</span></div></div>
      <div class="gsec"><b>基礎${g.p?`（強化 +${g.p}）`:''}</b><div class="chips">${Object.entries(gearStat(g)).map(([k,v])=>`<span class="chip">${fmt(k,v)}</span>`).join('')}</div></div>
+     ${eqInfo6(g)}
      <div class="gsec"><b>詞條</b>${affRows(g)}</div>${cmpH}
      ${(g.sock||[]).length?`<div class="gsec"><b>鑲嵌孔</b>${g.sock.map(gm=>`<span class="subl">◆ ${gm?ITEMS[gm].n+'：'+ITEMS[gm].d.replace('鑲嵌：',''):'空'}</span>`).join('')}</div>`:''}
      ${s?`<div class="gsec"><b>${s.n}（已裝備 ${sc} 件）</b><span class="sub ${sc>=2?'son':''}">2 件：${s.s2}</span><span class="sub ${sc>=3?'son':''}">3 件：${s.s3}</span><span class="sub ${sc>=4?'son':''}">4 件：${s.s4}</span></div>`:''}
      ${g.my?`<div class="gsec"><b class="c5">神話【${MYX[g.my].n}】</b><span class="sub">${MYX[g.my].when}：${MYX[g.my].fx}（${MYX[g.my].lim}）</span></div>`:''}
      ${!onSl&&cur?`<p class="sub">目前裝備：<b class="c${cur.r}">${gearName(cur)}</b>（評分 ${gearPower(cur)}）</p>`:''}
      <div class="row wrap">${eqBtns}</div>
-     <div class="row wrap"><button class="btn grow" data-a="smithOpen" data-v="${g.u}">工坊</button><button class="btn grow" data-a="lock" data-v="${g.u}">${g.lock?'解鎖':'鎖定'}</button></div>
-     ${onSl||g.lock?'':`<div class="row"><button class="btn grow" data-a="dis" data-v="${g.u}">分解：${ITEMS[matId(zoneOf(g.lv),5)].n}×${DISST[g.r]}${g.r>=4?'、魔晶×1':''}</button><button class="btn grow" data-a="sellGear" data-v="${g.u}">出售 ${gearSell(g)} G</button></div>`}`}},
+     ${g.bind?`<p class="sub">◆ 已綁定（不可交易）${g.st?'・轉職入門裝備：出售 0 G、分解不會得到材料':''}</p>`:''}<div class="row wrap"><button class="btn grow" data-a="smithOpen" data-v="${g.u}">工坊</button><button class="btn grow" data-a="lock" data-v="${g.u}">${g.lock?'解鎖':'鎖定'}</button></div>
+     ${onSl||g.lock?'':`<div class="row"><button class="btn grow" data-a="dis" data-v="${g.u}">${g.st?'分解（無材料）':`分解：${ITEMS[matId(zoneOf(g.lv),5)].n}×${DISST[g.r]}${g.r>=4?'、魔晶×1':''}`}</button><button class="btn grow" data-a="sellGear" data-v="${g.u}">出售 ${gearSell(g)} G</button></div>`}`}},
   smith(){const eqd=Object.values(S.eq);const gs=[...S.gear].sort((a,b)=>eqd.includes(b.u)-eqd.includes(a.u)||b.r-a.r||b.lv-a.lv);
     if(SMSEL&&!gearBy(SMSEL))SMSEL=null;if(!SMSEL&&gs[0])SMSEL=gs[0].u;const g=gearBy(SMSEL);const own=k=>S.items[k]||0,nm=k=>ITEMS[k]?ITEMS[k].n:k;
-    const TB=[['enh','強化'],['reforge','重鑄'],['refine','精煉'],['inherit','繼承'],['sock','鑲嵌'],['craft','製作'],['dis','分解'],['order','製作訂單']];
+    const TB=[['enh','強化'],['reforge','重鑄'],['refine','精煉'],['sock','鑲嵌'],['craft','製作'],['dis','分解'],['order','製作訂單']];if(!TB.some(t=>t[0]===SMTAB))SMTAB='enh';/* v24.1 強化繼承已移除：舊介面狀態停在已移除的分頁時回到強化 */
     const list=(act,filter)=>`<div class="list g6pick">${gs.filter(filter||(()=>true)).map(x=>`<button class="item ${x.u===SMSEL?'on':''}" data-a="${act}" data-v="${x.u}"><span class="ico c${x.r}">${gIco(x.id)}</span><span class="grow"><b class="c${x.r}">${gearName(x)}</b><span class="sub">${RAR[x.r].n}・Lv.${x.lv}${eqd.includes(x.u)?'・裝備中':''}</span></span></button>`).join('')||'<p class="empty">沒有裝備</p>'}</div>`;
     const FT={reforge:x=>(x.af||[]).length,refine:x=>(x.af||[]).length,sock:x=>(x.sock||[]).length};if(FT[SMTAB]&&!(g&&FT[SMTAB](g))){const f=gs.find(FT[SMTAB]);if(f){SMSEL=f.u;return MV.smith()}}
     let b='';
@@ -291,11 +346,6 @@ Object.assign(MV,{
     else if(SMTAB==='reforge'||SMTAB==='refine'){const c=g?(SMTAB==='reforge'?reforgeCost(g):refineCost(g)):null;if(g&&g.rf!=null)SMAF=g.rf;
       b=g?`<div class="gsec"><b class="c${g.r}">${gearName(g)}</b>${(g.af||[]).length?`<span class="sub">${SMTAB==='reforge'?'選一個詞條重新抽（每件只能固定一個位置，選了就不能換）':'把選定詞條提高到同品質的上限'}</span>${(g.af||[]).map((x,i)=>`<button class="item ${SMAF===i?'on':''}" data-a="smAf" data-v="${i}" ${SMTAB==='reforge'&&g.rf!=null&&g.rf!==i?'disabled':''}><span class="grow">${affText(x)}<span class="g6t t${V6.TIER.length-x.t}">${tierN(x.t)}</span></span></button>`).join('')}
         ${smPrev6(g,SMTAB,SMAF)}<span class="sub">${c.g} G、${nm(c.id)}×${c.m}（持有 ${S.gold} G、${own(c.id)} 個）${smLack6(c.g,own(c.id),c.m)}</span><button class="btn pri big" data-a="${SMTAB}" data-v="${g.u}" ${S.gold>=c.g&&own(c.id)>=c.m?'':'disabled'}>${SMTAB==='reforge'?'重鑄':'精煉'}</button>`:'<span class="sub">這件沒有詞條</span>'}</div>`:'';b+=list('smSel',x=>(x.af||[]).length)}
-    else if(SMTAB==='inherit'){const src=gearBy(SMSRC),chk=inhCheck6(g,src),eqd2=Object.values(S.eq),free=x=>!x.lock&&!eqd2.includes(x.u);
-      b=`<div class="gsec"><b>繼承強化</b><span class="sub">Lv.30 開放。把來源的強化等級完整轉給同類型、等級不低於來源、+0 的目標；來源保留、強化歸零。詞條、寶石、品質不轉移。鎖定或穿戴中的裝備不能用。</span>
-        <span class="sub">目標：${g?`<b class="c${g.r}">${gearName(g)}</b>`:'未選'}　來源：${src?`<b class="c${src.r}">${gearName(src)}</b>`:'未選'}</span>
-        ${chk.ok?`<span class="sub">結果：目標 +0 → <b>+${src.p}</b>、來源 +${src.p} → +0　費用 <b>${chk.cost} G</b>（持有 ${S.gold}）</span>`:`<span class="sub">${chk.why}</span>`}
-        <button class="btn pri big" data-a="inherit" ${chk.ok?'':'disabled'}>繼承${chk.ok?`（${chk.cost} G）`:''}</button></div><h3>目標（+0）</h3>${list('smSel',x=>free(x)&&!(x.p>0))}<h3>來源（有強化的）</h3>${list('smSrc',x=>free(x)&&x.p>0&&(!g||x.k===g.k))}`}
     else if(SMTAB==='sock'){const gc=gemCost();b=g?`<div class="gsec"><b class="c${g.r}">${gearName(g)}</b>${(g.sock||[]).length?g.sock.map((gm,i)=>`<div class="row"><span class="grow">孔 ${i+1}：${gm?ITEMS[gm].n+'（'+ITEMS[gm].d.replace('鑲嵌：','')+'）':'空'}</span>${gm?`<button class="btn sm" data-a="sockOut" data-v="${g.u}|${i}">拆除 ${Math.round(gBase(g)*.2)} G</button>`:''}</div>`).join(''):'<span class="sub">稀有 1 孔、傳說以上 2 孔</span>'}</div>`:'';
       b+=`<div class="gsec"><b>寶石</b>${V6.GEM.map(x=>`<div class="row"><span class="grow">${x.n}　<small class="sub">${x.fx}　持有 ${own(x.id)}</small></span>${g&&(g.sock||[]).includes(null)&&!(g.sock||[]).includes(x.id)&&own(x.id)?`<button class="btn sm pri" data-a="sockIn" data-v="${g.u}|${x.id}">鑲上</button>`:''}<button class="btn sm" data-a="gemMake" data-v="${x.id}" ${own(gc.cr)>=3&&own(gc.ore)>=2?'':'disabled'}>製作</button></div>`).join('')}<span class="sub">製作一顆：${nm(gc.cr)}×3（${own(gc.cr)}）、${nm(gc.ore)}×2（${own(gc.ore)}）</span></div>`+list('smSel',x=>(x.sock||[]).length)}
     else if(SMTAB==='craft'){const J=jobEq(),ks=[TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]]),...((typeof MAINALT!=='undefined'&&MAINALT[J.job])||[]),...((typeof OFFALT!=='undefined'&&OFFALT[J.job])||[]),'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter((v,i,a)=>a.indexOf(v)===i);if(!ks.includes(SMCK))SMCK=ks[0];const c=craftCost(SMCK,S.lv);
@@ -303,7 +353,7 @@ Object.assign(MV,{
         <span class="sub">${nm(c.ore)}×4（${own(c.ore)}）、${nm(c.beast)}×2（${own(c.beast)}）、${c.g} G（持有 ${S.gold}）</span><span class="sub">品質機率：${craftOdds6()}</span><button class="btn pri big" data-a="craft6" ${own(c.ore)>=4&&own(c.beast)>=2&&S.gold>=c.g?'':'disabled'}>製作</button></div>`}
     else if(SMTAB==='order'){b=typeof vOrders8==='function'?vOrders8():''}
     else{b=`<div class="gsec"><b>分解</b><span class="sub">普通到神話分別得到 1／2／3／5／8／12 個同區強化石，傳說以上多 1 個魔晶。鑲著的寶石會退回。</span><div class="row"><button class="btn grow" data-a="disAll">分解所有普通、精良</button><button class="btn sm${S.bulkAll?' pri':''}" data-a="bulkAll">${S.bulkAll?'☑':'☐'} 含他職裝備</button></div></div>`+`<div class="list g6pick">${gs.filter(x=>!eqd.includes(x.u)&&!x.lock).map(x=>`<button class="item" data-a="disSel" data-v="${x.u}"><span class="ico c${x.r}">${gIco(x.id)}</span><span class="grow"><b class="c${x.r}">${gearName(x)}</b><span class="sub">${RAR[x.r].n}・Lv.${x.lv}　分解得到 ${disPrev6(x)}</span></span></button>`).join('')||'<p class="empty">沒有可分解的裝備（鎖定與穿戴中不會列出）</p>'}</div><p class="sub">點兩下確認分解。</p>`}
-    const TG=[['加工',['enh','reforge','refine','inherit']],['寶石',['sock']],['製作・分解',['craft','dis']],['委託',['order']]],TN=Object.fromEntries(TB);
+    const TG=[['加工',['enh','reforge','refine']],['寶石',['sock']],['製作・分解',['craft','dis']],['委託',['order']]],TN=Object.fromEntries(TB);
     return{t:'工坊',b:npcSay('npc_bald','巴爾德','要做什麼？')+`<div class="npcgrp">${TG.map(([h,ks])=>`<div class="npcg"><small>${h}</small><div class="sm6tabs">${ks.map(k=>`<button class="${SMTAB===k?'on':''}" data-a="smTab" data-v="${k}">${TN[k]}</button>`).join('')}</div></div>`).join('')}</div>`+b+`<p class="sub">持有 ${S.gold} G</p>`}},
   shop(){const z=zoneOf(S.lv),own=k=>S.items[k]||0;
     const its=[];for(let i=0;i<=z;i++)for(let k=1;k<=4;k++){const id=consId(i,k);if(ITEMS[id]&&(i===z||i===z-1))its.push(id)}
@@ -318,29 +368,24 @@ Object.assign(ACT,{
   unequip(sl){if(!SL6.includes(sl))return;S.eq[sl]=null;clamp();save();closeM();render()},
   gboxTake(){let n=0;while((S.gbox||[]).length&&S.gear.length<100){S.gear.push(S.gbox.shift());n++}toast(n?`領取 ${n} 件`:'背包已滿');save();render()},
   bulkAll(){S.bulkAll=!S.bulkAll;toast(S.bulkAll?'一鍵出售／分解：包含其他職業裝備':'一鍵出售／分解：保護其他職業裝備');save();if(MODAL)drawModal();else render()},
-  sellAll(v){const mx=+v||1,eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=mx&&!g.lock&&!eqd.includes(g.u)&&!g.set&&bulkOk6(g));if(!L.length){toast('沒有可賣的裝備');return}const sum=L.reduce((a,g)=>a+gearSell(g),0);if(!confirm(`賣出 ${L.length} 件，得到 ${sum} G？`))return;const ids=new Set(L.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));S.gold+=sum;toast(`賣出 ${L.length} 件，+${sum} G`);save();render()},
-  sellGear(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const p=gearSell(g);S.gold+=p;S.gear=S.gear.filter(x=>x.u!==g.u);toast(`出售獲得 ${p} G`);save();closeM();render()},
+  sellAll(v){const mx=+v||1,eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=mx&&!g.lock&&!eqd.includes(g.u)&&!g.set&&!g.st&&bulkOk6(g));if(!L.length){toast('沒有可賣的裝備');return}const sum=L.reduce((a,g)=>a+gearSell(g),0);if(!confirm(`賣出 ${L.length} 件，得到 ${sum} G？`))return;const ids=new Set(L.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));S.gold+=sum;toast(`賣出 ${L.length} 件，+${sum} G`);save();render()},
+  sellGear(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const p=gearSell(g);S.gold+=p;S.gear=S.gear.filter(x=>x.u!==g.u);toast(g.st?'已丟棄入門裝備（0 G）':`出售獲得 ${p} G`);save();closeM();render()},
   buyGear(id){const t=tplOf(id);if(!t||!eqGenOk6(t.k,t.lv))return;const p=Math.round(basePrice(t.lv)*slotPm(t.k));if(S.gold<p)return;if(S.gear.length>=100){toast('背包已滿');return}S.gold-=p;const g=genGear(t.k,t.lv,0);bagAdd(g);toast(`買了 ${gearName(g)}`);save();render()},
   enh(u){const g=gearBy(+u);if(!canEnh(g)||document.querySelector('.enhfx'))return;S.gold-=enhCost(g);addItem(enhMat(g),-enhStone(g));try{track('enh')}catch(e){}
     const rate=enhRate(g),p0=g.p,ok=Math.random()*100<rate;let msg,cls;if(ok){g.p++;cls='ok';msg=`成功！+${p0} → +${g.p}`;if(g.p>=10)sys(`${S.name} 將【${tplName(g.k,g.lv)}】強化到 +${g.p}！`)}else{cls='ng';msg='失敗……強化等級沒有變'}clamp();save();enhFx(g,p0,rate,cls,msg)},
   smithOpen(v){SMSEL=+v;MODAL={k:'smith'};drawModal()},
-  smTab(v){SMTAB=v;SMAF=0;drawModal()},smSel(v){SMSEL=+v;SMAF=0;drawModal()},smSrc(v){SMSRC=+v;drawModal()},smAf(v){SMAF=+v;drawModal()},smCk(v){SMCK=v;drawModal()},
+  smTab(v){SMTAB=v;SMAF=0;drawModal()},smSel(v){SMSEL=+v;SMAF=0;drawModal()},smAf(v){SMAF=+v;drawModal()},smCk(v){SMCK=v;drawModal()},
   reforge(u){const g=gearBy(+u);if(!g||!(g.af||[]).length)return;const i=g.rf!=null?g.rf:Math.min(SMAF,g.af.length-1),c=reforgeCost(g);if(S.gold<c.g||(S.items[c.id]||0)<c.m)return;S.gold-=c.g;addItem(c.id,-c.m);g.rf=i;
     const exG=new Set(g.af.filter((x,j)=>j!==i).map(x=>AFF6[x.id].g)),a=pickAff(g.k,exG),t=rollTier();g.af[i]={id:a.id,t,v:affVal(a,t,g.lv)};try{SFX.buff()}catch(e){}toast(`重鑄：${affText(g.af[i])}`);clamp();save();drawModal()},
   refine(u){const g=gearBy(+u);if(!g||!(g.af||[]).length)return;const i=Math.min(SMAF,g.af.length-1),c=refineCost(g),x=g.af[i];if(S.gold<c.g||(S.items[c.id]||0)<c.m)return;const top=affVal(AFF6[x.id],x.t,g.lv,true);if(x.v>=top){toast('已經是這個品質的上限');return}S.gold-=c.g;addItem(c.id,-c.m);x.v=top;toast(`精煉：${affText(x)}`);clamp();save();drawModal()},
-  inherit(){const g=gearBy(SMSEL),s=gearBy(SMSRC),c=inhCheck6(g,s);if(!c.ok){toast(c.why);return}
-    if(!confirm(`把【${gearName(s)}】的 +${s.p} 完整轉到【${gearName(g)}】。\n結果：目標 +0 → +${s.p}、來源 → +0（保留）\n費用 ${c.cost} G。確定？`))return;
-    const c2=inhCheck6(gearBy(SMSEL),gearBy(SMSRC));if(!c2.ok||c2.cost!==c.cost){toast(c2.why||'狀態已變更，請重新確認');return}/* 確認期間狀態改變則取消 */
-    const g0=S.gold,gp=g.p,sp=s.p;try{S.gold-=c.cost;g.p=sp;s.p=0}catch(e){S.gold=g0;g.p=gp;s.p=sp;toast('繼承失敗');return}
-    SMSRC=null;toast(`繼承完成：+${g.p}（-${c.cost} G）`);clamp();save();drawModal()},
   sockIn(v){const [u,gm]=String(v).split('|'),g=gearBy(+u);if(!g||!(S.items[gm]>0)||!ITEMS[gm]||!ITEMS[gm].gem6)return;const i=(g.sock||[]).indexOf(null);if(i<0||g.sock.includes(gm))return;g.sock[i]=gm;addItem(gm,-1);toast(`鑲上 ${ITEMS[gm].n}`);clamp();save();drawModal()},
   sockOut(v){const [u,i]=String(v).split('|'),g=gearBy(+u);if(!g||!g.sock[+i])return;const c=Math.round(gBase(g)*.2);if(S.gold<c){toast(`需要 ${c} G`);return}S.gold-=c;addItem(g.sock[+i],1);g.sock[+i]=null;clamp();save();drawModal()},
   gemMake(id){const c=gemCost();if((S.items[c.cr]||0)<3||(S.items[c.ore]||0)<2)return;addItem(c.cr,-3);addItem(c.ore,-2);addItem(id,1);toast(`做好了 ${ITEMS[id].n}`);save();drawModal()},
   craft6(){const k=SMCK,c=craftCost(k,S.lv);if(!eqGenOk6(k,S.lv)){toast(`這類裝備 Lv.${eqMin6(k)} 起才能製作`);return}if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=V6.DROP[0].r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,S.lv,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
   disSel(u){if(!confirmTap('dis'+u))return;ACT.dis(u)},
   lock(u){const g=gearBy(+u);if(!g)return;g.lock=!g.lock;save();if(MODAL)drawModal();else render()},
-  dis(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const [st,cr,z]=dismantle(g);toast(`分解得到 ${ITEMS[matId(z,5)].n}×${st}${cr?'、魔晶×1':''}`);save();if(MODAL&&MODAL.k==='smith')drawModal();else{closeM();render()}},
-  disAll(){const eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=1&&!g.lock&&!eqd.includes(g.u)&&bulkOk6(g));if(!L.length){toast('沒有可分解的普通、精良裝備');return}let n=0;L.forEach(g=>{n+=dismantle(g)[0]});toast(`分解 ${L.length} 件，強化石×${n}`);save();if(MODAL)drawModal();else render()},
+  dis(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const [st,cr,z]=dismantle(g);toast(g.st?'已分解入門裝備（沒有材料）':`分解得到 ${ITEMS[matId(z,5)].n}×${st}${cr?'、魔晶×1':''}`);save();if(MODAL&&MODAL.k==='smith')drawModal();else{closeM();render()}},
+  disAll(){const eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=1&&!g.lock&&!eqd.includes(g.u)&&!g.st&&bulkOk6(g));if(!L.length){toast('沒有可分解的普通、精良裝備');return}let n=0;L.forEach(g=>{n+=dismantle(g)[0]});toast(`分解 ${L.length} 件，強化石×${n}`);save();if(MODAL)drawModal();else render()},
   useItem(k){if(RUN&&B)return;const it=ITEMS[k];if(it&&it.use&&it.use.v6){if(useItem6(k,false)){save();render()}return}const s=stats();if(it.use.hp&&S.hp>=s.HP||it.use.mp&&S.mp>=s.MP){toast('已經是滿的');return}addItem(k,-1);if(it.use.hp)S.hp=Math.min(s.HP,S.hp+it.use.hp);if(it.use.mp)S.mp=Math.min(s.MP,S.mp+it.use.mp);save();render()},
   bagSlot(v){BAGTAB='gear';BAGF=BAGSL.hasOwnProperty(v)?v:'all';ACT.tab('bag')}
 });

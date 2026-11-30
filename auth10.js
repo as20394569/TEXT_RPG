@@ -39,14 +39,14 @@ const AUTH_NOLOG=/^(copyArt|bcReload|cosSel)$/;   /* cosSel：帳號外觀，伺
 /* 線上角色禁止：建立／重置／匯入存檔 */
 const AUTH_BLOCK=new Set(['pickSex','pickCls','start','importSave','reset','accPull','accForce','accSync','accReg','accLogin','xferUp','xferGet','fullAuto','rankAdd','rankDel']);
 /* 由伺服器擲骰的城鎮操作（強化、精煉、重鑄、製作、分解等）：客戶端不先算，送出後由伺服器用秘密種子決定結果 */
-const AUTH_SROLL=new Set(['enh','refine','reforge','inherit','gemMake','craft','craft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8']);
+const AUTH_SROLL=new Set(['enh','refine','reforge','gemMake','craft','craft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8','advance','advFix']);   /* v24.1 advance／advFix 會生成入門裝備並立即穿上（影響 HP 等屬性），一律由伺服器擲骰結算 */
 /* 不需要對應按鈕的操作（程式內呼叫、提示框、劇情點擊） */
 const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd']);
 function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
 /* 掉落待結算時不能動的裝備操作 */
-const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|inherit|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT)$/;
+const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT|advance|advFix)$/;
 /* security1：會產生或消耗金幣、道具、裝備的城鎮操作：探索、戰鬥、劇情中也必須對應畫面上可按的按鈕 */
-const AUTH_TOWNECO=/^(mainDone|nstStart|nstEnd|sign|idleEnd|mark6|sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|inherit|sockIn|sockOut|dis|disAll|disSel)$/;
+const AUTH_TOWNECO=/^(mainDone|nstStart|nstEnd|sign|idleEnd|mark6|sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|sockIn|sockOut|dis|disAll|disSel|advance|advFix)$/;
 /* 開始探索／副本／試煉：先向伺服器領票券（票券存在伺服器；未用掉前重領拿到同一顆種子） */
 const AUTH_RUNSTART=new Set(['startRun','startNm','startDg','startTower','trial','nstStart']);
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
@@ -107,7 +107,7 @@ const authQuiet=()=>!RUN&&!B&&!STORY&&Object.keys(AUTH.T).length===0;
 function authPersist(){if(AUTH.worker||!AUTH.on)return;try{localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,log:AUTH.log,rng:AUTH.rng,tseq:AUTH.tseq,ep:AUTH.ep}))}catch(e){}}
 function authBlocked(){toast(AUTH.st==='taken'?'這個角色正在其他分頁或裝置操作，重新整理可接管':AUTH.st==='boot'?'正在連線線上角色，請稍候':AUTH.st==='offline'?'伺服器離線：線上角色暫停，恢復連線後即可繼續':'正在同步線上角色，請稍候')}
 /* 介面狀態（選中的裝備、分頁、視窗）：伺服器每次重播前還原，讓同一串點擊得到同樣結果 */
-const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMSRC','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF'];
+const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF'];
 function authUiGet(){const o={};for(const k of AUTH_UIV){try{const v=eval(k);o[k]=v===undefined?null:JSON.parse(JSON.stringify(v))}catch(e){}}return o}
 function authUiSet(o){for(const k of AUTH_UIV){if(!(k in o))continue;try{AUTH.__v=o[k];eval(k+'=AUTH.__v')}catch(e){}}AUTH.__v=null}
 /* 伺服器重播工作：j={S,ui,rng|seed,tseq,log,t0,tmin,tmax} */
@@ -181,7 +181,7 @@ async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];
     AUTH.fail=0;AUTH.retryAt=0;if(AUTH.st==='offline'||AUTH.st==='sim')AUTH.st='ok';
     if(r.s===200&&j.dup){AUTH.q.shift();AUTH.ver=j.ver;if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';return}   /* 這批其實已提交（上次回應遺失）：不重算，採用伺服器結果 */
         if(r.s===200){AUTH.q.shift();AUTH.ver=j.ver;if(j.match&&!AUTH.q.some(x=>x.drop)&&!AUTH.dropUsed)AUTH.dropPend=0;if(j.res&&(j.res.gate||j.res.early||j.res.bad))(AUTH.srvRes=AUTH.srvRes||[]).push(j.res);if(j.next&&(!AUTH.next||j.next.ep>AUTH.next.ep))AUTH.next=j.next;
-      if(b.sroll&&j.S){authAdopt(j,true);toast('結果已由伺服器確定')}else if(!j.match&&b.drop&&j.hcore===b.hc){AUTH.dropAdopt=(AUTH.dropAdopt||0)+1;if(!AUTH.q.length&&!AUTH.log.length&&authQuiet()){authAdopt(j,true);toast('戰利品已由伺服器結算')}else AUTH.adoptQ='resync'}else if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);authMismatchReport(j);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
+      if(b.sroll&&j.S){const S0=S;authAdopt(j,true);if(!authAdvNote(b.log[0]&&b.log[0][1],S0))toast('結果已由伺服器確定')}else if(!j.match&&b.drop&&j.hcore===b.hc){AUTH.dropAdopt=(AUTH.dropAdopt||0)+1;if(!AUTH.q.length&&!AUTH.log.length&&authQuiet()){authAdopt(j,true);toast('戰利品已由伺服器結算')}else AUTH.adoptQ='resync'}else if(!j.match){(AUTH.mism=AUTH.mism||[]).push(j.diffk||null);authMismatchReport(j);if(!AUTH.q.length&&!AUTH.log.length&&authQuiet())authAdopt(j,true);else AUTH.adoptQ='resync';AUTH.bad++}
       AUTH.lastOk=authNow()}
     else if(r.s===426){AUTH.st='version'}
     else if(r.s===503){AUTH.st='sim'}
@@ -189,6 +189,11 @@ async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];
     else if(r.s===409||r.s===429||r.s===404){try{const O=JSON.parse(localStorage.getItem('ao_auth_orphan')||'[]');O.push({t:Date.now(),err:j.error,ver:AUTH.ver,q:AUTH.q.map(x=>({bid:x.bid,b0:x.b0,log:x.log.slice(0,5000)}))});localStorage.setItem('ao_auth_orphan',JSON.stringify(O.slice(-5)))}catch(e){}if(j.error==='session'){AUTH.q=[];AUTH.log=[];AUTH.st='taken';toast('這個角色已在其他分頁或裝置接管；這裡未送出的操作已保留為紀錄，不會套用或扣款');return}if(j.error==='stale'||j.error==='bad epoch')toast('角色已在其他裝置更新，這台未送出的操作無法套用');else if(j.error==='illegal')toast('操作紀錄驗證失敗，已依伺服器資料還原');AUTH.q=[];AUTH.adoptQ=j.S?j:'resync';if(r.s===429)toast('戰鬥速度異常，已依伺服器資料校正')}
     else if(r.s===403){AUTH.st='offline'}
   }finally{AUTH.infl=0;authStore();authBar()}}
+/* v24.1 轉職／補領入門裝備：採用伺服器結果後，在本機比對前後裝備，列出補發與卸下的內容（只顯示；不改角色資料、不進操作紀錄；伺服器重播程式不執行） */
+function authAdvNote(k,S0){try{if(AUTH.worker||!S0||!S||!S.adv||!(k==='advance'?!S0.adv:k==='advFix'&&!S0.advGear&&S.advGear))return false;
+    const had=new Set((S0.gear||[]).concat(S0.gbox||[]).map(g=>g.u)),gen=(S.gear||[]).filter(g=>g.st&&!had.has(g.u)),eq1=new Set(Object.values(S.eq||{}).filter(Boolean)),un=Object.values(S0.eq||{}).filter(u=>u&&!eq1.has(u)).length,b0=new Set((S0.gbox||[]).map(g=>g.u)),bx=(S.gbox||[]).filter(g=>!b0.has(g.u)).length;
+    const m=(k==='advance'?`轉職成功：${ADV[S.adv].n}。`:'')+(gen.length?`已補發入門裝備：${gen.map(g=>gearName(g)).join('、')}（已綁定）。`:k==='advance'?'必要部位都已有可用裝備，沒有補發。':'')+(un?`${un} 件舊裝備已卸下放回背包。`:'')+(bx?`背包已滿：${bx} 件裝備移到待領箱。`:'');
+    if(!m)return false;const T=document.getElementById('toast'),d=document.createElement('div');d.style.animationDuration='8s';d.textContent=m;T.appendChild(d);AUTH_ST(()=>d.remove(),8000);return true}catch(e){return false}}
 function authMismatchReport(j){try{if(AUTH.dbgS)return;const SS=JSON.stringify(S);if(SS.length>400000)return;onlFetch('/api/char/mismatch',{name:ACC.n,token:ACC.tk,ver:j.ver,S:SS,res:j.res||null},10000).catch(()=>{})}catch(e){}}
 async function authResync(){const r=await onlApi('char/state');if(r.s===200&&r.j.exists){authAdopt(r.j,true);toast('已依伺服器資料校正角色')}}
 /* 每秒：安靜時（沒有探索、戰鬥、計時器）把紀錄封成一批送出 */
@@ -266,7 +271,7 @@ if(!AUTH.worker){
 
 /* claim1：城鎮領獎／回報／結算一律不能在探索、副本、戰鬥（或劇情播放）中執行。
    包在 authWrapAct 之前，所以客戶端按鈕與伺服器重播（authApply 走 f.__f）執行的是同一個檢查；只看呼叫當下的狀態，不影響探索內事件、寶箱與副本自動結算 */
-const TOWN_CLAIM=new Set(['mainDone','sqDone','q6done','bqDone8','sign','dailyGet','weekGet','nstStart','nstEnd','idleEnd','mark6','mailClaim']);
+const TOWN_CLAIM=new Set(['mainDone','sqDone','q6done','bqDone8','sign','dailyGet','weekGet','nstStart','nstEnd','idleEnd','mark6','mailClaim','advFix']);
 const CLAIM_MSG='冒險途中不能領取，回到城鎮後再試';
 for(const k of TOWN_CLAIM){const f=ACT[k];if(typeof f!=='function'||f.__claim)continue;
   const w=function(){if(RUN||B){toast(CLAIM_MSG);return}if(STORY){toast('劇情播放中，結束後再試');return}return f.apply(this,arguments)};w.__claim=1;ACT[k]=w}

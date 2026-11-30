@@ -1,4 +1,4 @@
-"""NPC 第一階段功能測試：物品出售、旅店休息、強化繼承、屬性／天賦重置、存檔相容、NPC 保留。用法：python3 tests/npc1_unit.py"""
+"""NPC 第一階段功能測試：物品出售、旅店休息、強化繼承移除、屬性／天賦重置、存檔相容、NPC 保留。用法：python3 tests/npc1_unit.py"""
 import asyncio, json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, setup_char
@@ -33,26 +33,13 @@ async def main():
         rec('休息：城鎮可休息（Lv×4G、HP／MP 全滿）', r['town'], r)
         rec('休息：探索中、副本中、戰鬥中於函式層拒絕（不扣錢、不回復）', not r['run'] and not r['dg'] and not r['battle'], r)
         rec('休息：介面在冒險途中停用按鈕；城鎮正常；金幣不足不執行', r['ui'] and r['uiTown'] and r['noGold'], r)
-        # ---- 3 強化繼承 ----
-        r = await pg.evaluate("""()=>{const o={};const eqd=()=>Object.values(S.eq);const mk=(lv,r)=>{const t=S.gear.find(x=>!eqd().includes(x.u));const g=genGear(t.k,lv,r||2);bagAdd(g);return g};
-          const base=S.gear.find(x=>!eqd().includes(x.u));const K=base.k;const mkK=(lv,r)=>{const g=genGear(K,lv,r||2);bagAdd(g);return g};
-          const src=mkK(40,3),tgt=mkK(50,1);src.p=7;src.sock=['gem_r',null];tgt.p=0;const snap=x=>JSON.stringify({af:x.af,sock:x.sock,r:x.r,lv:x.lv,k:x.k,id:x.id});const sS=snap(src),sT=snap(tgt);
-          const run=(t,s)=>{SMSEL=t&&t.u;SMSRC=s&&s.u;const g=S.gold,tp=t&&t.p,sp=s&&s.p;ACT.inherit();return {gold:g-S.gold,tp:t&&t.p,sp:s&&s.p,changed:!(S.gold===g&&(!t||t.p===tp)&&(!s||s.p===sp))}};
-          S.gold=999999;const lv=S.lv;S.lv=29;o.lv29=inhCheck6(tgt,src);o.lv29run=run(tgt,src);S.lv=lv;
-          o.chk=inhCheck6(tgt,src);openM('smith');ACT.smTab('inherit');SMSEL=tgt.u;SMSRC=src.u;drawModal();const h=document.querySelector('#modal').innerHTML;o.ui=h.includes('結果')&&h.includes(o.chk.cost+' G');MODAL=null;drawModal();
-          window.confirm=()=>false;o.cancel=run(tgt,src);window.confirm=()=>true;
-          S.gold=o.chk.cost-1;o.poor=run(tgt,src);S.gold=999999;
-          o.ok=run(tgt,src);o.after={tp:tgt.p,sp:src.p,srcKept:!!gearBy(src.u),sameS:snap(src)===sS,sameT:snap(tgt)===sT,cost:o.chk.cost,exp:7*50*10};
-          const s2=mkK(40,2);s2.p=5;o.tgtNot0=inhCheck6(tgt,s2);const t2=mkK(30,1);o.lowLv=inhCheck6(t2,s2);const t3=mkK(60,1);t3.lock=true;o.locked=inhCheck6(t3,s2);t3.lock=false;s2.lock=true;o.srcLocked=inhCheck6(t3,s2);s2.lock=false;
-          const ew=gearBy(S.eq.main)||gearBy(eqd().find(Boolean));o.equipped=ew?inhCheck6(t3,ew).ok===false:true;
-          const other=S.gear.find(x=>x.k!==K&&!eqd().includes(x.u));if(other){other.p=4;o.diffType=inhCheck6(t3,other)}
-          o.self=inhCheck6(s2,s2);o.noSrcP=(s2.p=0,inhCheck6(t3,s2));return o}""")
-        rec('繼承：Lv29 不可用（函式層拒絕、不扣款）', not r['lv29']['ok'] and not r['lv29run']['changed'], r['lv29'])
-        rec('繼承：完整轉移不減 1、來源保留歸零、費用＝來源強化×目標Lv×10', r['ok']['changed'] and r['after']['tp'] == 7 and r['after']['sp'] == 0 and r['after']['srcKept'] and r['after']['cost'] == r['after']['exp'] and r['ok']['gold'] == r['after']['exp'], r['after'])
-        rec('繼承：詞條、寶石、品質、等級不轉移（兩件除強化外不變）', r['after']['sameS'] and r['after']['sameT'], r['after'])
-        rec('繼承：介面顯示結果與費用；取消確認、金幣不足時不扣款不改裝備', r['ui'] and not r['cancel']['changed'] and not r['poor']['changed'], {'cancel': r['cancel'], 'poor': r['poor']})
-        rec('繼承：目標非 +0、目標等級較低、鎖定（目標／來源）、穿戴中、不同類型、同一件、來源無強化 皆拒絕', not r['tgtNot0']['ok'] and not r['lowLv']['ok'] and not r['locked']['ok'] and not r['srcLocked']['ok'] and r['equipped'] and (('diffType' not in r) or not r['diffType']['ok']) and not r['self']['ok'] and not r['noSrcP']['ok'],
-            {k: (r[k] or {}).get('why') if isinstance(r.get(k), dict) else r.get(k) for k in ('tgtNot0', 'lowLv', 'locked', 'srcLocked', 'equipped', 'diffType', 'self', 'noSrcP')})
+        # ---- 3 強化繼承（V24.1 已移除）----
+        r = await pg.evaluate("""()=>{const o={};o.noAct=typeof ACT.inherit==='undefined'&&typeof ACT.smSrc==='undefined';o.noFn=typeof inhCheck6==='undefined';
+          const lv=S.lv;S.lv=Math.max(S.lv,30);const g=S.gear[0];if(g)g.p=7;openM('smith');o.tabs=[...document.querySelectorAll('#modal [data-a="smTab"]')].map(b=>b.dataset.v);
+          o.html=[];for(const t of o.tabs){ACT.smTab(t);const h=document.querySelector('#modal').innerHTML;if(h.includes('\u7e7c\u627f')||h.includes('data-a="inherit"'))o.html.push(t)}
+          SMTAB='inherit';drawModal();o.fallback=SMTAB;o.p=g?g.p:7;MODAL=null;drawModal();S.lv=lv;return o}""")
+        rec('繼承已移除：ACT.inherit／smSrc／inhCheck6 不存在', r['noAct'] and r['noFn'], r)
+        rec('繼承已移除：工坊剩 7 個分頁、任何分頁都沒有繼承文字；舊分頁狀態回到強化；強化等級不變', r['tabs'] == ['enh', 'reforge', 'refine', 'sock', 'craft', 'dis', 'order'] and not r['html'] and r['fallback'] == 'enh' and r['p'] == 7, r)
         # ---- 4 重置 ----
         r = await pg.evaluate("""()=>{const o={};const b=baseAttr();const spend=()=>{S.pts=Math.max(S.pts,5);S.attr.STR+=3;S.pts-=3};
           S.respec=0;S.talR=0;S.gold=99999;const lv=S.lv;

@@ -42,12 +42,12 @@ async def main():
           S.gold=1e7;const z=zoneOf(S.lv),k=potShop('hp'),m=matId(z,1);S.items[k]=5;S.items[m]=30;S.items.ING01=4;const eqd=Object.values(S.eq),g=S.gear.find(x=>!eqd.includes(x.u)&&(x.af||[]).length)||S.gear.find(x=>!eqd.includes(x.u));
           WH8().g.push(Object.assign({},g,{u:777001}));SMSEL=g.u;FOOD8().pend=null;FOOD8().on=null;N8().ord=null;ORD8();
           const calls=[['buyItem',k],['buyGear',tplId(TYK[jobEq().main],S.lv)],['buyN8',k+'|5'],['buySp8','0'],['sellItem',k],['sellGear',g.u],['sellAll','1'],['shopSellItem',m+'|all'],['shopSellGear',g.u],['whIn8',g.u],['whOut8','777001'],['whItem8',m+'|in'],
-            ['enh',g.u],['reforge',g.u],['refine',g.u],['inherit'],['sockIn',g.u+'|'+((V6.GEM||[])[0]||{}).id],['gemMake',((V6.GEM||[])[0]||{}).id],['craft6'],['dis',g.u],['disAll'],['disSel',g.u],['cook8','FD01'],['ordDo8',ORD8().list[0].id]];
+            ['enh',g.u],['reforge',g.u],['refine',g.u],['sockIn',g.u+'|'+((V6.GEM||[])[0]||{}).id],['gemMake',((V6.GEM||[])[0]||{}).id],['craft6'],['dis',g.u],['disAll'],['disSel',g.u],['cook8','FD01'],['ordDo8',ORD8().list[0].id]];
           for(const mode of ['run','dg','battle']){if(mode==='run')startRun(1);else if(mode==='dg')startDg(0,0);else eval(bt)({pas:[]});const s0=snap();const bad=[];for(const [a,v] of calls){try{ACT[a](v)}catch(e){}if(snap()!==s0)bad.push(a)}
             o[mode]={bad,core:[sellItemDo(k,1),buyN8(k,1),whIn8(g.u),whOut8(777001),whItem8(m,'in'),ordDeliver8(ORD8().list[0].id),cook8('FD01')].every(x=>x&&x.ok===false)};
             openM('shop');o[mode].banner=document.querySelector('#modal').innerHTML.includes('冒險途中');closeM();RUN=null;B=null}
           const s1=snap();ACT.buyN8(k+'|1');o.town=snap()!==s1;return o}""", BATTLE)
-        rec('探索、副本、戰鬥中：商店交易、倉庫、加工、料理、訂單共 24 個操作全部拒絕且狀態不變', all(not r[m]['bad'] for m in ('run', 'dg', 'battle')), {m: r[m]['bad'] for m in ('run', 'dg', 'battle')})
+        rec('探索、副本、戰鬥中：商店交易、倉庫、加工、料理、訂單共 23 個操作全部拒絕且狀態不變', all(not r[m]['bad'] for m in ('run', 'dg', 'battle')), {m: r[m]['bad'] for m in ('run', 'dg', 'battle')})
         rec('核心函式層（sellItemDo、buyN8、倉庫、訂單、料理）也拒絕；介面顯示冒險途中；回城後恢復', all(r[m]['core'] and r[m]['banner'] for m in ('run', 'dg', 'battle')) and r['town'], r)
         rec('頁面無 JS 錯誤', not pg.errs, pg.errs[:3])
     ok = sum(v['ok'] for v in R.values()); print(f'{ok}/{len(R)}')

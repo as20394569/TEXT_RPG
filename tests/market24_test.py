@@ -323,6 +323,30 @@ def main():
     dup = q("SELECT gid, COUNT(*) n FROM items WHERE state IN ('own','market','pending') GROUP BY gid HAVING n>1")
     led = q("SELECT acc_id, gold FROM ledger WHERE id IN (SELECT MAX(id) FROM ledger GROUP BY acc_id)")
     ok('帳本最後一筆餘額＝角色金幣；沒有重複的裝備 gid', not dup and all(l['gold'] == q('SELECT gold FROM chars WHERE acc_id=?', (l['acc_id'],))[0]['gold'] for l in led), (dup, led))
+    # ---- v24.1：可穿戴篩選（職業＋等級＋轉職）、未轉職可買不可穿、綁定拒絕、高強化裝備完整保存（放在守恆檢查之後，使用獨立帳號） ----
+    X = U('mkX', 'ranger'); Y = U('mkY', 'ranger'); Z = U('mkZ')
+    X.fix(lv=40, gold=900000); Y.fix(lv=35, gold=900000); Z.fix(lv=35, gold=5000)
+    rich = gear('B_LIGHT', 30, 5, p=12, af=[{'id': 'LUK', 't': 1, 'v': 3}, {'id': 'PEN', 't': 0, 'v': 0.66}, {'id': 'CRIT', 't': 2, 'v': 2.5}, {'id': 'HP', 't': 1, 'v': 41}, {'id': 'DEF', 't': 0, 'v': 7}],
+                sock=['GEM01', 'GEM02'], set='SET05', my='MY03', rf=2)
+    uD, uD38, uR, uBd, uBd2 = X.give(gear('DAGGER', 30, 2), gear('DAGGER', 38, 2), rich, gear('DAGGER', 30, 1, bind=1), gear('RING', 30, 5, p=12, bind=True, my='MY01'))
+    Sx = X.S(); c, j = X.sell_gear(uBd, 100); c2, j2 = X.sell_gear(uBd2, 100)
+    ok('v24.1 綁定裝備（bind:1／true）上架被拒絕 bound，存檔與金幣不變、沒有產生掛單', (c, j.get('error'), c2, j2.get('error')) == (409, 'bound', 409, 'bound') and X.S() == Sx and not q("SELECT 1 FROM mk_listings WHERE seller=?", (X.aid,)), (j, j2))
+    LD = X.sell_gear(uD, 300)[1].get('listing'); LD38 = X.sell_gear(uD38, 300)[1].get('listing'); c, j = X.sell_gear(uR, 500000); LR = j.get('listing')
+    mine = lambda u: {x['id'] for x in u.mk('search', wear=True)[1].get('list', [])} & {LD, LD38, LR}
+    w0 = mine(Y)                                    # 遊俠 Lv.35 未轉職：只有輕甲
+    Y.fix(adv='assassin'); w1 = mine(Y)             # 刺客 Lv.35：匕首 Lv.30＋輕甲；Lv.38 匕首等級不足
+    Y.fix(lv=29); w2 = mine(Y)                      # 刺客 Lv.29：全部等級不足
+    Y.fix(lv=35); w3 = mine(Z)                      # 劍士 Lv.35：都不能穿
+    ok('v24.1 wear 篩選：職業類型＋等級 ≤ 自己＋專屬類型需已轉職（S.adv）', LD and LD38 and LR and w0 == {LR} and w1 == {LD, LR} and w2 == set() and w3 == set(), (LD, LD38, LR, w0, w1, w2, w3))
+    lst = {x['id']: x for x in Z.mk('search', lvMin=30, lvMax=38)[1].get('list', [])}
+    ok('v24.1 掛單欄位：lv、r、set、myth、名稱含強化值', LR in lst and lst[LR]['lv'] == 30 and lst[LR]['r'] == 5 and lst[LR]['set'] == 'SET05' and lst[LR]['myth'] == 'MY03' and '+12' in lst[LR]['n'] and lst[LR]['item'] == dict(rich, u=uR), lst.get(LR))
+    c, j = Z.buy(LD, 300); pz = j.get('pending'); c2, j2 = Z.claim([pz]); zg = [g for g in Z.S()['gear'] if g.get('id') == 'DAGGER_030']
+    ok('v24.1 未轉職玩家可以購買 Lv.30 專屬裝備（能買、能領，只是不能穿）', c == 200 and c2 == 200 and len(zg) == 1 and not Z.S().get('adv'), (c, j, c2, j2))
+    c, j = Y.buy(LR, 500000); py = j.get('pending'); c2, j2 = Y.claim([py]); got = [g for g in Y.S()['gear'] if g.get('id') == 'B_LIGHT_030' and g.get('p') == 12]
+    src = dict(rich, u=uR); dj = lambda g: json.dumps({k: v for k, v in g.items() if k != 'u'}, ensure_ascii=False, separators=(',', ':'))
+    ok('v24.1 高強化裝備（+12、5 詞條、2 孔寶石、套裝、神話、重鑄次數）上架→購買→領取：除 u 外 JSON 完全相同（含欄位順序），賣家背包已移除',
+       c == 200 and c2 == 200 and len(got) == 1 and dj(got[0]) == dj(src) and list(got[0]) == list(src) and not any(g.get('u') == uR for g in X.S()['gear']), (c, j, c2, j2, got))
+    rc, o = admin('market-audit'); ok('v24.1 追加交易後 market-audit 仍通過', rc == 0 and 'market-audit ok' in o, o)
 UPG = r"""
 import os, sys, json, sqlite3
 sys.path.insert(0, sys.argv[1]); os.environ['RANK_DB'] = sys.argv[2]
