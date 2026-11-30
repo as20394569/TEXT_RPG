@@ -39,14 +39,14 @@ const AUTH_NOLOG=/^(copyArt|bcReload|cosSel)$/;   /* cosSel：帳號外觀，伺
 /* 線上角色禁止：建立／重置／匯入存檔 */
 const AUTH_BLOCK=new Set(['pickSex','pickCls','start','importSave','reset','accPull','accForce','accSync','accReg','accLogin','xferUp','xferGet','fullAuto','rankAdd','rankDel']);
 /* 由伺服器擲骰的城鎮操作（強化、精煉、重鑄、製作、分解等）：客戶端不先算，送出後由伺服器用秘密種子決定結果 */
-const AUTH_SROLL=new Set(['enh','refine','reforge','gemMake','craft','craft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8','advance','advFix']);   /* v24.1 advance／advFix 會生成入門裝備並立即穿上（影響 HP 等屬性），一律由伺服器擲骰結算 */
+const AUTH_SROLL=new Set(['enh','refine','reforge','gemMake','craft6','bcraft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8','advance','advFix']);   /* v24.1 advance／advFix 會生成入門裝備並立即穿上（影響 HP 等屬性），一律由伺服器擲骰結算 */
 /* 不需要對應按鈕的操作（程式內呼叫、提示框、劇情點擊） */
 const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd']);
 function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
 /* 掉落待結算時不能動的裝備操作 */
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT|advance|advFix)$/;
 /* security1：會產生或消耗金幣、道具、裝備的城鎮操作：探索、戰鬥、劇情中也必須對應畫面上可按的按鈕 */
-const AUTH_TOWNECO=/^(mainDone|nstStart|nstEnd|sign|idleEnd|mark6|sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|sockIn|sockOut|dis|disAll|disSel|advance|advFix)$/;
+const AUTH_TOWNECO=/^(mainDone|nstStart|nstEnd|sign|idleEnd|mark6|sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft6|bcraft6|brew8|cook8|kiln|fortune|lbuy|gemMake|enh|refine|reforge|sockIn|sockOut|dis|disAll|disSel|advance|advFix)$/;
 /* 開始探索／副本／試煉：先向伺服器領票券（票券存在伺服器；未用掉前重領拿到同一顆種子） */
 const AUTH_RUNSTART=new Set(['startRun','startNm','startDg','startTower','trial','nstStart']);
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
@@ -107,13 +107,16 @@ const authQuiet=()=>!RUN&&!B&&!STORY&&Object.keys(AUTH.T).length===0;
 function authPersist(){if(AUTH.worker||!AUTH.on)return;try{localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,log:AUTH.log,rng:AUTH.rng,tseq:AUTH.tseq,ep:AUTH.ep}))}catch(e){}}
 function authBlocked(){toast(AUTH.st==='taken'?'這個角色正在其他分頁或裝置操作，重新整理可接管':AUTH.st==='boot'?'正在連線線上角色，請稍候':AUTH.st==='offline'?'伺服器離線：線上角色暫停，恢復連線後即可繼續':'正在同步線上角色，請稍候')}
 /* 介面狀態（選中的裝備、分頁、視窗）：伺服器每次重播前還原，讓同一串點擊得到同樣結果 */
-const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF','SMCL','SMGZ'];
+const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF','SMCL','SMGZ','SHZ8','SMBL','CT'];
 function authUiGet(){const o={};for(const k of AUTH_UIV){try{const v=eval(k);o[k]=v===undefined?null:JSON.parse(JSON.stringify(v))}catch(e){}}return o}
-function authUiSet(o){for(const k of AUTH_UIV){if(!(k in o))continue;try{AUTH.__v=o[k];eval(k+'=AUTH.__v')}catch(e){}}AUTH.__v=null}
+/* v24.4：伺服器 worker 由多個帳號共用。存檔的介面狀態缺少某個欄位（新角色、舊版存檔沒有新加的欄位）時還原成預設值，不沿用上一個帳號留在 worker 裡的值 */
+let AUTH_UI0=null;
+function authUiSet(o){o=o||{};if(AUTH.worker&&!AUTH_UI0)AUTH_UI0=authUiGet();for(const k of AUTH_UIV){const has=k in o;if(!has&&!(AUTH.worker&&AUTH_UI0&&k in AUTH_UI0))continue;try{AUTH.__v=has?o[k]:JSON.parse(JSON.stringify(AUTH_UI0[k]));eval(k+'=AUTH.__v')}catch(e){}}AUTH.__v=null}
 /* 伺服器重播工作：j={S,ui,rng|seed,tseq,log,t0,tmin,tmax} */
 AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}  /* 強化遮罩殘留：上一個工作的特效元素會擋住下一次強化 */
   
-  S=typeof j.S==='string'?JSON.parse(j.S):j.S;try{oldGemPurge6()}catch(e){}B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;
+  S=typeof j.S==='string'?JSON.parse(j.S):j.S;try{oldGemPurge6()}catch(e){}B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;try{CT={};if(!AUTH_UIV.includes('CT'))AUTH_UIV.push('CT')}catch(e){}   /* v24.4：二次確認（confirmTap）的狀態不可跨工作／跨角色殘留；改為每個角色各自保存、還原（CT 併入介面狀態清單） */
+  
   authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;AUTH.now=j.t0||j.tmin||0;
   try{render();if(MODAL)drawModal()}catch(e){}AUTH.T={};
   let last=j.tmin||0;const clampT=t=>{t=Math.max(last,Math.min(j.tmax||last,t||last));last=t;return t};
@@ -125,7 +128,7 @@ AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};try{docu
 function authInfo(){EFC=null;const o={lv:S.lv,gold:S.gold,power:0,row:null};try{o.power=power();const s=stats();
   o.row={name:S.name,cls:clsName(),lv:S.lv,hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),
     st:[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT],ex:{ch:S.main.done?CH.length:S.main.ch,kills:S.st.kills||0,enh:Math.max(0,...(S.gear||[]).map(g=>g.p||0)),nm:S.st.nmboss||0,ab:abSt().best,abw:abW()}}}catch(e){o.err=String(e).slice(0,100)}return o}
-AUTH.newChar=function(name,cls,sex,seed,t){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.now=t;B=null;RUN=null;MODAL=null;STORY=null;
+AUTH.newChar=function(name,cls,sex,seed,t){authUiSet({});AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.now=t;B=null;RUN=null;MODAL=null;STORY=null;
   authLogic(()=>{newGame(name,cls,sex);S.pid=AUTH.__pid||S.pid},null,[]);STORY=null;MODAL=null;TAB='town';return {S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,info:authInfo()}};
 AUTH.info=function(Sj){S=typeof Sj==='string'?JSON.parse(Sj):Sj;try{oldGemPurge6()}catch(e){}EFC=null;let p=0;try{p=power()}catch(e){}return {lv:S.lv,gold:S.gold,power:p,cls:S.cls,name:S.name,adv:S.adv||''}};
 

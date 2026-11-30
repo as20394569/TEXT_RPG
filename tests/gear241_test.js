@@ -115,8 +115,11 @@ function inPage(MKJ) {
       T('(10) addGear：低等專屬模板與非法 ID 回 null、不產生任何東西；Lv.30 專屬與一般模板正常', !bad.length && okg.every(g => g && eqGenOk6(g.k, g.lv)) && S.gear.length === n0 + 7, [bad, S.gear.length - n0]);
       strip(); const g0 = S.gold, n1 = S.gear.length;
       for (const k of ADVK) for (const lv of [1, 29]) ACT.buyGear(tplId(k, lv));
-      const mid = [S.gold, S.gear.length]; for (const k of ADVK) ACT.buyGear(tplId(k, 30)); ACT.buyGear('SWORD_005');
-      T('(10) buyGear：低等專屬模板不賣、不扣錢；Lv.30 專屬與一般模板可買', mid[0] === g0 && mid[1] === n1 && S.gear.length === n1 + 6 && S.gold < g0 && S.gear.slice(n1).every(g => eqGenOk6(g.k, g.lv)), [mid, S.gear.length - n1]);
+      /* v24.4：商店只賣「已解鎖區域、目前職業可用類型、等級＝min(角色等級, 該區上限)」的普通裝備。
+         刺客 Lv.35、通關前三區 → 可買等級 10／20／30／35；專屬類型只有自己職業的、且只在 Lv.30 以上的區域 */
+      S.cleared = { 0: 1, 1: 1, 2: 1 }; const myAdv = ADVK.filter(k => craftKs6().includes(k));
+      const mid = [S.gold, S.gear.length]; for (const k of ADVK) for (const lv of [10, 20, 30, 35]) ACT.buyGear(tplId(k, lv)); ACT.buyGear('SWORD_005'); ACT.buyGear('RING_005'); ACT.buyGear('RING_036'); ACT.buyGear('RING_010');
+      T('(10) buyGear：低等專屬模板不賣、不扣錢；自己職業的 Lv.30／35 專屬與一般模板可買；他職專屬、非商店等級不賣', mid[0] === g0 && mid[1] === n1 && myAdv.length >= 1 && S.gear.length === n1 + myAdv.length * 2 + 1 && S.gold < g0 && S.gear.slice(n1).every(g => eqGenOk6(g.k, g.lv) && g.r === 0 && craftKs6().includes(g.k) && [10, 30, 35].includes(g.lv)), [mid, S.gear.length - n1, myAdv]);
       /* craft6：製作等級＝角色等級 */
       const res = [];
       /* v24.3：製作類型必須屬於目前職業可用類型（由 craft6 驗證），所以每種專屬類型用對應的進階職業測；他職一律拒絕 */

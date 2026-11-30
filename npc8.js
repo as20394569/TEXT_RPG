@@ -12,7 +12,13 @@
 /* ---------- 候選規格：所有未定案的經濟數值、食材掉落率、料理配方集中在這裡 ---------- */
 const NPC8CFG={
   _status:'候選規格（未定案，可調）',
-  shop:{batch:[1,5,10],matMul:3,ingMul:3,special:{gemPriceMul:1.0,gemStock:1,stoneStock:3}},
+  shop:{batch:[1,5,10],matMul:3,ingMul:3,special:{gemPrice:100,gemStock:1,stoneStock:3}},   /* v24.4 每日特殊寶石固定 100 G（不隨等級） */
+  /* v24.4 消耗品製作（蜜可・製藥）。rec[種類]＝[[素材種類,數量]…]（種類 1生命藥 2魔力藥 3淨化劑 4守護藥；素材 2草藥 3魔晶 4獸材，一律用同區素材）；
+     out[區域]＝每次製作的產量；fee[區域][種類-1]＝每次製作費。
+     製作費規則：max(商店買價×產量－素材商店價（賣價×3）, 成品賣價×產量－素材賣價, 商店買價×產量×5%)，進位到 5 G
+     → 買素材來做不會比直接買藥便宜、做了拿去賣不會比直接賣素材賺；自己採集的素材則省下 20%～58%。 */
+  brew:{batch:[1,5,10],out:[3,2,1,1,1,1,1,1,1,1],rec:{1:[[2,2]],2:[[2,1],[3,1]],3:[[2,2],[3,1]],4:[[2,1],[4,1]]},
+    fee:[[5,5,5,5],[40,15,10,10],[15,10,10,10],[80,30,20,20],[200,125,25,50],[360,270,90,180],[560,455,245,350],[800,680,440,560],[1080,945,675,810],[1400,1250,950,1100]]},
   warehouse:{gearCap:100},
   supply:{tHp:6,tMp:3,maxT:20},
   bounty:{max:3,types:{N:{n:10,gold:5,mat:2},E:{n:3,gold:4,mat:3},R:{n:1,gold:2,mat:3},B:{n:1,gold:2,stone:1}}},
@@ -41,28 +47,61 @@ const zOfArea8=a=>zoneOf(AREAS[a]?AREAS[a].base:1);
 function redraw8(){save();if(MODAL)drawModal();else render()}
 
 /* ============================== 蜜可 ============================== */
-NPCTABS.shop=[['購買',[['weapon','武器'],['armor','防具'],['item','道具'],['mat','素材']]],['其他',[['sell','出售'],['wh','倉庫'],['supply','自動補給']]]];
-/* 可購買的品項與單價（只有這裡列出的才能用批量購買） */
-function shopOffer8(k){const z=zoneOf(S.lv);for(let i=Math.max(0,z-1);i<=z;i++)for(let c=1;c<=4;c++){if(consId(i,c)===k&&ITEMS[k])return ITEMS[k].price}
-  for(let i=Math.max(0,z-1);i<=z;i++)for(let c=1;c<=5;c++){const m=matId(i,c);if(m===k&&ITEMS[m]&&ITEMS[m].sell)return Math.round(ITEMS[m].sell*NPC8CFG.shop.matMul)}
+NPCTABS.shop=[['購買',[['weapon','武器'],['armor','防具'],['item','道具'],['mat','素材'],['brew','製藥']]],['其他',[['sell','出售'],['wh','倉庫'],['supply','自動補給']]]];
+/* v24.4 商店區域：所有已解鎖區域可自由選擇（預設最高已解鎖區域）；不再依角色等級只開當區與前一區。
+   SHZ8＝畫面上選的區域（介面狀態，列入 AUTH_UIV）；所有購買入口都在函式內重新驗證「商品屬於已解鎖區域」。 */
+let SHZ8=null;
+const shopZones8=()=>{let zs=[];try{zs=gemZones6()}catch(e){}return zs.length?zs:[0]};
+const shopTop8=()=>{const zs=shopZones8();return zs[zs.length-1]};
+const shopZone8=()=>{const zs=shopZones8();return SHZ8!=null&&zs.includes(+SHZ8)?+SHZ8:zs[zs.length-1]};
+const zoneBar8=()=>{const zs=shopZones8(),z=shopZone8();return `<div class="fchips"><span class="sub" style="flex:none">區域</span>${zs.map(i=>`<button class="${i===z?'on':''}" data-a="shZone8" data-v="${i}">${zoneN6(i)}</button>`).join('')}</div>`};
+ACT.shZone8=v=>{SHZ8=/^\d$/.test(String(v))?+v:null;if(MODAL)drawModal();else render()};
+/* 每次從城鎮走進商店：區域回到預設（最高已解鎖區域） */
+{const _fac=ACT.fac;ACT.fac=function(v){if(v==='shop')SHZ8=null;return _fac.apply(this,arguments)}}
+/* 商店裝備：選定區域的普通裝備，等級＝min(角色等級, 該區等級上限)；類型須為目前職業可用，且通過最低生成等級 */
+const shopGearLv8=z=>{const Z=ZN6[z];return Math.max(1,Math.min(S.lv,Z?Z.hi:100))};
+const shopGearKs8=()=>{try{return craftKs6()}catch(e){return []}};
+const shopGearOk8=(k,lv)=>Number.isInteger(lv)&&shopGearKs8().includes(k)&&eqGenOk6(k,lv)&&shopZones8().some(z=>shopGearLv8(z)===lv);
+/* 可購買的品項與單價（只有這裡列出的才能購買）：已解鎖區域的消耗品與素材、食材 */
+function shopOffer8(k){if(typeof k!=='string')return null;for(const i of shopZones8()){for(let c=1;c<=4;c++){if(consId(i,c)===k&&ITEMS[k]&&ITEMS[k].price>0)return ITEMS[k].price}
+  for(let c=1;c<=5;c++){const m=matId(i,c);if(m===k&&ITEMS[m]&&ITEMS[m].sell)return Math.round(ITEMS[m].sell*NPC8CFG.shop.matMul)}}
   const ig=NPC8CFG.ing.find(x=>x[0]===k);if(ig)return Math.round(ig[3]*NPC8CFG.shop.ingMul);return null}
-function buyN8(k,n){if(busy8()&&!0){/* 商店本來在探索中也能開，維持現行 */}if(!Number.isInteger(n)||n<1||n>99)return {ok:false,why:'數量不正確'};const p=shopOffer8(k);if(p==null||!(p>0))return {ok:false,why:'無法購買'};
+function buyN8(k,n){if(!NPC8CFG.shop.batch.includes(n))return {ok:false,why:'數量不正確'};const p=shopOffer8(k);if(p==null||!(p>0))return {ok:false,why:'無法購買'};
   const t=p*n;if(S.gold<t)return {ok:false,why:`需要 ${t} G`};const g0=S.gold,i0=S.items[k]||0;try{S.gold=g0-t;S.items[k]=i0+n;return {ok:true,t}}catch(e){S.gold=g0;S.items[k]=i0;return {ok:false,why:'購買失敗'}}}
 const qtyBtns8=(k,p)=>NPC8CFG.shop.batch.map(n=>`<button class="btn sm ${n===1?'pri':''}" data-a="buyN8" data-v="${k}|${n}" ${S.gold>=p*n?'':'disabled'}>×${n}${n===1?` ${p} G`:''}</button>`).join('');
-NPCBODY.shop.item=function(){const z=zoneOf(S.lv),its=[];for(let i=0;i<=z;i++)for(let k=1;k<=4;k++){const id=consId(i,k);if(ITEMS[id]&&(i===z||i===z-1))its.push(id)}
-  return `<div class="list">${its.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('potion'))}</span><span class="grow"><b>${ITEMS[k].n}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,ITEMS[k].price)}</span></div>`).join('')}</div><p class="sub">藥品戰鬥中共用冷卻，使用會用掉這次行動。</p>`};
-NPCBODY.shop.mat=function(){const z=zoneOf(S.lv),ms=[];for(let i=Math.max(0,z-1);i<=z;i++)for(let c=1;c<=5;c++){const m=matId(i,c);if(ITEMS[m]&&ITEMS[m].sell)ms.push(m)}
+NPCBODY.shop.item=function(){const z=shopZone8(),its=[1,2,3,4].map(k=>consId(z,k)).filter(id=>ITEMS[id]&&shopOffer8(id)!=null);
+  return zoneBar8()+`<div class="list">${its.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic('potion'))}</span><span class="grow"><b>${ITEMS[k].n}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,ITEMS[k].price)}</span></div>`).join('')}</div><p class="sub">已解鎖的區域都可以選。藥品戰鬥中共用冷卻，使用會用掉這次行動。</p>`};
+NPCBODY.shop.mat=function(){const z=shopZone8(),ms=[1,2,3,4,5].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
   const row=k=>{const p=shopOffer8(k);return `<div class="item"><span class="ico c0">${icon('item_'+k,ic('mat'))}</span><span class="grow"><b>${inm8(k)}</b><span class="sub">${ITEMS[k].d}・持有 ${S.items[k]||0}</span></span><span class="row">${qtyBtns8(k,p)}</span></div>`};
-  return `<h3>常用素材</h3><div class="list">${ms.map(row).join('')}</div><h3>食材</h3><div class="list">${NPC8CFG.ing.map(x=>row(x[0])).join('')}</div>${special8()}<p class="sub">首領印記等稀有材料不販售。素材售價為回收價 ×${NPC8CFG.shop.matMul}（候選規格）。</p>`};
-/* 每日特殊商品：每日輪替、顯示庫存；不可重抽 */
-function special8(){const d=day8(),z=zoneOf(S.lv),r=rng8('sp'+d+S.uid),gems=(V6.GEM||[]).map(x=>x.id).filter(x=>ITEMS[x]),gm=gems.length?gems[Math.floor(r()*gems.length)]:null,st=matId(z,5);
-  const N=N8();if(!N.sp||N.sp.d!==d)N.sp={d,b:{}};const C=NPC8CFG.shop.special,list=[];
-  if(gm)list.push({k:gm,stock:C.gemStock,p:Math.round(goldBase8(S.lv)*20*C.gemPriceMul)});if(ITEMS[st])list.push({k:st,stock:C.stoneStock,p:Math.round((ITEMS[st].sell||20)*NPC8CFG.shop.matMul)});
-  return `<h3>今日特殊商品 <small class="sub">（每日 00:00 更新）</small></h3><div class="list">${list.map((x,i)=>{const left=x.stock-(N.sp.b[i]||0);return `<div class="item"><span class="ico c3">${icon('item_'+x.k,ic('mat'))}</span><span class="grow"><b>${inm8(x.k)}</b><span class="sub">剩餘 ${left}/${x.stock}</span></span><button class="btn sm pri" data-a="buySp8" data-v="${i}" ${left>0&&S.gold>=x.p?'':'disabled'}>${x.p} G</button></div>`}).join('')}</div>`}
-ACT.buySp8=function(v){const i=+v,d=day8(),z=zoneOf(S.lv),r=rng8('sp'+d+S.uid),gems=(V6.GEM||[]).map(x=>x.id).filter(x=>ITEMS[x]),gm=gems.length?gems[Math.floor(r()*gems.length)]:null,C=NPC8CFG.shop.special;
-  const list=[];if(gm)list.push({k:gm,stock:C.gemStock,p:Math.round(goldBase8(S.lv)*20*C.gemPriceMul)});const st=matId(z,5);if(ITEMS[st])list.push({k:st,stock:C.stoneStock,p:Math.round((ITEMS[st].sell||20)*NPC8CFG.shop.matMul)});
-  const x=list[i],N=N8();if(!x||!N.sp||N.sp.d!==d)return;if((N.sp.b[i]||0)>=x.stock||S.gold<x.p){toast('無法購買');return}S.gold-=x.p;N.sp.b[i]=(N.sp.b[i]||0)+1;addItem(x.k,1);toast(`買了 ${inm8(x.k)}`);redraw8()};
-ACT.buyN8=function(v){const [k,n]=String(v).split('|');const r=buyN8(k,+n);if(!r.ok){toast(r.why);return}toast(`買了 ${inm8(k)}×${n}（-${r.t} G）`);redraw8()};
+  return zoneBar8()+`<h3>常用素材</h3><div class="list">${ms.map(row).join('')}</div><h3>食材</h3><div class="list">${NPC8CFG.ing.map(x=>row(x[0])).join('')}</div>${special8()}<p class="sub">首領印記等稀有材料不販售。素材售價為回收價 ×${NPC8CFG.shop.matMul}（候選規格）。</p>`};
+/* 每日特殊商品：每日輪替、顯示庫存；不可重抽。
+   v24.4：寶石固定售價（NPC8CFG.shop.special.gemPrice），不再隨角色等級變貴；強化石跟著選定的已解鎖區域，三個名額不分區域共用。
+   限購紀錄在存檔 S.npc.sp＝{d:日期,b:{0:已買寶石數,1:已買強化石數}}；日期 day8() 在伺服器重播時取自伺服器夾住的時間（不晚於伺服器現在、不早於上一次操作）。 */
+function spList8(z){const d=day8(),r=rng8('sp'+d+S.uid),gems=(V6.GEM||[]).map(x=>x.id).filter(x=>ITEMS[x]),gm=gems.length?gems[Math.floor(r()*gems.length)]:null,C=NPC8CFG.shop.special,st=matId(z,5);
+  return [gm?{k:gm,stock:C.gemStock,p:C.gemPrice,v:'0'}:null,ITEMS[st]&&ITEMS[st].sell?{k:st,stock:C.stoneStock,p:Math.round(ITEMS[st].sell*NPC8CFG.shop.matMul),v:'1|'+z}:null]}
+function spState8(){const d=day8(),N=N8();if(!N.sp||typeof N.sp!=='object'||N.sp.d!==d||!N.sp.b||typeof N.sp.b!=='object')N.sp={d,b:{}};return N.sp}
+function special8(){const sp=spState8(),list=spList8(shopZone8());
+  return `<h3>今日特殊商品 <small class="sub">（每日 00:00 更新）</small></h3><div class="list">${list.map((x,i)=>{if(!x)return '';const left=Math.max(0,x.stock-(sp.b[i]|0));return `<div class="item"><span class="ico c3">${icon('item_'+x.k,ic('mat'))}</span><span class="grow"><b>${inm8(x.k)}</b><span class="sub">今日剩餘 ${left}/${x.stock}${i===1?'（各區共用）':''}</span></span><button class="btn sm pri" data-a="buySp8" data-v="${x.v}" ${left>0&&S.gold>=x.p?'':'disabled'}>${x.p} G</button></div>`}).join('')}</div>`}
+ACT.buySp8=function(v){const m=/^(?:(0)|(1)(?:\|(\d))?)$/.exec(String(v));if(!m){toast('無法購買');return}const i=m[1]?0:1,z=i===1&&m[3]!=null?+m[3]:shopTop8();if(!shopZones8().includes(z)){toast('這個區域還沒解鎖');return}
+  const x=spList8(z)[i],sp=spState8(),n0=sp.b[i]|0;if(!x||!ITEMS[x.k]||!(x.p>0)||n0<0||n0>=x.stock||S.gold<x.p){toast('無法購買');return}S.gold-=x.p;sp.b[i]=n0+1;addItem(x.k,1);toast(`買了 ${inm8(x.k)}`);redraw8()};
+ACT.buyN8=function(v){const m=/^([A-Z]+\d+)\|(\d{1,2})$/.exec(String(v));if(!m){toast('無法購買');return}const k=m[1],n=+m[2];const r=buyN8(k,n);if(!r.ok){toast(r.why);return}toast(`買了 ${inm8(k)}×${n}（-${r.t} G）`);redraw8()};
+/* 舊的單買入口：改走同一套驗證（只能買已解鎖區域的商品） */
+ACT.buyItem=function(k){const r=buyN8(String(k),1);if(!r.ok){toast(r.why);return}toast(`買了 ${inm8(String(k))}（-${r.t} G）`);redraw8()};
+/* ---------- v24.4 消耗品製作（製藥）：用同區素材＋製作費做出該區的消耗品；配方與費用都在 NPC8CFG.brew ---------- */
+function brewInfo8(id){if(typeof id!=='string')return null;const C=NPC8CFG.brew;for(let z=0;z<10;z++)for(let k=1;k<=4;k++){if(consId(z,k)!==id)continue;const rc=C.rec[k],fee=(C.fee[z]||[])[k-1],out=C.out[z];
+  if(!ITEMS[id]||!rc||!Number.isInteger(fee)||fee<0||!Number.isInteger(out)||out<1)return null;return {id,z,k,fee,out,mats:rc.map(([c,n])=>[matId(z,c),n])}}return null}
+function brew8(id,n){if(busy8())return {ok:false,why:BUSYMSG8};if(!NPC8CFG.brew.batch.includes(n))return {ok:false,why:'數量不正確'};const I=brewInfo8(id);if(!I)return {ok:false,why:'無法製作'};
+  if(!shopZones8().includes(I.z))return {ok:false,why:'這個區域還沒解鎖'};const g=I.fee*n;
+  for(const [m,q] of I.mats){if(!ITEMS[m]||!Number.isInteger(S.items[m]||0)||(S.items[m]||0)<q*n)return {ok:false,why:`${inm8(m)}不足`}}
+  if(!Number.isFinite(S.gold)||S.gold<g)return {ok:false,why:`需要 ${g} G`};const have=S.items[id]||0;if(!Number.isInteger(have)||have<0||!Number.isSafeInteger(have+I.out*n))return {ok:false,why:'無法製作'};
+  /* 全部檢查通過才扣：先扣金幣與素材，再給成品 */
+  S.gold-=g;for(const [m,q] of I.mats){S.items[m]-=q*n;if(S.items[m]<=0)delete S.items[m]}S.items[id]=have+I.out*n;return {ok:true,g,got:I.out*n}}
+NPCBODY.shop.brew=function(){const z=shopZone8(),C=NPC8CFG.brew,own=k=>S.items[k]||0;
+  const row=k=>{const I=brewInfo8(consId(z,k));if(!I)return '';const need=I.mats.map(([m,q])=>{const h=own(m);return `${inm8(m)} ${q}（持有 ${h}${h<q?`・<b style="color:#e8794a">缺少 ${q-h}</b>`:''}）`}).join('、');
+    const can=n=>I.mats.every(([m,q])=>own(m)>=q*n)&&S.gold>=I.fee*n;
+    return `<div class="item"><span class="ico c0">${icon('item_'+I.id,ic('potion'))}</span><span class="grow"><b>${ITEMS[I.id].n}${I.out>1?` ×${I.out}`:''}</b><span class="sub">${ITEMS[I.id].d}・持有 ${own(I.id)}</span><span class="sub">每次：${need}、製作費 ${I.fee} G${S.gold<I.fee?`（<b style="color:#e8794a">缺少 ${I.fee-S.gold} G</b>）`:''}</span></span><span class="row">${C.batch.map(n=>`<button class="btn sm ${n===1?'pri':''}" data-a="brew8" data-v="${I.id}|${n}" ${can(n)?'':'disabled'}>×${n}</button>`).join('')}</span></div>`};
+  return zoneBar8()+`<div class="list">${[1,2,3,4].map(row).join('')}</div><p class="sub">用${zoneN6(z)}的素材做${zoneN6(z)}的藥品${C.out[z]>1?`，每次做出 ${C.out[z]} 瓶`:''}。×5、×10 是一次做 5 次、10 次。自己採集的素材拿來做藥比直接買便宜；素材不夠時直接買藥比較快。</p>`};
+ACT.brew8=function(v){const m=/^(IT\d{3})\|(\d{1,2})$/.exec(String(v));if(!m){toast('無法製作');return}const r=brew8(m[1],+m[2]);if(!r.ok){toast(r.why);return}toast(`做好了 ${inm8(m[1])}×${r.got}${r.g?`（-${r.g} G）`:''}`);redraw8()};
 /* 倉庫：背包與倉庫互斥，同一件裝備只存在一邊 */
 const WH8=()=>{const N=N8();if(!N.wh)N.wh={g:[],i:{}};return N.wh};
 NPCBODY.shop.wh=function(){const W=WH8(),eqd=Object.values(S.eq),bag=S.gear.filter(g=>!eqd.includes(g.u)),cap=NPC8CFG.warehouse.gearCap;
@@ -86,9 +125,21 @@ ACT.whItem8=v=>{const [k,d]=String(v).split('|');const r=whItem8(k,d);if(!r.ok)t
 {const _ss=ACT.supSet;ACT.supSet=function(){const g=id=>{const e=document.getElementById(id);return e&&e.value!==''?+e.value:null},C=NPC8CFG.supply,cl=(v,a,b)=>Math.max(a,Math.min(b,Math.floor(v)||0));
   const th=g('supTH'),tm=g('supTM'),sp=g('supSP');S.sup7=Object.assign({},S.sup7||{});if(th!=null)S.sup7.tHp=cl(th,0,C.maxT);if(tm!=null)S.sup7.tMp=cl(tm,0,C.maxT);if(sp!=null)S.sup7.spend=Math.max(0,Math.floor(sp)||0);return _ss.apply(this,arguments)}}
 function supRestock8(keep){const o=S.sup7||{},C=NPC8CFG.supply,want={hp:o.tHp!=null?o.tHp:C.tHp,mp:o.tMp!=null?o.tMp:C.tMp},cap=o.spend>0?o.spend:Infinity;let spent=0,n=0;
-  for(const kind of ['hp','mp']){const k=potShop(kind);if(!ITEMS[k])continue;const p=ITEMS[k].price;while(potCount(kind)<want[kind]&&S.gold-p>=keep&&spent+p<=cap){S.gold-=p;addItem(k,1);spent+=p;n++}}return n}
+  for(const kind of ['hp','mp']){const k=consId(shopTop8(),kind==='hp'?1:2);/* v24.4：補給買最高已解鎖區域的藥（等級超前但區域未解鎖時，不再買到未解鎖區域的藥） */if(!ITEMS[k]||shopOffer8(k)==null)continue;const p=ITEMS[k].price;while(potCount(kind)<want[kind]&&S.gold-p>=keep&&spent+p<=cap){S.gold-=p;addItem(k,1);spent+=p;n++}}return n}
 
 /* ============================== 莉雅：怪物懸賞 ============================== */
+/* v24.4 支線委託／人物故事的過時條件修正（只改條件與說明文字，不動獎勵、進度與完成紀錄）：
+   1) 舊魔物素材（史萊姆凝膠、黑狼之牙、魔像礦石、永凍冰晶、蝕霧碎片、雷擊齒輪、泡水的檔案頁）自裝備改版後已沒有任何掉落來源，
+      需要它們的 6 條支線與 3 條人物故事無法完成 → 改收該章地區的現行素材（礦石類改礦石，其餘改獸材；數量不變）。
+   2) 討伐目標已不在任何地區出現（街道盜賊、噬紙書蠹），或只出現在更後面的地區（吸血蝙蝠）→ 改為該章地區現有的魔物。
+   3) 說明文字裡的舊魔物名稱換成現行名稱。 */
+(function(){try{
+  const IT={s2:[0,4],s7:[2,1],s9:[3,4],s11:[4,4],s14:[5,4],s16:[6,4],bald1:[2,1],miko2:[1,4],edw1:[2,4]},MB={s13:'deserter',s15:'rustguard',ora1:'lavabat'};
+  const OLDN=['黑森狼','亡骸礦工','冰川巨人','瘴氣毒菇','尖角野兔','殘存的墮落黑騎士','墮落黑騎士','吸血蝙蝠','街道盜賊','噬紙書蠹'];
+  const fix=(id,o)=>{if(!o)return;
+    if(o.type==='item'&&IT[id]&&/^m_/.test(o.item)){const k=matId(IT[id][0],IT[id][1]);if(ITEMS[k]){o.item=k;o.d=`交付${ITEMS[k].n} ${o.c} 個`}}
+    if(o.type==='kill'){if(MB[id]&&MOBS[MB[id]])o.mob=MB[id];const m=MOBS[o.mob];if(m&&typeof o.d==='string'&&!o.d.includes(m.n))for(const n of OLDN)if(o.d.includes(n)){o.d=o.d.replace(n,m.n);break}}};
+  for(const q of SQ)fix(q.id,q);for(const q of NST)fix(q.id,q.req)}catch(e){console.error(e)}})();
 let BZ8=null;
 NPCBODY.guild.nav=()=>[['bounty','怪物懸賞']];
 function bqOffers8(a){const A=AREAS[a],d=day8(),r=rng8('bq'+d+a+S.uid),C=NPC8CFG.bounty.types,mob=A.mobs[Math.floor(r()*A.mobs.length)],z=zOfArea8(a),mlv=k=>MOBS[k]?MOBS[k].lv:A.base;
@@ -105,7 +156,7 @@ NPCBODY.guild.bounty=function(){const op=openAreas8();if(BZ8==null||!op.includes
     <h3>進行中（${Q.act.length}/${C.max}）</h3><div class="list">${act}</div>
     <h3>懸賞板</h3><div class="chips">${op.map(i=>`<button class="chip ${i===BZ8?'on':''}" data-a="bz8" data-v="${i}">${AREAS[i].n}</button>`).join('')}</div><div class="list">${offers}</div>`};
 ACT.bz8=v=>{BZ8=+v;drawModal()};
-ACT.bqAcc8=function(t){const Q=BQ8(),o=bqOffers8(BZ8).find(x=>x.t===t);if(!o)return;if(Q.act.length>=NPC8CFG.bounty.max){toast('最多同時接 '+NPC8CFG.bounty.max+' 份');return}if(Q.act.some(q=>q.key===o.key)){toast('已經接了');return}
+ACT.bqAcc8=function(t){if(!openAreas8().includes(BZ8))return;   /* v24.4：懸賞區域（介面狀態 BZ8）必須是已開放地區，不能靠偽造介面狀態接未開放地區的懸賞 */const Q=BQ8(),o=bqOffers8(BZ8).find(x=>x.t===t);if(!o)return;if(Q.act.length>=NPC8CFG.bounty.max){toast('最多同時接 '+NPC8CFG.bounty.max+' 份');return}if(Q.act.some(q=>q.key===o.key)){toast('已經接了');return}
   Q.act.push(Object.assign({},o,{id:'bq'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),p:0}));toast('接受懸賞');redraw8()};
 ACT.bqDrop8=function(id){const Q=BQ8();Q.act=Q.act.filter(q=>q.id!==id);redraw8()};
 function bqClaim8(id){const Q=BQ8(),i=Q.act.findIndex(q=>q.id===id);if(i<0)return {ok:false,why:'找不到懸賞'};const q=Q.act[i];if(q.p<q.n)return {ok:false,why:'尚未完成'};if(Q.done.includes(id))return {ok:false,why:'已領取'};
@@ -118,7 +169,9 @@ ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toas
 
 /* ============================== 巴爾德：製作訂單 ============================== */
 const ORD8=()=>{const N=N8(),wk=week8();if(!N.ord||N.ord.wk!==wk){/* v24.3：訂單區域不超過已解鎖的最高區域（等級超前但尚未通關前一區時，不再要求拿不到的素材與裝備） */let z=zoneOf(S.lv);try{const zs=gemZones6();z=Math.min(z,zs[zs.length-1]||0)}catch(e){}const r=rng8('ord'+wk+S.uid),C=NPC8CFG.order,mats=[1,2,3,4].map(c=>matId(z,c)).filter(m=>ITEMS[m]&&ITEMS[m].sell);
-    const L=[{t:'mat',k:mats[Math.floor(r()*mats.length)],n:C.matN},{t:'gear',r:0,n:C.normalN},{t:'gear',r:2,n:C.rareN}].slice(0,C.perWeek).map((o,i)=>Object.assign(o,{id:wk+'-'+i,z,done:0}));N.ord={wk,list:L}}return N.ord};
+    const L=[{t:'mat',k:mats[Math.floor(r()*mats.length)],n:C.matN},{t:'gear',r:0,n:C.normalN},{t:'gear',r:2,n:C.rareN}].slice(0,C.perWeek).map((o,i)=>Object.assign(o,{id:wk+'-'+i,z,done:0}));N.ord={wk,list:L}}
+  else{/* v24.4：本週已產生、但區域超過已解鎖最高區域的訂單（v24.3 之前產生）：只把「尚未交付」的項目調到已解鎖最高區域，素材訂單換成該區同種類素材；不改訂單 id、不動已交付紀錄。修正後條件不再成立，重複執行不會再變動 */try{const zs=gemZones6(),top=zs.length?zs[zs.length-1]:0;for(const o of N.ord.list||[]){if(!o||o.done||!(o.z>top))continue;if(o.t==='mat'){const k=matId(top,+String(o.k).slice(-1));if(!(ITEMS[k]&&ITEMS[k].sell))continue;o.k=k}o.z=top}}catch(e){}}
+  return N.ord};
 const ordGear8=o=>{const eqd=Object.values(S.eq);return S.gear.filter(g=>g.r===o.r&&zoneOf(g.lv)===o.z&&!g.lock&&!g.bind&&!eqd.includes(g.u)&&!g.shop8&&!g.craft8).sort((a,b)=>gearSell(a)-gearSell(b))};
 function ordValue8(o){const C=NPC8CFG.order;if(o.t==='mat')return Math.round((ITEMS[o.k].sell||0)*o.n*C.goldMul);const gs=ordGear8(o).slice(0,o.n);return gs.length<o.n?null:Math.round(gs.reduce((a,g)=>a+gearSell(g),0)*C.goldMul)}
 function vOrders8(){const O=ORD8(),z=O.list[0]?O.list[0].z:zoneOf(S.lv);
@@ -139,7 +192,7 @@ NPCTABS.inn=[['旅店',[['rest','休息'],['cook','料理'],['intel','旅人情�
 const FOOD8=()=>{const N=N8();if(!N.food)N.food={pend:null,on:null};return N.food};
 const foodActive8=()=>{const F=S&&S.npc&&S.npc.food;return !!(F&&F.on&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso)};
 NPCBODY.inn.cook=function(){const F=FOOD8(),C=NPC8CFG.food,cost=S.lv*C.costPerLv,cur=F.on||F.pend,R=NPC8CFG.recipes.find(x=>x.id===cur);
-  return `<div class="gsec"><b>料理</b><span class="sub">一次只能準備一道，在下一次出發探索（大型副本算一次）時生效，直到回城或戰敗。效果 +${C.pct}%（候選規格）。</span>
+  return `<div class="gsec"><b>料理</b><span class="sub">一次只能準備一道，在下一次出發探索（大型副本算一次）時生效，直到回城或戰敗。效果 +${C.pct}%，同時只會有一道料理生效。</span>
     ${R?`<span class="subl">◆ ${F.on?'生效中':'已準備'}：${R.n}（${R.d} +${C.pct}%）</span>`:''}</div>
     <div class="list">${NPC8CFG.recipes.map(r=>{const have=S.items[r.ing]||0,ok=!busy8()&&!cur&&have>=2&&S.gold>=cost;return `<div class="item"><span class="grow"><b>${r.n}</b><span class="sub">${r.d} +${C.pct}%・${inm8(r.ing)}×2（持有 ${have}）＋${cost} G</span></span><button class="btn sm pri" data-a="cook8" data-v="${r.id}" ${ok?'':'disabled'}>料理</button></div>`}).join('')}</div>
     <p class="sub">${busy8()?'冒險途中不能料理。':cur?'已有料理，用掉後才能再做。':'食材會在戰鬥中掉落，也能在蜜可的素材區買到。'}</p>`};
@@ -148,12 +201,16 @@ function cook8(id){const F=FOOD8(),R=NPC8CFG.recipes.find(x=>x.id===id),cost=S.l
   S.items[R.ing]-=2;if(S.items[R.ing]<=0)delete S.items[R.ing];S.gold-=cost;F.pend=id;return {ok:true,R}}
 ACT.cook8=function(id){const r=cook8(id);if(!r.ok){toast(r.why);return}toast(`做好了 ${r.R.n}，下次出發時生效`);redraw8()};
 /* 生效：出發時把待用料理鎖進這次探索；回城或戰敗清除 */
-{const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const F=S.npc&&S.npc.food;if(F&&RUN&&!RUN.tower&&!RUN.trial){if(F.pend&&!F.on){F.on=F.pend;F.pend=null;toast(`料理生效：${(NPC8CFG.recipes.find(x=>x.id===F.on)||{}).n||''}`)}}}catch(e){}return r}}
+{const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const F=S.npc&&S.npc.food;if(F&&RUN&&!RUN.tower&&!RUN.trial){if(F.pend&&!F.on){F.on=F.pend;F.pend=null;RUN.food8=1;toast(`料理生效：${(NPC8CFG.recipes.find(x=>x.id===F.on)||{}).n||''}`)}}}catch(e){}return r}}
+/* v24.4：在出發畫面（還沒踏出第一步）就按撤退時，原程式直接清掉探索、不經過 finish()，料理會卡在「生效中」（城鎮裡不能再做料理，且進霧淵／轉職試煉後會被白白清掉）。
+   這次出發才生效的料理（RUN.food8）→ 退回「已準備」；其餘（例如大型副本下一段的出發畫面）→ 照回城處理 */
+{const _rt=ACT.retreat;if(typeof _rt==='function')ACT.retreat=function(){const R0=RUN,pre=!!(R0&&R0.step<0&&!R0.tower&&!R0.trial&&!R0.iso);const r=_rt.apply(this,arguments);
+  try{if(pre&&!RUN){const F=S&&S.npc&&S.npc.food;if(F&&F.on){if(R0.food8&&!F.pend){F.pend=F.on;F.on=null}else foodEnd8();save()}}}catch(e){}return r}}
 function foodEnd8(){const F=S&&S.npc&&S.npc.food;if(F&&F.on){F.on=null;try{clamp()}catch(e){}const s=stats();S.hp=Math.min(S.hp,s.HP);S.mp=Math.min(S.mp,s.MP)}}
 {const _st=stats;stats=function(){const s=_st.apply(this,arguments);if(!foodActive8())return s;const R=NPC8CFG.recipes.find(x=>x.id===S.npc.food.on);if(!R)return s;const o=Object.assign({},s),p=NPC8CFG.food.pct;
   if(R.k==='EXP')o.EXP=(o.EXP||0)+p;else if(R.k==='DEF'){o.DEF=Math.round(o.DEF*(1+p/100));o.MRES=Math.round(o.MRES*(1+p/100))}else o[R.k]=Math.round(o[R.k]*(1+p/100));return o}}
 NPCBODY.inn.intel=function(){const op=openAreas8();
-  return `<p class="sub">瑪莎從旅人那裡聽來的消息（只談已經去過的地方）。</p>${op.map(a=>{const A=AREAS[a],lo=A.base,ev=(V6.EVT||[]).filter(e=>lo>=e.lo&&lo<=e.hi).slice(0,10);let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`本週惡夢首領特性【${t.n}】`}catch(e){}
+  return `<p class="sub">瑪莎從旅人那裡聽來的消息（只談已經去過的地方）。</p>${op.map(a=>{const A=AREAS[a],lo=A.base,ev=(V6.EVT||[]).filter(e=>lo>=e.lo&&lo<=e.hi).slice(0,10);let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`本週霧淵首領特性【${t.n}】`}catch(e){}
     const st=NST.filter(q=>nstState(q)==='new'&&q.ch<=S.main.ch).map(q=>q.npc);
     return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b><span class="subl">◆ 可能遇到的事件：${ev.map(e=>e.n.replace(/^.*・/,'')).join('、')||'—'}</span><span class="subl">◆ 稀有蹤跡出現時，${A.mobs.map(k=>S.dex&&S.dex.m[k]?MOBS[k].n:'？？？').join('、')} 可能以稀有個體現身（較易掉裝備）</span>${tr?`<span class="subl">◆ ${tr}</span>`:''}</div>`}).join('')}
     ${(()=>{const st=[...new Set(NST.filter(q=>nstState(q)==='new').map(q=>q.npc))];return st.length?`<div class="gsec"><b>鎮上的傳聞</b><span class="sub">${st.join('、')} 最近好像有心事。</span></div>`:''})()}`};
@@ -215,7 +272,7 @@ NPCBODY.altar.src=function(){const op=openAreas8(),zs=[...new Set(op.map(zOfArea
   const mats=zs.flatMap(z=>(V6.MAT||[]).filter(m=>zoneOf(m.lv)===z)).map(m=>`<span class="subl">◆ ${m.n}：${{採集:'採集點、草藥類委託',怪物:'擊敗魔物',分解:'分解裝備',首領:'區域首領'}[m.src]||m.src}</span>`).join('');
   const bosses=op.map(a=>AREAS[a].boss).filter((v,i,x)=>x.indexOf(v)===i);
   const gems='',uq='';
-  return `<div class="gsec"><b>素材</b>${mats||'<span class="sub">—</span>'}</div><div class="gsec"><b>寶石</b>${gems||'<span class="sub">—</span>'}<span class="sub">精英怪也有少量機率掉落隨機寶石。</span></div>${uq?`<div class="gsec"><b>首領專屬裝備</b>${uq}</div>`:''}
+  return `<div class="gsec"><b>素材</b>${mats||'<span class="sub">—</span>'}</div><div class="gsec"><b>寶石</b>${gems}<span class="subl">◆ 巴爾德的鑲嵌工坊：魔晶×3＋礦石×2 製作任一種寶石</span><span class="subl">◆ 蜜可的今日特殊商品：每天 1 顆</span><span class="subl">◆ 每日任務三項全部完成：加贈隨機寶石 1 顆</span><span class="sub">魔物不會掉落寶石。</span></div>${uq?`<div class="gsec"><b>首領專屬裝備</b>${uq}</div>`:''}
     <div class="gsec"><b>食材</b><span class="sub">${NPC8CFG.ing.map(x=>x[1]).join('、')}：擊敗魔物時有機率掉落（精英、首領較高），蜜可的素材區也有賣。</span></div>`};
 /* 圖鑑：魔物依地區篩選並顯示擊敗數；裝備依部位篩選並顯示最高取得品質 */
 let DEXAR8='all',DEXSL8='all';
@@ -237,12 +294,12 @@ ACT.dexAr8=v=>{DEXAR8=v;drawModal()};ACT.dexSl8=v=>{DEXSL8=v;drawModal()};
 /* 1) 探索、副本、戰鬥中禁止商店交易、倉庫、裝備加工、料理（函式層） */
 const BUSYMSG8='冒險途中不能交易、存取倉庫、加工裝備或料理，請先回城';
 for(const k of ['buyItem','buyGear','buyN8','buySp8','sellItem','sellGear','sellAll','shopSellGear','shopSellItem','shopSellAll','lbuy','whIn8','whOut8','whItem8',
-  'enh','reforge','refine','sockIn','sockOut','gemMake','craft6','dis','disAll','disSel','cook8','ordDo8']){const f=ACT[k];if(typeof f!=='function')continue;ACT[k]=function(){if(busy8()){toast(BUSYMSG8);return}return f.apply(this,arguments)}}
+  'enh','reforge','refine','sockIn','sockOut','gemMake','craft6','bcraft6','dis','disAll','disSel','cook8','ordDo8']){const f=ACT[k];if(typeof f!=='function')continue;ACT[k]=function(){if(busy8()){toast(BUSYMSG8);return}return f.apply(this,arguments)}}
 {const g=(fn)=>function(){if(busy8())return {ok:false,why:BUSYMSG8};return fn.apply(this,arguments)};
   sellItemDo=g(sellItemDo);buyN8=g(buyN8);whIn8=g(whIn8);whOut8=g(whOut8);whItem8=g(whItem8);ordDeliver8=g(ordDeliver8);cook8=g(cook8)}
 for(const k of ['shop','smith']){const _f=MV[k];MV[k]=function(){const o=_f.apply(this,arguments);if(busy8())o.b=`<div class="gsec"><b style="color:#e8794a">冒險途中</b><span class="sub">${BUSYMSG8}。</span></div>`+o.b;return o}}
 /* 2) 訂單不收製作品（避免買素材→製作→交付的循環） */
-{const _c=ACT.craft6;ACT.craft6=function(){const before=new Set([...S.gear,...(S.gbox||[])].map(g=>g.u));const r=_c.apply(this,arguments);for(const g of [...S.gear,...(S.gbox||[])])if(!before.has(g.u))g.craft8=1;return r}}
+for(const k8 of ['craft6','bcraft6']){const _c=ACT[k8];if(typeof _c!=='function')continue;ACT[k8]=function(){const before=new Set([...S.gear,...(S.gbox||[])].map(g=>g.u));const r=_c.apply(this,arguments);let made=0;for(const g of [...S.gear,...(S.gbox||[])])if(!before.has(g.u)){g.craft8=1;made++}/* v24.4 成就「巧手」改計裝備製作次數（舊合成工坊已移除） */if(made){if(!S.st)S.st={};S.st.craft=(S.st.craft||0)+1}return r}}
 /* 3) 隔離戰鬥期間不同步雲端、不產生存檔碼（重新整理或關閉時，本機存檔仍是開戰前的狀態） */
 {const _ap=accPush;accPush=function(){if(ISO8){try{clearTimeout(ACCT);ACCT=setTimeout(accPush,15000)}catch(e){}return}return _ap.apply(this,arguments)}}
 {const _ab=accBoot;accBoot=function(){if(ISO8)return;return _ab.apply(this,arguments)}}

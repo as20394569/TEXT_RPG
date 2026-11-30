@@ -2540,7 +2540,7 @@ def play_gate(d):
     f = flags(); need(f.get('auth') and f.get('play'), 403, 'feature off')
     me = auth(d); need(me, 403, 'login required')
     return me
-PLAY_SROLL = {'enh', 'refine', 'reforge', 'gemMake', 'craft', 'craft6', 'dis', 'disAll', 'disSel', 'sockOut', 'lbuy', 'cook8', 'fortune', 'ordDo8', 'advance', 'advFix'}   # 與 auth10.js AUTH_SROLL 相同
+PLAY_SROLL = {'enh', 'refine', 'reforge', 'gemMake', 'craft6', 'bcraft6', 'dis', 'disAll', 'disSel', 'sockOut', 'lbuy', 'cook8', 'fortune', 'ordDo8', 'advance', 'advFix'}   # 與 auth10.js AUTH_SROLL 相同
 PLAY_RETREAT = {'retreat', 'retreatAsk'}                              # 撤退：沿用遊戲本身的撤退（finish(false)：保留已入帳戰利品、不給完成獎勵、不扣金幣）
 def _cq_ok(cq):
     return isinstance(cq, list) and len(cq) <= PLAY_CQ and all(x is None or (type(x) is int and x in (0, 1)) or (type(x) is str and len(x) <= 40) for x in cq)

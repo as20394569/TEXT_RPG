@@ -1834,7 +1834,9 @@ const ALLY={
 
 /* 占星師：每日星象，整天有效的小祝福 */
 const FORT={exp:{n:'智者之星',d:'戰鬥經驗 +15%',say:'學到的東西會比平常多。'},gold:{n:'商人之星',d:'金幣 +25%',say:'錢包會變重的。'},drop:{n:'獵人之星',d:'稀有裝備掉落率提高',say:'好東西在等你。'},crit:{n:'戰士之星',d:'爆擊率 +8%',say:'你的刀會找到縫隙。'},chain:{n:'元素之星',d:'屬性連鎖傷害再 +20%',say:'火與冰今天特別躁動。'}};
-const fortune=()=>{const d=new Date().toDateString();return S.fort&&S.fort.d===d?S.fort:null},fortK=k=>{const f=fortune();return !!f&&f.k===k};
+/* v24.4：每日判定一律用台灣時間（UTC+8）的日期，不再依賴瀏覽器或伺服器程序的時區；字串格式與 toDateString() 相同（例：Mon Nov 30 2026），台灣時區的既有存檔不會因此重置 */
+const twDS=()=>{const d=new Date(Date.now()+8*3600e3);return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+String(d.getUTCDate()).padStart(2,'0')+' '+String(d.getUTCFullYear()).padStart(4,'0')};
+const fortune=()=>{const d=twDS();return S.fort&&S.fort.d===d?S.fort:null},fortK=k=>{const f=fortune();return !!f&&f.k===k};
 const DAILY=[{k:'kill',c:10,n:'擊敗 10 隻魔物',rw:{gold:800,items:{stone:2}}},{k:'run',c:2,n:'完成 2 次冒險',rw:{gold:800,items:{stone:1,pot2:2}}},{k:'enh',c:1,n:'強化裝備 1 次',rw:{gold:500,items:{stone:2}}}];
 
 /* 每週目標：跟霧淵同一天換週 */
@@ -1869,7 +1871,7 @@ function newGame(name,cls,sex){
 function oldGemPurge6(){let n=0;try{if(!S)return 0;const wh=S.npc&&S.npc.wh;for(const k of OLDGEM6){if(S.items&&S.items[k]!=null){n+=+S.items[k]||0;delete S.items[k]}if(wh&&wh.i&&wh.i[k]!=null){n+=+wh.i[k]||0;delete wh.i[k]}}
   for(const L of [S.gear,S.gbox,wh&&wh.g])for(const g of (L||[]))if(g&&Array.isArray(g.sock)&&g.sock.some(x=>OLDGEM6.includes(x))){n+=g.sock.filter(x=>OLDGEM6.includes(x)).length;g.sock=g.sock.map(x=>OLDGEM6.includes(x)?null:x)}}catch(e){}return n}
 function migrate(){if(!S)return;oldGemPurge6();try{if(!S.expv2){if(S.lv<99&&S.exp>0)S.exp=Math.max(0,Math.min(need(S.lv)-1,Math.round(S.exp*need(S.lv)/needOld(S.lv))));S.expv2=1}}catch(e){}try{if(S.cleared&&S.main&&!S.main.done&&!S.fixTowerClr){for(const k in S.cleared){const i=+k,bi=(CH[i]&&CH[i].steps||[]).findIndex(x=>x.type==='boss'),ok=S.main.ch>i||(S.main.ch===i&&bi>=0&&S.main.step>bi);if(!ok)delete S.cleared[k]}S.fixTowerClr=1}}catch(e){}if(!S.pid){let p0=null;try{p0=localStorage.getItem('ao_pid')}catch(e){}S.pid=/^[a-z0-9]{4,16}$/.test(p0||'')?p0:Math.random().toString(36).slice(2,10)}try{localStorage.setItem('ao_pid',S.pid)}catch(e){}dexInit();if(!S.tut){S.tut={};if(S.lv>=5)for(const k in TIPS)if(k!=='tower'&&k!=='ally'&&k!=='adv20')S.tut[k]=1}if(!S.nst)S.nst={};if(S.gem){S.gold+=S.gem*5;S.gem=0}if(!S.sex)S.sex='m';if(!S.flags)S.flags={};if(S.bond==null)S.bond=0}
-function checkDaily(){const d=new Date().toDateString();if(S.daily.date!==d)S.daily={date:d,kill:0,run:0,enh:0,got:{},sign:false}}
+function checkDaily(){const d=twDS();if(S.daily.date!==d)S.daily={date:d,kill:0,run:0,enh:0,got:{},sign:false}}
 
 /* ============ 音效：8-bit 復古 ============ */
 let AC=null,MG=null,BG=null,NBH=null,NBL=null,WAVE={},MUTE=false,BGMOFF=false,SHAKEOFF=false;
@@ -2063,13 +2065,16 @@ function gainExp(n){
   if(up)for(const id in PASS)if(PASS[id].lv===S.lv&&hasP(id))toast(`習得被動【${PASS[id].n}】`);
   if(up){const s=stats();S.hp=s.HP;S.mp=s.MP;learn();toast(`升級！Lv.${S.lv}　屬性點 +${1+(S.lv%10===0?2:0)}${S.lv%5===0&&S.lv<=100?'　天賦點 +1':''}`);if(S.lv%5===0)sys(`${S.name} 升到了 Lv.${S.lv}！`)}
 }
+/* v24.4：獎勵表裡的舊代號（強化石、星塵、舊藥水）實際發放時會換成目前等級區域的強化石／魔晶／藥水；顯示文字改成實際會拿到的道具與數量 */
+const rwReal=(k,n)=>{try{if(k==='stone')return [matId(zoneOf(S.lv),5),n];if(k==='dust')return [matId(zoneOf(S.lv),3),Math.max(1,Math.ceil(n/10))];if(typeof POTOLD!=='undefined'&&POTOLD[k])return [potShop(POTOLD[k]),n]}catch(e){}return [k,n]};
+const rwItemTx=(k,n)=>{const [rk,rn]=rwReal(k,n);return `${(ITEMS[rk]||ITEMS[k]).n}×${rn}`};
 function give(rw){const t=[];
   const gd=(rw.gold||0)+(rw.gem||0)*5;if(gd){S.gold+=gd;t.push(`${gd} G`)}
   
-  if(rw.items)for(const k in rw.items){addItem(k,rw.items[k]);t.push(`${ITEMS[k].n}×${rw.items[k]}`)}
+  if(rw.items)for(const k in rw.items){t.push(rwItemTx(k,rw.items[k]));addItem(k,rw.items[k])}
   if(rw.exp){t.push(`${rw.exp} EXP`);gainExp(rw.exp)}
   return t.join('、')}
-const rwText=rw=>[(rw.gold||rw.gem)&&`${(rw.gold||0)+(rw.gem||0)*5} G`,rw.exp&&`${rw.exp} EXP`,...Object.entries(rw.items||{}).map(([k,v])=>`${ITEMS[k].n}×${v}`)].filter(Boolean).join('、');
+const rwText=rw=>[(rw.gold||rw.gem)&&`${(rw.gold||0)+(rw.gem||0)*5} G`,rw.exp&&`${rw.exp} EXP`,...Object.entries(rw.items||{}).map(([k,v])=>rwItemTx(k,v))].filter(Boolean).join('、');
 /* 進度追蹤：主線、支線、每日共用 */
 function track(type,key,n=1){
   const m=S.main;
@@ -2594,7 +2599,7 @@ const sellPrice=k=>ITEMS[k].sell||Math.round(ITEMS[k].price*.4);
 let SELLBUSY=false;
 function sellItemDo(k,n){n=n==null?1:n;if(SELLBUSY)return {ok:false};if(!S||typeof k!=='string'||!Object.prototype.hasOwnProperty.call(ITEMS,k)||(typeof POTOLD!=='undefined'&&POTOLD[k]))return {ok:false,why:'無法出售'};
   if(!Number.isInteger(n)||n<1||n>9999)return {ok:false,why:'數量不正確'};const have=S.items[k]|0;if(have<n)return {ok:false,why:'數量不足'};
-  let p;try{p=sellPrice(k)}catch(e){p=NaN}if(!Number.isFinite(p)||p<0||p!==Math.floor(p))return {ok:false,why:'無法出售'};
+  let p;try{p=sellPrice(k)}catch(e){p=NaN}if(!Number.isFinite(p)||p<1||p!==Math.floor(p))return {ok:false,why:'無法出售'};   /* v24.4：單價 0 G 的道具（終局印記）不可出售，避免白白消失 */
   SELLBUSY=true;const g0=S.gold,i0=S.items[k];try{S.items[k]=i0-n;if(S.items[k]<=0)delete S.items[k];S.gold=g0+p*n;return {ok:true,gold:p*n}}catch(e){S.gold=g0;S.items[k]=i0;return {ok:false,why:'出售失敗'}}finally{SELLBUSY=false}}
 function vQuest(){
   const tabs=`<div class="tabs">${[['main','主線'],['board','討伐委託'],['story','人物故事'],['side','支線委託'],['daily','每日']].map(([k,n])=>`<button class="${QTAB===k?'on':''}" data-a="qTab" data-v="${k}">${n}${k==='story'&&nstDot()?' <span class="tag new">!</span>':''}</button>`).join('')}</div>`;
@@ -2652,7 +2657,7 @@ const MV={
       <div class="panel"><h3>招牌技能</h3><div class="list">${(m.sk||[]).map(k=>SKM[k]?`<div class="item"><span class="grow"><b>${SKM[k].n}</b><span class="sub">${SKM[k].d}</span></span></div>`:'').join('')}</div>${B.kind==='boss'?'<p class="sub">首領會不時蓄力放出大招。半血時會張開護盾。</p>':''}</div>
       ${B.aff&&B.aff.length?`<div class="panel"><h3>詞綴</h3>${B.aff.map(x=>`<div class="sub"><b>${AFF[x].n}</b>　${AFF[x].d}</div>`).join('')}</div>`:''}
       <button class="btn big" data-a="closeM">返回戰鬥</button>`}},
-  msg:v=>v,news(){return vNews()},lshop(){return vLShop()},dex(){return vDex()},ach(){return vAch()},craft(){return vCraft()},
+  msg:v=>v,news(){return vNews()},lshop(){return vLShop()},dex(){return vDex()},ach(){return vAch()},
   inn(){const c=S.lv*4;return{t:'旅店',b:npcSay('npc_martha','瑪莎','累了吧？睡一覺就能恢復精神。')+(RUN||B?`<button class="btn big" disabled>冒險途中不能休息</button><p class="sub">結束探索或副本、回到城鎮後再來。</p>`:`<button class="btn pri big" data-a="rest" ${S.gold>=c?'':'disabled'}>休息一晚（${c} G）</button>`)}},
   altar(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`<span class="subl" style="color:#c2410c">⚠ 本週惡夢首領特性【${BTRAIT[weekTrait(A.boss)].n}】${BTRAIT[weekTrait(A.boss)].d}</span>`}</div>`}).join('');
     const ft=fortune(),FI=FORT[ft&&ft.k];
@@ -3139,7 +3144,7 @@ const TACH=[
   {id:'lv80',cat:'成長',n:'傳奇候補',d:'等級達到 80',c:()=>S.lv>=80},
   {id:'lv40',cat:'成長',n:'登峰造極',d:'等級達到 100',c:()=>S.lv>=LVMAX},
   {id:'enh10',cat:'成長',n:'鍛造狂',d:'擁有 +10 以上的裝備',c:()=>S.gear.some(g=>g.p>=10)},
-  {id:'craft10',cat:'成長',n:'巧手',d:'合成 10 次',c:()=>S.st.craft>=10},
+  {id:'craft10',cat:'成長',n:'巧手',d:'在巴爾德那裡製作裝備 10 次',c:()=>S.st.craft>=10},
   {id:'adv',cat:'職業',n:'第二次誕生',d:'完成轉職',c:()=>!!S.adv},
   ...[['knight','誓約騎士','騎士'],['berserker','狂血戰士','狂戰士'],['dual','雙刃舞者','雙劍士'],['archmage','星輝魔導','大魔導士'],['warlock','咒印之主','咒術師'],['sniper','百步穿楊','神射手'],['assassin','無影刺客','刺客'],['bishop','聖光主教','主教'],['templar','聖殿之盾','聖殿騎士']]
     .map(([k,n,j])=>({id:'jb_'+k,cat:'職業',n,d:`轉職為${j}`,c:()=>S.adv===k})),
@@ -3202,12 +3207,7 @@ function vAch(){dexInit();const TITLES=TTL().L;const onl=ttlOnl();if(onl)attlLoa
     <p class="sub">稱號會顯示在名字旁、排行榜與聊天訊息中。稱號不提供任何能力加成。${onl?'<br>線上：稱號收藏屬於帳號，角色重置後仍保留；由伺服器依正式角色資料發放'+(ATTL.ok?'':'（讀取中…）')+'。':''}</p></div>${chips}<div class="list">${L.map(row).join('')}</div>`}}
 
 /* ============ 合成工坊 ============ */
-const RECIPE=[
-  {out:'pot2',n:1,need:{pot:3,m_gel:1},g:20},{out:'eth2',n:1,need:{eth:3,m_ice:1},g:30},
-  {out:'stone',n:1,need:{dust:12,m_ore:1},g:100},
-];
-const canCraft=r=>S.gold>=r.g&&Object.entries(r.need).every(([k,v])=>(S.items[k]||0)>=v);
-function vCraft(){return{t:'合成工坊',b:npcSay('npc_bald','巴爾德','材料拿來，我幫你湊成好東西。手續費照收。')+`<div class="list">${RECIPE.map((r,i)=>`<div class="item"><span class="ico c${ITEMS[r.out].gem?3:1}">${icon('item_'+r.out,ic(ITEMS[r.out].gem?'mat':'potion'))}</span><span class="grow"><b>${ITEMS[r.out].n}</b><span class="sub">${Object.entries(r.need).map(([k,v])=>`${ITEMS[k].n} ${S.items[k]||0}/${v}`).join('・')}・${r.g} G</span></span><button class="btn sm ${canCraft(r)?'pri':''}" data-a="craft" data-v="${i}" ${canCraft(r)?'':'disabled'}>合成</button></div>`).join('')}</div><p class="sub">星塵來自分解裝備，魔物素材在各地掉落。</p>`}}
+/* v24.4：舊合成工坊（RECIPE／canCraft／vCraft／ACT.craft）已移除。舊道具仍是玩家資產：舊藥水於讀檔時轉成新版藥水，其餘舊素材可在道具商店出售 */
 
 /* ============ 霧淵（原無盡之塔）：每週換詞條，層數無上限 ============ */
 const towerOpen=()=>S.main.ch>=3;
@@ -3267,6 +3267,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'24.4',d:'2026-11-30',t:'製藥、首領裝備與商店改版',b:'①蜜可新增「製藥」：用草藥等素材製作各區藥品，可一次做 1、5、10 次。②巴爾德新增「首領裝備」：用首領印記 10、礦石 8、獸材 4 與金幣製作，成品至少稀有品質。③蜜可的素材、藥品、裝備改為所有已解鎖區域都能選，未解鎖區域不能購買；每日特殊寶石改為固定 100 G。④修正：多條支線與人物故事要求拿不到的素材或找不到的魔物、本週訂單要求未解鎖區域素材、撤退後料理卡住、終局印記可能被 0 G 賣掉、每日占卜抽到沒有效果的星象。⑤移除已停用的舊合成工坊；成就「巧手」改為製作裝備 10 次。'},
 {v:'24.3',d:'2026-11-30',t:'裝備製作可以選等級',b:'①鐵匠「製作」新增裝備等級選擇：可以做該類裝備最低等級到自己目前等級之間的任何等級，需要的礦石、獸材和金幣會跟著選擇的等級改變，等級超前但還沒到下一區時，可以用手上的素材做低等裝備；介面會顯示需要、持有、缺少的數量和素材來源。②製作寶石可以選擇已解鎖區域的素材（魔晶×3、礦石×2 不變），並顯示各區持有數量。③每週製作訂單不會再要求尚未解鎖區域的素材和裝備（下週的訂單起生效）。'},
 {v:'24.2',d:'2026-11-30',t:'成長節奏調整',b:'①經驗倍率：精英怪由 ×4 改為 ×2；區域首領「第一次擊敗」維持 ×12，之後重複擊敗改為 ×3（中途強敵、區域領主、副本與霧淵首領同為 ×3）。金幣與裝備掉落不變。②區域經驗衰減：等級超過該區最高建議等級後，在該區打怪、探索完成、可重複委託與掛機的經驗會遞減（高 1 級 80%、2 級 60%、3 級 40%、4 級 20%、5 級以上 10%），請前往下一個地區。一次性的主線、支線與人物故事獎勵不受影響。③舊制寶石（紅玉、藍玉、翠玉、黃玉、月石）已移除，寶石只保留新版 10 種。不會降低任何人的等級或扣除經驗。'},
   {v:'24.1.1',d:'2026-11-30',t:'交易所開放前收尾',b:'①圖鑑：進階職業專屬裝備（巨斧、匕首、短杖、咒術書、戰錘）拿到 Lv.30 就會計入「21～30」那一格；更低等級的格子不再列入收集目標，已收集的紀錄保留。②放在待領箱或倉庫的裝備，交易追蹤紀錄不再中斷。其餘為伺服器端的穩定性調整。'},
@@ -3480,7 +3481,7 @@ const LIVE_DRAFT=[
    exp:1.2,tok:{id:'tok',p:.5,boss:5},
    shop:[{k:'stone',n:1,c:10,lim:20},{k:'pot2',n:3,c:6,lim:10},{k:'eth2',n:2,c:8,lim:10},{k:'dust',n:20,c:15,lim:10}]}];
 const LIVE=[];/* 活動上線時把 LIVE_DRAFT 的項目搬進來 */
-const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const today=()=>{const d=new Date(Date.now()+8*3600e3);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')};   /* v24.4：台灣時間的日期（與 day8() 相同），不依賴程序時區 */
 const liveNow=()=>LIVE.filter(e=>today()>=e.start&&today()<=e.end);
 const liveSoon=()=>LIVE.filter(e=>today()<e.start);
 const liveExp=()=>liveNow().reduce((a,e)=>a*(e.exp||1),1);
@@ -4646,7 +4647,6 @@ const ACT={
   ttlCat(v){TTLCAT=v==='all'||TCAT.includes(v)?v:'all';drawModal()},
   async ttlShow(v){const tid=v||null;if(ttlOnl()){const r=await onlApi('acct/title/show',{tid});if(r.s===200){ATTL.show=r.j.show||null;toast(tid?`稱號已設為「${ttlName(tid)}」`:'已取消稱號')}else toast(r.j&&r.j.error==='not owned'?'尚未擁有這個稱號':onlMsg(r.j))}
     else{if(tid&&!ttlOwned(tid))return;S.title=tid;save()}render();drawModal()},
-  craft(v){const r=RECIPE[+v];if(!r||!canCraft(r))return;for(const k in r.need)addItem(k,-r.need[k]);S.gold-=r.g;addItem(r.out,r.n);S.st.craft=(S.st.craft||0)+1;SFX.buff();toast(`合成了 ${ITEMS[r.out].n}`);save();render();drawModal()},
   startTower(v){if(!towerOpen())return;startTower(v)},towerNext(){if(RUN&&RUN.tower&&!B)towerNext()},
   tipOk(v){if(!S.tut)S.tut={};S.tut[v]=1;save();tipCheck()},
   tipSkip(){if(!S.tut)S.tut={};for(const k in TIPS)S.tut[k]=1;save();tipCheck();toast('已關閉新手提示，可在「設定」重新查看')},
@@ -4663,7 +4663,7 @@ const ACT={
   bTarget(v){if(!B||B.busy||!B.adds||!B.adds[+v])return;swapFoe(+v);B.fx=null;render()},
   sqAccept(id){const q=SQ.find(x=>x.id===id);if(!q||S.side[id]||q.ch>S.main.ch)return;S.side[id]={prog:0,done:false};toast('已接受委託');save();render()},
   sqDone(id){const q=SQ.find(x=>x.id===id);if(!q||!S.side[id]||S.side[id].done||sqProg(q)<q.c)return;   /* v22.9：已完成／未接受的支線不能再回報（探索中可繞過畫面按鈕檢查，重複領獎） */if(q.type==='item')addItem(q.item,-q.c);S.side[id].done=true;const t=give(q.rw);toast(`委託完成：${t}`);save();render()},
-  fortune(){if(fortune())return;const k=pick(Object.keys(FORT));S.fort={d:new Date().toDateString(),k};SFX.holy(0);toast(`今日星象：${FORT[k].n}（${FORT[k].d}）`);save();render()},
+  fortune(){if(fortune())return;const k=pick(Object.keys(FORT).filter(x=>x!=='chain'));   /* v24.4：「元素之星」（屬性連鎖傷害 +20%）在現行戰鬥系統沒有任何效果，不再抽出；已抽到的當天照常顯示 */S.fort={d:twDS(),k};SFX.holy(0);toast(`今日星象：${FORT[k].n}（${FORT[k].d}）`);save();render()},
   pcOpen(v){openM(v)},pcTab(v){if(B)return;MODAL=null;drawModal();TAB=v;render()},
   rkTab(v){RKTAB=v;drawModal()},rkCls(v){RKCLS=v;drawModal()},
   weekGet(k){const d=WEEKLY.find(x=>x.k===k),W=wkSt();if(!d||W.got[k]||wkP(k)<d.c)return;W.got[k]=true;toast('獲得 '+give(d.rw));save();render()},

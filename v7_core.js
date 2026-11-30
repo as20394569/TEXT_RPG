@@ -359,7 +359,9 @@ MV.guild=function(){const m=S.main,ch=CH[m.ch];
 /* 蜜可：武器、防具、道具、出售、自動補給（沿用 buyGear／buyItem／sellGear／sellItem／sellAll／supPanel7） */
 {const _sh=MV.shop;MV.shop=function(){const o=_sh.apply(this,arguments),z=zoneOf(S.lv),own=k=>S.items[k]||0,J=jobEq();
   const wk=[TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]]),...((typeof MAINALT!=='undefined'&&MAINALT[J.job])||[]),...((typeof OFFALT!=='undefined'&&OFFALT[J.job])||[])].filter((v,i,a)=>v&&a.indexOf(v)===i),ak=['H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter(k=>!wk.includes(k));
-  const gl=ks=>`<div class="list">${ks.map(k=>{const id=tplId(k,S.lv),p=Math.round(basePrice(S.lv)*slotPm(k)),st=V6.EQ[k].st,stt=Object.keys(st).map(x=>fmt(x,st[x][S.lv-1])).join('　');return `<div class="item"><span class="ico c0">${gIco(id)}</span><span class="grow"><b>${tplName(k,S.lv)}</b><span class="sub">Lv.${S.lv}・${stt}</span></span><button class="btn sm pri" data-a="buyGear" data-v="${id}" ${S.gold>=p?'':'disabled'}>${p} G</button></div>`}).join('')}</div><p class="sub">商店只賣普通裝備；背包已滿時無法購買。</p>`;
+  /* v24.4：裝備依選定的已解鎖區域販售，等級＝min(角色等級, 該區等級上限)；購買時 buyGear 會重新驗證 */
+  const GZ=shopZone8(),GL=shopGearLv8(GZ);
+  const gl=ks=>{ks=ks.filter(k=>shopGearOk8(k,GL));return zoneBar8()+`<div class="list">${ks.map(k=>{const id=tplId(k,GL),p=Math.round(basePrice(GL)*slotPm(k)),st=V6.EQ[k].st,stt=Object.keys(st).map(x=>fmt(x,st[x][GL-1])).join('　');return `<div class="item"><span class="ico c0">${gIco(id)}</span><span class="grow"><b>${tplName(k,GL)}</b><span class="sub">Lv.${GL}・${stt}</span></span><button class="btn sm pri" data-a="buyGear" data-v="${id}" ${S.gold>=p&&S.gear.length<100?'':'disabled'}>${p} G</button></div>`}).join('')||'<p class="empty">這個區域沒有你能用的裝備</p>'}</div><p class="sub">${zoneN6(GZ)}的裝備是 Lv.${GL}（不超過你的等級）。商店只賣普通裝備；背包已滿時無法購買。</p>`};
   let body='';
   if(NPCBODY.shop[SHTAB])body=NPCBODY.shop[SHTAB]();else if(SHTAB==='weapon')body=gl(wk);else if(SHTAB==='armor')body=gl(ak);
   else if(SHTAB==='item'){const its=[];for(let i=0;i<=z;i++)for(let k=1;k<=4;k++){const id=consId(i,k);if(ITEMS[id]&&(i===z||i===z-1))its.push(id)}
@@ -384,7 +386,7 @@ ACT.inTab=v=>{INTAB=v;drawModal()};
 /* 占星師：每日占卜、怪物圖鑑、裝備圖鑑、掉落情報 */
 {const _al=MV.altar;MV.altar=function(){const o=_al.apply(this,arguments),i=o.b.indexOf('<div class="gsec"><b>今日星象</b>');if(i<0){o.b+=npcTail7('altar');return o}
   const say=o.b.slice(0,i),rest=o.b.slice(i),k=rest.indexOf('</div>')+6,fort=rest.slice(0,k),drop=rest.slice(k);
-  const body=NPCBODY.altar[ALTAB]?NPCBODY.altar[ALTAB]():ALTAB==='drop'?`<p class="sub">各區首領可能掉落的套裝，以及本週惡夢首領的特性。</p>${drop}`:fort;
+  const body=NPCBODY.altar[ALTAB]?NPCBODY.altar[ALTAB]():ALTAB==='drop'?`<p class="sub">各區首領可能掉落的套裝，以及本週霧淵首領的特性。</p>${drop}`:fort;
   o.b=say+npcNav7(NPCTABS.altar,ALTAB,'alTab')+body+npcTail7('altar');return o}}
 /* 從 NPC 開啟的圖鑑、排行榜：加「返回」 */
 for(const k of ['rank','dex']){const _f=MV[k];MV[k]=function(){const o=_f.apply(this,arguments);if(NPCRET&&NPCINFO[NPCRET])o.b+=`<button class="btn big npcback" data-a="npcRet">返回${NPCINFO[NPCRET][0]}</button>`;return o}}

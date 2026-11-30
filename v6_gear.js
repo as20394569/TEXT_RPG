@@ -225,6 +225,20 @@ const gemHave6=z=>Math.min(Math.floor((S.items[matId(z,3)]||0)/3),Math.floor((S.
 const gemZone6=()=>{const zs=gemZones6();if(SMGZ!=null&&zs.includes(+SMGZ))return +SMGZ;for(let i=zs.length-1;i>=0;i--)if(gemHave6(zs[i])>0)return zs[i];return zs[zs.length-1]||0};
 const gemCost=z=>{z=z==null?gemZone6():z;return {cr:matId(z,3),ore:matId(z,1),z}};
 const zoneN6=z=>{try{return AREAS[z].n}catch(e){return '第 '+(z+1)+' 區'}};
+/* v24.4 首領裝備製作：同區首領印記 10＋礦石 8＋獸材 4＋金幣（基礎價×部位係數×1.5）。成品最低稀有；品質權重 BCW6 見下。
+   類型＝craftKs6()、等級＝該素材區域內且通過 craftLvOk6（不超過角色等級、進階專屬類型 Lv.30 起）、素材區域必須已解鎖；全部由 ACT.bcraft6 重新驗證 */
+const BCN6={mark:10,ore:8,beast:4};
+/* 品質權重（%）：首領掉落表 V6.DROP[2].r＝[5,25,40,23,6.5,0.5]。排除普通、精良後直接正規化會是 57.1／32.9／9.29／0.71，單件傳說、神話機率比首領掉落高 43%，
+   且成品可指定類型；採保守方案：傳說、神話取首領表的一半（3.25／0.25），其餘依 40：23 分給稀有、史詩並取整 */
+const BCW6=[0,0,61.5,35,3.25,.25];
+const bcCost6=(k,lv)=>{const z=zoneOf(lv);return {z,mark:matId(z,6),ore:matId(z,1),beast:matId(z,4),g:Math.round(basePrice(lv)*slotPm(k)*1.5)}};
+const bcZones6=()=>gemZones6().filter(z=>z*10+1<=S.lv);
+const bcOk6=(k,lv)=>Object.prototype.hasOwnProperty.call(V6.EQ,k)&&craftKs6().includes(k)&&craftLvOk6(k,lv)&&gemZones6().includes(zoneOf(lv));
+const bcLv6=k=>{const zs=bcZones6(),lo=eqMin6(k),hi=Math.min(100,S.lv);let l=SMBL==null?NaN:Math.round(+SMBL);
+  if(!(l>=1&&l<=hi&&zs.includes(zoneOf(l)))){let z=zs.length?zs[zs.length-1]:0;for(let i=zs.length-1;i>=0;i--)if((S.items[matId(zs[i],6)]||0)>0){z=zs[i];break}l=Math.min(hi,z*10+10)}
+  if(l<lo)l=lo;return l};
+const bcOdds6=()=>{const tw=BCW6.reduce((a,b)=>a+b,0);return BCW6.map((w,i)=>w>0?`${RAR[i].n} ${+(w/tw*100).toFixed(2)}%`:'').filter(Boolean).join('、')};
+const bcRow6=(id,n,src)=>{const h=S.items[id]||0;return `<span class="sub">${ITEMS[id].n}：需要 ${n}・持有 ${h}${h<n?`・<b style="color:#e8794a">缺少 ${n-h}</b>`:''}　<small>來源：${src}</small></span>`};
 const needRow6=(id,n,z)=>{const h=S.items[id]||0;return `<span class="sub">${ITEMS[id].n}：需要 ${n}・持有 ${h}${h<n?`・<b style="color:#e8794a">缺少 ${n-h}</b>`:''}　<small>來源：${zoneN6(z)}的魔物</small></span>`};
 /* v24.1 圖鑑只列目前會生成的模板：低於最低生成等級的格子（5 種轉職專屬類型的 Lv.1／11／21）不列入、不算分母；已登錄的 S.dex 紀錄保留不刪 */
 const dexGear=()=>EQK.flatMap(k=>[1,11,21,31,41,51,61,71,81,91].filter(l=>l+9>=eqMin6(k)).map(l=>tplId(k,l))/* v24.1.1：格子涵蓋 l～l+9，進階專屬類型保留 21～30 那格（只有 Lv.30 會生成、會計入） */).filter(id=>{const t=tplOf(id);return canUseType(t.k)});
@@ -282,7 +296,7 @@ function vBag(){
     body=ks.map(k=>`<div class="item"><span class="ico c0">${icon('item_'+k,ic(BAGTAB==='use'?'potion':'mat'))}</span><span class="grow"><b>${ITEMS[k].n} ×${S.items[k]}</b><span class="sub">${ITEMS[k].d}</span></span>${ITEMS[k].use?`<button class="btn sm" data-a="useItem" data-v="${k}">使用</button>`:''}<button class="btn sm" data-a="sellItem" data-v="${k}">賣 ${sellPrice(k)}G</button></div>`).join('')||'<p class="empty">空空如也</p>'}
   return `<h2>背包</h2>${BAGTAB==='gear'?`<div class="panel">${dollHtml()}</div>`:''}${tabs}<div class="panel"><div class="list">${body}</div></div>`}
 function affRows(g,selI){return (g.af||[]).map((x,i)=>`<div class="g6af ${selI===i?'sel':''}"><span>${affText(x)}<span class="g6t t${V6.TIER.length-x.t}">${tierN(x.t)}</span></span>${g.rf===i?'<small>重鑄位置</small>':''}</div>`).join('')||'<p class="sub">沒有詞條</p>'}
-let SMTAB='enh',SMSEL=null,SMAF=0,SMCK='main',SMCL=null,SMGZ=null;
+let SMTAB='enh',SMSEL=null,SMAF=0,SMCK='main',SMCL=null,SMGZ=null,SMBL=null;
 /* v21.8 工坊預覽：只顯示機率與範圍，不先抽結果（避免免費重抽） */
 const smLack6=(g,have,need)=>S.gold<g?'<b style="color:#e8794a">　金幣不足</b>':have<need?'<b style="color:#e8794a">　材料不足</b>':'';
 function disPrev6(g){if(g.st){const gm0=(g.sock||[]).filter(Boolean);return '無材料（轉職入門裝備）'+(gm0.length?'、退回寶石 '+gm0.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'):'')}const z=zoneOf(g.lv),out=[`${ITEMS[matId(z,5)]?ITEMS[matId(z,5)].n:'強化石'}×${DISST[g.r]}`];if(g.r>=4&&ITEMS[matId(z,3)])out.push(`${ITEMS[matId(z,3)].n}×1`);const gm=(g.sock||[]).filter(Boolean);if(gm.length)out.push('退回寶石 '+gm.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'));return out.join('、')}
@@ -347,7 +361,7 @@ Object.assign(MV,{
      ${onSl||g.lock?'':`<div class="row"><button class="btn grow" data-a="dis" data-v="${g.u}">${g.st?'分解（無材料）':`分解：${ITEMS[matId(zoneOf(g.lv),5)].n}×${DISST[g.r]}${g.r>=4?'、魔晶×1':''}`}</button><button class="btn grow" data-a="sellGear" data-v="${g.u}">出售 ${gearSell(g)} G</button></div>`}`}},
   smith(){const eqd=Object.values(S.eq);const gs=[...S.gear].sort((a,b)=>eqd.includes(b.u)-eqd.includes(a.u)||b.r-a.r||b.lv-a.lv);
     if(SMSEL&&!gearBy(SMSEL))SMSEL=null;if(!SMSEL&&gs[0])SMSEL=gs[0].u;const g=gearBy(SMSEL);const own=k=>S.items[k]||0,nm=k=>ITEMS[k]?ITEMS[k].n:k;
-    const TB=[['enh','強化'],['reforge','重鑄'],['refine','精煉'],['sock','鑲嵌'],['craft','製作'],['dis','分解'],['order','製作訂單']];if(!TB.some(t=>t[0]===SMTAB))SMTAB='enh';/* v24.1 強化繼承已移除：舊介面狀態停在已移除的分頁時回到強化 */
+    const TB=[['enh','強化'],['reforge','重鑄'],['refine','精煉'],['sock','鑲嵌'],['craft','製作'],['bcraft','首領裝備'],['dis','分解'],['order','製作訂單']];if(!TB.some(t=>t[0]===SMTAB))SMTAB='enh';/* v24.1 強化繼承已移除：舊介面狀態停在已移除的分頁時回到強化 */
     const list=(act,filter)=>`<div class="list g6pick">${gs.filter(filter||(()=>true)).map(x=>`<button class="item ${x.u===SMSEL?'on':''}" data-a="${act}" data-v="${x.u}"><span class="ico c${x.r}">${gIco(x.id)}</span><span class="grow"><b class="c${x.r}">${gearName(x)}</b><span class="sub">${RAR[x.r].n}・Lv.${x.lv}${eqd.includes(x.u)?'・裝備中':''}</span></span></button>`).join('')||'<p class="empty">沒有裝備</p>'}</div>`;
     const FT={reforge:x=>(x.af||[]).length,refine:x=>(x.af||[]).length,sock:x=>(x.sock||[]).length};if(FT[SMTAB]&&!(g&&FT[SMTAB](g))){const f=gs.find(FT[SMTAB]);if(f){SMSEL=f.u;return MV.smith()}}
     let b='';
@@ -362,9 +376,16 @@ Object.assign(MV,{
       b=`<div class="gsec"><b>製作 Lv.${L} 裝備</b><span class="sub">品質照一般魔物掉落的機率抽。可以選擇較低的裝備等級，用手上已有的素材製作。</span><div class="fchips">${ks.map(k=>`<button class="${SMCK===k?'on':''}" data-a="smCk" data-v="${k}">${tplName(k,craftLv6(k))}</button>`).join('')}</div>
         ${can?`<div class="row"><span class="grow">裝備等級 <b>Lv.${L}</b>　<small class="sub">可選 Lv.${lo}～${hi}・素材區域：${zoneN6(z)}</small></span></div><div class="row">${lb('最低',lo)}${z>0&&z*10>=lo?lb('上一區素材',z*10):''}${lb('−10',L-10)}${lb('−1',L-1)}${lb('＋1',L+1)}${lb('＋10',L+10)}${lb('目前等級',hi)}</div>
         <span class="sub">成品：<b>${tplName(SMCK,L)}</b>（Lv.${L}）</span>${needRow6(c.ore,4,z)}${needRow6(c.beast,2,z)}<span class="sub">金幣：需要 ${c.g} G・持有 ${S.gold} G${S.gold<c.g?`・<b style="color:#e8794a">缺少 ${c.g-S.gold} G</b>`:''}</span>`:`<span class="sub">這類裝備 Lv.${lo} 起才能製作（目前 Lv.${S.lv}）</span>`}<span class="sub">品質機率：${craftOdds6()}</span><button class="btn pri big" data-a="craft6" data-v="${SMCK}|${L}" ${can&&own(c.ore)>=4&&own(c.beast)>=2&&S.gold>=c.g?'':'disabled'}>製作</button></div>`}
+    else if(SMTAB==='bcraft'){const ks=craftKs6();if(!ks.includes(SMCK))SMCK=ks[0];const L=bcLv6(SMCK),ok=bcOk6(SMCK,L),c=bcCost6(SMCK,L),z=c.z,zs=bcZones6(),zlo=Math.max(z*10+1,eqMin6(SMCK)),zhi=Math.min(z*10+10,S.lv,100);
+      const lb=(t,v)=>{v=Math.max(zlo,Math.min(zhi,v));return `<button class="btn sm" data-a="smBl" data-v="${v}" ${ok?'':'disabled'}>${t}</button>`};
+      const zl=zz=>Math.max(eqMin6(SMCK),Math.min(zz*10+10,S.lv,100));
+      b=`<div class="gsec"><b>首領裝備製作</b><span class="sub">用同一區的首領印記製作裝備：品質至少稀有，強化 +0，可以交易。品質是抽的，不保證傳說或神話。</span><div class="fchips">${ks.map(k=>`<button class="${SMCK===k?'on':''}" data-a="smCk" data-v="${k}">${tplName(k,bcLv6(k))}</button>`).join('')}</div>
+        <div class="fchips">${zs.map(zz=>`<button class="${zz===z?'on':''}" data-a="smBl" data-v="${zl(zz)}" ${bcOk6(SMCK,zl(zz))?'':'disabled'}>${zoneN6(zz)}<small>　印記 ${S.items[matId(zz,6)]||0}</small></button>`).join('')}</div>
+        ${ok?`<div class="row"><span class="grow">裝備等級 <b>Lv.${L}</b>　<small class="sub">${zoneN6(z)}可選 Lv.${zlo}～${zhi}</small></span></div><div class="row">${lb('該區最低',zlo)}${lb('−1',L-1)}${lb('＋1',L+1)}${lb('該區最高',zhi)}</div>
+        <span class="sub">成品：<b>${tplName(SMCK,L)}</b>（Lv.${L}）</span>${bcRow6(c.mark,BCN6.mark,zoneN6(z)+'的首領、強敵')}${bcRow6(c.ore,BCN6.ore,zoneN6(z)+'的採集點')}${bcRow6(c.beast,BCN6.beast,zoneN6(z)+'的魔物')}<span class="sub">金幣：需要 ${c.g} G・持有 ${S.gold} G${S.gold<c.g?`・<b style="color:#e8794a">缺少 ${c.g-S.gold} G</b>`:''}</span>`:`<span class="sub">${S.lv<eqMin6(SMCK)?`這類裝備 Lv.${eqMin6(SMCK)} 起才能製作（目前 Lv.${S.lv}）`:`${zoneN6(z)}還沒開放，或這類裝備在這一區不能製作`}</span>`}<span class="sub">品質機率：${bcOdds6()}</span>${S.gear.length>=100?'<span class="sub"><b style="color:#e8794a">背包已滿</b></span>':''}<button class="btn pri big" data-a="bcraft6" data-v="${SMCK}|${L}" ${ok&&own(c.mark)>=BCN6.mark&&own(c.ore)>=BCN6.ore&&own(c.beast)>=BCN6.beast&&S.gold>=c.g&&S.gear.length<100?'':'disabled'}>製作首領裝備</button></div>`}
     else if(SMTAB==='order'){b=typeof vOrders8==='function'?vOrders8():''}
     else{b=`<div class="gsec"><b>分解</b><span class="sub">普通到神話分別得到 1／2／3／5／8／12 個同區強化石，傳說以上多 1 個魔晶。鑲著的寶石會退回。</span><div class="row"><button class="btn grow" data-a="disAll">分解所有普通、精良</button><button class="btn sm${S.bulkAll?' pri':''}" data-a="bulkAll">${S.bulkAll?'☑':'☐'} 含他職裝備</button></div></div>`+`<div class="list g6pick">${gs.filter(x=>!eqd.includes(x.u)&&!x.lock).map(x=>`<button class="item" data-a="disSel" data-v="${x.u}"><span class="ico c${x.r}">${gIco(x.id)}</span><span class="grow"><b class="c${x.r}">${gearName(x)}</b><span class="sub">${RAR[x.r].n}・Lv.${x.lv}　分解得到 ${disPrev6(x)}</span></span></button>`).join('')||'<p class="empty">沒有可分解的裝備（鎖定與穿戴中不會列出）</p>'}</div><p class="sub">點兩下確認分解。</p>`}
-    const TG=[['加工',['enh','reforge','refine']],['寶石',['sock']],['製作・分解',['craft','dis']],['委託',['order']]],TN=Object.fromEntries(TB);
+    const TG=[['加工',['enh','reforge','refine']],['寶石',['sock']],['製作・分解',['craft','bcraft','dis']],['委託',['order']]],TN=Object.fromEntries(TB);
     return{t:'工坊',b:npcSay('npc_bald','巴爾德','要做什麼？')+`<div class="npcgrp">${TG.map(([h,ks])=>`<div class="npcg"><small>${h}</small><div class="sm6tabs">${ks.map(k=>`<button class="${SMTAB===k?'on':''}" data-a="smTab" data-v="${k}">${TN[k]}</button>`).join('')}</div></div>`).join('')}</div>`+b+`<p class="sub">持有 ${S.gold} G</p>`}},
   shop(){const z=zoneOf(S.lv),own=k=>S.items[k]||0;
     const its=[];for(let i=0;i<=z;i++)for(let k=1;k<=4;k++){const id=consId(i,k);if(ITEMS[id]&&(i===z||i===z-1))its.push(id)}
@@ -381,11 +402,11 @@ Object.assign(ACT,{
   bulkAll(){S.bulkAll=!S.bulkAll;toast(S.bulkAll?'一鍵出售／分解：包含其他職業裝備':'一鍵出售／分解：保護其他職業裝備');save();if(MODAL)drawModal();else render()},
   sellAll(v){const mx=+v||1,eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=mx&&!g.lock&&!eqd.includes(g.u)&&!g.set&&!g.st&&bulkOk6(g));if(!L.length){toast('沒有可賣的裝備');return}const sum=L.reduce((a,g)=>a+gearSell(g),0);if(!confirm(`賣出 ${L.length} 件，得到 ${sum} G？`))return;const ids=new Set(L.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));S.gold+=sum;toast(`賣出 ${L.length} 件，+${sum} G`);save();render()},
   sellGear(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const p=gearSell(g);S.gold+=p;S.gear=S.gear.filter(x=>x.u!==g.u);toast(g.st?'已丟棄入門裝備（0 G）':`出售獲得 ${p} G`);save();closeM();render()},
-  buyGear(id){const t=tplOf(id);if(!t||!eqGenOk6(t.k,t.lv))return;const p=Math.round(basePrice(t.lv)*slotPm(t.k));if(S.gold<p)return;if(S.gear.length>=100){toast('背包已滿');return}S.gold-=p;const g=genGear(t.k,t.lv,0);bagAdd(g);toast(`買了 ${gearName(g)}`);save();render()},
+  buyGear(id){const t=tplOf(id);if(!t||!eqGenOk6(t.k,t.lv))return;/* v24.4：只賣已解鎖區域、目前職業可用類型、等級＝min(角色等級, 該區上限) 的普通裝備（規則在 npc8.js shopGearOk8） */if(typeof shopGearOk8!=='function'||!shopGearOk8(t.k,t.lv)){toast('商店沒有賣這件裝備');return}const p=Math.round(basePrice(t.lv)*slotPm(t.k));if(S.gold<p)return;if(S.gear.length>=100){toast('背包已滿');return}S.gold-=p;const g=genGear(t.k,t.lv,0);bagAdd(g);toast(`買了 ${gearName(g)}`);save();render()},
   enh(u){const g=gearBy(+u);if(!canEnh(g)||document.querySelector('.enhfx'))return;S.gold-=enhCost(g);addItem(enhMat(g),-enhStone(g));try{track('enh')}catch(e){}
     const rate=enhRate(g),p0=g.p,ok=Math.random()*100<rate;let msg,cls;if(ok){g.p++;cls='ok';msg=`成功！+${p0} → +${g.p}`;if(g.p>=10)sys(`${S.name} 將【${tplName(g.k,g.lv)}】強化到 +${g.p}！`)}else{cls='ng';msg='失敗……強化等級沒有變'}clamp();save();enhFx(g,p0,rate,cls,msg)},
   smithOpen(v){SMSEL=+v;MODAL={k:'smith'};drawModal()},
-  smTab(v){SMTAB=v;SMAF=0;drawModal()},smSel(v){SMSEL=+v;SMAF=0;drawModal()},smAf(v){SMAF=+v;drawModal()},smCk(v){SMCK=v;drawModal()},smCl(v){const n=Math.round(+v);SMCL=isFinite(n)?n:null;drawModal()},smGz(v){const n=Math.round(+v);SMGZ=isFinite(n)?n:null;drawModal()},
+  smTab(v){SMTAB=v;SMAF=0;drawModal()},smSel(v){SMSEL=+v;SMAF=0;drawModal()},smAf(v){SMAF=+v;drawModal()},smCk(v){SMCK=v;drawModal()},smCl(v){const n=Math.round(+v);SMCL=isFinite(n)?n:null;drawModal()},smGz(v){const n=Math.round(+v);SMGZ=isFinite(n)?n:null;drawModal()},smBl(v){const n=Math.round(+v);SMBL=isFinite(n)?n:null;drawModal()},
   reforge(u){const g=gearBy(+u);if(!g||!(g.af||[]).length)return;const i=g.rf!=null?g.rf:Math.min(SMAF,g.af.length-1),c=reforgeCost(g);if(S.gold<c.g||(S.items[c.id]||0)<c.m)return;S.gold-=c.g;addItem(c.id,-c.m);g.rf=i;
     const exG=new Set(g.af.filter((x,j)=>j!==i).map(x=>AFF6[x.id].g)),a=pickAff(g.k,exG),t=rollTier();g.af[i]={id:a.id,t,v:affVal(a,t,g.lv)};try{SFX.buff()}catch(e){}toast(`重鑄：${affText(g.af[i])}`);clamp();save();drawModal()},
   refine(u){const g=gearBy(+u);if(!g||!(g.af||[]).length)return;const i=Math.min(SMAF,g.af.length-1),c=refineCost(g),x=g.af[i];if(S.gold<c.g||(S.items[c.id]||0)<c.m)return;const top=affVal(AFF6[x.id],x.t,g.lv,true);if(x.v>=top){toast('已經是這個品質的上限');return}S.gold-=c.g;addItem(c.id,-c.m);x.v=top;toast(`精煉：${affText(x)}`);clamp();save();drawModal()},
@@ -393,6 +414,11 @@ Object.assign(ACT,{
   sockOut(v){const [u,i]=String(v).split('|'),g=gearBy(+u);if(!g||!g.sock[+i])return;const c=Math.round(gBase(g)*.2);if(S.gold<c){toast(`需要 ${c} G`);return}S.gold-=c;addItem(g.sock[+i],1);g.sock[+i]=null;clamp();save();drawModal()},
   gemMake(v){const pp=String(v).split('|'),id=pp[0],z=pp.length>1?(/^\d$/.test(pp[1])?+pp[1]:-1):gemZone6();if(!V6.GEM.some(x=>x.id===id)||!ITEMS[id]||!gemZones6().includes(z))return;const c=gemCost(z);if((S.items[c.cr]||0)<3||(S.items[c.ore]||0)<2)return;addItem(c.cr,-3);addItem(c.ore,-2);addItem(id,1);toast(`做好了 ${ITEMS[id].n}`);save();drawModal()},
   craft6(v){const pp=v==null?[]:String(v).split('|'),k=pp[0]||SMCK,L=pp.length>1?(/^\d{1,3}$/.test(pp[1])?+pp[1]:-1):craftLv6(k);if(!craftKs6().includes(k))return;if(S.lv<eqMin6(k)){toast(`這類裝備 Lv.${eqMin6(k)} 起才能製作`);return}if(!craftLvOk6(k,L))return;const c=craftCost(k,L);if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=V6.DROP[0].r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,L,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
+  /* v24.4 首領裝備製作（v="類型|等級"，兩段都必填）：先全部檢查、再扣資源；失敗不扣任何東西。套裝規則與區域首領掉落相同（防具、飾品 20% 帶該區套裝） */
+  bcraft6(v){const pp=typeof v==='string'?v.split('|'):[];if(pp.length!==2)return;const k=pp[0],L=/^[1-9]\d{0,2}$/.test(pp[1])?+pp[1]:-1;if(!bcOk6(k,L))return;const c=bcCost6(k,L);
+    if((S.items[c.mark]||0)<BCN6.mark||(S.items[c.ore]||0)<BCN6.ore||(S.items[c.beast]||0)<BCN6.beast||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}
+    addItem(c.mark,-BCN6.mark);addItem(c.ore,-BCN6.ore);addItem(c.beast,-BCN6.beast);S.gold-=c.g;const tw=BCW6.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=2;for(let i=0;i<6;i++){x-=BCW6[i];if(x<0){r=i;break}}if(r<2)r=2;
+    const g=genGear(k,L,r);if(slotsOfType(k).some(s=>SETSL.has(s))&&Math.random()<.2)g.set=pick(zoneSets(c.z));g.craft8=1;bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
   disSel(u){if(!confirmTap('dis'+u))return;ACT.dis(u)},
   lock(u){const g=gearBy(+u);if(!g)return;g.lock=!g.lock;save();if(MODAL)drawModal();else render()},
   dis(u){const g=gearBy(+u);if(!g||g.lock||Object.values(S.eq).includes(g.u))return;const [st,cr,z]=dismantle(g);toast(g.st?'已分解入門裝備（沒有材料）':`分解得到 ${ITEMS[matId(z,5)].n}×${st}${cr?'、魔晶×1':''}`);save();if(MODAL&&MODAL.k==='smith')drawModal();else{closeM();render()}},
@@ -407,7 +433,7 @@ newGame=function(name,cls,sex){_newGame6(name,cls,sex);S.gear=[];S.eq={main:null
   const J=jobEq(),ks=[['main',TYK[J.main]],['body','B_'+ARMK[J.armor]],['feet','F_'+ARMK[J.armor]]];if(!['空','占用'].includes(J.off))ks.push(['off',TYK[J.off]]);
   for(const [sl,k] of ks){const g=bagAdd(genGear(k,1,0));S.eq[sl]=g.u}const s=stats();S.hp=s.HP;S.mp=s.MP;save()};
 /* 星象台：每區首領掉的套裝 */
-MV.altar=function(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`<span class="subl" style="color:#c2410c">⚠ 本週惡夢首領特性【${t.n}】${t.d}</span>`}catch(e){}
+MV.altar=function(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`<span class="subl" style="color:#c2410c">⚠ 本週霧淵首領特性【${t.n}】${t.d}</span>`}catch(e){}
   const z=Math.min(9,i),ss=zoneSets(z).map(id=>SETX[id].n).join('、');return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`${tr}<span class="subl">◆ 首領裝備可能帶套裝：${ss}</span>`}</div>`}).join('');
   const ft=fortune(),FI=FORT[ft&&ft.k];
   return{t:'星象台',b:npcSay('npc_oracle','占星師',FI?`今天的星象是【${FI.n}】。${FI.say}`:'星辰不賣裝備，只告訴你去哪裡找。……要看看今天的星象嗎？')+`<div class="gsec"><b>今日星象</b>${FI?`<span class="subl">✦ ${FI.n}：${FI.d}（今天有效）</span>`:`<span class="sub">每天免費占卜一次，抽一個整天有效的祝福。</span><button class="btn pri" data-a="fortune">占卜今天的星象</button>`}</div>`+rows}};
