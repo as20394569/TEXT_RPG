@@ -230,33 +230,16 @@ async function authDailyCheck(){if(!AUTH.on||!onlOn('daily'))return;const day=ON
 {const _st=ACT.start;ACT.start=async function(){if(AUTH.mode!=='create')return _st.apply(this,arguments);const n=($('#nm').value||'').trim();if(!n){toast('請輸入冒險者名稱');return}
   const r=await onlApi('char/create',{cname:n,cls:NEWCLS,sex:NEWSEX},1);if(r.s!==200){toast(r.j.error==='bad name'?'名稱 1～8 字，只能用中文、英文、數字':onlMsg(r.j));return}
   AUTH.mode='';authAdopt(r.j,true);AUTH.st='ok';try{localStorage.setItem('ao_auth_on','1')}catch(e){}ACT.tab('quest');try{ACT.mainAccept()}catch(e){}authBar();setTimeout(authDailyCheck,2500)}}
-/* ---------- 交易所與信箱介面（線上頁籤） ---------- */
-const MK={list:null,mine:null,mail:null,sub:'buy',q:{r:'',sort:''}};
-function mkItem(g){try{return `<span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${esc(gearName(g))}</b><span class="sub">${RAR[g.r].n}・Lv.${g.lv}${g.p?`・+${g.p}`:''}</span></span>`}catch(e){return `<span class="grow">${esc(String(g&&g.id))}</span>`}}
-function mkView(){if(!AUTH.on)return '<p class="sub">交易所需要線上角色。</p>';const sub=MK.sub,T=[['buy','購買'],['sell','上架'],['mine','我的上架']];
-  let b=`<div class="row">${T.map(([k,n])=>`<button class="btn sm ${sub===k?'pri':''}" data-a="mkSub" data-v="${k}">${n}</button>`).join('')}<span class="grow"></span><b>${S.gold} G</b></div>`;
-  if(sub==='buy'){if(!MK.list){mkLoad();return b+'<p class="sub">讀取中…</p>'}
-    b+=`<div class="row"><select id="mkR" class="grow"><option value="">全部稀有度</option>${RAR.map((r,i)=>`<option value="${i}" ${String(MK.q.r)===String(i)?'selected':''}>${r.n} 以上</option>`).join('')}</select><button class="btn sm" data-a="mkFind" data-v="">新上架</button><button class="btn sm" data-a="mkFind" data-v="price">便宜</button></div>`;
-    b+=`<div class="list">${MK.list.map(m=>`<div class="item">${mkItem(m.item)}<span class="sub">${m.seller?esc(m.seller.name):''}</span><button class="btn sm pri" data-a="mkBuy" data-v="${m.id}|${m.price}">${m.price} G</button></div>`).join('')||'<p class="empty">目前沒有商品</p>'}</div>`}
-  else if(sub==='sell'){const eqd=Object.values(S.eq||{});const L=(S.gear||[]).filter(g=>!eqd.includes(g.u)&&!g.lock&&!g.bind);
-    b+=`<p class="sub">售出時扣 ${Math.round((ONL.cfg&&ONL.cfg.fee?ONL.cfg.fee.market:.05)*100)}% 手續費，貨款送到信箱。最多同時上架 10 件、3 天到期退回。</p><div class="row"><input id="mkP" class="grow" inputmode="numeric" maxlength="9" placeholder="價格（G）"></div>
-      <div class="list">${L.map(g=>`<div class="item">${mkItem(g)}<button class="btn sm" data-a="mkSell" data-v="${g.u}">上架</button></div>`).join('')||'<p class="empty">沒有可上架的裝備（穿戴中、鎖定、綁定不能上架）</p>'}</div>`}
-  else{if(!MK.mine){mkLoad('mine');return b+'<p class="sub">讀取中…</p>'}
-    b+=`<div class="list">${MK.mine.map(m=>`<div class="item">${mkItem(m.item)}<span class="sub">${{open:'上架中',sold:'已售出',cancel:'已下架',expired:'已到期'}[m.state]||m.state}</span><b>${m.price} G</b>${m.state==='open'?`<button class="btn sm" data-a="mkCancel" data-v="${m.id}">下架</button>`:''}</div>`).join('')||'<p class="empty">沒有上架紀錄</p>'}</div>`}
-  return b}
+/* ---------- 信箱介面（線上頁籤）。交易所已移到 market24.js（v24.0 冒險者交易所，入口在蜜可；待領取在交易所內，不經信箱） ---------- */
+const MK={mail:null};
+function mailItem(g){try{return `<span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${esc(gearName(g))}</b><span class="sub">${RAR[g.r].n}・Lv.${g.lv}${g.p?`・+${g.p}`:''}</span></span>`}catch(e){return `<span class="grow">${esc(String(g&&g.id))}</span>`}}
 function mailView(){if(!AUTH.on)return '<p class="sub">信箱需要線上角色。</p>';if(!MK.mail){mailLoad();return '<p class="sub">讀取中…</p>'}
-  return `<div class="list">${MK.mail.map(m=>`<div class="item">${m.item?mkItem(m.item):'<span class="grow"></span>'}<span class="sub">${esc(m.note||'')}</span>${m.gold?`<b>+${m.gold} G</b>`:''}</div>`).join('')||'<p class="empty">信箱是空的</p>'}</div>${MK.mail.length?'<button class="btn pri big" data-a="mailClaim">全部領取</button>':''}`}
-async function mkLoad(w){const r=await onlApi(w==='mine'?'market/mine':'market/list',w==='mine'?{}:{r:MK.q.r,sort:MK.q.sort});if(w==='mine')MK.mine=r.s===200?r.j.list:[];else MK.list=r.s===200?r.j.list:[];onlRedraw()}
+  return `<div class="list">${MK.mail.map(m=>`<div class="item">${m.item?mailItem(m.item):'<span class="grow"></span>'}<span class="sub">${esc(m.note||'')}</span>${m.gold?`<b>+${m.gold} G</b>`:''}</div>`).join('')||'<p class="empty">信箱是空的</p>'}</div>${MK.mail.length?'<button class="btn pri big" data-a="mailClaim">全部領取</button>':''}`}
 async function mailLoad(){const r=await onlApi('mail/list');MK.mail=r.s===200?r.j.list:[];onlRedraw()}
-const MKERR={'not enough gold':'金幣不足','sold out':'已經賣掉了','price changed':'價格已變動','equipped':'穿戴中不能上架','locked':'鎖定中不能上架','bound':'綁定裝備不能交易','too many listings':'上架數量已滿','bag full':'背包已滿','bad price':'價格不正確','self':'不能買自己的商品','empty':'沒有可領取的東西'};
-const mkMsg=j=>MKERR[(j&&j.error)||'']||onlMsg(j);
+const MAILERR={'bag full':'背包已滿','empty':'沒有可領取的東西'};
+const mailMsg=j=>MAILERR[(j&&j.error)||'']||onlMsg(j);
 Object.assign(ACT,{
-  mkSub(v){MK.sub=v;if(v==='buy')MK.list=null;if(v==='mine')MK.mine=null;drawModal()},
-  mkFind(v){const s=document.querySelector('#mkR');MK.q={r:s?s.value:'',sort:v||''};MK.list=null;drawModal()},
-  async mkBuy(v){const [id,p]=String(v).split('|');if(!confirmTap('mk'+id))return;const r=await authMutate('market/buy',{id:+id,price:+p});toast(r.s===200?'購買完成，裝備已放進背包':mkMsg(r.j));MK.list=null;drawModal()},
-  async mkSell(u){const i=document.querySelector('#mkP');const p=Math.floor(+(i&&i.value||0));if(!(p>=1)){toast('請先輸入價格');return}if(!confirmTap('ms'+u))return;const r=await authMutate('market/sell',{u:+u,price:p});toast(r.s===200?'已上架':mkMsg(r.j));MK.mine=null;drawModal()},
-  async mkCancel(id){if(!confirmTap('mc'+id))return;const r=await onlApi('market/cancel',{id:+id},1);toast(r.s===200?'已下架，裝備會送到信箱':mkMsg(r.j));MK.mine=null;MK.mail=null;drawModal()},
-  async mailClaim(){const r=await authMutate('mail/claim');toast(r.s===200?`已領取 ${r.j.n} 封`:mkMsg(r.j));MK.mail=null;drawModal()}
+  async mailClaim(){const r=await authMutate('mail/claim');toast(r.s===200?`已領取 ${r.j.n} 封`:mailMsg(r.j));MK.mail=null;drawModal()}
 });
 if(!AUTH.worker){setInterval(()=>{if(!AUTH.mon||!AUTH.on||AUTH.inL)return;const f=authFp();if(AUTH.fp&&f!==AUTH.fp){const a=AUTH.fp,b=f;let i=0;while(i<a.length&&a[i]===b[i])i++;(AUTH.monHits=AUTH.monHits||[]).push({at:Date.now(),ctx:a.slice(Math.max(0,i-120),i+60),now:b.slice(Math.max(0,i-120),i+60),stack:AUTH.lastNat||''})}AUTH.fp=f},150);setInterval(authTick,1000);window.addEventListener('pagehide',()=>authStore());
   try{if(localStorage.getItem('ao_auth_on')==='1'){AUTH.st='boot';setTimeout(authBar,50)}}catch(e){}}

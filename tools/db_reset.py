@@ -43,6 +43,7 @@ KEEP = {   # 表名: 原因
     'acct_show': '帳號展示稱號',
     'acct_cos': '帳號外觀（含補償）',
     'acct_cos_sel': '帳號選用外觀',
+    'mk_admin': '交易所管理稽核（強制下架／暫停／標記的管理歷史；掛單編號 AUTOINCREMENT 不回捲，重置後不會指到新掛單）',
 }
 RESET = {
     'chars': '線上角色（等級、金幣、背包、進度）',
@@ -50,7 +51,10 @@ RESET = {
     'item_log': '裝備流向紀錄',
     'ledger': '金幣帳本',
     'mail': '信箱（未領取的金幣／裝備，不清會讓舊資產回流）',
-    'market': '交易所掛單與託管裝備',
+    'market': '舊交易所掛單與託管裝備（v24 起程式已移除，表保留）',
+    'mk_listings': 'v24 交易所掛單與託管商品（角色清除後託管的裝備／物品不可留存，否則舊資產回流）',
+    'mk_pending': 'v24 交易所待領取（未領的金幣／裝備／物品，不清會讓舊資產回流）',
+    'mk_log': 'v24 交易所玩家交易紀錄（依附舊角色）',
     'daily': '每日登入獎勵紀錄（連續天數重算）',
     'legacy': '舊雲端存檔快照（不清可能被日後補償或匯入流程引用）',
     'batches': '操作批次去重紀錄（依附舊角色版本）',
@@ -66,9 +70,24 @@ RESET = {
     'gapps': '公會申請（隨公會解散）',
     'events': '即時事件佇列（舊角色／公會事件）；AUTOINCREMENT 序號保留不回捲',
 }
-ORDER = ['gapps', 'gmembers', 'guilds', 'market', 'mail', 'item_log', 'items', 'ledger', 'daily', 'legacy', 'batches',
+ORDER = ['gapps', 'gmembers', 'guilds', 'mk_pending', 'mk_log', 'mk_listings', 'market', 'mail', 'item_log', 'items', 'ledger', 'daily', 'legacy', 'batches',
          'play_runs', 'play_done', 'mismatch', 'idem', 'rank', 'stats', 'xfer', 'events', 'chars']
 TITLE, COS = 'pioneer', 'azure'
+# v24 交易所的保護觸發器：平時禁止刪除 open 掛單／未領取的待領取列。重置是唯一合法的整表清除，
+# 在同一個交易內暫時移除、清除後依原 SQL 重建（失敗則整個交易回滾，觸發器仍在）。
+MK_GUARDS = ('tg_mkl_nodel', 'tg_mkp_nodel')
+
+
+def guards_off(c):
+    sqls = [r[0] for r in c.execute("SELECT sql FROM sqlite_master WHERE type='trigger' AND name IN (%s) ORDER BY name" % ','.join('?' * len(MK_GUARDS)), MK_GUARDS)]
+    for n in MK_GUARDS:
+        c.execute('DROP TRIGGER IF EXISTS "%s"' % n)
+    return sqls
+
+
+def guards_on(c, sqls):
+    for s in sqls:
+        c.execute(s)
 
 
 def dbpath(args):
@@ -225,9 +244,11 @@ def cmd_apply(p, args):
             print('    acct_early 已存在（前次重置），不擴充名單')
         print('3/5 清除進度資料')
         have = tables(c); cleared = {}
+        guards = guards_off(c)
         for t in ORDER:
             if t in have:
                 cleared[t] = c.execute(f'DELETE FROM "{t}"').rowcount
+        guards_on(c, guards)
         cleared['accounts.data'] = c.execute("UPDATE accounts SET data=NULL, lv=1 WHERE data IS NOT NULL OR lv<>1").rowcount
         if logout:
             cleared['sessions'] = c.execute('DELETE FROM sessions').rowcount
@@ -310,11 +331,14 @@ def cmd_verify(p, args):
     info = c.execute("SELECT v FROM meta WHERE k='reset_info'").fetchone()
     if info:
         B = json.loads(info[0]).get('before', {})
-        for t in ('accounts', 'google_accounts', 'rel', 'feedback', 'reports', 'messages', 'settle'):
+        for t in ('accounts', 'google_accounts', 'rel', 'feedback', 'reports', 'messages', 'settle', 'mk_admin'):
             if t in B and cnt(c, t) != B[t]:
                 bad.append(f'{t} {B[t]}->{cnt(c, t)}')
         if 'accounts' in B and B['accounts'] > E and json.loads(info[0]).get('epoch') == 1:
             bad.append('acct_early<accounts')
+    if 'mk_listings' in tables(c):
+        tg = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
+        bad += ['missing trigger ' + n for n in MK_GUARDS if n not in tg]
     print('verify', 'ok' if not bad else 'issues: ' + '; '.join(bad))
     return 0 if not bad else 4
 

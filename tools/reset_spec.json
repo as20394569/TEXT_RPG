@@ -85,6 +85,10 @@
   {
    "table": "acct_cos_sel",
    "reason": "帳號選用外觀"
+  },
+  {
+   "table": "mk_admin",
+   "reason": "交易所管理稽核（強制下架／暫停／標記的管理歷史；掛單編號 AUTOINCREMENT 不回捲，重置後不會指到新掛單）"
   }
  ],
  "reset": [
@@ -110,7 +114,19 @@
   },
   {
    "table": "market",
-   "reason": "交易所掛單與託管裝備"
+   "reason": "舊交易所掛單與託管裝備（v24 起程式已移除，表保留）"
+  },
+  {
+   "table": "mk_listings",
+   "reason": "v24 交易所掛單與託管商品（角色清除後託管的裝備／物品不可留存，否則舊資產回流）"
+  },
+  {
+   "table": "mk_pending",
+   "reason": "v24 交易所待領取（未領的金幣／裝備／物品，不清會讓舊資產回流）"
+  },
+  {
+   "table": "mk_log",
+   "reason": "v24 交易所玩家交易紀錄（依附舊角色）"
   },
   {
    "table": "daily",
@@ -209,7 +225,7 @@
    "handling": "清空"
   },
   {
-   "path": "mail／market 未領取資產",
+   "path": "mail／market／mk_listings／mk_pending 未領取資產與託管商品",
    "handling": "清空"
   },
   {
@@ -224,5 +240,12 @@
    "path": "舊 JSON 再匯入（migrate_json）",
    "handling": "保留 meta.migrated 旗標；重置後不可執行 db_admin.py migrate"
   }
- ]
+ ],
+ "market_guards": {
+  "triggers": [
+   "tg_mkl_nodel",
+   "tg_mkp_nodel"
+  ],
+  "handling": "平時禁止刪除 open 掛單／未領取待領取列；apply 在同一交易內暫時移除、清除後依原 SQL 重建，verify 檢查觸發器仍存在"
+ }
 }

@@ -55,22 +55,27 @@ try:
     st = A.st(); c1, j1 = post('/api/daily/claim', A.b(base=st['ver'])); st2 = A.st(); c2, j2 = post('/api/daily/claim', A.b(base=st2['ver']))
     ok('每日獎勵：伺服器發放一次', c1 == 200 and st2['gold'] - st['gold'] == j1.get('reward'), (c1, st['gold'], st2['gold'], j1.get('reward')))
     ok('每日獎勵：同日重複領取拒絕', c2 == 409 and j2.get('error') == 'claimed', (c2, j2.get('error')))
-    # 交易所：B 卸下一件後上架
+    # 交易所（v24 冒險者交易所：/api/market/*，託管＋待領取；完整測試在 tests/market24_test.py）
+    B.fix(lv=20, gold=100); A.fix(lv=20, gold=500)
+    mk = lambda x, api, **k: post('/api/market/' + api, x.b(base=x.st()['ver'], rid='econ-%s-%d' % (api, len(R)), **k))
     SB = json.loads(B.st()['S']); sl = [k for k, v in SB['eq'].items() if v][0]; ueq = SB['eq'][sl]
-    stb = B.st(); c, j = post('/api/market/sell', B.b(base=stb['ver'], u=ueq, price=60)); ok('穿戴中的裝備不能上架', c == 409 and j.get('error') == 'equipped', (c, j.get('error')))
+    c, j = mk(B, 'sell', kind='gear', u=ueq, unit=60); ok('穿戴中的裝備不能上架', c == 409 and j.get('error') == 'equipped', (c, j.get('error')))
     eq = dict(SB['eq']); eq[sl] = None; B.fix(eq=eq); c, j = 200, {}          # 測試資料：直接卸下（交易所驗證的是上架／購買，不是卸裝操作）
     SB = json.loads(B.st()['S']); free = [g for g in SB['gear'] if g['u'] not in set(v for v in SB['eq'].values() if v)]
     ok('測試資料：有可上架的裝備', c == 200 and free, (c, j.get('error'), len(free)))
-    u = free[0]['u']; stb = B.st(); c, j = post('/api/market/sell', B.b(base=stb['ver'], u=u, price=60))
-    lst = q("SELECT * FROM market WHERE seller=? AND state='open'", (B.aid,))
-    ok('上架：裝備移至交易所託管', c == 200 and len(lst) == 1 and all(g['u'] != u for g in json.loads(B.st()['S'])['gear']), (c, j.get('error')))
-    A.fix(gold=500); sta = A.st(); c, j = post('/api/market/buy', A.b(base=sta['ver'], id=lst[0]['id'], price=60)); sta2 = A.st()
+    u = free[0]['u']; gb0 = B.st()['gold']; c, j = mk(B, 'sell', kind='gear', u=u, unit=60)
+    lst = q("SELECT * FROM mk_listings WHERE seller=? AND state='open'", (B.aid,))
+    ok('上架：裝備移至交易所託管（扣上架費 1）', c == 200 and len(lst) == 1 and all(g['u'] != u for g in json.loads(B.st()['S'])['gear']) and B.st()['gold'] == gb0 - 1
+       and q('SELECT state FROM items WHERE gid=?', (lst[0]['gid'],))[0]['state'] == 'market', (c, j.get('error')))
+    sta = A.st(); c, j = mk(A, 'buy', id=lst[0]['id'], total=60, ver=1); sta2 = A.st()
+    cc, jc = mk(A, 'claim', ids='all'); sta3 = A.st()
     own = q('SELECT acc_id,state FROM items WHERE gid=?', (lst[0]['gid'],))
-    ok('購買：扣款 60、裝備歸買家', c == 200 and sta2['gold'] == sta['gold'] - 60 and own and own[0]['acc_id'] == A.aid and own[0]['state'] == 'own', (c, j.get('error'), sta['gold'], sta2['gold'], own))
-    c2, j2 = post('/api/market/buy', A.b(base=sta2['ver'], id=lst[0]['id'], price=60)); ok('重複購買拒絕且不再扣款', c2 != 200 and A.st()['gold'] == sta2['gold'], (c2, j2.get('error')))
-    stb = B.st(); g0 = stb['gold']; c, j = post('/api/mail/claim', B.b(base=stb['ver'])); g1 = B.st()['gold']
-    ok('信箱領取貨款（扣 5% 手續費）', c == 200 and g1 == g0 + 57, (c, g0, g1))
-    stb = B.st(); c, j = post('/api/mail/claim', B.b(base=stb['ver'])); ok('信箱重複領取不再入帳', B.st()['gold'] == g1, (c, j.get('error')))
+    ok('購買：扣款 60、領取後裝備歸買家', c == 200 and cc == 200 and sta2['gold'] == sta['gold'] - 60 and sta3['gold'] == sta2['gold'] and own and own[0]['acc_id'] == A.aid and own[0]['state'] == 'own', (c, j.get('error'), cc, jc.get('error'), sta['gold'], sta2['gold'], own))
+    c2, j2 = mk(A, 'buy', id=lst[0]['id'], total=60, ver=1); ok('重複購買拒絕且不再扣款', c2 == 409 and j2.get('error') == 'sold out' and A.st()['gold'] == sta3['gold'], (c2, j2.get('error')))
+    g0 = B.st()['gold']; c, j = mk(B, 'claim', ids='all'); g1 = B.st()['gold']
+    ok('待領取領取貨款（扣 5% 成交稅）', c == 200 and g1 == g0 + 57, (c, g0, g1))
+    c, j = mk(B, 'claim', ids='all'); ok('重複領取不再入帳', c == 404 and B.st()['gold'] == g1, (c, j.get('error')))
+    stb = B.st(); c, j = post('/api/mail/claim', B.b(base=stb['ver'])); ok('舊信箱領取端點仍在、不會憑空入帳', c != 500 and B.st()['gold'] == g1, (c, j.get('error')))
     # 公會費
     B.fix(lv=20, gold=1000); stb = B.st(); c, j = post('/api/guild/create', B.b(gname='霧之盾', base=stb['ver'])); ok('公會費：金幣不足拒絕', c == 409 and j.get('error') == 'not enough gold', (c, j.get('error')))
     B.fix(gold=5000); stb = B.st(); c, j = post('/api/guild/create', B.b(gname='霧之盾', base=stb['ver'])); ok('公會費：扣 3000 並建立', c == 200 and (j.get('char') or {}).get('gold') == 2000, (c, j.get('error'), (j.get('char') or {}).get('gold')))
@@ -82,9 +87,9 @@ try:
     c, j = post('/api/play/start', C.b(base=stc['ver'], act=['startRun', '0', 0])); ok('開始伺服器權威探索', c == 200 and j.get('run'), (c, j.get('error')))
     C.fix(gold=5000, lv=20)
     stc = C.st(); res = {}
-    for path, body in [('/api/daily/claim', {}), ('/api/mail/claim', {}), ('/api/guild/create', {'gname': '探索公會'}), ('/api/market/buy', {'id': 1, 'price': 60})]:
+    for path, body in [('/api/daily/claim', {}), ('/api/mail/claim', {}), ('/api/guild/create', {'gname': '探索公會'}), ('/api/market/buy', {'id': 1, 'total': 60, 'ver': 1, 'rid': 'econ-run-buy'})]:
         cc, jj = post(path, C.b(base=stc['ver'], **body)); res[path] = (cc, jj.get('error'))
-    ok('探索中：每日／信箱／公會費／交易所購買皆拒絕', all(v[0] != 200 for v in res.values()) and res['/api/daily/claim'][1] == 'in run' and res['/api/guild/create'][1] == 'in run' and C.st()['gold'] == stc['gold'], res)
+    ok('探索中：每日／信箱／公會費／交易所購買皆拒絕', all(v[0] != 200 for v in res.values()) and res['/api/daily/claim'][1] == 'in run' and res['/api/guild/create'][1] == 'in run' and res['/api/market/buy'] == (409, 'in run') and C.st()['gold'] == stc['gold'], res)
     print('%d/%d' % (sum(R), len(R)))
 finally:
     P.terminate(); shutil.rmtree(tmp, ignore_errors=True)

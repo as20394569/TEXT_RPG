@@ -18,6 +18,7 @@ GET|POST /api/acct/cos   {owned, sel}            帳號外觀（GET 用標頭 X-
 POST /api/acct/cos/sel {cid|null}                切換外觀（必須已持有）；發放只能用伺服器工具 tools/db_admin.py cos-grant，沒有發放 API
 POST /api/acct/titles (GET 亦可)                 帳號永久稱號收藏 {owned:[tid], show}
 POST /api/acct/title/show {tid|null}              顯示稱號（必須已擁有）；排行榜 /api/top 與聊天訊息帶 ttl
+POST /api/market/search|mine|sell|cancel|buy|pending|claim|log   v24 冒險者交易所（託管＋待領取；search／sell／buy 受 flags.market 控制）
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
 import json, os, re, sys, threading, time, sqlite3, hashlib, hmac, base64
@@ -175,6 +176,9 @@ def init_db():
     c.executescript(SCHEMA)
     c.executescript(SCHEMA2)
     c.executescript(SCHEMA3)
+    c.executescript(SCHEMA4)                                            # v24 交易所：只新增表／索引／觸發器，不動既有資料
+    with tx() as c2:
+        market_legacy_migrate(c2)                                       # 舊交易所殘留的 open 掛單退回賣家信箱（可重複執行）
     cols = {r['name'] for r in c.execute('PRAGMA table_info(chars)')}
     for col in ('sess_ts',):
         if col not in cols:
@@ -739,7 +743,10 @@ class H(BaseHTTPRequestHandler):
         try:
             if u.path == '/api/config':
                 return self.reply(200, {'ok': True, 'ver': VER, 'time': now_ms(), 'day': tw_day(), 'flags': flags(), 'gv': SIM.ver, 'sim': SIM.ok,
-                                        'fee': {'guild': GFEE, 'market': MFEE, 'list': MLIST, 'days': MDAYS}, 'gcid': google_cid() or None})
+                                        'fee': {'guild': GFEE, 'market': MK_TAX, 'list': MK_MAX, 'days': MK_HOURS // 24},
+                                        'market': {'lv': MK_LV, 'max': MK_MAX, 'hours': MK_HOURS, 'listFee': MK_FEE, 'tax': MK_TAX, 'minTotal': MK_MIN_TOTAL, 'maxQty': MK_MAX_QTY,
+                                                   'maxUnit': MK_MAX_UNIT, 'maxTotal': MK_MAX_TOTAL, 'page': MK_PAGE, 'bag': MK_BAG},
+                                        'gcid': google_cid() or None})
             if u.path == '/api/top':
                 if not flags().get('rank'):
                     return self.reply(200, [])
@@ -1037,8 +1044,6 @@ RAW = os.environ.get('RANK_RAW') or 'https://raw.githubusercontent.com/as2039456
 NODE = os.environ.get('RANK_NODE') or shutil.which('node') or r'C:\Program Files\nodejs\node.exe'
 NWORK = int(os.environ.get('RANK_WORKERS', '2'))
 GFEE = 3000                      # 公會建立費用（金幣）
-MFEE = 0.05                      # 交易所手續費 5%（賣出時從售價扣除，金幣回收）
-MLIST, MDAYS = 10, 3             # 每人同時上架 10 件、3 天到期
 LOG_MAX, ENT_MAX = 2_000_000, 80_000
 SCHEMA2 = """
 CREATE TABLE IF NOT EXISTS chars(acc_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, S TEXT NOT NULL, ui TEXT, rng TEXT, tseq INTEGER,
@@ -1672,61 +1677,603 @@ def gid_of(c, aid, u):
     r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
     need(r, 404, 'no item'); return r['gid']
 
-def m_pub(r):
-    return {'id': r['id'], 'item': json.loads(r['item']), 'price': r['price'], 'expires': r['expires'], 'seller': pub(acc_by_id(db(), r['seller'])) if r['seller'] else None, 'state': r['state']}
-def f_market(c, me, d, act):
-    aid = me['id']
-    if act == 'list':
-        q = []; a = []
-        if d.get('code'):
-            q.append('code LIKE ?'); a.append(re.sub(r'[^A-Za-z0-9_]', '', str(d['code']))[:16].upper() + '%')
-        if d.get('r') not in (None, ''):
-            q.append('r>=?'); a.append(int(d['r']))
-        if d.get('lv'):
-            q.append('lv BETWEEN ? AND ?'); a += [int(d['lv']) - 5, int(d['lv']) + 5]
-        page = max(0, int(d.get('page') or 0))
-        rows = c.execute("SELECT * FROM market WHERE state='open' AND expires>? %s ORDER BY %s LIMIT 30 OFFSET ?" % (''.join(' AND ' + x for x in q), 'price' if d.get('sort') == 'price' else 'id DESC'),
-                         [now_ms()] + a + [page * 30]).fetchall()
-        return 200, {'list': [m_pub(r) for r in rows]}
-    if act == 'mine':
-        rows = c.execute("SELECT * FROM market WHERE seller=? AND (state='open' OR closed>?) ORDER BY id DESC LIMIT 40", (aid, now_ms() - 7 * 86400000)).fetchall()
-        return 200, {'list': [m_pub(r) for r in rows]}
-    if act == 'sell':
-        price = int(d.get('price') or 0); need(1 <= price <= 99_999_999, 400, 'bad price')
-        need(c.execute("SELECT COUNT(*) n FROM market WHERE seller=? AND state='open'", (aid,)).fetchone()['n'] < MLIST, 409, 'too many listings')
-        u = int(d.get('u') or 0); box = {}
+# ================= v24.0 冒險者交易所（market24）=================
+# 唯一的一套交易所：掛單 mk_listings、待領取 mk_pending、紀錄 mk_log、管理稽核 mk_admin。
+# ・託管：裝備＝掛單內保存完整物件＋items.state='market'（同一個 gid）；物品＝掛單的 code／qty（已從賣家存檔扣除）
+# ・成交、下架、到期、強制下架一律只寫入 mk_pending（待領取），不直接改任何人的存檔；只有 market/claim 經 char_mutate 把資產放進領取者的存檔
+# ・狀態只能從 open 轉出一次：UPDATE … WHERE id=? AND state='open' 並檢查 rowcount；資料庫另有觸發器與唯一索引擋下重複成交／重複退回／重複領取
+# ・所有資產操作都在 run_econ 開的同一個 tx() 內，任何失敗整筆回滾（含買家扣款）
+# 舊交易所（market 表＋信箱寄送）已移除程式；market 表保留不刪，殘留的 open 掛單在 init_db 時退回賣家信箱（正式庫為 0 筆）。
+MK_LV, MK_MAX, MK_HOURS = 15, 10, 72
+MK_FEE, MK_TAX = 0.01, 0.05                                          # 僅供 /api/config 顯示；實際計算用整數（mk_fee／mk_tax）
+MK_MIN_TOTAL, MK_MAX_UNIT, MK_MAX_TOTAL, MK_MAX_QTY = 10, 99_999_999, 999_999_999, 999
+MK_PAGE = 20
+MK_BAG = 100                                                         # 背包裝備上限（與遊戲 bagAdd 相同）；滿了留在待領取
+MK_STACK = 999_999                                                   # 單一物品持有上限（遊戲本身沒有上限，這裡只是安全界線）
+MK_GOLD_MAX = 9_007_199_254_740_991                                  # JS 安全整數
+MK_NORL = os.environ.get('RANK_TEST_MK_NORL') == '1'                 # 只供測試：關閉交易所限流（併發測試用）
+# 下列三張表由正式遊戲資料產生（jsdom 載入 index.html＋v6data.js＋v6_gear.js 後傾印 ITEMS、V6.EQ、canUseType；同一份清單在 WHITELIST.json）
+# 物品分類規則：gem／gem6→gem；use→use（HP／MP 藥水、淨化劑、守護藥）；mat→mat（強化石、魔晶、怪物素材、礦石、草藥、食材）
+# 排除：tok（活動徽章）、dust（洗練用星塵）、MATzz6（首領印記）、mark6（終局印記）；遊戲日後新增的 code 沒加進表內之前一律不可交易
+MK_TYPES = {   # 22 類裝備：k → (名稱表[每 10 級一個], cat)；來源 V6.EQ（slot→cat：主手/副手=weapon、項鍊/戒指=acc、頭/身/腳=armor）
+    'H_HEAVY': (["舊頭盔", "銅頭盔", "鐵頭盔", "鋼頭盔", "精鋼頭盔", "銀鋼頭盔", "黑鐵頭盔", "合金頭盔", "秘銀頭盔", "龍鋼頭盔"], 'armor'),
+    'B_HEAVY': (["舊鎧甲", "銅鎧甲", "鐵鎧甲", "鋼鎧甲", "精鋼鎧甲", "銀鋼鎧甲", "黑鐵鎧甲", "合金鎧甲", "秘銀鎧甲", "龍鋼鎧甲"], 'armor'),
+    'F_HEAVY': (["舊戰靴", "銅戰靴", "鐵戰靴", "鋼戰靴", "精鋼戰靴", "銀鋼戰靴", "黑鐵戰靴", "合金戰靴", "秘銀戰靴", "龍鋼戰靴"], 'armor'),
+    'H_LIGHT': (["舊皮帽", "粗製皮帽", "硬皮皮帽", "厚皮皮帽", "獸皮皮帽", "強化皮帽", "黑皮皮帽", "龍皮皮帽", "精製皮帽", "重製皮帽"], 'armor'),
+    'B_LIGHT': (["舊皮甲", "粗製皮甲", "硬皮皮甲", "厚皮皮甲", "獸皮皮甲", "強化皮甲", "黑皮皮甲", "龍皮皮甲", "精製皮甲", "重製皮甲"], 'armor'),
+    'F_LIGHT': (["舊皮靴", "粗製皮靴", "硬皮皮靴", "厚皮皮靴", "獸皮皮靴", "強化皮靴", "黑皮皮靴", "龍皮皮靴", "精製皮靴", "重製皮靴"], 'armor'),
+    'H_CLOTH': (["舊布帽", "粗布布帽", "棉布布帽", "麻布布帽", "絲布布帽", "精織布帽", "魔紋布帽", "銀絲布帽", "魔絲布帽", "高級布帽"], 'armor'),
+    'B_CLOTH': (["舊法袍", "粗布法袍", "棉布法袍", "麻布法袍", "絲布法袍", "精織法袍", "魔紋法袍", "銀絲法袍", "魔絲法袍", "高級法袍"], 'armor'),
+    'F_CLOTH': (["舊布靴", "粗布布靴", "棉布布靴", "麻布布靴", "絲布布靴", "精織布靴", "魔紋布靴", "銀絲布靴", "魔絲布靴", "高級布靴"], 'armor'),
+    'SWORD': (["舊長劍", "銅長劍", "鐵長劍", "鋼長劍", "精鋼長劍", "銀鋼長劍", "黑鐵長劍", "合金長劍", "秘銀長劍", "龍鋼長劍"], 'weapon'),
+    'GREATSWORD': (["舊巨劍", "銅巨劍", "鐵巨劍", "鋼巨劍", "精鋼巨劍", "銀鋼巨劍", "黑鐵巨劍", "合金巨劍", "秘銀巨劍", "龍鋼巨劍"], 'weapon'),
+    'AXE': (["舊戰斧", "銅戰斧", "鐵戰斧", "鋼戰斧", "精鋼戰斧", "銀鋼戰斧", "黑鐵戰斧", "合金戰斧", "秘銀戰斧", "龍鋼戰斧"], 'weapon'),
+    'DAGGER': (["舊匕首", "銅匕首", "鐵匕首", "鋼匕首", "精鋼匕首", "銀鋼匕首", "黑鐵匕首", "合金匕首", "秘銀匕首", "龍鋼匕首"], 'weapon'),
+    'BOW': (["木長弓", "橡木長弓", "鐵木長弓", "水晶長弓", "銀長弓", "魔晶長弓", "黑木長弓", "秘銀長弓", "龍骨長弓", "精製長弓"], 'weapon'),
+    'STAFF': (["木法杖", "橡木法杖", "鐵木法杖", "水晶法杖", "銀法杖", "魔晶法杖", "黑木法杖", "秘銀法杖", "龍骨法杖", "精製法杖"], 'weapon'),
+    'WAND': (["木短杖", "橡木短杖", "鐵木短杖", "水晶短杖", "銀短杖", "魔晶短杖", "黑木短杖", "秘銀短杖", "龍骨短杖", "精製短杖"], 'weapon'),
+    'BOOK': (["木魔法書", "橡木魔法書", "鐵木魔法書", "水晶魔法書", "銀魔法書", "魔晶魔法書", "黑木魔法書", "秘銀魔法書", "龍骨魔法書", "精製魔法書"], 'weapon'),
+    'HOLY': (["木聖杖", "橡木聖杖", "鐵木聖杖", "水晶聖杖", "銀聖杖", "魔晶聖杖", "黑木聖杖", "秘銀聖杖", "龍骨聖杖", "精製聖杖"], 'weapon'),
+    'MACE': (["舊戰錘", "銅戰錘", "鐵戰錘", "鋼戰錘", "精鋼戰錘", "銀鋼戰錘", "黑鐵戰錘", "合金戰錘", "秘銀戰錘", "龍鋼戰錘"], 'weapon'),
+    'SHIELD': (["舊盾牌", "銅盾牌", "鐵盾牌", "鋼盾牌", "精鋼盾牌", "銀鋼盾牌", "黑鐵盾牌", "合金盾牌", "秘銀盾牌", "龍鋼盾牌"], 'weapon'),
+    'NECK': (["銅項鍊", "鐵項鍊", "銀項鍊", "金項鍊", "水晶項鍊", "白銀項鍊", "黑曜石項鍊", "翡翠項鍊", "秘銀項鍊", "鑽石項鍊"], 'acc'),
+    'RING': (["銅戒指", "鐵戒指", "銀戒指", "金戒指", "水晶戒指", "白銀戒指", "黑曜石戒指", "翡翠戒指", "秘銀戒指", "鑽石戒指"], 'acc'),
+}
+MK_JOBS = {    # 職業（S.adv 優先，其次 S.cls）→ 可穿戴的裝備類別；來源 v6_gear.js canUseType（V6.JOBEQ＋MAINALT／OFFALT）
+    'swordsman': ["H_HEAVY", "B_HEAVY", "F_HEAVY", "SWORD", "GREATSWORD", "SHIELD", "NECK", "RING"],
+    'mage': ["H_CLOTH", "B_CLOTH", "F_CLOTH", "STAFF", "NECK", "RING"],
+    'ranger': ["H_LIGHT", "B_LIGHT", "F_LIGHT", "BOW", "NECK", "RING"],
+    'cleric': ["H_CLOTH", "B_CLOTH", "F_CLOTH", "HOLY", "NECK", "RING"],
+    'dual': ["H_LIGHT", "B_LIGHT", "F_LIGHT", "SWORD", "NECK", "RING"],
+    'knight': ["H_HEAVY", "B_HEAVY", "F_HEAVY", "SWORD", "SHIELD", "NECK", "RING"],
+    'berserker': ["H_HEAVY", "B_HEAVY", "F_HEAVY", "GREATSWORD", "AXE", "NECK", "RING"],
+    'archmage': ["H_CLOTH", "B_CLOTH", "F_CLOTH", "STAFF", "NECK", "RING"],
+    'warlock': ["H_CLOTH", "B_CLOTH", "F_CLOTH", "WAND", "BOOK", "NECK", "RING"],
+    'sniper': ["H_LIGHT", "B_LIGHT", "F_LIGHT", "BOW", "NECK", "RING"],
+    'assassin': ["H_LIGHT", "B_LIGHT", "F_LIGHT", "DAGGER", "NECK", "RING"],
+    'bishop': ["H_CLOTH", "B_CLOTH", "F_CLOTH", "HOLY", "NECK", "RING"],
+    'templar': ["H_HEAVY", "B_HEAVY", "F_HEAVY", "MACE", "SHIELD", "NECK", "RING"],
+}
+MK_ITEMS = {   # 可交易物品白名單 code → (名稱, cat)；不在表內一律拒絕
+    'pot': ("治療藥水", 'use'), 'pot2': ("高級治療藥水", 'use'), 'pot3': ("特級治療藥水", 'use'), 'eth': ("魔力藥水", 'use'),
+    'eth2': ("高級魔力藥水", 'use'), 'stone': ("強化石", 'mat'), 'gem_r': ("紅玉", 'gem'), 'gem_b': ("藍玉", 'gem'),
+    'gem_g': ("翠玉", 'gem'), 'gem_y': ("黃玉", 'gem'), 'gem_w': ("月石", 'gem'), 'm_gel': ("史萊姆凝膠", 'mat'),
+    'm_fang': ("黑狼之牙", 'mat'), 'm_ore': ("魔像礦石", 'mat'), 'm_ice': ("永凍冰晶", 'mat'), 'm_dark': ("蝕霧碎片", 'mat'),
+    'm_gear': ("雷擊齒輪", 'mat'), 'm_page': ("泡水的檔案頁", 'mat'), 'MAT011': ("草原礦石", 'mat'), 'MAT012': ("草原草藥", 'mat'),
+    'MAT013': ("草原魔晶", 'mat'), 'MAT014': ("草原獸材", 'mat'), 'MAT015': ("草原強化石", 'mat'), 'MAT021': ("森林礦石", 'mat'),
+    'MAT022': ("森林草藥", 'mat'), 'MAT023': ("森林魔晶", 'mat'), 'MAT024': ("森林獸材", 'mat'), 'MAT025': ("森林強化石", 'mat'),
+    'MAT031': ("岩石峽谷礦石", 'mat'), 'MAT032': ("岩石峽谷草藥", 'mat'), 'MAT033': ("岩石峽谷魔晶", 'mat'), 'MAT034': ("岩石峽谷獸材", 'mat'),
+    'MAT035': ("岩石峽谷強化石", 'mat'), 'MAT041': ("沼澤礦石", 'mat'), 'MAT042': ("沼澤草藥", 'mat'), 'MAT043': ("沼澤魔晶", 'mat'),
+    'MAT044': ("沼澤獸材", 'mat'), 'MAT045': ("沼澤強化石", 'mat'), 'MAT051': ("雪山礦石", 'mat'), 'MAT052': ("雪山草藥", 'mat'),
+    'MAT053': ("雪山魔晶", 'mat'), 'MAT054': ("雪山獸材", 'mat'), 'MAT055': ("雪山強化石", 'mat'), 'MAT061': ("荒原礦石", 'mat'),
+    'MAT062': ("荒原草藥", 'mat'), 'MAT063': ("荒原魔晶", 'mat'), 'MAT064': ("荒原獸材", 'mat'), 'MAT065': ("荒原強化石", 'mat'),
+    'MAT071': ("古代遺跡礦石", 'mat'), 'MAT072': ("古代遺跡草藥", 'mat'), 'MAT073': ("古代遺跡魔晶", 'mat'), 'MAT074': ("古代遺跡獸材", 'mat'),
+    'MAT075': ("古代遺跡強化石", 'mat'), 'MAT081': ("龍之山谷礦石", 'mat'), 'MAT082': ("龍之山谷草藥", 'mat'), 'MAT083': ("龍之山谷魔晶", 'mat'),
+    'MAT084': ("龍之山谷獸材", 'mat'), 'MAT085': ("龍之山谷強化石", 'mat'), 'MAT091': ("地下裂谷礦石", 'mat'), 'MAT092': ("地下裂谷草藥", 'mat'),
+    'MAT093': ("地下裂谷魔晶", 'mat'), 'MAT094': ("地下裂谷獸材", 'mat'), 'MAT095': ("地下裂谷強化石", 'mat'), 'MAT101': ("古城礦石", 'mat'),
+    'MAT102': ("古城草藥", 'mat'), 'MAT103': ("古城魔晶", 'mat'), 'MAT104': ("古城獸材", 'mat'), 'MAT105': ("古城強化石", 'mat'),
+    'IT011': ("草原生命藥", 'use'), 'IT012': ("草原魔力藥", 'use'), 'IT013': ("草原淨化劑", 'use'), 'IT014': ("草原守護藥", 'use'),
+    'IT021': ("森林生命藥", 'use'), 'IT022': ("森林魔力藥", 'use'), 'IT023': ("森林淨化劑", 'use'), 'IT024': ("森林守護藥", 'use'),
+    'IT031': ("岩石峽谷生命藥", 'use'), 'IT032': ("岩石峽谷魔力藥", 'use'), 'IT033': ("岩石峽谷淨化劑", 'use'), 'IT034': ("岩石峽谷守護藥", 'use'),
+    'IT041': ("沼澤生命藥", 'use'), 'IT042': ("沼澤魔力藥", 'use'), 'IT043': ("沼澤淨化劑", 'use'), 'IT044': ("沼澤守護藥", 'use'),
+    'IT051': ("雪山生命藥", 'use'), 'IT052': ("雪山魔力藥", 'use'), 'IT053': ("雪山淨化劑", 'use'), 'IT054': ("雪山守護藥", 'use'),
+    'IT061': ("荒原生命藥", 'use'), 'IT062': ("荒原魔力藥", 'use'), 'IT063': ("荒原淨化劑", 'use'), 'IT064': ("荒原守護藥", 'use'),
+    'IT071': ("古代遺跡生命藥", 'use'), 'IT072': ("古代遺跡魔力藥", 'use'), 'IT073': ("古代遺跡淨化劑", 'use'), 'IT074': ("古代遺跡守護藥", 'use'),
+    'IT081': ("龍之山谷生命藥", 'use'), 'IT082': ("龍之山谷魔力藥", 'use'), 'IT083': ("龍之山谷淨化劑", 'use'), 'IT084': ("龍之山谷守護藥", 'use'),
+    'IT091': ("地下裂谷生命藥", 'use'), 'IT092': ("地下裂谷魔力藥", 'use'), 'IT093': ("地下裂谷淨化劑", 'use'), 'IT094': ("地下裂谷守護藥", 'use'),
+    'IT101': ("古城生命藥", 'use'), 'IT102': ("古城魔力藥", 'use'), 'IT103': ("古城淨化劑", 'use'), 'IT104': ("古城守護藥", 'use'),
+    'GEM01': ("赤晶", 'gem'), 'GEM02': ("翠晶", 'gem'), 'GEM03': ("藍晶", 'gem'), 'GEM04': ("風晶", 'gem'),
+    'GEM05': ("星晶", 'gem'), 'GEM06': ("銳晶", 'gem'), 'GEM07': ("秘晶", 'gem'), 'GEM08': ("盾晶", 'gem'),
+    'GEM09': ("靈晶", 'gem'), 'GEM10': ("生命晶", 'gem'), 'ING01': ("野菜", 'mat'), 'ING02': ("生肉", 'mat'),
+    'ING03': ("香草", 'mat'), 'ING04': ("河魚", 'mat'), 'ING05': ("麥穗", 'mat'), 'ING06': ("野菇", 'mat'),
+}
+MK_EXCLUDED = ["MAT016", "MAT026", "MAT036", "MAT046", "MAT056", "MAT066", "MAT076", "MAT086", "MAT096", "MAT106", "dust", "mark6", "tok"]   # 明確排除（活動徽章、洗練星塵、首領印記、終局印記）
+SCHEMA4 = """
+CREATE TABLE IF NOT EXISTS mk_listings(id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('gear','item')),
+  gid TEXT, item TEXT NOT NULL, code TEXT NOT NULL, n TEXT NOT NULL, cat TEXT NOT NULL, k TEXT, r INTEGER NOT NULL DEFAULT 0, lv INTEGER NOT NULL DEFAULT 0, setid TEXT, myth TEXT,
+  qty INTEGER NOT NULL CHECK(qty BETWEEN 1 AND 999), unit INTEGER NOT NULL CHECK(unit BETWEEN 1 AND 99999999),
+  total INTEGER NOT NULL CHECK(total BETWEEN 10 AND 999999999 AND total=unit*qty), fee INTEGER NOT NULL CHECK(fee>=1), tax INTEGER NOT NULL CHECK(tax>=1 AND tax<total),
+  state TEXT NOT NULL CHECK(state IN ('open','sold','cancel','expired')), ver INTEGER NOT NULL DEFAULT 1, buyer INTEGER,
+  created INTEGER NOT NULL, expires INTEGER NOT NULL, closed INTEGER, why TEXT,
+  CHECK((kind='gear' AND gid IS NOT NULL AND qty=1) OR (kind='item' AND gid IS NULL)),
+  CHECK((state='open' AND closed IS NULL) OR (state<>'open' AND closed IS NOT NULL)),
+  CHECK((state='sold') = (buyer IS NOT NULL)), CHECK(buyer IS NULL OR buyer<>seller));
+CREATE UNIQUE INDEX IF NOT EXISTS ux_mkl_gid ON mk_listings(gid) WHERE state='open';
+CREATE INDEX IF NOT EXISTS ix_mkl_open ON mk_listings(state, expires);
+CREATE INDEX IF NOT EXISTS ix_mkl_seller ON mk_listings(seller, state);
+CREATE TABLE IF NOT EXISTS mk_pending(id INTEGER PRIMARY KEY AUTOINCREMENT, acc_id INTEGER NOT NULL, listing INTEGER NOT NULL,
+  reason TEXT NOT NULL CHECK(reason IN ('sold','bought','cancel','expired','admin')), kind TEXT NOT NULL CHECK(kind IN ('gold','gear','item')),
+  gold INTEGER NOT NULL DEFAULT 0, item TEXT, gid TEXT, code TEXT, n TEXT, qty INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT 'new' CHECK(state IN ('new','done')), ts INTEGER NOT NULL, claimed INTEGER,
+  CHECK((kind='gold' AND gold>0 AND reason='sold') OR (kind<>'gold' AND gold=0 AND reason<>'sold' AND qty>=1)),
+  CHECK((state='new' AND claimed IS NULL) OR (state='done' AND claimed IS NOT NULL)),
+  UNIQUE(listing, acc_id, reason));
+CREATE UNIQUE INDEX IF NOT EXISTS ux_mkp_goods ON mk_pending(listing) WHERE kind<>'gold';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_mkp_gold ON mk_pending(listing) WHERE kind='gold';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_mkp_gid ON mk_pending(gid) WHERE state='new' AND gid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_mkp_acc ON mk_pending(acc_id, state);
+CREATE TABLE IF NOT EXISTS mk_log(id INTEGER PRIMARY KEY AUTOINCREMENT, acc_id INTEGER NOT NULL, type TEXT NOT NULL, listing INTEGER, pending INTEGER,
+  n TEXT, qty INTEGER, unit INTEGER, total INTEGER, fee INTEGER, tax INTEGER, other INTEGER, note TEXT, ts INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_mklog_acc ON mk_log(acc_id, id);
+CREATE TABLE IF NOT EXISTS mk_admin(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, listing INTEGER, acc_id INTEGER, detail TEXT);
+CREATE TRIGGER IF NOT EXISTS tg_mkl_closed BEFORE UPDATE ON mk_listings WHEN OLD.state<>'open'
+  BEGIN SELECT RAISE(ABORT, 'mk listing closed'); END;
+CREATE TRIGGER IF NOT EXISTS tg_mkl_nodel BEFORE DELETE ON mk_listings WHEN OLD.state='open'
+  BEGIN SELECT RAISE(ABORT, 'mk listing open'); END;
+CREATE TRIGGER IF NOT EXISTS tg_mkp_done BEFORE UPDATE ON mk_pending WHEN OLD.state<>'new'
+  BEGIN SELECT RAISE(ABORT, 'mk pending claimed'); END;
+CREATE TRIGGER IF NOT EXISTS tg_mkp_nodel BEFORE DELETE ON mk_pending WHEN OLD.state='new'
+  BEGIN SELECT RAISE(ABORT, 'mk pending unclaimed'); END;
+"""
+def mk_fee(total):
+    return max(1, (total + 99) // 100)                               # ceil(1%)，最低 1
+def mk_tax(total):
+    return max(1, (total * 5 + 99) // 100)                           # ceil(5%)，最低 1
+def mk_int(v, lo, hi):
+    return type(v) is int and lo <= v <= hi                          # 只接受真正的整數（布林、浮點、字串一律拒絕）
+def mk_rl(aid, key, n, sec=60):
+    need(MK_NORL or not limited(('mk', key, aid), n, sec), 429, 'rate')
+def mk_rid(d):
+    rid = d.get('rid')
+    need(isinstance(rid, str) and 1 <= len(rid) <= 40, 400, 'bad request')    # 資產操作必帶冪等鍵
+def mk_gear_info(g):
+    """裝備是否為正式模板；回傳掛單顯示欄位（全部由伺服器從裝備物件推導）"""
+    if not isinstance(g, dict):
+        return None
+    k, lv, r = g.get('k'), g.get('lv'), g.get('r')
+    t = MK_TYPES.get(k) if isinstance(k, str) else None
+    if not t or type(lv) is not int or not 1 <= lv <= 100 or type(r) is not int or not 0 <= r <= 5:
+        return None
+    if g.get('id') != '%s_%03d' % (k, lv) or type(g.get('u')) is not int:
+        return None
+    p = g.get('p')
+    return {'code': g['id'], 'n': t[0][min(9, (lv - 1) // 10)] + (' +%d' % p if type(p) is int and 0 < p < 100 else ''), 'cat': t[1], 'k': k, 'r': r, 'lv': lv,
+            'set': g.get('set') if isinstance(g.get('set'), str) and g.get('set') else None, 'myth': g.get('my') if isinstance(g.get('my'), str) and g.get('my') else None}
+def mk_lv(S):
+    return S.get('lv') if type(S.get('lv')) is int else 0
+def mk_job_types(S):
+    return MK_JOBS.get(S.get('adv')) if isinstance(S.get('adv'), str) and S.get('adv') in MK_JOBS else MK_JOBS.get(S.get('cls') if isinstance(S.get('cls'), str) else '', [])
+def mk_gate(c, aid, base, lv=True, check_base=True):
+    """資產操作的共同前置：有角色、不在探索中、版本相符、不在掛機、等級足夠（順序固定）"""
+    r = char_row(c, aid); need(r, 404, 'no character')
+    pi = play_info(c, aid)
+    need(not pi, 409, 'in run', {'play': pi})
+    if check_base:
+        need(type(base) is int and base == r['ver'], 409, 'stale')
+    S = json.loads(r['S'])
+    need(not S.get('idle'), 409, 'idle')
+    if lv:
+        need(mk_lv(S) >= MK_LV, 403, 'level')
+    return r, S
+def mk_name(c, aid, cache=None):
+    if cache is not None and aid in cache:
+        return cache[aid]
+    r = c.execute('SELECT c.name cn, a.disp, a.name FROM accounts a LEFT JOIN chars c ON c.acc_id=a.id WHERE a.id=?', (aid,)).fetchone()
+    n = (r['cn'] or r['disp'] or r['name']) if r else '?'
+    if cache is not None:
+        cache[aid] = n
+    return n
+def mk_pub(c, r, me_id, cache=None):
+    return {'id': r['id'], 'kind': r['kind'], 'item': json.loads(r['item']), 'code': r['code'], 'n': r['n'], 'cat': r['cat'], 'r': r['r'], 'lv': r['lv'],
+            'set': r['setid'], 'myth': r['myth'], 'qty': r['qty'], 'unit': r['unit'], 'total': r['total'], 'fee': r['fee'], 'tax': r['tax'], 'state': r['state'], 'ver': r['ver'],
+            'seller': {'id': r['seller'], 'name': mk_name(c, r['seller'], cache)}, 'created': r['created'], 'expires': r['expires'], 'closed': r['closed'], 'mine': r['seller'] == me_id}
+def mk_log_put(c, aid, typ, m, pending=None, other=None, note=None, t=None, **kw):
+    v = {k: (m[k] if m is not None else None) for k in ('n', 'qty', 'unit', 'total', 'fee', 'tax')}; v.update(kw)
+    c.execute('INSERT INTO mk_log(acc_id,type,listing,pending,n,qty,unit,total,fee,tax,other,note,ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+              (aid, typ, m['id'] if m is not None else kw.get('listing'), pending, v['n'], v['qty'], v['unit'], v['total'], v['fee'], v['tax'], other, note, t or now_ms()))
+def mk_gid(c, aid, u, g, ver):
+    """賣家這件裝備的唯一 ID；索引缺漏時依正式存檔補登（存檔才是權威）"""
+    r = c.execute("SELECT gid FROM items WHERE acc_id=? AND u=? AND state='own'", (aid, u)).fetchone()
+    if r:
+        return r['gid']
+    t = now_ms(); gid = 'G%d-%d' % (aid, u)
+    if c.execute('SELECT 1 FROM items WHERE gid=?', (gid,)).fetchone():
+        gid = 'G%d-%d-%d' % (aid, u, ver)
+        need(not c.execute('SELECT 1 FROM items WHERE gid=?', (gid,)).fetchone(), 409, 'conflict')
+    c.execute("INSERT INTO items VALUES(?,?,?,?,?,?,'own',?,?,?)", (gid, aid, u, str(g.get('id'))[:24], int(g.get('r') or 0), int(g.get('lv') or 0), 0, t, t))
+    c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (gid, None, aid, 'obtain:market_backfill', ver, t))
+    return gid
+def mk_goods_pending(c, m, acc, reason, t):
+    """把掛單的商品放進 acc 的待領取（每張掛單的商品只能離開託管一次：ux_mkp_goods）"""
+    cur = c.execute("INSERT INTO mk_pending(acc_id,listing,reason,kind,gold,item,gid,code,n,qty,state,ts) VALUES(?,?,?,?,0,?,?,?,?,?,'new',?)",
+                    (acc, m['id'], reason, m['kind'], m['item'], m['gid'], m['code'], m['n'], m['qty'], t))
+    if m['kind'] == 'gear':
+        n = c.execute("UPDATE items SET acc_id=?, u=NULL, state='pending', updated=? WHERE gid=? AND state='market'", (acc, t, m['gid'])).rowcount
+        need(n == 1, 409, 'conflict')
+        c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (m['gid'], m['seller'], acc, 'market_' + reason, None, t))
+    return cur.lastrowid
+def mk_close(c, m, state, reason, t, why=None):
+    """open → cancel／expired（商品退回賣家待領取）；只會成功一次"""
+    n = c.execute("UPDATE mk_listings SET state=?, closed=?, ver=ver+1, why=? WHERE id=? AND state='open'", (state, t, why, m['id'])).rowcount
+    need(n == 1, 409, 'sold out')
+    pid = mk_goods_pending(c, m, m['seller'], reason, t)
+    mk_log_put(c, m['seller'], {'cancel': 'cancel', 'expired': 'expire', 'admin': 'admin'}[reason], m, pending=pid, note=why, t=t)
+    return pid
+def market_expire(c, t=None, limit=1000):
+    """到期掃描（只看伺服器時間）：到期的 open 掛單 → expired，商品進賣家待領取。可重複呼叫，同一張掛單只會處理一次。"""
+    t = t or now_ms(); n = 0
+    for m in c.execute("SELECT * FROM mk_listings WHERE state='open' AND expires<=? ORDER BY id LIMIT ?", (t, limit)).fetchall():
+        mk_close(c, m, 'expired', 'expired', t); n += 1
+    return n
+def market_legacy_migrate(c):
+    """舊交易所（market 表）殘留的 open 掛單：照舊規則退回賣家信箱（mail/claim 仍可領）。資料不刪。"""
+    n = 0
+    for m in c.execute("SELECT * FROM market WHERE state='open'").fetchall():
+        if c.execute("UPDATE market SET state='cancel', closed=? WHERE id=? AND state='open'", (now_ms(), m['id'])).rowcount == 1:
+            mail_put(c, m['seller'], 'market_return', 0, m['item'], m['gid'], '交易所改版退回'); n += 1
+    return n
+
+def mk_search(c, me, d):
+    aid = me['id']; mk_rl(aid, 'search', 90)
+    r = char_row(c, aid); need(r, 404, 'no character')
+    S = json.loads(r['S']); need(mk_lv(S) >= MK_LV, 403, 'level')
+    market_expire(c)
+    t = now_ms(); q = ["state='open'", 'expires>?']; a = [t]
+    cat = d.get('cat')
+    if cat not in (None, '', 'all'):
+        need(cat in ('weapon', 'armor', 'acc', 'mat', 'gem', 'use', 'gear', 'item'), 400, 'bad request')
+        if cat in ('gear', 'item'):
+            q.append('kind=?')
+        else:
+            q.append('cat=?')
+        a.append(cat)
+    kw = d.get('q')
+    if kw not in (None, ''):
+        need(isinstance(kw, str), 400, 'bad request')
+        kw = kw.strip()[:20]
+        if kw:
+            q.append("n LIKE ? ESCAPE '\\'"); a.append('%' + kw.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%')
+    gear_only = False
+    for key, sql, lo, hi in (('lvMin', 'lv>=?', 0, 100), ('lvMax', 'lv<=?', 0, 100), ('r', 'r>=?', 0, 5)):
+        v = d.get(key)
+        if v not in (None, ''):
+            need(mk_int(v, lo, hi), 400, 'bad request')
+            if not (key in ('lvMin', 'r') and v == 0):
+                q.append(sql); a.append(v); gear_only = True
+    for key, col in (('set', 'setid'), ('myth', 'myth')):
+        v = d.get(key)
+        need(v in (None, True, False, 0, 1), 400, 'bad request')
+        if v:
+            q.append(col + ' IS NOT NULL'); gear_only = True
+    w = d.get('wear'); need(w in (None, True, False, 0, 1), 400, 'bad request')
+    if w:
+        ks = mk_job_types(S) or []
+        q.append('k IN (%s)' % (','.join('?' * len(ks)) or "''")); a += ks
+        q.append('lv<=?'); a.append(mk_lv(S)); gear_only = True
+    if gear_only:
+        q.append("kind='gear'")                                      # 等級／稀有度／套裝／神話／可穿戴條件只對裝備有意義
+    sort = d.get('sort') or 'new'; need(sort in ('new', 'pa', 'pd'), 400, 'bad request')
+    order = {'new': 'id DESC', 'pa': 'unit ASC, id ASC', 'pd': 'unit DESC, id ASC'}[sort]
+    page = d.get('page'); page = 0 if page in (None, '') else page
+    need(mk_int(page, 0, 100000), 400, 'bad request')
+    where = ' AND '.join(q)
+    total = c.execute('SELECT COUNT(*) n FROM mk_listings WHERE ' + where, a).fetchone()['n']
+    rows = c.execute('SELECT * FROM mk_listings WHERE %s ORDER BY %s LIMIT ? OFFSET ?' % (where, order), a + [MK_PAGE, page * MK_PAGE]).fetchall()
+    cache = {}
+    return 200, {'list': [mk_pub(c, x, aid, cache) for x in rows], 'page': page, 'pages': (total + MK_PAGE - 1) // MK_PAGE, 'total': total, 'now': t}
+def mk_mine(c, me, d):
+    aid = me['id']; mk_rl(aid, 'mine', 90)
+    market_expire(c)
+    rows = c.execute("SELECT * FROM mk_listings WHERE seller=? AND (state='open' OR closed>?) ORDER BY (state='open') DESC, id DESC LIMIT 60", (aid, now_ms() - 7 * 86400000)).fetchall()
+    cache = {}
+    return 200, {'list': [mk_pub(c, x, aid, cache) for x in rows], 'open': sum(1 for x in rows if x['state'] == 'open'), 'max': MK_MAX, 'now': now_ms()}
+def mk_sell(c, me, d):
+    aid = me['id']; mk_rl(aid, 'sell', 30)
+    row, S0 = mk_gate(c, aid, d.get('base'))
+    mk_rid(d)
+    kind = d.get('kind'); need(kind in ('gear', 'item'), 400, 'not tradable')
+    unit = d.get('unit'); need(mk_int(unit, 1, MK_MAX_UNIT), 400, 'bad price')
+    if kind == 'gear':
+        need(d.get('qty') is None or d.get('qty') == 1 and type(d.get('qty')) is int, 400, 'bad qty'); qty = 1
+    else:
+        qty = d.get('qty'); need(mk_int(qty, 1, MK_MAX_QTY), 400, 'bad qty')
+    total = unit * qty; need(MK_MIN_TOTAL <= total <= MK_MAX_TOTAL, 400, 'bad price')
+    fee, tax = mk_fee(total), mk_tax(total)
+    need(c.execute("SELECT COUNT(*) n FROM mk_listings WHERE seller=? AND state='open'", (aid,)).fetchone()['n'] < MK_MAX, 409, 'too many listings')
+    box = {}
+    def pay(S):
+        g0 = S.get('gold'); need(type(g0) is int and g0 >= fee, 409, 'not enough gold')
+        S['gold'] = g0 - fee
+    if kind == 'gear':
+        u = d.get('u'); need(type(u) is int and u > 0, 404, 'no item')
         def fn(S):
-            box['g'] = gear_take(S, u)
-        gid = gid_of(c, aid, u)
-        st = char_mutate(c, aid, d.get('base'), fn, 'market_list', 'list %s @%d' % (gid, price))
-        g = box['g']; t = now_ms()
-        cur = c.execute("INSERT INTO market(seller,gid,item,code,r,lv,price,state,created,expires) VALUES(?,?,?,?,?,?,?,'open',?,?)",
-                        (aid, gid, json.dumps(g, ensure_ascii=False), str(g.get('id'))[:24].upper(), int(g.get('r') or 0), int(g.get('lv') or 0), price, t, t + MDAYS * 86400000))
-        item_move(c, gid, aid, aid, None, 'market', 'list')
-        return 200, dict(st, listing=cur.lastrowid)
-    if act == 'cancel':
-        m = c.execute('SELECT * FROM market WHERE id=?', (int(d.get('id') or 0),)).fetchone()
-        need(m and m['seller'] == aid, 404, 'no listing'); need(m['state'] == 'open', 409, 'closed')
-        c.execute("UPDATE market SET state='cancel', closed=? WHERE id=? AND state='open'", (now_ms(), m['id']))
-        mail_put(c, aid, 'market_return', 0, m['item'], m['gid'], '下架退回')
-        return 200, {'ok': True}
-    if act == 'buy':
-        m = c.execute('SELECT * FROM market WHERE id=?', (int(d.get('id') or 0),)).fetchone()
-        need(m, 404, 'no listing'); need(m['state'] == 'open' and m['expires'] > now_ms(), 409, 'sold out'); need(m['seller'] != aid, 409, 'self')
-        need(int(d.get('price') or -1) == m['price'], 409, 'price changed')
-        box = {}
+            need(not S.get('idle'), 409, 'idle')
+            g = gear_take(S, u)                                      # 未穿戴、未鎖定、未綁定
+            info = mk_gear_info(g); need(info, 400, 'not tradable')
+            js = json.dumps(g, ensure_ascii=False, separators=(',', ':')); need(len(js) <= 6000, 400, 'not tradable')
+            pay(S); box.update(g=g, info=info, js=js)
+        st = char_mutate(c, aid, d.get('base'), fn, 'market_fee', 'list gear u%d @%d fee %d' % (u, total, fee))
+        info = box['info']; gid = mk_gid(c, aid, u, box['g'], row['ver'])
+        vals = (aid, 'gear', gid, box['js'], info['code'], info['n'], info['cat'], info['k'], info['r'], info['lv'], info['set'], info['myth'])
+    else:
+        code = d.get('code'); need(isinstance(code, str) and code in MK_ITEMS, 400, 'not tradable')
         def fn(S):
-            need(int(S.get('gold') or 0) >= m['price'], 409, 'not enough gold')
-            S['gold'] = int(S['gold']) - m['price']
-            box['g'] = gear_give(S, json.loads(m['item']))
-        st = char_mutate(c, aid, d.get('base'), fn, 'market_buy', 'buy %s from %d' % (m['gid'], m['seller']))
-        n = c.execute("UPDATE market SET state='sold', buyer=?, closed=? WHERE id=? AND state='open'", (aid, now_ms(), m['id'])).rowcount
-        need(n == 1, 409, 'sold out')
-        item_move(c, m['gid'], m['seller'], aid, box['g']['u'], 'own', 'trade')
-        fee = int(m['price'] * MFEE); mail_put(c, m['seller'], 'market_sold', m['price'] - fee, None, m['gid'], '售出（手續費 %d）' % fee)
-        emit(c, 'a:%d' % m['seller'], 'mail', {'kind': 'market_sold'}, aid)
-        return 200, st
-    raise Err(404, 'not found')
+            need(not S.get('idle'), 409, 'idle')
+            items = S.get('items'); have = items.get(code) if isinstance(items, dict) else None
+            need(type(have) is int and have > 0, 404, 'no item'); need(have >= qty, 409, 'bad qty')
+            if have == qty:
+                del items[code]
+            else:
+                items[code] = have - qty
+            pay(S)
+        st = char_mutate(c, aid, d.get('base'), fn, 'market_fee', 'list %s x%d @%d fee %d' % (code, qty, total, fee))
+        nm, cat = MK_ITEMS[code]
+        vals = (aid, 'item', None, json.dumps({'code': code, 'n': nm}, ensure_ascii=False, separators=(',', ':')), code, nm, cat, None, 0, 0, None, None)
+    t = now_ms()
+    cur = c.execute("INSERT INTO mk_listings(seller,kind,gid,item,code,n,cat,k,r,lv,setid,myth,qty,unit,total,fee,tax,state,ver,created,expires) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'open',1,?,?)",
+                    vals + (qty, unit, total, fee, tax, t, t + MK_HOURS * 3600000))
+    lid = cur.lastrowid
+    if kind == 'gear':
+        n = c.execute("UPDATE items SET u=NULL, state='market', updated=? WHERE gid=? AND state='own' AND acc_id=?", (t, vals[2], aid)).rowcount
+        need(n == 1, 409, 'conflict')
+        c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (vals[2], aid, aid, 'market_list', st['ver'], t))
+    m = c.execute('SELECT * FROM mk_listings WHERE id=?', (lid,)).fetchone()
+    mk_log_put(c, aid, 'list', m, t=t)
+    return 200, dict(st, listing=lid, fee=fee)
+def mk_cancel(c, me, d):
+    aid = me['id']; mk_rl(aid, 'cancel', 30)
+    mk_gate(c, aid, d.get('base'), lv=False, check_base=d.get('base') is not None)     # 下架不改存檔：base 有帶才比對
+    mk_rid(d)
+    lid = d.get('id'); need(mk_int(lid, 1, 2 ** 62), 400, 'bad request')
+    m = c.execute('SELECT * FROM mk_listings WHERE id=?', (lid,)).fetchone()
+    need(m and m['seller'] == aid, 404, 'no item')
+    need(m['state'] == 'open', 409, 'expired' if m['state'] == 'expired' else 'sold out')
+    t = now_ms()
+    if m['expires'] <= t:                                             # 已過期但尚未掃描：照到期處理（商品一樣回到賣家待領取）
+        pid = mk_close(c, m, 'expired', 'expired', t); return 200, {'ok': True, 'pending': pid, 'state': 'expired'}
+    pid = mk_close(c, m, 'cancel', 'cancel', t)
+    return 200, {'ok': True, 'pending': pid, 'state': 'cancel'}
+def mk_buy(c, me, d):
+    aid = me['id']; mk_rl(aid, 'buy', 40)
+    mk_gate(c, aid, d.get('base'))
+    mk_rid(d)
+    lid = d.get('id'); need(mk_int(lid, 1, 2 ** 62), 400, 'bad request')
+    need(mk_int(d.get('total'), 1, MK_MAX_TOTAL), 400, 'bad price'); need(mk_int(d.get('ver'), 0, 2 ** 31), 400, 'bad request')
+    m = c.execute('SELECT * FROM mk_listings WHERE id=?', (lid,)).fetchone()
+    need(m, 409, 'sold out')
+    t = now_ms()
+    if m['state'] == 'expired':
+        raise Err(409, 'expired')
+    if m['state'] == 'open' and m['expires'] <= t:                    # 尚未掃描也不能買；順便完成到期退回（回傳而非丟例外，讓退回一併提交）
+        mk_close(c, m, 'expired', 'expired', t)
+        return 409, {'error': 'expired'}
+    need(m['state'] == 'open', 409, 'sold out')
+    need(m['seller'] != aid, 409, 'self')
+    need(d['total'] == m['total'] and d['ver'] == m['ver'], 409, 'price changed', {'total': m['total'], 'ver': m['ver']})
+    total, tax = m['total'], m['tax']
+    # 先搶下掛單（條件更新，只有一個交易能成功），之後任何失敗（金幣不足、版本不符…）都會整筆回滾
+    n = c.execute("UPDATE mk_listings SET state='sold', buyer=?, closed=?, ver=ver+1 WHERE id=? AND state='open' AND ver=? AND total=? AND expires>? AND seller<>?",
+                  (aid, t, lid, m['ver'], total, t, aid)).rowcount
+    need(n == 1, 409, 'sold out')
+    def fn(S):
+        need(not S.get('idle'), 409, 'idle')
+        g0 = S.get('gold'); need(type(g0) is int and g0 >= total, 409, 'not enough gold')
+        S['gold'] = g0 - total
+    st = char_mutate(c, aid, d.get('base'), fn, 'market_buy', 'buy #%d %s x%d @%d from %d' % (lid, m['code'], m['qty'], total, m['seller']))
+    pid = mk_goods_pending(c, m, aid, 'bought', t)
+    cur = c.execute("INSERT INTO mk_pending(acc_id,listing,reason,kind,gold,item,gid,code,n,qty,state,ts) VALUES(?,?,'sold','gold',?,NULL,NULL,?,?,?,'new',?)",
+                    (m['seller'], lid, total - tax, m['code'], m['n'], m['qty'], t))
+    mk_log_put(c, aid, 'buy', m, pending=pid, other=m['seller'], t=t)
+    mk_log_put(c, m['seller'], 'sell', m, pending=cur.lastrowid, other=aid, t=t)
+    emit(c, 'a:%d' % m['seller'], 'market', {'kind': 'sold', 'listing': lid, 'n': m['n'], 'gold': total - tax}, aid)
+    return 200, dict(st, pending=pid)
+def mk_pend_pub(r):
+    return {'id': r['id'], 'kind': r['kind'], 'gold': r['gold'], 'item': json.loads(r['item']) if r['item'] else None, 'code': r['code'], 'n': r['n'], 'qty': r['qty'],
+            'reason': r['reason'], 'listing': r['listing'], 'ts': r['ts']}
+def mk_pending(c, me, d):
+    aid = me['id']; mk_rl(aid, 'pending', 90)
+    rows = c.execute("SELECT * FROM mk_pending WHERE acc_id=? AND state='new' ORDER BY id LIMIT 200", (aid,)).fetchall()
+    return 200, {'list': [mk_pend_pub(r) for r in rows]}
+def mk_claim(c, me, d):
+    aid = me['id']; mk_rl(aid, 'claim', 40)
+    mk_gate(c, aid, d.get('base'), lv=False)
+    mk_rid(d)
+    ids = d.get('ids'); missing = []
+    if ids == 'all':
+        rows = c.execute("SELECT * FROM mk_pending WHERE acc_id=? AND state='new' ORDER BY id LIMIT 50", (aid,)).fetchall()
+    else:
+        need(isinstance(ids, list) and 1 <= len(ids) <= 50 and all(mk_int(i, 1, 2 ** 62) for i in ids) and len(set(ids)) == len(ids), 400, 'bad request')
+        rows = c.execute("SELECT * FROM mk_pending WHERE acc_id=? AND state='new' AND id IN (%s) ORDER BY id" % ','.join('?' * len(ids)), [aid] + ids).fetchall()
+        have = {r['id'] for r in rows}; missing = [{'id': i, 'why': 'gone'} for i in ids if i not in have]
+    need(rows, 404, 'no item')
+    done = []; left = []
+    def fn(S):
+        need(not S.get('idle'), 409, 'idle')
+        for r in rows:
+            if r['kind'] == 'gold':
+                g0 = S.get('gold'); g0 = g0 if type(g0) is int else int(g0 or 0)
+                if g0 + r['gold'] > MK_GOLD_MAX:
+                    left.append({'id': r['id'], 'why': 'gold cap'}); continue
+                S['gold'] = g0 + r['gold']; done.append((r, None))
+            elif r['kind'] == 'gear':
+                if not isinstance(S.get('gear'), list):
+                    S['gear'] = []
+                if len(S['gear']) >= MK_BAG:
+                    left.append({'id': r['id'], 'why': 'bag full'}); continue
+                g = gear_give(S, json.loads(r['item'])); done.append((r, g['u']))     # 物件原樣放回，只重新指定 u
+            else:
+                if not isinstance(S.get('items'), dict):
+                    S['items'] = {}
+                cur = S['items'].get(r['code']); cur = cur if type(cur) is int and cur > 0 else 0
+                if cur + r['qty'] > MK_STACK:
+                    left.append({'id': r['id'], 'why': 'bag full'}); continue
+                S['items'][r['code']] = cur + r['qty']; done.append((r, None))
+        need(done, 409, 'bag full', {'left': left})                    # 一件都放不進去：不改存檔、待領取原封不動
+    st = char_mutate(c, aid, d.get('base'), fn, 'market_claim', 'claim %s' % ','.join(str(r['id']) for r in rows)[:150])
+    t = now_ms()
+    for r, u in done:
+        n = c.execute("UPDATE mk_pending SET state='done', claimed=? WHERE id=? AND acc_id=? AND state='new'", (t, r['id'], aid)).rowcount
+        need(n == 1, 409, 'conflict')
+        if r['kind'] == 'gear':
+            n = c.execute("UPDATE items SET acc_id=?, u=?, state='own', updated=? WHERE gid=? AND state='pending' AND acc_id=?", (aid, u, t, r['gid'], aid)).rowcount
+            need(n == 1, 409, 'conflict')
+            c.execute('INSERT INTO item_log(gid,from_acc,to_acc,action,ver,ts) VALUES(?,?,?,?,?,?)', (r['gid'], aid, aid, 'market_claim', st['ver'], t))
+        mk_log_put(c, aid, 'claim', None, pending=r['id'], note=r['reason'], t=t, listing=r['listing'], n=r['n'], qty=r['qty'], total=r['gold'] or None)
+    return 200, dict(st, done=[r['id'] for r, u in done], left=left + missing)
+def mk_log(c, me, d):
+    aid = me['id']; mk_rl(aid, 'log', 90)
+    rows = c.execute('SELECT l.*, p.state ps FROM mk_log l LEFT JOIN mk_pending p ON p.id=l.pending WHERE l.acc_id=? ORDER BY l.id DESC LIMIT 100', (aid,)).fetchall()
+    cache = {}; out = []
+    for r in rows:
+        o = {'id': r['id'], 'type': r['type'], 'n': r['n'], 'qty': r['qty'], 'unit': r['unit'], 'total': r['total'], 'fee': r['fee'], 'tax': r['tax'], 'ts': r['ts'],
+             'listing': r['listing'], 'claimed': r['type'] == 'claim' or r['ps'] == 'done'}
+        if r['other']:
+            o['other'] = {'name': mk_name(c, r['other'], cache)}
+        if r['note']:
+            o['note'] = r['note']
+        out.append(o)
+    return 200, {'list': out}
+
+# ---------- 交易所管理（tools/db_admin.py 使用；每個動作都寫 mk_admin 稽核列） ----------
+def mk_admin_put(c, actor, action, listing=None, acc=None, detail=None):
+    c.execute('INSERT INTO mk_admin(ts,actor,action,listing,acc_id,detail) VALUES(?,?,?,?,?,?)', (now_ms(), str(actor)[:40], action, listing, acc, (detail or '')[:500]))
+def market_admin_delist(c, lid, reason, actor='cli'):
+    """強制下架：商品退回賣家待領取（reason='admin'），不沒收、不退上架費"""
+    m = c.execute('SELECT * FROM mk_listings WHERE id=?', (int(lid),)).fetchone()
+    need(m, 404, 'no item'); need(m['state'] == 'open', 409, 'sold out')
+    pid = mk_close(c, m, 'cancel', 'admin', now_ms(), why=('admin: ' + str(reason))[:200])
+    mk_admin_put(c, actor, 'delist', m['id'], m['seller'], str(reason))
+    return pid
+def market_pause(on, actor='cli'):
+    """暫停＝把 flags.json 的 market 設為 false（託管與待領取完全不動；pending／claim／cancel 仍可用）"""
+    p = os.path.join(HERE, 'flags.json')
+    try:
+        with open(p, encoding='utf-8') as fp:
+            f = json.load(fp)
+        if not isinstance(f, dict):
+            f = {}
+    except Exception:
+        f = {}
+    f['market'] = not on
+    with open(p + '.tmp', 'w', encoding='utf-8') as fp:
+        json.dump(f, fp)
+    os.replace(p + '.tmp', p)
+    with tx() as c:
+        mk_admin_put(c, actor, 'pause' if on else 'resume', detail='flags.market=%s' % (not on))
+    return flags().get('market')
+def market_stats(c):
+    g = lambda s, a=(): c.execute(s, a).fetchone()[0] or 0
+    fees = g('SELECT SUM(fee) FROM mk_listings'); taxes = g("SELECT SUM(tax) FROM mk_listings WHERE state='sold'")
+    return {'listings': g('SELECT COUNT(*) FROM mk_listings'), 'open': g("SELECT COUNT(*) FROM mk_listings WHERE state='open'"),
+            'sold': g("SELECT COUNT(*) FROM mk_listings WHERE state='sold'"), 'cancel': g("SELECT COUNT(*) FROM mk_listings WHERE state='cancel'"),
+            'expired': g("SELECT COUNT(*) FROM mk_listings WHERE state='expired'"),
+            'volume': g("SELECT SUM(total) FROM mk_listings WHERE state='sold'"), 'fees': fees, 'taxes': taxes, 'recycled': fees + taxes,
+            'escrow_gear': g("SELECT COUNT(*) FROM mk_listings WHERE state='open' AND kind='gear'"), 'escrow_item_qty': g("SELECT SUM(qty) FROM mk_listings WHERE state='open' AND kind='item'"),
+            'escrow_ask': g("SELECT SUM(total) FROM mk_listings WHERE state='open'"),
+            'pending_rows': g("SELECT COUNT(*) FROM mk_pending WHERE state='new'"), 'pending_gold': g("SELECT SUM(gold) FROM mk_pending WHERE state='new'"),
+            'pending_gear': g("SELECT COUNT(*) FROM mk_pending WHERE state='new' AND kind='gear'"), 'pending_item_qty': g("SELECT SUM(qty) FROM mk_pending WHERE state='new' AND kind='item'"),
+            'claimed_gold': g("SELECT SUM(gold) FROM mk_pending WHERE state='done'")}
+def market_flagged(c, gold=500000, pair=3, freq=20):
+    """異常交易標記（只列出，不處分）：高價成交、同一對買賣雙方 24 小時內多次成交、單一帳號 1 小時內高頻成交"""
+    out = []
+    for m in c.execute("SELECT * FROM mk_listings WHERE state='sold' AND total>=? ORDER BY id DESC LIMIT 200", (gold,)):
+        out.append({'flag': 'high price', 'listing': m['id'], 'seller': m['seller'], 'buyer': m['buyer'], 'n': m['n'], 'qty': m['qty'], 'total': m['total'], 'ts': m['closed']})
+    t = now_ms()
+    for r in c.execute("SELECT seller, buyer, COUNT(*) n, SUM(total) g FROM mk_listings WHERE state='sold' AND closed>? GROUP BY seller, buyer HAVING n>=? ORDER BY n DESC LIMIT 200", (t - 86400000, pair)):
+        out.append({'flag': 'pair frequency', 'seller': r['seller'], 'buyer': r['buyer'], 'trades': r['n'], 'total': r['g']})
+    for col in ('seller', 'buyer'):
+        for r in c.execute("SELECT %s a, COUNT(*) n, SUM(total) g FROM mk_listings WHERE state='sold' AND closed>? GROUP BY %s HAVING n>=? ORDER BY n DESC LIMIT 200" % (col, col), (t - 3600000, freq)):
+            out.append({'flag': 'high frequency ' + col, 'acc': r['a'], 'trades': r['n'], 'total': r['g']})
+    return out
+def market_audit(c):
+    """資產守恆檢查。回傳 {'ok', 'issues':[…], 'warn':[…], 'stats':{…}}
+    1 open 掛單：託管存在（裝備 items.state='market' 且屬於賣家；物品數量與白名單）且沒有任何待領取列
+    2 已關閉掛單：sold＝賣家金幣列（total−tax）＋買家商品列各一；cancel／expired＝賣家商品退回列一筆；內容與掛單一致
+    3 裝備 gid 不會同時出現在兩處（open 掛單／未領取列／玩家持有）
+    4 金幣：ledger 中交易所相關金流總和 ＝ −(上架費＋成交稅) − 未領取的賣家所得；待領取金幣總額＝Σ(total−tax)"""
+    bad = []; warn = []
+    P = {}
+    for p in c.execute('SELECT * FROM mk_pending'):
+        P.setdefault(p['listing'], []).append(p)
+    L = {}
+    for m in c.execute('SELECT * FROM mk_listings'):
+        L[m['id']] = m; ps = P.get(m['id'], [])
+        if m['fee'] != mk_fee(m['total']) or m['tax'] != mk_tax(m['total']) or m['total'] != m['unit'] * m['qty']:
+            bad.append('listing %d fee/tax/total arithmetic' % m['id'])
+        if m['state'] == 'open':
+            if ps:
+                bad.append('open listing %d has pending rows' % m['id'])
+            if m['kind'] == 'gear':
+                it = c.execute('SELECT * FROM items WHERE gid=?', (m['gid'],)).fetchone()
+                if not it or it['state'] != 'market' or it['acc_id'] != m['seller']:
+                    bad.append('open listing %d escrow gear %s not in market state' % (m['id'], m['gid']))
+                if not mk_gear_info(json.loads(m['item'])):
+                    bad.append('open listing %d gear object invalid' % m['id'])
+            elif m['code'] not in MK_ITEMS:
+                bad.append('open listing %d item %s not whitelisted' % (m['id'], m['code']))
+            continue
+        goods = [p for p in ps if p['kind'] != 'gold']; gold = [p for p in ps if p['kind'] == 'gold']
+        if len(goods) != 1:
+            bad.append('closed listing %d has %d goods rows' % (m['id'], len(goods))); continue
+        g = goods[0]
+        if g['kind'] != m['kind'] or g['qty'] != m['qty'] or g['code'] != m['code'] or g['item'] != m['item'] or g['gid'] != m['gid']:
+            bad.append('listing %d goods row differs from listing' % m['id'])
+        if m['state'] == 'sold':
+            if g['acc_id'] != m['buyer'] or g['reason'] != 'bought':
+                bad.append('sold listing %d goods not with buyer' % m['id'])
+            if len(gold) != 1 or gold[0]['acc_id'] != m['seller'] or gold[0]['gold'] != m['total'] - m['tax'] or gold[0]['reason'] != 'sold':
+                bad.append('sold listing %d proceeds row wrong' % m['id'])
+            if m['buyer'] == m['seller']:
+                bad.append('sold listing %d self trade' % m['id'])
+        else:
+            if gold:
+                bad.append('unsold listing %d has gold row' % m['id'])
+            want = ('expired',) if m['state'] == 'expired' else ('cancel', 'admin')
+            if g['acc_id'] != m['seller'] or g['reason'] not in want:
+                bad.append('%s listing %d goods not returned to seller' % (m['state'], m['id']))
+    for lid in P:
+        if lid not in L:
+            bad.append('pending rows for unknown listing %d' % lid)
+    # 裝備位置
+    open_g = {}
+    for m in L.values():
+        if m['state'] == 'open' and m['kind'] == 'gear':
+            if m['gid'] in open_g:
+                bad.append('gid %s in two open listings' % m['gid'])
+            open_g[m['gid']] = m['id']
+    pend_g = {}
+    for ps in P.values():
+        for p in ps:
+            if p['kind'] == 'gear' and p['state'] == 'new':
+                if p['gid'] in pend_g or p['gid'] in open_g:
+                    bad.append('gid %s in two places' % p['gid'])
+                pend_g[p['gid']] = p
+                it = c.execute('SELECT * FROM items WHERE gid=?', (p['gid'],)).fetchone()
+                if not it or it['state'] != 'pending' or it['acc_id'] != p['acc_id']:
+                    bad.append('pending %d gear %s not in pending state' % (p['id'], p['gid']))
+    legacy = {r['gid'] for r in c.execute("SELECT gid FROM mail WHERE state='new' AND gid IS NOT NULL")} | {r['gid'] for r in c.execute("SELECT gid FROM market WHERE state='open'")}
+    for it in c.execute("SELECT gid, state FROM items WHERE state IN ('market','pending')"):
+        if it['state'] == 'market' and it['gid'] not in open_g and it['gid'] not in legacy:
+            bad.append('items %s state market without open listing' % it['gid'])
+        if it['state'] == 'pending' and it['gid'] not in pend_g:
+            bad.append('items %s state pending without pending row' % it['gid'])
+    for r in c.execute("SELECT acc_id, S FROM chars"):
+        try:
+            us = [g.get('u') for g in json.loads(r['S']).get('gear') or [] if isinstance(g, dict)]
+        except Exception:
+            bad.append('char %d save unreadable' % r['acc_id']); continue
+        if len(us) != len(set(us)):
+            bad.append('char %d duplicate gear u' % r['acc_id'])
+        own = {x['u'] for x in c.execute("SELECT u FROM items WHERE acc_id=? AND state='own'", (r['acc_id'],))}
+        if own - set(us):
+            bad.append('char %d items index lists gear not in save: %s' % (r['acc_id'], sorted(own - set(us))[:5]))
+        if set(us) - own:
+            warn.append('char %d has %d gear without items index row' % (r['acc_id'], len(set(us) - own)))
+    # 金幣
+    g = lambda s: c.execute(s).fetchone()[0] or 0
+    led = g("SELECT SUM(delta) FROM ledger WHERE kind IN ('market_fee','market_buy','market_claim')")
+    fees = g('SELECT SUM(fee) FROM mk_listings'); taxes = g("SELECT SUM(tax) FROM mk_listings WHERE state='sold'"); vol = g("SELECT SUM(total) FROM mk_listings WHERE state='sold'")
+    pg_new = g("SELECT SUM(gold) FROM mk_pending WHERE state='new'"); pg_done = g("SELECT SUM(gold) FROM mk_pending WHERE state='done'")
+    if pg_new + pg_done != vol - taxes:
+        bad.append('proceeds rows %d != volume-taxes %d' % (pg_new + pg_done, vol - taxes))
+    if led != -(fees + taxes) - pg_new:
+        bad.append('ledger market sum %d != -(fees %d + taxes %d) - unclaimed %d' % (led, fees, taxes, pg_new))
+    for k, s in (('market_fee', "SELECT -SUM(fee) FROM mk_listings"), ('market_buy', "SELECT -SUM(total) FROM mk_listings WHERE state='sold'"), ('market_claim', "SELECT SUM(gold) FROM mk_pending WHERE state='done'")):
+        a = g("SELECT SUM(delta) FROM ledger WHERE kind='%s'" % k); b = g(s)
+        if a != b:
+            bad.append('ledger %s sum %d != %d' % (k, a, b))
+    return {'ok': not bad, 'issues': bad, 'warn': warn,
+            'stats': {'ledger': led, 'fees': fees, 'taxes': taxes, 'volume': vol, 'unclaimed_gold': pg_new, 'claimed_gold': pg_done, 'open': len([1 for m in L.values() if m['state'] == 'open']), 'listings': len(L)}}
 
 def mail_put(c, aid, kind, gold, item, gid, note):
     c.execute("INSERT INTO mail(acc_id,kind,gold,item,gid,note,state,created) VALUES(?,?,?,?,?,?,'new',?)", (aid, kind, int(gold or 0), item, gid, note, now_ms()))
@@ -1796,8 +2343,10 @@ def run_econ(key, d):
     wake()
     return code, obj
 ECON = {}
-for a in ('list', 'mine', 'sell', 'cancel', 'buy'):
-    ECON['market/' + a] = ('market', (lambda a: lambda c, me, d: f_market(c, me, d, a))(a))
+# 交易所：search／sell／buy 受 market 開關控制；mine／cancel／pending／claim／log 只需 auth——暫停交易所時玩家仍能下架並領回資產
+for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), ('buy', 'market', mk_buy), ('mine', 'auth', mk_mine), ('cancel', 'auth', mk_cancel),
+                 ('pending', 'auth', mk_pending), ('claim', 'auth', mk_claim), ('log', 'auth', mk_log)):
+    ECON['market/' + a] = (fl, f)
 for a in ('list', 'claim'):
     ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))
 for a in ('info', 'claim'):
@@ -2109,18 +2658,20 @@ def play_state(d):
 def settle_once(c, day):
     if c.execute('SELECT 1 FROM settle WHERE day=?', (day,)).fetchone():
         return False
-    t = now_ms(); n = 0
-    for m in c.execute("SELECT * FROM market WHERE state='open' AND expires<=?", (t,)).fetchall():
-        c.execute("UPDATE market SET state='expired', closed=? WHERE id=?", (t, m['id']))
-        mail_put(c, m['seller'], 'market_return', 0, m['item'], m['gid'], '到期退回'); n += 1
+    t = now_ms(); n = market_expire(c, t)                              # 交易所到期退回（另由 settle_loop 每分鐘、以及 search／mine／buy 即時處理）
     st = {'expired': n, 'chars': c.execute('SELECT COUNT(*) n FROM chars').fetchone()['n'],
           'gold': c.execute('SELECT COALESCE(SUM(gold),0) g FROM chars').fetchone()['g'],
-          'open': c.execute("SELECT COUNT(*) n FROM market WHERE state='open'").fetchone()['n'],
+          'open': c.execute("SELECT COUNT(*) n FROM mk_listings WHERE state='open'").fetchone()['n'],
           'active': c.execute('SELECT COUNT(*) n FROM chars WHERE updated>?', (t - 86400000,)).fetchone()['n']}
     c.execute('INSERT INTO settle VALUES(?,?,?)', (day, t, json.dumps(st)))
     return True
 def settle_loop():
     while True:
+        try:
+            with tx() as c:
+                market_expire(c)                                        # 交易所到期掃描：每分鐘一次（獨立交易）
+        except Exception:
+            pass
         try:
             with tx() as c:
                 settle_once(c, tw_day())
@@ -2217,6 +2768,11 @@ def backup_loop():
 
 if __name__ == '__main__':
     init_db()
+    try:
+        with tx() as _c:
+            market_expire(_c)                                           # 啟動時先處理停機期間到期的掛單
+    except Exception as _e:
+        print('market_expire failed', _e, flush=True)
     print(f'rank server on 127.0.0.1:{PORT}  db={DBP}', flush=True)
     threading.Thread(target=backup_loop, daemon=True).start()
     def _sim():

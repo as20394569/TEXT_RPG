@@ -7,7 +7,7 @@ from harness import page, ROOT
 R = {}
 def rec(k, ok, info=None):
     R[k] = {'ok': bool(ok), 'info': info}; print(('PASS ' if ok else 'FAIL ') + k, json.dumps(info, ensure_ascii=False, default=str)[:300], flush=True)
-PORT = '8796'; API = f'http://127.0.0.1:{PORT}'
+PORT = os.environ.get('O2_PORT', '8796'); API = f'http://127.0.0.1:{PORT}'
 tmp = tempfile.mkdtemp()
 for f in ('rank_server.py', 'db_admin.py'):
     shutil.copy(os.path.join(ROOT, 'tools', f), tmp)
@@ -191,23 +191,25 @@ async def main():
         free = [g for g in SB['gear'] if g['u'] not in set(v for v in SB['eq'].values() if v)]
         rec('純 API 角色用操作紀錄卸下裝備（伺服器重播）', s == 200 and len(free) >= 1, {'s': s, 'free': len(free)})
         u = free[0]['u']; eq_u = [v for v in SB['eq'].values() if v]
-        s, j = post('/api/market/sell', {'name': 'playerB', 'token': tb, 'base': stb['ver'], 'u': eq_u[0], 'price': 50}) if eq_u else (409, {'error': 'equipped'})
+        # v24 冒險者交易所（/api/market/*：託管＋待領取；完整測試在 tests/market24_test.py，介面流程由交易所 UI 測試負責）
+        fixture('playerB', lv=20); stb = state('playerB', tb)
+        s, j = post('/api/market/sell', {'name': 'playerB', 'token': tb, 'base': stb['ver'], 'kind': 'gear', 'u': eq_u[0], 'unit': 50, 'rid': 'o2-eq'}) if eq_u else (409, {'error': 'equipped'})
         rec('穿戴中的裝備不能上架', s == 409 and j.get('error') == 'equipped', j)
         stb = state('playerB', tb)
-        s, j = post('/api/market/sell', {'name': 'playerB', 'token': tb, 'base': stb['ver'], 'u': u, 'price': 60})
-        gidL = q("SELECT gid FROM market WHERE seller=?", (acc_id('playerB'),))
+        s, j = post('/api/market/sell', {'name': 'playerB', 'token': tb, 'base': stb['ver'], 'kind': 'gear', 'u': u, 'unit': 60, 'rid': 'o2-sell'})
+        gidL = q("SELECT gid, id FROM mk_listings WHERE seller=?", (acc_id('playerB'),))
         rec('上架：裝備從賣家角色移到交易所（託管）', s == 200 and all(g['u'] != u for g in json.loads(j['S'])['gear']) and len(gidL) == 1, {'s': s})
-        await pg.evaluate("()=>{ACT.onlOpen('market')}"); await until(pg, "()=>MK.list!==null", 10)
-        ga, ngear = await pg.evaluate("()=>[S.gold,S.gear.length]")
-        lid = q("SELECT id FROM market WHERE state='open'")[0]['id']
-        await pg.evaluate(f"()=>ACT.mkBuy('{lid}|60')"); await pg.evaluate(f"()=>ACT.mkBuy('{lid}|60')")
-        ok = await until(pg, "()=>S.gear.length>%d" % ngear, 15); await settled(pg)
-        m, info = await srv_match(pg, 'playerA')
+        tm = reg('playerM'); mkchar('playerM', tm); fixture('playerM', lv=20, gold=1000)
+        lid = q("SELECT id FROM mk_listings WHERE state='open'")[0]['id']
+        stm = state('playerM', tm); s1, j1 = post('/api/market/buy', {'name': 'playerM', 'token': tm, 'base': stm['ver'], 'id': lid, 'total': 60, 'ver': 1, 'rid': 'o2-buy'})
+        stm = state('playerM', tm); s2, j2 = post('/api/market/buy', {'name': 'playerM', 'token': tm, 'base': stm['ver'], 'id': lid, 'total': 60, 'ver': 1, 'rid': 'o2-buy2'})
+        ngear = len(json.loads(stm['S'])['gear']); s3, j3 = post('/api/market/claim', {'name': 'playerM', 'token': tm, 'base': stm['ver'], 'ids': 'all', 'rid': 'o2-claim'})
+        stm = state('playerM', tm)
         own = q("SELECT acc_id, state FROM items WHERE gid=?", (gidL[0]['gid'],))[0]
-        rec('購買：金幣扣款、裝備進背包、唯一 ID 轉移給買家', ok and m and info['gold'] == ga - 60 and own['acc_id'] == acc_id('playerA') and own['state'] == 'own', {**info, 'own': dict(own)})
+        rec('購買：金幣扣款、裝備進背包、唯一 ID 轉移給買家', s1 == 200 and s2 == 409 and s3 == 200 and stm['gold'] == 1000 - 60 and len(json.loads(stm['S'])['gear']) == ngear + 1 and own['acc_id'] == acc_id('playerM') and own['state'] == 'own', {'s': [s1, s2, s3], 'gold': stm['gold'], 'own': dict(own)})
         stb = state('playerB', tb); g0 = stb['gold']
-        s, j = post('/api/mail/claim', {'name': 'playerB', 'token': tb, 'base': stb['ver']})
-        rec('賣家從信箱領取貨款（扣 5% 手續費）', s == 200 and j['gold'] == g0 + 60 - 3, {'s': s, 'gold': j.get('gold'), 'before': g0})
+        s, j = post('/api/market/claim', {'name': 'playerB', 'token': tb, 'base': stb['ver'], 'ids': 'all', 'rid': 'o2-claimB'})
+        rec('賣家從待領取領取貨款（扣 5% 成交稅）', s == 200 and j['gold'] == g0 + 60 - 3, {'s': s, 'gold': j.get('gold'), 'before': g0})
         # 交易後 A 繼續玩（買到的裝備參與重播）
         await pg.evaluate("()=>{ACT.closeM();const g=S.gear[S.gear.length-1];ACT.fac('smith');ACT.closeM();ACT.tab('town')}")
         await settled(pg); m, info = await srv_match(pg, 'playerA')
@@ -268,20 +270,20 @@ async def main():
     rec('未登入不能同步', s == 403, s)
     s, j = post('/api/char/create', {'name': 'playerC', 'token': tc, 'cname': 'x2', 'cls': 'mage'})
     rec('一個帳號只能有一個線上角色', s == 409, s)
-    stc = state('playerC', tc); SC = json.loads(stc['S']); fixture('playerC', gear=SC['gear'] + [dict(SC['gear'][0], u=999, bind=1)]); stc = state('playerC', tc)
-    s, j = post('/api/market/sell', {'name': 'playerC', 'token': tc, 'base': stc['ver'], 'u': 999, 'price': 10})
+    stc = state('playerC', tc); SC = json.loads(stc['S']); fixture('playerC', lv=20, gear=SC['gear'] + [dict(SC['gear'][0], u=999, bind=1)]); stc = state('playerC', tc)
+    s, j = post('/api/market/sell', {'name': 'playerC', 'token': tc, 'base': stc['ver'], 'kind': 'gear', 'u': 999, 'unit': 10, 'rid': 'o2-bind'})
     rec('綁定裝備不能上架', s in (409, 404), {'s': s, 'e': j.get('error')})
     # ---------- 併發 ----------
     names = ['racer%d' % i for i in range(6)]; toks = {}
     for n in names:
-        toks[n] = reg(n); mkchar(n, toks[n]); fixture(n, gold=1000)
+        toks[n] = reg(n); mkchar(n, toks[n]); fixture(n, gold=1000, lv=20)
     td = reg('dealer'); s, jd = mkchar('dealer', td); SD = json.loads(jd['S'])
     sl = [k for k, v in SD['eq'].items() if v][0]; sync('dealer', td, [['a', 'openGear', str(SD['eq'][sl]), 0, int(time.time() * 1000)], ['a', 'unequip', sl, 0, int(time.time() * 1000)]])
-    std = state('dealer', td); SD = json.loads(std['S']); fu = [g['u'] for g in SD['gear'] if g['u'] not in set(v for v in SD['eq'].values() if v)][0]
-    post('/api/market/sell', {'name': 'dealer', 'token': td, 'base': std['ver'], 'u': fu, 'price': 500})
-    lid = q("SELECT id FROM market WHERE seller=? AND state='open'", (acc_id('dealer'),))[0]['id']
+    fixture('dealer', lv=20); std = state('dealer', td); SD = json.loads(std['S']); fu = [g['u'] for g in SD['gear'] if g['u'] not in set(v for v in SD['eq'].values() if v)][0]
+    post('/api/market/sell', {'name': 'dealer', 'token': td, 'base': std['ver'], 'kind': 'gear', 'u': fu, 'unit': 500, 'rid': 'o2-dealer'})
+    lid = q("SELECT id FROM mk_listings WHERE seller=? AND state='open'", (acc_id('dealer'),))[0]['id']
     def buy(n):
-        st = state(n, toks[n]); return post('/api/market/buy', {'name': n, 'token': toks[n], 'base': st['ver'], 'id': lid, 'price': 500})[0]
+        st = state(n, toks[n]); return post('/api/market/buy', {'name': n, 'token': toks[n], 'base': st['ver'], 'id': lid, 'total': 500, 'ver': 1, 'rid': 'o2-race-' + n})[0]
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(buy, names))
     golds = [state(n, toks[n])['gold'] for n in names]
@@ -301,16 +303,16 @@ async def main():
     stx = state('racer2', toks['racer2']); SX = json.loads(stx['S']); sl = [k for k, v in SX['eq'].items() if v][0]
     sync('racer2', toks['racer2'], [['a', 'openGear', str(SX['eq'][sl]), 0, int(time.time() * 1000)], ['a', 'unequip', sl, 0, int(time.time() * 1000)]]); stx = state('racer2', toks['racer2']); SX = json.loads(stx['S'])
     fu = [g['u'] for g in SX['gear'] if g['u'] not in set(v for v in SX['eq'].values() if v)][0]
-    post('/api/market/sell', {'name': 'racer2', 'token': toks['racer2'], 'base': stx['ver'], 'u': fu, 'price': 77})
-    dbw("UPDATE market SET expires=? WHERE seller=? AND state='open'", (int(time.time() * 1000) - 1000, acc_id('racer2')))
+    post('/api/market/sell', {'name': 'racer2', 'token': toks['racer2'], 'base': stx['ver'], 'kind': 'gear', 'u': fu, 'unit': 77, 'rid': 'o2-exp'})
+    dbw("UPDATE mk_listings SET expires=? WHERE seller=? AND state='open'", (int(time.time() * 1000) - 1000, acc_id('racer2')))
     out = subprocess.run([sys.executable, os.path.join(tmp, 'db_admin.py'), 'settle'], env=dict(ENV, RANK_DB=DBF), capture_output=True, text=True)
-    ml = post('/api/mail/list', {'name': 'racer2', 'token': toks['racer2']})[1]
-    rec('伺服器日期結算：到期商品退回賣家信箱', '"expired": 1' in out.stdout and any(m['note'] == '到期退回' for m in ml['list']), {'out': out.stdout.strip()[:120], 'err': out.stderr[-200:]})
-    stx = state('racer2', toks['racer2']); s, j = post('/api/mail/claim', {'name': 'racer2', 'token': toks['racer2'], 'base': stx['ver']})
-    rec('領回到期商品（同一個唯一 ID）', s == 200 and any(g['u'] for g in json.loads(j['S'])['gear']), s)
+    ml = post('/api/market/pending', {'name': 'racer2', 'token': toks['racer2']})[1]
+    rec('伺服器日期結算：到期商品退回賣家待領取', '"expired": 1' in out.stdout and any(m['reason'] == 'expired' and m['kind'] == 'gear' for m in ml['list']), {'out': out.stdout.strip()[:120], 'err': out.stderr[-200:]})
+    stx = state('racer2', toks['racer2']); ng = len(json.loads(stx['S'])['gear']); s, j = post('/api/market/claim', {'name': 'racer2', 'token': toks['racer2'], 'base': stx['ver'], 'ids': 'all', 'rid': 'o2-expclaim'})
+    rec('領回到期商品（同一個唯一 ID）', s == 200 and len(json.loads(j['S'])['gear']) == ng + 1 and any(g['u'] for g in json.loads(j['S'])['gear']), s)
     out = subprocess.run([sys.executable, os.path.join(tmp, 'db_admin.py'), 'audit'], env=dict(ENV, RANK_DB=DBF), capture_output=True, text=True)
     rec('資產稽核：帳本金幣＝角色金幣、裝備索引一致、無重複', out.returncode == 0 and 'audit ok' in out.stdout, out.stdout[-300:] + out.stderr[-200:])
-    dup = q("SELECT gid, COUNT(*) n FROM items WHERE state IN ('own','market') GROUP BY gid HAVING n>1")
+    dup = q("SELECT gid, COUNT(*) n FROM items WHERE state IN ('own','market','pending') GROUP BY gid HAVING n>1")
     rec('全服沒有重複的裝備唯一 ID', not dup, [dict(x) for x in dup])
 asyncio.run(main())
 SRV.terminate()

@@ -274,6 +274,7 @@ shop_rows = [
     ['SHOP_V77_03', 'shop', '蜜可', '武器／防具分頁', 'NPCTABS 有分頁但 runtime 無 NPCBODY.shop.weapon/armor 實作', '待確認', 'P2', '—', '—', '—', '—', 'NPCTABS（v7_core.js）'],
     ['SHOP_V77_04', 'shop', '蜜可', '一鍵補給藥水', f"補到目標數量（預設 生命藥 {C['supply']['tHp']}、魔力藥 {C['supply']['tMp']}，上限 {C['supply']['maxT']}）；不花到低於保留金幣（預設 Lv×12）", '現行', 'P0', '初始', '藥水原價', '藥水', '道具商店→一鍵補給', 'npc8.js:88、v7_core.js:291/365'],
     ['SHOP_V77_05', 'shop', '蜜可', '自動喝藥', '模式 ' + '／'.join(rt['SUP7M']) + '；' + '；'.join(f"{k}: HP<{int(v['hp']*100)}% MP<{int(v['mp']*100)}% CD{v['cd']}" for k, v in rt['SUP7'].items()), '現行', 'P0', '初始', '—', '—', '戰鬥自動', 'v7_core.js:267'],
+    ['SHOP_V77_06', 'shop', '蜜可', '交易所（冒險者交易所）', 'v24.0 新增選項：玩家定價寄售市場；Lv.15 開放；功能開關 flags.market 關閉或等級不足時顯示原因；四分頁 購買商品／我的上架／待領取／交易紀錄；冒險、戰鬥、劇情、掛機中按鈕停用', '待開放（開關預設關閉）', 'P1', 'Lv.15', '上架費 1%＋成交稅 5%', '裝備／白名單物品', '蜜可→交易所', 'market24.js、rank_server.py /api/market/*'],
 ]
 for i, r in enumerate(shop_rows, r0 + 1):
     for j, v in enumerate(r, 1):
@@ -600,6 +601,203 @@ new_sheet('V23.1.1 收尾修正', ['項目', '規格', '程式位置'], [
     ['成就 首領的遺物（uniq）', '條件改為：擊敗區域首領並取得其裝備掉落（一般探索的區域首領；不含副本、霧淵、試煉）；成就 ID 與既有紀錄保留', 'index.html ACH、v6_mob.js spoil（S.st.bossgear）'],
     ['裝備來源實測', '大型副本寶箱：新版裝備；迷霧深淵：新版裝備；討伐委託（精英討伐 40%）：新版裝備、最低稀有；NPC 獎勵（懸賞、人物故事）：不發裝備', '測試腳本'],
 ], [22, 100, 34])
+# ------------------------------------------------------------ V24.0 冒險者交易所（市場系統）
+# 白名單資料由 WHITELIST.json（伺服器 rank_server.py MK_ITEMS／MK_TYPES／MK_EXCLUDED 的同一份來源）整理後內嵌，執行時不讀外部檔
+MK_CAT = {'mat': '素材', 'gem': '寶石', 'use': '消耗品', 'weapon': '武器', 'armor': '防具', 'acc': '飾品'}
+MK_WL_ITEMS = [
+    ["pot", "治療藥水", "use"], ["pot2", "高級治療藥水", "use"], ["pot3", "特級治療藥水", "use"], ["eth", "魔力藥水", "use"],
+    ["eth2", "高級魔力藥水", "use"], ["stone", "強化石", "mat"], ["gem_r", "紅玉", "gem"], ["gem_b", "藍玉", "gem"],
+    ["gem_g", "翠玉", "gem"], ["gem_y", "黃玉", "gem"], ["gem_w", "月石", "gem"], ["m_gel", "史萊姆凝膠", "mat"],
+    ["m_fang", "黑狼之牙", "mat"], ["m_ore", "魔像礦石", "mat"], ["m_ice", "永凍冰晶", "mat"], ["m_dark", "蝕霧碎片", "mat"],
+    ["m_gear", "雷擊齒輪", "mat"], ["m_page", "泡水的檔案頁", "mat"], ["MAT011", "草原礦石", "mat"], ["MAT012", "草原草藥", "mat"],
+    ["MAT013", "草原魔晶", "mat"], ["MAT014", "草原獸材", "mat"], ["MAT015", "草原強化石", "mat"], ["MAT021", "森林礦石", "mat"],
+    ["MAT022", "森林草藥", "mat"], ["MAT023", "森林魔晶", "mat"], ["MAT024", "森林獸材", "mat"], ["MAT025", "森林強化石", "mat"],
+    ["MAT031", "岩石峽谷礦石", "mat"], ["MAT032", "岩石峽谷草藥", "mat"], ["MAT033", "岩石峽谷魔晶", "mat"], ["MAT034", "岩石峽谷獸材", "mat"],
+    ["MAT035", "岩石峽谷強化石", "mat"], ["MAT041", "沼澤礦石", "mat"], ["MAT042", "沼澤草藥", "mat"], ["MAT043", "沼澤魔晶", "mat"],
+    ["MAT044", "沼澤獸材", "mat"], ["MAT045", "沼澤強化石", "mat"], ["MAT051", "雪山礦石", "mat"], ["MAT052", "雪山草藥", "mat"],
+    ["MAT053", "雪山魔晶", "mat"], ["MAT054", "雪山獸材", "mat"], ["MAT055", "雪山強化石", "mat"], ["MAT061", "荒原礦石", "mat"],
+    ["MAT062", "荒原草藥", "mat"], ["MAT063", "荒原魔晶", "mat"], ["MAT064", "荒原獸材", "mat"], ["MAT065", "荒原強化石", "mat"],
+    ["MAT071", "古代遺跡礦石", "mat"], ["MAT072", "古代遺跡草藥", "mat"], ["MAT073", "古代遺跡魔晶", "mat"], ["MAT074", "古代遺跡獸材", "mat"],
+    ["MAT075", "古代遺跡強化石", "mat"], ["MAT081", "龍之山谷礦石", "mat"], ["MAT082", "龍之山谷草藥", "mat"], ["MAT083", "龍之山谷魔晶", "mat"],
+    ["MAT084", "龍之山谷獸材", "mat"], ["MAT085", "龍之山谷強化石", "mat"], ["MAT091", "地下裂谷礦石", "mat"], ["MAT092", "地下裂谷草藥", "mat"],
+    ["MAT093", "地下裂谷魔晶", "mat"], ["MAT094", "地下裂谷獸材", "mat"], ["MAT095", "地下裂谷強化石", "mat"], ["MAT101", "古城礦石", "mat"],
+    ["MAT102", "古城草藥", "mat"], ["MAT103", "古城魔晶", "mat"], ["MAT104", "古城獸材", "mat"], ["MAT105", "古城強化石", "mat"],
+    ["IT011", "草原生命藥", "use"], ["IT012", "草原魔力藥", "use"], ["IT013", "草原淨化劑", "use"], ["IT014", "草原守護藥", "use"],
+    ["IT021", "森林生命藥", "use"], ["IT022", "森林魔力藥", "use"], ["IT023", "森林淨化劑", "use"], ["IT024", "森林守護藥", "use"],
+    ["IT031", "岩石峽谷生命藥", "use"], ["IT032", "岩石峽谷魔力藥", "use"], ["IT033", "岩石峽谷淨化劑", "use"], ["IT034", "岩石峽谷守護藥", "use"],
+    ["IT041", "沼澤生命藥", "use"], ["IT042", "沼澤魔力藥", "use"], ["IT043", "沼澤淨化劑", "use"], ["IT044", "沼澤守護藥", "use"],
+    ["IT051", "雪山生命藥", "use"], ["IT052", "雪山魔力藥", "use"], ["IT053", "雪山淨化劑", "use"], ["IT054", "雪山守護藥", "use"],
+    ["IT061", "荒原生命藥", "use"], ["IT062", "荒原魔力藥", "use"], ["IT063", "荒原淨化劑", "use"], ["IT064", "荒原守護藥", "use"],
+    ["IT071", "古代遺跡生命藥", "use"], ["IT072", "古代遺跡魔力藥", "use"], ["IT073", "古代遺跡淨化劑", "use"], ["IT074", "古代遺跡守護藥", "use"],
+    ["IT081", "龍之山谷生命藥", "use"], ["IT082", "龍之山谷魔力藥", "use"], ["IT083", "龍之山谷淨化劑", "use"], ["IT084", "龍之山谷守護藥", "use"],
+    ["IT091", "地下裂谷生命藥", "use"], ["IT092", "地下裂谷魔力藥", "use"], ["IT093", "地下裂谷淨化劑", "use"], ["IT094", "地下裂谷守護藥", "use"],
+    ["IT101", "古城生命藥", "use"], ["IT102", "古城魔力藥", "use"], ["IT103", "古城淨化劑", "use"], ["IT104", "古城守護藥", "use"],
+    ["GEM01", "赤晶", "gem"], ["GEM02", "翠晶", "gem"], ["GEM03", "藍晶", "gem"], ["GEM04", "風晶", "gem"],
+    ["GEM05", "星晶", "gem"], ["GEM06", "銳晶", "gem"], ["GEM07", "秘晶", "gem"], ["GEM08", "盾晶", "gem"],
+    ["GEM09", "靈晶", "gem"], ["GEM10", "生命晶", "gem"], ["ING01", "野菜", "mat"], ["ING02", "生肉", "mat"],
+    ["ING03", "香草", "mat"], ["ING04", "河魚", "mat"], ["ING05", "麥穗", "mat"], ["ING06", "野菇", "mat"],
+]
+MK_WL_GEAR = [
+    ["H_HEAVY", "重甲", "head", "armor", "舊頭盔～龍鋼頭盔"], ["B_HEAVY", "重甲", "body", "armor", "舊鎧甲～龍鋼鎧甲"],
+    ["F_HEAVY", "重甲", "feet", "armor", "舊戰靴～龍鋼戰靴"], ["H_LIGHT", "輕甲", "head", "armor", "舊皮帽～重製皮帽"],
+    ["B_LIGHT", "輕甲", "body", "armor", "舊皮甲～重製皮甲"], ["F_LIGHT", "輕甲", "feet", "armor", "舊皮靴～重製皮靴"],
+    ["H_CLOTH", "布甲", "head", "armor", "舊布帽～高級布帽"], ["B_CLOTH", "布甲", "body", "armor", "舊法袍～高級法袍"],
+    ["F_CLOTH", "布甲", "feet", "armor", "舊布靴～高級布靴"], ["SWORD", "單手劍", "main／off", "weapon", "舊長劍～龍鋼長劍"],
+    ["GREATSWORD", "雙手劍", "main", "weapon", "舊巨劍～龍鋼巨劍"], ["AXE", "巨斧", "main", "weapon", "舊戰斧～龍鋼戰斧"],
+    ["DAGGER", "匕首", "main／off", "weapon", "舊匕首～龍鋼匕首"], ["BOW", "長弓", "main", "weapon", "木長弓～精製長弓"],
+    ["STAFF", "法杖", "main", "weapon", "木法杖～精製法杖"], ["WAND", "短杖", "main", "weapon", "木短杖～精製短杖"],
+    ["BOOK", "咒術書", "off", "weapon", "木魔法書～精製魔法書"], ["HOLY", "聖杖", "main", "weapon", "木聖杖～精製聖杖"],
+    ["MACE", "戰錘", "main", "weapon", "舊戰錘～龍鋼戰錘"], ["SHIELD", "盾牌", "off", "weapon", "舊盾牌～龍鋼盾牌"],
+    ["NECK", "飾品", "neck", "acc", "銅項鍊～鑽石項鍊"], ["RING", "飾品", "ring", "acc", "銅戒指～鑽石戒指"],
+]
+MK_WL_EXCLUDED = [
+    ["tok", "霧散祭徽章", "活動限定"], ["dust", "星塵", "重鑄貨幣（不屬於可交易分類）"],
+    ["MAT016", "草原首領印記", "首領印記（進度／挑戰憑證）"], ["MAT026", "森林首領印記", "首領印記（進度／挑戰憑證）"],
+    ["MAT036", "岩石峽谷首領印記", "首領印記（進度／挑戰憑證）"], ["MAT046", "沼澤首領印記", "首領印記（進度／挑戰憑證）"],
+    ["MAT056", "雪山首領印記", "首領印記（進度／挑戰憑證）"], ["MAT066", "荒原首領印記", "首領印記（進度／挑戰憑證）"],
+    ["MAT076", "古代遺跡首領印記", "首領印記（進度／挑戰憑證）"], ["MAT086", "龍之山谷首領印記", "首領印記（進度／挑戰憑證）"],
+    ["MAT096", "地下裂谷首領印記", "首領印記（進度／挑戰憑證）"], ["MAT106", "古城首領印記", "首領印記（進度／挑戰憑證）"],
+    ["mark6", "終局印記", "首領印記（進度／挑戰憑證）"],
+]
+
+
+def _mk_fee(t):
+    return max(1, -(-t // 100))
+
+
+def _mk_tax(t):
+    return max(1, -(-t * 5 // 100))
+
+
+new_sheet('V24.0 市場系統', ['項目', '規格（v24.0）', '程式位置'], [
+    ['名稱', '冒險者交易所（玩家對玩家的定價寄售市場）', ''],
+    ['入口', '城鎮商人 NPC 蜜可 → 新增選項「交易所」；等級不足或功能關閉時顯示原因', 'market24.js（客戶端）、npc8.js'],
+    ['開放等級', 'Lv.15（search／sell／buy 檢查；領取與下架不檢查等級，避免資產卡住）', 'rank_server.py MK_LV、mk_gate'],
+    ['定價方式', '固定價格（賣家設定單價，沒有競標、沒有議價）；總價＝單價×數量', 'rank_server.py mk_sell'],
+    ['購買方式', '整筆購買，不拆單（買家必須買下整張掛單的全部數量）；禁止購買自己的掛單', 'rank_server.py mk_buy'],
+    ['上架上限', '每個帳號同時最多 10 張 open 掛單', 'MK_MAX'],
+    ['上架期限', '72 小時（只看伺服器時間）；到期自動退回賣家待領取', 'MK_HOURS、market_expire'],
+    ['待領取區', '成交所得（金幣）、買到的商品、下架／到期／管理下架退回的商品，一律先進「待領取」，由玩家在城鎮時領取才進入存檔；背包滿時保留不刪除', 'mk_pending 表、mk_claim'],
+    ['四個分頁', '購買商品（搜尋／篩選／排序，每頁 20）｜我的上架（open＋最近 7 天關閉）｜待領取｜交易紀錄（最近 100 筆）', 'market24.js'],
+    ['可交易物品', '裝備（22 類正式模板，未穿戴／未鎖定／未綁定）＋白名單物品 %d 種（素材／寶石／消耗品）；其餘一律拒絕，見「可交易物品白名單」' % len(MK_WL_ITEMS), 'MK_TYPES、MK_ITEMS'],
+    ['費用', '上架費 1%（上架時扣、不退）＋成交稅 5%（成交時從賣家所得扣）；皆無條件進位、最低 1；見「市場費用及稅率」', 'mk_fee、mk_tax'],
+    ['功能開關', 'flags.market（預設關閉）；關閉時 search／sell／buy 回 feature off，但 mine／cancel／pending／claim／log 照常，玩家仍可下架並領回資產', 'flags.json、ECON 路由'],
+    ['賣家離線', '賣家離線、冒險中、掛機中，別人仍可購買；所得只寫入待領取，不動賣家存檔', 'mk_buy'],
+    ['舊交易所', '舊的 market 表＋信箱寄送流程已移除程式；舊表保留不刪，殘留的 open 掛單在啟動時退回賣家信箱（正式庫為 0 筆）', 'market_legacy_migrate'],
+    ['發布狀態', '功能開關預設關閉；安全驗收與介面驗收通過後才開啟', ''],
+], [14, 110, 34])
+new_sheet('市場交易規則', ['流程', '步驟', '規則', '失敗回應'], [
+    ['上架', '1', '玩家必須在城鎮：沒有進行中的探索／副本／戰鬥（play_runs）、不在掛機（S.idle）、不在劇情；存檔版本 base 必須等於伺服器版本', 'in run／idle／stale（409）'],
+    ['上架', '2', '等級 ≥ 15；帶冪等鍵 rid；open 掛單數 < 10', 'level（403）、bad request、too many listings'],
+    ['上架', '3', '裝備：指定背包內的 u；必須是正式模板、未穿戴、未鎖定、未綁定。物品：code 在白名單、數量 1～999 且不超過持有數', 'no item、not tradable、equipped、locked、bound、bad qty'],
+    ['上架', '4', '單價 1～99,999,999 的整數；總價＝單價×數量，10～999,999,999；金幣必須足夠支付上架費', 'bad price、not enough gold'],
+    ['上架', '5', '同一個交易內：扣上架費、把商品移出存檔進入託管（裝備整個物件原樣保存，items.state=market）、建立 open 掛單（期限＝伺服器現在＋72 小時）、寫交易紀錄', '任何一步失敗整筆回滾'],
+    ['購買', '1', '買家在城鎮、等級 ≥ 15、版本相符、帶 rid；請求帶掛單 id、看到的總價 total 與掛單版本 ver', 'in run／idle／stale／level'],
+    ['購買', '2', '掛單必須仍為 open 且未過期；不是自己的掛單；total 與 ver 必須與伺服器相符', 'sold out、expired、self、price changed（附正確值）'],
+    ['購買', '3', '買家金幣 ≥ 總價', 'not enough gold'],
+    ['購買', '4', '同一個交易內：掛單 open→sold（只會成功一次）、買家扣總價、商品寫入買家待領取、賣家所得（總價−成交稅）寫入賣家待領取、雙方交易紀錄、通知賣家', '兩人同時購買只有一人成功，另一人 sold out 且不扣款'],
+    ['下架', '1', '只能下架自己的 open 掛單；必須在城鎮（不檢查等級；功能關閉時仍可用）', 'no item、sold out、expired、in run／idle'],
+    ['下架', '2', '掛單 open→cancel，商品寫入賣家待領取（reason=cancel）；上架費不退。已過期但尚未掃描的掛單照到期處理', ''],
+    ['到期', '1', '伺服器時間 ≥ expires 的 open 掛單 → expired，商品寫入賣家待領取（reason=expired）；上架費不退', ''],
+    ['到期', '2', '處理時機：伺服器啟動時、背景每分鐘掃描、每日結算、以及 search／mine／buy／cancel 當下即時處理；可重複執行，每張掛單只退回一次', 'market_expire'],
+    ['領取', '1', '玩家在城鎮、版本相符、帶 rid；可指定 ids 或 all（不檢查等級；功能關閉時仍可用）', 'in run／idle／stale、no item'],
+    ['領取', '2', '金幣直接入帳；裝備進背包（上限 100 件，重新指定 u，其餘欄位原樣）；物品加回數量', ''],
+    ['領取', '3', '放不下的項目留在待領取並回報原因（bag full／gold cap）；一件都領不了才回 409 bag full；絕不刪除', 'bag full（附 left）'],
+    ['狀態機', 'open', '可被購買、下架、到期、管理下架；託管中', ''],
+    ['狀態機', 'open → sold', '購買成功；買家商品列＋賣家金幣列各一筆', '終點狀態'],
+    ['狀態機', 'open → cancel', '賣家下架或管理強制下架；賣家商品退回列一筆（reason=cancel／admin）', '終點狀態'],
+    ['狀態機', 'open → expired', '到期；賣家商品退回列一筆（reason=expired）', '終點狀態'],
+    ['狀態機', '限制', '已關閉的掛單不能改回 open、不能再修改（資料庫觸發器 tg_mkl_closed）；open 掛單不能刪除（tg_mkl_nodel）', ''],
+    ['限制', '冒險／副本／戰鬥中', '上架、購買、下架、領取全部拒絕（in run）；搜尋、我的上架、待領取、紀錄可查看', '409 in run'],
+    ['限制', '掛機中', '上架、購買、下架、領取全部拒絕（idle）', '409 idle'],
+    ['限制', '劇情中', '客戶端按鈕停用並顯示原因（劇情屬於客戶端流程）；伺服器以存檔版本與探索狀態把關', '介面提示'],
+    ['限制', '自買', '禁止購買自己帳號的掛單（資料庫另有 buyer<>seller 檢查）', '409 self'],
+    ['限制', '賣家狀態', '賣家離線／冒險中／掛機中不影響別人購買；所得只進待領取', ''],
+], [10, 16, 110, 44])
+new_sheet('可交易物品白名單', ['類型', '代碼', '名稱', '分類', '說明'],
+          [['裝備規則', '—', 'S.gear 內的裝備物件', '武器／防具／飾品', '類別 k 屬於下列 22 類；模板 id＝k_三位數等級；等級 1～100；稀有度 0～5；未穿戴、未鎖定（lock）、未綁定（bind）；整個物件原樣託管，買家領取時只重新指定 u']] +
+          [['裝備類別', g[0], g[4], MK_CAT[g[3]], '%s；部位 %s' % (g[1], g[2])] for g in MK_WL_GEAR] +
+          [['物品', r[0], r[1], MK_CAT[r[2]], '可交易'] for r in MK_WL_ITEMS] +
+          [['不可交易', r[0], r[1], '—', r[2]] for r in MK_WL_EXCLUDED] +
+          [['不可交易', '—', '任務道具、外觀、稱號、綁定物、活動限定', '—', '不在白名單內'],
+           ['不可交易', '—', '任何不在白名單的代碼（含未知代碼）', '—', '伺服器採明確白名單，未列入一律拒絕 not tradable'],
+           ['統計', '—', '物品 %d 種（素材 %d、寶石 %d、消耗品 %d）；裝備 %d 類；明確排除 %d 種' % (
+               len(MK_WL_ITEMS), sum(r[2] == 'mat' for r in MK_WL_ITEMS), sum(r[2] == 'gem' for r in MK_WL_ITEMS), sum(r[2] == 'use' for r in MK_WL_ITEMS), len(MK_WL_GEAR), len(MK_WL_EXCLUDED)), '—', '來源：rank_server.py MK_ITEMS／MK_TYPES／MK_EXCLUDED']],
+          [10, 12, 34, 14, 80])
+new_sheet('市場費用及稅率', ['項目', '公式／數值', '說明'], [
+    ['總價 total', '單價 unit × 數量 qty', '全部為整數；裝備數量固定 1'],
+    ['上架費', 'max(1, ceil(total × 1%))', '上架時從賣家金幣扣除；下架、到期、管理下架都不退'],
+    ['成交稅', 'max(1, ceil(total × 5%))', '成交時從賣家所得扣除；買家付的金額就是 total'],
+    ['賣家所得', 'total − 成交稅', '寫入賣家待領取，領取時入帳'],
+    ['金幣回收', '上架費 ＋ 成交稅', '兩者直接從經濟中消失（不進任何帳號）；管理指令 market-stats 的 recycled'],
+    ['單價範圍', '1 ～ 99,999,999', '只接受 JSON 整數；小數、負數、字串、布林、null、NaN、超限一律 bad price'],
+    ['數量範圍', '裝備 1；物品 1 ～ 999', '超過持有數回 bad qty'],
+    ['總價範圍', '10 ～ 999,999,999', '低於 10 或超過上限回 bad price'],
+    ['同時上架', '10 張', '第 11 張回 too many listings'],
+    ['期限', '72 小時', '伺服器時間'],
+    ['背包上限', '裝備 100 件', '領取時放不下則保留在待領取'],
+] + [['試算：總價 %s' % format(t, ','), '上架費 %s｜成交稅 %s｜賣家所得 %s｜賣家淨收入（再扣上架費）%s' % (format(_mk_fee(t), ','), format(_mk_tax(t), ','), format(t - _mk_tax(t), ','), format(t - _mk_tax(t) - _mk_fee(t), ',')),
+      '買家支付 %s；回收金幣 %s' % (format(t, ','), format(_mk_fee(t) + _mk_tax(t), ','))] for t in (10, 99, 100, 101, 1999, 1000000)], [18, 70, 70])
+new_sheet('市場資料庫及狀態', ['類型', '名稱', '內容'], [
+    ['資料表', 'mk_listings', '掛單。id、seller、kind(gear|item)、gid(裝備唯一 ID)、item(裝備完整 JSON 或 {code,n})、code、n、cat、k、r、lv、setid、myth、qty、unit、total、fee、tax、state(open|sold|cancel|expired)、ver、buyer、created、expires、closed、why'],
+    ['資料表', 'mk_pending', '待領取。id、acc_id、listing、reason(sold|bought|cancel|expired|admin)、kind(gold|gear|item)、gold、item、gid、code、n、qty、state(new|done)、ts、claimed'],
+    ['資料表', 'mk_log', '玩家交易紀錄。id、acc_id、type(list|buy|sell|cancel|expire|claim|admin)、listing、pending、n、qty、unit、total、fee、tax、other、note、ts'],
+    ['資料表', 'mk_admin', '管理稽核。id、ts、actor、action(delist|pause|resume|flag)、listing、acc_id、detail'],
+    ['沿用', 'items／item_log', '裝備唯一 ID 索引與流向：上架 state=market、進待領取 state=pending、領取後 state=own；每次移動寫 item_log（market_list／market_bought／market_cancel／market_expired／market_admin／market_claim）'],
+    ['沿用', 'ledger', '金幣帳本 kind：market_fee（上架費）、market_buy（買家付款）、market_claim（領取金幣）'],
+    ['沿用', 'idem', '冪等回應快取：同帳號＋同 API＋同 rid 重送回原結果；同 rid 不同內容回 rid reused'],
+    ['保留', 'market／mail', '舊交易所與信箱表保留不刪（舊程式已移除；/api/mail/list|claim 仍在）'],
+    ['約束', 'mk_listings CHECK', 'qty 1～999；unit 1～99,999,999；total 10～999,999,999 且 total=unit×qty；fee≥1；1≤tax<total；裝備必有 gid 且 qty=1、物品無 gid；open 才能沒有 closed；sold 才有 buyer；buyer≠seller'],
+    ['約束', 'mk_pending CHECK', '金幣列：gold>0 且 reason=sold；商品列：gold=0、qty≥1、reason≠sold；new 沒有 claimed、done 必有 claimed；UNIQUE(listing, acc_id, reason)'],
+    ['唯一索引', 'ux_mkl_gid', '同一件裝備（gid）同時只能有一張 open 掛單'],
+    ['唯一索引', 'ux_mkp_goods', '每張掛單的商品只能離開託管一次（一筆商品待領取列）'],
+    ['唯一索引', 'ux_mkp_gold', '每張掛單只能有一筆賣家所得列'],
+    ['唯一索引', 'ux_mkp_gid', '同一件裝備同時只能在一筆未領取列'],
+    ['一般索引', 'ix_mkl_open、ix_mkl_seller、ix_mkp_acc、ix_mklog_acc', '到期掃描、我的上架、待領取、交易紀錄查詢'],
+    ['觸發器', 'tg_mkl_closed', '已關閉（非 open）的掛單不能再 UPDATE'],
+    ['觸發器', 'tg_mkl_nodel', 'open 掛單不能 DELETE'],
+    ['觸發器', 'tg_mkp_done', '已領取（done）的待領取列不能再 UPDATE'],
+    ['觸發器', 'tg_mkp_nodel', '未領取（new）的待領取列不能 DELETE'],
+    ['端點', 'POST /api/market/search', '需要 auth＋market；{cat,q,lvMin,lvMax,r,set,myth,wear,sort,page} → {list,page,pages,total,now}'],
+    ['端點', 'POST /api/market/mine', '需要 auth；→ {list,open,max,now}'],
+    ['端點', 'POST /api/market/sell', '需要 auth＋market；{kind,u|code,qty,unit,rid,base} → 角色狀態＋{listing,fee}'],
+    ['端點', 'POST /api/market/cancel', '需要 auth；{id,rid,base?} → {ok,pending,state}'],
+    ['端點', 'POST /api/market/buy', '需要 auth＋market；{id,total,ver,rid,base} → 角色狀態＋{pending}'],
+    ['端點', 'POST /api/market/pending', '需要 auth；→ {list}'],
+    ['端點', 'POST /api/market/claim', '需要 auth；{ids|all,rid,base} → 角色狀態＋{done,left}'],
+    ['端點', 'POST /api/market/log', '需要 auth；→ {list} 最近 100 筆'],
+    ['端點', 'GET /api/config', 'flags.market 與 market:{lv,max,hours,listFee,tax,minTotal,maxQty,maxUnit,maxTotal,page,bag}'],
+    ['升級', '舊資料庫', '啟動時 CREATE IF NOT EXISTS 新增 mk_* 表／索引／觸發器；既有 chars／accounts／items／ledger／mail 資料列不變；可重複啟動'],
+    ['重置', 'db_reset.py', '進度重置時清除 mk_listings／mk_pending／mk_log（隨角色一併清除，避免舊資產回流），保留 mk_admin（管理歷史）；見「重置與遷移規格」'],
+], [12, 34, 130])
+new_sheet('市場安全及驗證規格', ['分類', '項目', '規格'], [
+    ['伺服器權威', '全部判斷在伺服器', '價格、數量、持有、等級、狀態、費用、期限、名稱與分類都由伺服器依正式存檔與白名單推導；客戶端只送意圖（id／數量／單價）'],
+    ['伺服器權威', '時間', '到期只用伺服器時間；請求中的任何時間欄位都不讀取'],
+    ['伺服器權威', '數字', '只接受 JSON 整數且在範圍內；小數、負數、字串數字、布林、null、NaN／Infinity、超限一律拒絕'],
+    ['單一交易', '原子性', '每個請求在同一個資料庫交易內完成（扣款、託管、掛單狀態、待領取、帳本、紀錄）；任何檢查失敗整筆回滾，不會出現只扣款或只給貨'],
+    ['單一交易', '狀態轉移', "掛單以 UPDATE … WHERE state='open' 轉移，受影響列數必須為 1；兩人同時購買只有一人成功"],
+    ['冪等', 'rid', '資產操作必帶 rid（1～40 字）；同帳號＋同 API＋同內容重送回原結果（replay:true）、不重複扣款／上架／入帳；同 rid 不同內容回 rid reused；只記住成功的結果'],
+    ['版本', 'base', '上架／購買／領取必須帶目前角色版本；舊版本回 stale，避免多裝置或舊存檔覆蓋'],
+    ['守恆稽核', '掛單', 'open 掛單：託管存在且沒有待領取列；sold：買家商品列＋賣家金幣列（total−tax）各一；cancel／expired：賣家商品退回列一筆且內容與掛單一致'],
+    ['守恆稽核', '裝備', '同一個 gid 不會同時出現在兩處（open 掛單／未領取列／玩家持有）；items 索引狀態與掛單、待領取、存檔一致'],
+    ['守恆稽核', '金幣', '帳本交易所金流總和 ＝ −(上架費＋成交稅) − 未領取的賣家所得；待領取金幣總額 ＝ Σ(total−tax)；各 kind 分項相符'],
+    ['守恆稽核', '執行', 'db_admin.py market-audit：通過結束碼 0；有問題列出 ISSUE 並回非零結束碼'],
+    ['限流', '每帳號每 60 秒', 'search／mine／pending／log 各 90 次；sell／cancel 各 30 次；buy／claim 各 40 次；超過回 429 rate；失敗的請求也計數，rid 重送不計數'],
+    ['管理指令', 'market-list [狀態] [n]', '列出掛單（open|sold|cancel|expired|all）'],
+    ['管理指令', 'market-log [帳號] [n]', '玩家交易紀錄'],
+    ['管理指令', 'market-pending [帳號]', '未領取的待領取列'],
+    ['管理指令', 'market-stats', '成交量、回收金幣（上架費＋成交稅）、open 數、託管與待領取總量'],
+    ['管理指令', 'market-flag [門檻]', '標記異常：高價成交、同一對買賣 24 小時內多次成交、單一帳號 1 小時內高頻成交；只標記並寫稽核，不沒收任何資產'],
+    ['管理指令', 'market-delist <id> <原因>', '強制下架：商品退回原賣家待領取（reason=admin）恰好一次；已關閉的掛單拒絕；寫稽核列'],
+    ['管理指令', 'market-pause on|off', '切換 flags.market；不動託管與待領取；暫停期間玩家仍可下架與領取'],
+    ['管理指令', 'market-audit／market-admin-log', '資產守恆檢查／管理稽核紀錄'],
+    ['驗收清單', '功能', '裝備上架→購買→雙方領取；批量素材；裝備全部屬性保存（強化、詞條、孔與寶石、套裝、神話、模板）；賣家離線成交；下架與到期退回；背包滿保留；金幣不足；不可交易物品；穿戴／鎖定拒絕'],
+    ['驗收清單', '安全', '兩人同時購買；重複請求與重複領取；斷線重送；交易中重啟伺服器；多裝置／舊存檔覆蓋；冒險中非法交易；賣家冒險中被買走；負數與非法數字；資產守恆'],
+    ['驗收清單', '營運', '功能關閉時資產不卡住；舊資料庫升級後資產不變；到期（啟動／背景／即時）只退回一次；管理指令；進度重置涵蓋 mk_* 表'],
+    ['測試檔', 'tests/market24_test.py', '伺服器端 64 項'],
+    ['測試檔', 'tests/market24_admin_test.py', '管理工具、到期、資料庫升級、驗收清單補充 66 項'],
+    ['測試檔', 'tools/test_db_reset.py', '進度重置涵蓋 mk_* 表'],
+], [12, 28, 130])
 fx_ = _spec('fx_audio')
 if fx_:
     P = fx_['presentation']
@@ -616,6 +814,7 @@ if fx_:
               [['引擎', fx_['bgm_engine']], ['舊曲', fx_['bgm_old']]])
     new_sheet('聲音與演出設定', ['項目', '規格'], [[k, json.dumps(v, ensure_ascii=False)] for k, v in fx_['settings'].items()], [16, 100])
 ws = wb['版本紀錄']
+ws.append(['V24.0 市場系統', '冒險者交易所：蜜可新增「交易所」、Lv.15、固定價格整筆購買、同時上架 10 張、72 小時、待領取區、上架費 1%＋成交稅 5%、可交易白名單、功能開關預設關閉；舊交易所與信箱寄送流程移除；規格見「V24.0 市場系統」等 6 張工作表'])
 ws.append(['V23.1.1 收尾修正', '自動藥水 40% 門檻、格擋踉蹌改為下一次行動條 -10、成就首領的遺物新條件、四個裝備來源實測'])
 ws.append(['V23.1 核心補完', '天賦冷卻分組、套裝 11～20 獨立效果、怪物傷害類型資料、骨盾／獵印／格擋踉蹌、自動藥水優先級、舊版裝備系統清除'])
 ws.append(['V23.0 核心完整性修正', '16 個傷害類型詞條、3 個神話與 6 組套裝 4 件效果補齊；狀態重複計算、冷卻卡住、首領寶箱、城鎮領獎鎖定等修正'])

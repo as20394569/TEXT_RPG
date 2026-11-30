@@ -13,10 +13,10 @@ const onlOn=k=>!!(ONL.flags&&ONL.flags[k]);
 async function onlFetch(path,body,ms){const u=await onlBase();if(!u)throw new Error('offline');const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||10000);
   try{const r=await fetch(u+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal}:{cache:'no-store',signal:ctl.signal});let j={};try{j=await r.json()}catch(e){}return {s:r.status,j}}finally{clearTimeout(t)}}
 async function onlCfg(force){if(ONL.cfg&&!force&&Date.now()-ONL.cfg.at<120e3)return ONL.cfg;
-  try{const r=await onlFetch('/api/config',null,6000);if(r.s===200&&r.j.ok){ONL.cfg={at:Date.now(),time:r.j.time,day:r.j.day,ver:r.j.ver,fee:r.j.fee,gv:r.j.gv};ONL.flags=r.j.flags;if(ONL.st==='offline'||ONL.st==='idle')ONL.st='ok'}else{ONL.flags=null;ONL.cfg={at:Date.now(),legacy:1}}}
+  try{const r=await onlFetch('/api/config',null,6000);if(r.s===200&&r.j.ok){ONL.cfg={at:Date.now(),time:r.j.time,day:r.j.day,ver:r.j.ver,fee:r.j.fee,gv:r.j.gv,market:r.j.market};ONL.flags=r.j.flags;if(ONL.st==='offline'||ONL.st==='idle')ONL.st='ok'}else{ONL.flags=null;ONL.cfg={at:Date.now(),legacy:1}}}
   catch(e){ONL.st='offline';ONL.flags=null}return ONL.cfg}
 /* 需要登入的線上 API：自動帶帳號、token、冪等鍵 */
-async function onlApi(path,body,mut){if(!ACC||!ACC.tk)return {s:401,j:{error:'login required'}};const b=Object.assign({name:ACC.n,token:ACC.tk},body||{});if(mut)b.rid=onlRid();
+async function onlApi(path,body,mut){if(!ACC||!ACC.tk)return {s:401,j:{error:'login required'}};const b=Object.assign({name:ACC.n,token:ACC.tk},body||{});if(mut&&!b.rid)b.rid=onlRid();   /* 呼叫端自帶 rid（交易所重試沿用同一個冪等鍵）時不覆蓋 */
   try{const r=await onlFetch('/api/'+path,b,12000);if(r.s===403&&r.j.error==='login required')ONL.st='auth';return r}catch(e){ONL.st='offline';return {s:0,j:{error:'offline'}}}}
 const ONLERR={offline:'伺服器離線，稍後再試','login required':'請先登入雲端帳號','feature off':'這個功能目前關閉','too fast':'太快了，稍等一下',blocked:'已封鎖或被封鎖','not friends':'只能私訊好友',
   'friend limit':'好友已達上限','already friends':'已經是好友','no such player':'找不到這個玩家代碼','need lv20':'需要 Lv.20（以線上角色為準）','not enough gold':'金幣不足','no character':'需要線上角色','name taken':'公會名稱已被使用','already in guild':'已經在公會裡',
@@ -39,7 +39,8 @@ function onlEvents(ev){let ch=0;
       if(p.from.tag!==onlMe()&&!(MODAL&&MODAL.k==='online'&&ONL.tab==='dm'&&ONL.dmWith===other.tag)){ONL.dmUnread[other.tag]=(ONL.dmUnread[other.tag]||0)+1;ONL.unread++;toast(`💌 ${p.from.name}：${String(p.text).slice(0,20)}`)}ch=1}
     else if(e.kind==='friend_req'){ONL.fr=null;ONL.unread++;toast(`👋 ${p.from.name} 想加你為好友`);ch=1}
     else if(e.kind==='friend_ok'||e.kind==='friend_rm'){ONL.fr=null;if(e.kind==='friend_ok')toast(`🤝 ${p.from.name} 接受了好友申請`);ch=1}
-    else if(e.kind==='mail'){if(typeof MK!=='undefined')MK.mail=null;toast('📮 交易所有商品售出，貨款已送到信箱');ch=1}
+    else if(e.kind==='mail'){if(typeof MK!=='undefined')MK.mail=null;toast('📮 信箱有新的項目');ch=1}
+    else if(e.kind==='market'){if(typeof MKT!=='undefined'){MKT.pend=null;MKT.badge=null;MKT.badgeAt=-1e9}toast(p.kind==='sold'?`💰 交易所：${String(p.n||'商品').slice(0,16)} 已售出，${p.gold||0} G 在「待領取」`:'📮 交易所有新的待領取項目');ch=1}
     else if(/^g_/.test(e.kind)){ONL.gd=null;if(e.kind==='g_join')toast('🏰 你已加入公會');if(e.kind==='g_kick')toast('你已被移出公會');if(e.kind==='g_disband')toast('公會已解散');ch=1}}
   if(ch)onlRedraw()}
 const onlMe=()=>ONL.fr&&ONL.fr.me?ONL.fr.me.tag:(ONL.me||'');
@@ -54,7 +55,7 @@ function onlState(){if(!ACC||!ACC.tk)return `<div class="gsec"><b>尚未登入</
   if(ONL.st==='offline')return `<div class="gsec"><b style="color:#e8794a">伺服器離線</b><span class="sub">目前連不上線上伺服器。單機遊戲與存檔不受影響，恢復連線後會自動重連。</span><button class="btn sm" data-a="onlRetry">重新連線</button></div>`;
   if(ONL.st==='auth')return `<div class="gsec"><b>登入已過期</b><span class="sub">請到「設定 → 雲端帳號」重新登入。</span></div>`;
   if(ONL.cfg&&ONL.cfg.legacy)return `<div class="gsec"><b>伺服器尚未支援線上功能</b><span class="sub">伺服器更新後即可使用。</span></div>`;return ''}
-MV.online=function(){const st=onlState(),T=[['world','世界'],['dm','私訊'+(ONL.unread?`（${ONL.unread}）`:'')],['friends','好友'],['guild','公會'],['market','交易所'],['mail','信箱'],['acct','帳號']].filter(([k])=>k==='acct'||onlOn({world:'chat',dm:'dm',friends:'friends',guild:'guild',market:'market',mail:'auth'}[k]));
+MV.online=function(){const st=onlState(),T=[['world','世界'],['dm','私訊'+(ONL.unread?`（${ONL.unread}）`:'')],['friends','好友'],['guild','公會'],['mail','信箱'],['acct','帳號']].filter(([k])=>k==='acct'||onlOn({world:'chat',dm:'dm',friends:'friends',guild:'guild',mail:'auth'}[k]));
   if(!T.some(t=>t[0]===ONL.tab))ONL.tab=T[0]?T[0][0]:'acct';
   let b=`<div class="npcnav">${T.map(([k,n])=>`<button class="${ONL.tab===k?'on':''}" data-a="onlTab" data-v="${k}">${n}</button>`).join('')}</div>`;
   if(st)return {t:'線上',b:b+st};
@@ -62,7 +63,6 @@ MV.online=function(){const st=onlState(),T=[['world','世界'],['dm','私訊'+(O
   else if(ONL.tab==='dm')b+=onlDmView();
   else if(ONL.tab==='friends')b+=onlFriendView();
   else if(ONL.tab==='guild')b+=onlGuildView();
-  else if(ONL.tab==='market')b+=(typeof mkView==='function'?mkView():'');
   else if(ONL.tab==='mail')b+=(typeof mailView==='function'?mailView():'');
   else b+=onlAcctView();
   return {t:'線上',b}};
@@ -101,7 +101,7 @@ async function onlLoadGd(){if(ONL._lg)return;ONL._lg=1;const r=await onlApi('gui
 async function onlLoadGl(){const r=await onlApi('guild/list',{q:''});ONL.gl=r.s===200?r.j.guilds:[];onlRedraw()}
 async function onlLoadSess(){const r=await fetch((await onlBase())+'/api/acc/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ACC.n,token:ACC.tk})}).then(x=>x.json()).catch(()=>null);ONL.sess=r&&r.sessions||[];onlRedraw()}
 Object.assign(ACT,{
-  onlTab(v){ONL.tab=v;if(v==='market'&&typeof MK!=='undefined'){MK.list=null;MK.mine=null}if(v==='mail'&&typeof MK!=='undefined')MK.mail=null;if(v==='friends')ONL.fr=null;if(v==='guild'){ONL.gd=null;ONL.gl=null}if(v==='acct')ONL.sess=null;drawModal();const l=document.querySelector('#onlLog');if(l)l.scrollTop=l.scrollHeight},
+  onlTab(v){ONL.tab=v;if(v==='mail'&&typeof MK!=='undefined')MK.mail=null;if(v==='friends')ONL.fr=null;if(v==='guild'){ONL.gd=null;ONL.gl=null}if(v==='acct')ONL.sess=null;drawModal();const l=document.querySelector('#onlLog');if(l)l.scrollTop=l.scrollHeight},
   async onlRetry(){ONL.st='idle';ONL.err=0;await onlCfg(true);if(ONL.wake)ONL.wake();if(!ONL.poll)onlLoop();drawModal()},
   async onlSend(ch){const i=document.querySelector('#onlIn');const text=(i&&i.value||'').trim();if(!text)return;let r;
     if(ch==='dm')r=await onlApi('dm/send',{target:ONL.dmWith,text},1);else r=await onlApi('chat/send',{ch,text},1);
