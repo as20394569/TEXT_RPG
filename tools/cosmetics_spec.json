@@ -203,7 +203,7 @@
    "file": "art/skin_azure_berserker_f.webp",
    "ref": "art/class_berserker_f.webp",
    "weapon": "雙手大劍或巨斧",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
@@ -219,7 +219,7 @@
    "file": "art/skin_azure_dual_m.webp",
    "ref": "art/class_dual_m.webp",
    "weapon": "雙手各一把單手劍",
-   "status": "製作中",
+   "status": "完成",
    "bound": "account",
    "tradable": false,
    "bonus": "none"
