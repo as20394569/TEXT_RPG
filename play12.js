@@ -8,9 +8,19 @@
 if(typeof AUTH==='undefined'||AUTH.worker)return;
 const PR={starting:0,lastPlay:null,raf:0,lt:0,tick:0,inApply:0,el:null};
 AUTH.prx=PR;
-const PR_WANT=1000,PR_PREFETCH=1300,PR_PRIO_MAX=2500;   /* 封測實測：經 Cloudflare 通道每段往返約數百毫秒，緩衝不足 600ms 會停格；提早預取（只取已提交的段，不洩漏未來） */
+const PR_WANT=1000,PR_PREFETCH=1300,PR_PRIO_MAX=2500,PR_WANT_B=500,PR_PREFETCH_B=800;   /* 戰鬥中改用較小的段與預取量（_B）：操作（自動、技能）約 1 秒內生效 */
+/* 按下自動／加速的即時顯示：伺服器生效前先顯示玩家選的狀態；na／ns＝尚未重播到的切換次數。只影響畫面與播放速度，不動 S／B */
+const PROPT=window.PROPT={auto:null,spd:0,na:0,ns:0};
+function prOptReset(){PROPT.auto=null;PROPT.spd=0;PROPT.na=0;PROPT.ns=0}
+function prOptClick(k){try{if(!B||!B.rt)return;
+  if(k==='rtAuto'){PROPT.auto=!(PROPT.auto!=null?PROPT.auto:!!B.auto);PROPT.na++;const x=document.getElementById('xauto');if(x)x.classList.toggle('on',PROPT.auto)}
+  else if(k==='rtSpd'){PROPT.spd=((PROPT.spd||(S&&S.rtSpd)||1)%3)+1;PROPT.ns++;const x=document.getElementById('xspd');if(x)x.textContent='×'+PROPT.spd}}catch(e){}}
+function prOptSeen(L){for(const e of L){if(!Array.isArray(e)||e[0]!=='a')continue;
+  if(e[1]==='rtAuto'&&PROPT.na>0&&--PROPT.na===0)PROPT.auto=null;
+  if(e[1]==='rtSpd'&&PROPT.ns>0&&--PROPT.ns===0)PROPT.spd=0}}   /* 封測實測：經 Cloudflare 通道每段往返約數百毫秒，緩衝不足 600ms 會停格；提早預取（只取已提交的段，不洩漏未來） */
 /* 預取門檻隨段長縮短（首領預告期間伺服器回 ~250ms 短段：門檻也縮到同量級，避免累積多段延遲操作） */
-const prPrefetch=pr=>PR_PREFETCH;
+const prInB=()=>!!(typeof B!=='undefined'&&B&&B.rt);
+const prPrefetch=pr=>prInB()?PR_PREFETCH_B:PR_PREFETCH;
 /* 戰鬥手動操作（技能 rtCmd、道具、防禦／招架、rtAuto、rtPause…）：優先送出 */
 const prPrioAct=k=>/^rt/.test(k)||!!(typeof B!=='undefined'&&B&&B.rt);
 /* 純介面操作：本機執行、不送出；若動到 S 則本機還原並改為送出。rtSpd／tipOk／story*／rtAuto／rtPause 照常送出；closeM 另行處理 */
@@ -47,7 +57,7 @@ function prAdvance(pr,dt){let rem=dt,g=0;
       if(c.sd>=n){const end=t0+n*d;rem-=Math.max(0,end-c.t);c.t=Math.max(c.t,end);c.i++;c.sd=0;continue}
       c.t+=rem;rem=0;break}
     let j=c.i+1;if(Array.isArray(e)&&e[0]==='a')while(j<L.length&&Array.isArray(L[j])&&L[j][0]==='c')j++;   /* 操作連同其後的確認框答案一起重播 */
-    prAp(L.slice(c.i,j));c.i=j}}
+    const sl=L.slice(c.i,j);prAp(sl);prOptSeen(sl);c.i=j}}
 function prChunkDone(pr,c){
   if(c.end==='quiet'){prFinish(pr,c.settled);return}
   if(c.h&&pr.recN<3){const h=authHash(JSON.stringify(S));if(h!==c.h){pr.mism++;pr.recN++;prRecover(pr,'hash')}}}
@@ -57,7 +67,9 @@ function prFrame(ts){const pr=AUTH.pr;if(!pr){PR.raf=0;return}PR.raf=prRAF(prFra
   let dt=Math.min(100,Math.max(0,ts-(PR.lt||ts)));PR.lt=ts;
   try{const tip=document.getElementById('tip');
     const localPause=(MODAL&&MODAL!==pr.srvModal)||(document.hidden);   /* 自己打開的視窗：比照單機暫停播放（伺服器只會等，不會超前） */
-    if(B&&B.rt&&!localPause){if(ts<RTK.sl)dt*=.18;if(RTK.hs>0){RTK.hs-=dt;dt=0}}
+    if(!B||!B.rt){if(PROPT.na||PROPT.ns||PROPT.auto!=null||PROPT.spd)prOptReset()}
+    if(B&&B.rt&&!localPause){if(ts<RTK.sl)dt*=.18;if(RTK.hs>0){RTK.hs-=dt;dt=0}
+      if(PROPT.spd)dt*=PROPT.spd/((S&&S.rtSpd)||1)}   /* 加速立即有感：已預取的內容先用新速度播放，伺服器生效後比值回到 1 */
     if(!localPause&&!pr.rec)prAdvance(pr,dt)}catch(e){PR.lastErr=[String(e&&e.message||e).slice(0,160)]}
   void 0}
 function prPump(){if(!PR.raf){PR.lt=0;PR.raf=prRAF(prFrame)}if(!PR.tick)PR.tick=setInterval(prTick,100)}
@@ -71,7 +83,7 @@ function prTick(){try{prWrapAct();prInd();const pr=AUTH.pr;if(!pr)return;if(pr.b
   if(pr.end==='input'&&pr.pend.length){prSend(pr);return}}catch(e){PR.lastErr=[String(e&&e.message||e).slice(0,160)]}}
 function prAsk(m){try{return window.confirm(String(m||'確定嗎？'))?1:0}catch(e){return 0}}
 async function prSend(pr){if(pr.busy)return;if(!pr.inf){pr.inf={k:pr.k+1,acts:pr.pend.splice(0)};pr.prio=0}pr.busy=1;let r;
-  try{r=await onlApi('play/step',{sid:authSid,run:pr.run,k:pr.inf.k,acts:pr.inf.acts,want:PR_WANT})}catch(e){r={s:0,j:{}}}finally{pr.busy=0}
+  try{r=await onlApi('play/step',{sid:authSid,run:pr.run,k:pr.inf.k,acts:pr.inf.acts,want:pr.inf.want||(pr.inf.want=prInB()?PR_WANT_B:PR_WANT)})}catch(e){r={s:0,j:{}}}finally{pr.busy=0}
   if(AUTH.pr!==pr)return;const j=r.j||{};
   if(r.s===200&&j.chunk){if(j.k!=null&&j.k!==pr.inf.k){if(j.k<=pr.k)return;}   /* 舊回應：忽略 */
     const ch=j.chunk;pr.fail=0;
@@ -98,7 +110,7 @@ function prRebuild(pr,run){
     try{const tp=document.getElementById('tip');if(tp)tp.hidden=true}catch(e){}
     authUiSet(run.ui0||{});AUTH.rng=run.rng0?{s:run.rng0.map(x=>x>>>0)}:authSeed(run.seed0);AUTH.tseq=run.tseq0|0;AUTH.now=AUTH.lastA=+run.lastT0||0;AUTH.log=[]}
   finally{AUTH.on=wasOn}
-  pr.srvModal=MODAL;prAp(run.log||[]);
+  prOptReset();pr.srvModal=MODAL;prAp(run.log||[]);
   pr.run=run.id!=null?run.id:pr.run;pr.k=run.k|0;pr.q=[];pr.end=run.end&&run.end!=='quiet'&&run.end!=='confirm'?run.end:'more';pr.fail=0;   /* 上一段的停點（沒有就直接要下一段；伺服器若在等操作會立刻回 input） */
   try{render();if(MODAL)drawModal()}catch(e){}
   if(B&&B.rt&&!RTK.raf){RTK.lt=performance.now();RTK.raf=prRAF(rtLoop)}}
@@ -149,7 +161,7 @@ function prWrapAct(){for(const k of Object.keys(ACT)){const f=ACT[k];if(typeof f
     if(AUTH.st==='taken'){authBlocked();return}
     const a=[k,prVV(v),authInputs(),[]],z=pr.pend[pr.pend.length-1];
     if(z&&z[0]===a[0]&&z[1]===a[1]&&!/^rt(Auto|Pause|Spd)$/.test(k))return;   /* 連點同一顆按鈕 */
-    pr.pend.push(a);prInd();if(pr.end==='more'&&prPrioAct(k))pr.prio=1;   /* 不等預取門檻：立刻送（途中則等回來後立刻送）；伺服器在下一段開頭生效 */
+    pr.pend.push(a);prOptClick(k);prInd();if(pr.end==='more'&&prPrioAct(k))pr.prio=1;   /* 不等預取門檻：立刻送（途中則等回來後立刻送）；伺服器在下一段開頭生效 */
     if((pr.end==='input'||pr.prio)&&!pr.busy&&!pr.inf)prTick()};
   w.__pr=1;w.__auth=f.__auth;w.__f=f.__f||f;ACT[k]=w}}
 prWrapAct();

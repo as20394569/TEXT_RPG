@@ -602,13 +602,15 @@ async def browser(srv):
             clicks = []
             if inb:
                 for sel in ('#xspd', '#xspd', '#xauto'):
-                    try: await pg.click(sel, timeout=3000); clicks.append(sel)
+                    try:
+                        await pg.click(sel, timeout=3000); await pg.wait_for_timeout(120)
+                        clicks.append(sel + ' → ' + await pg.evaluate("()=>document.querySelector('#xspd').textContent+' auto='+document.querySelector('#xauto').classList.contains('on')+' (srv ×'+(S.rtSpd||1)+' auto='+!!(B&&B.auto)+')'"))
                     except Exception as e: clicks.append(sel + ' ERR ' + repr(e)[:80])
                     await pg.wait_for_timeout(400)
             st1 = await pg.evaluate("()=>({auto:!!(B&&B.auto),spd:S.rtSpd,B:!!B})")
             tl = []
             for _ in range(24):
-                tl.append(await pg.evaluate("()=>[B&&B.rt?+B.rt.t.toFixed(1):null,!!(B&&B.auto),S.rtSpd||0,!!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden),AUTH.pr?[AUTH.pr.k,AUTH.pr.q.length,AUTH.pr.pend.length,!!AUTH.pr.inf,AUTH.pr.fail||0,AUTH.pr.end||'']:null,(document.querySelector('#xspd')||{}).textContent]"))
+                tl.append(await pg.evaluate("()=>[B&&B.rt?+B.rt.t.toFixed(1):null,!!(B&&B.auto),S.rtSpd||0,!!(document.querySelector('#tip')&&!document.querySelector('#tip').hidden),AUTH.pr?[AUTH.pr.k,AUTH.pr.q.length,AUTH.pr.pend.length,!!AUTH.pr.inf,AUTH.pr.fail||0,AUTH.pr.end||'']:null,(document.querySelector('#xspd')||{}).textContent,!!(document.querySelector('#xauto')||{classList:{contains(){}}}).classList.contains('on'),AUTH.pr&&AUTH.pr.q[0]?[Math.round(AUTH.pr.q[0].t),AUTH.pr.q[0].vt,AUTH.pr.q[0].i,AUTH.pr.q[0].log.length]:null,Math.round(RTK.hs||0),!!(B&&B.rt&&B.rt.paused),(document.getElementById('prwait')||{hidden:true}).hidden?'':'WAIT']"))
                 await pg.wait_for_timeout(500)
             st1['tl'] = tl
             done = False; t0 = time.time()

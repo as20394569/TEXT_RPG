@@ -3294,6 +3294,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'22.3.2',d:'2026-11-30',t:'戰鬥操作更即時',b:'線上戰鬥中按「自動」「加速」會立刻顯示新狀態，加速當下就有感；技能與自動開關的生效時間由 2～3 秒縮短到約 1 秒，並修正連按後畫面短暫停住的問題。提醒：新角色的自動戰鬥預設為開啟，再按一次是關閉。'},
 {v:'22.3.1',d:'2026-11-30',t:'手機介面修正',b:'修正手機版城鎮快捷按鈕（冒險圖鑑、稱號、排行榜、線上、意見回報）文字超出按鈕的問題。'},
 {v:'22.3',d:'2026-11-30',t:'戰鬥演出・音效・介面更新',b:'①戰鬥演出：命中停頓、受擊、震動、暴擊與倒地演出全面更新，13 職業主動技能與各族魔物都有對應音效。②全新原創背景音樂 19 首（設定可切回復古 8-bit）。③設定新增「聲音與演出」與「顯示設定」：音量、震動、命中停頓、介面縮放、主角／魔物圖片大小、戰鬥紀錄、電腦版版面。④電腦版改為三欄版面；手機版支援安全區域與動態高度。⑤穩定性：伺服器重啟、斷線、重新整理後的戰鬥與探索恢復更可靠，不會重抽掉落或重複結算。'},
 {v:'22.2.1',d:'2026-11-30',t:'緊急修正',b:'修正：事件擲骰後接著戰鬥時，敵人倒下卻不結算、卡在戰鬥畫面的問題。若仍卡住，重新整理頁面即可恢復，進度不受影響。'},
@@ -3786,6 +3787,9 @@ function rtDo(c){const R=B&&B.rt;if(!R||R.done)return;R.vh0=B.hp;R.q=null;
   if(c==='@parry'||c==='@evade'){if(c==='@parry')R.pr=R.t+1;else R.ev=R.t+1.6;R.pg=0;try{SFX.ui()}catch(e){}rtPop($('#rtb .bhc'),c==='@parry'?'格擋':'閃避','t');return}
   if(c==='@atk')pAct('atk');else if(c==='@guard')pAct('guard');else if(c==='@flee')pAct('flee');else if(String(c).startsWith('item:'))pAct('item',c.slice(5));else if(SK[c])pAct('skill',c)}
 function rtAfterP(type){const R=B.rt;R.pg=0;R.q=null;if(type==='guard')R.gu=R.t+6;if(B.opn2){B.opening=0;B.opn2=0}render();if(B&&B.rt&&B.hp<=0)winSoon(type==='skill'?2300:1100)}
+/* 顯示用：線上模式按下自動／加速後，伺服器生效前先顯示玩家剛選的狀態（PROPT 由 play12.js 維護，只影響畫面） */
+const rtAutoV=()=>{try{const o=window.PROPT;if(o&&o.auto!=null)return !!o.auto}catch(e){}return !!(B&&B.auto)};
+const rtSpdV=()=>{try{const o=window.PROPT;if(o&&o.spd)return o.spd}catch(e){}return (S&&S.rtSpd)||1};
 function rtAuto(){const R=B.rt,w=B.rtw;R.vh0=B.hp;if(w&&w.dg&&!B.guard){const rem=w.dur-w.t;if(rem<.85&&rem>.15&&Math.random()<.3){rtDo(w.mg?'@guard':'@parry');return}}autoAct()}
 function rtLose(){if(B&&B.rt)B.rt.done=1;render();setTimeout(lose,1100/(window.RTX||1))}
 /* ---- 時間推進 ---- */
@@ -3851,8 +3855,8 @@ function rtFrame(){const R=B.rt,now=performance.now(),s=rtS(),slow=now-RTK.stT>2
   const php=now<R.pvT&&isFinite(R.pv)?R.pv:S.hp;const h=RTK.h;if(h){h.hp.style.width=Math.max(0,php/s.HP*100)+'%';h.mp.style.width=Math.max(0,S.mp/s.MP*100)+'%';h.as.style.width=Math.max(0,Math.min(100,R.pg))+'%';h.pt.style.setProperty('--g',Math.max(0,Math.min(100,R.pg)));
     const hv=`${Math.max(0,php)}/${s.HP}`;if(h.hv.textContent!==hv)h.hv.textContent=hv;const mv=`MP ${S.mp}/${s.MP}`;if(h.mv.textContent!==mv)h.mv.textContent=mv;
     const c=h.el.classList;c.toggle('ready',rdy);c.toggle('low',php<s.HP*.3);c.toggle('tg',!!(B.rtw||(B.adds||[]).some(f=>f.hp>0&&f.rtw)));
-    if(slow){const av=rtPT().toFixed(1)+'秒';if(h.asv.textContent!==av)h.asv.textContent=av;const st=rtPchips(R);if(h.stc._h!==st){h.stc.innerHTML=st;h.stc._h=st}const au=B.auto?'自動':'';if(h.au.textContent!==au)h.au.textContent=au;
-      const xa=$('#xauto');if(xa){xa.classList.toggle('on',!!B.auto)}const xs=$('#xspd');if(xs)xs.textContent='×'+(S.rtSpd||1);const sb=$('#xsub');if(sb){const t=rtSub();if(sb.textContent!==t)sb.textContent=t}}}
+    if(slow){const av=rtPT().toFixed(1)+'秒';if(h.asv.textContent!==av)h.asv.textContent=av;const st=rtPchips(R);if(h.stc._h!==st){h.stc.innerHTML=st;h.stc._h=st}const au=rtAutoV()?'自動':'';if(h.au.textContent!==au)h.au.textContent=au;
+      const xa=$('#xauto');if(xa){xa.classList.toggle('on',rtAutoV())}const xs=$('#xspd');if(xs)xs.textContent='×'+rtSpdV();const sb=$('#xsub');if(sb){const t=rtSub();if(sb.textContent!==t)sb.textContent=t}}}
   const A=B.ally,a=RTK.a;if(a&&A){a.hp.style.width=Math.max(0,A.hp/A.max*100)+'%';a.pt.style.setProperty('--g',A.hp>0?Math.min(100,R.ag):0);a.el.classList.toggle('down',A.hp<=0)}
   for(const c of RTK.cards){const f=c.m?B:c.f;if(!f)continue;const hp=c.m&&now<R.vhT?R.vh:f.hp,p=Math.max(0,hp/f.max*100);c.hp.style.width=p+'%';c.hu.style.width=p+'%';
     const hv=`${Math.max(0,Math.round(hp))}/${f.max}`;if(c.n.textContent!==hv)c.n.textContent=hv;
@@ -3921,7 +3925,7 @@ function rtFx(){const R=B.rt,now=performance.now(),fx=B.fx,s=rtS();B.fx=null;con
   return hold}
 function rtName(n,c){const x=$('#xfield');if(!x)return;x.querySelectorAll('.skb').forEach(e=>e.remove());const b=document.createElement('div');b.className='skb';b.style.setProperty('--c',c||'#ecd08a');b.innerHTML=`<b>${esc(n)}</b>`;x.appendChild(b);setTimeout(()=>b.remove(),900)}
 function rtPauseV(){const p=$('#bpause');if(!p||!B||!B.rt)return;const R=B.rt;p.style.display=R.paused?'flex':'none';
-  if(R.paused)p.innerHTML=`<div class="pw"><div class="pt2">暫停</div><button class="xb" data-a="rtAuto">自動戰鬥：${B.auto?'開':'關'}</button><button class="xb" data-a="rtSpd">戰鬥速度：×${S.rtSpd||1}</button><button class="xb go" data-a="rtPause">繼續</button></div>`}
+  if(R.paused)p.innerHTML=`<div class="pw"><div class="pt2">暫停</div><button class="xb" data-a="rtAuto">自動戰鬥：${rtAutoV()?'開':'關'}</button><button class="xb" data-a="rtSpd">戰鬥速度：×${rtSpdV()}</button><button class="xb go" data-a="rtPause">繼續</button></div>`}
 function rtItems(){const el=$('#xitems');if(!el)return;if(!el.hidden){el.hidden=true;return}const us=Object.keys(S.items).filter(k=>ITEMS[k]&&ITEMS[k].use&&S.items[k]>0);
   el.innerHTML=us.map(k=>`<button data-a="rtCmd" data-v="item:${k}"><span>${esc(ITEMS[k].n)} ×${S.items[k]}</span><small>${esc(ITEMS[k].d)}</small></button>`).join('')||'<p>沒有可用的道具</p>';el.hidden=false}
 function rtKey(e){if(!B||!B.rt||!document.getElementById('rtb')||MODAL||STORY)return;if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
