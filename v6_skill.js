@@ -259,8 +259,16 @@ function nextBuff6(k,direct){const P=B.p6;if(!P||!P.nx.length)return {v:0,pen:0}
 /* v22.9 共用觸發冷卻（天賦限制欄「2次自身行動共用觸發冷卻」）：以玩家自身行動次數計，不看時間、不用亂數。
    同一個事件（同一次施放 P.tk、同一次敵方攻擊 B.inAtk、或同一次 trig6）裡符合條件的天賦全部一起觸發，之後才進入共用冷卻 */
 function tTok6(){const P=B.p6;return P.tk||(B.inAtk?'f'+B.inAtk:0)}
-function tOpen6(){const P=B.p6,tk=tTok6();return !(P.tcd>acOf('p'))||(!!tk&&P.tkc===tk)}
-function tpool6(e){if(!/共用觸發冷卻/.test(e.lim||''))return true;if(!tOpen6())return false;const P=B.p6;P.tcd=acOf('p')+3;P.tkc=tTok6();return true}
+/* v23.1：共用冷卻拆成兩組，各自 2 次自身行動：回魔組（hitmp/zmp/evmp/mpcycle，欄位 tcdM/tkcM）與一般組（增傷、行動條、追加傷害、護盾、冷卻回轉等，欄位 tcd/tkc）。同一事件內同組符合條件的效果仍一起觸發。
+   同組公平規則（只用自身行動次數，不用時間與亂數）：被冷卻擋下的效果記入等待表 tw；冷卻結束時，比等待者更晚觸發過（tf 較大）的效果要讓出 3 次自身行動，等待者沒接手就失效 */
+function tGrp6(e){return e&&/^(hitmp|zmp|evmp|mpcycle)$/.test(e.k)?'M':''}
+function tOpen6(g){g=g||'';const P=B.p6,tk=tTok6();return !(P['tcd'+g]>acOf('p'))||(!!tk&&P['tkc'+g]===tk)}
+function tpool6(e){if(!/共用觸發冷卻/.test(e.lim||''))return true;const P=B.p6,g=tGrp6(e),now=acOf('p'),tk=tTok6(),W=P['tw'+g]||(P['tw'+g]={}),F=P['tf'+g]||(P['tf'+g]={}),f=e.from;
+  if(!(tk&&P['tkc'+g]===tk)){const wait=()=>{if(!W[f]||W[f].y<=now)W[f]={};return false};
+    if(P['tcd'+g]>now)return wait();
+    for(const w of Object.keys(W)){if(w===f||!((F[w]||0)<(F[f]||0)))continue;const x=W[w];if(!x.y)x.y=now+3;if(x.y>now){P.tyd=1;return wait()}delete W[w]}
+    P['ta'+g]=(P['ta'+g]||0)+1}
+  delete W[f];F[f]=P['ta'+g]||1;P['tcd'+g]=now+3;P['tkc'+g]=tk;return true}
 function trig6(ev,o){if(!B||!B.p6)return;o=o||{};const P=B.p6,now=acOf('p'),s=rtS6();
   const own=!tTok6();if(own)P.tk='t'+(P.tn=(P.tn||0)+1);const pool=e=>{if(!tpool6(e))return false;   /* v22.9：同一事件的多個天賦一起觸發，不再被排在前面的天賦搶走冷卻（T1035 等永遠不發動） */if(e.lim==='每場一次'||e.once){if(P.once[e.from])return false;P.once[e.from]=1}return true};
   try{for(const e of effs6()){
@@ -318,7 +326,7 @@ function useSkill6(k,s){const rel=B.chgRel===k,x=SK[k],P=B.p6,now=acOf('p'),c=re
     try{afterCast7(k,s,!r.miss)}catch(e){}}
   else{skFx6(k,s,0,ps,false);try{afterCast7(k,s,false)}catch(e){}}
   /* 三種不同技能依序使用 */
-  if(new Set(P.seq).size===3&&P.seq.length===3){/* v22.9：共用冷卻中湊滿三種時保留序列，下一次符合時補發 */const op=tOpen6();trig6('seq3',{sk:k});if(op)P.seq=[]}
+  if(new Set(P.seq).size===3&&P.seq.length===3){/* v22.9：共用冷卻中湊滿三種時保留序列，下一次符合時補發 */const op=tOpen6();P.tyd=0;trig6('seq3',{sk:k});if(op&&!P.tyd)P.seq=[]}
   trig6('cast',{sk:k});
   for(const e of effK('mpcycle')){const per=s.MP*e.per/100;if(per>0&&P.mpUse>=per&&tpool6(e)){P.mpUse-=per;S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*e.v/100))}}
   fx.d=x.dmg?tot:undefined;if(x.dmg)fx.d=tot;

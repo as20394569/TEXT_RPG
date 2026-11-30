@@ -18,19 +18,15 @@ const matId=(z,k)=>`MAT${z2(z)}${k}`;          /* k：1礦石 2草藥 3魔晶 4�
 const consId=(z,k)=>`IT${z2(z)}${k}`;           /* k：1生命藥 2魔力藥 3淨化劑 4守護藥 */
 const tplId=(k,lv)=>k+'_'+String(lv).padStart(3,'0');
 function tplOf(id){const m=/^([A-Z_]+)_(\d{3})$/.exec(String(id||'').toUpperCase());if(!m||!V6.EQ[m[1]])return null;return {k:m[1],lv:+m[2],e:V6.EQ[m[1]]}}
-const tplName=(k,lv)=>V6.EQ[k].n[Math.min(9,Math.floor((lv-1)/10))];
-function slotsOfType(k){const s=V6.EQ[k].slot;return s.split('/').map(x=>({'頭':'head','身':'body','腳':'feet','主手':'main','副手':'off','項鍊':'neck','戒指':'ring'})[x]).filter(Boolean)}
+const tplName=(k,lv)=>V6.EQ[k]?V6.EQ[k].n[Math.min(9,Math.floor((lv-1)/10))]:'未知裝備';
+function slotsOfType(k){if(!V6.EQ[k])return [];const s=V6.EQ[k].slot;return s.split('/').map(x=>({'頭':'head','身':'body','腳':'feet','主手':'main','副手':'off','項鍊':'neck','戒指':'ring'})[x]).filter(Boolean)}
 const basePrice=lv=>Math.round(60+12*Math.pow(lv,1.4));
 const slotPm=k=>WPN.has(k)?1.5:/^B_/.test(k)?1.2:1;
-/* 舊程式還在用的名字：保留成新系統的對應物 */
+/* 樣板 ID（如 SWORD_001）→ 顯示資料的唯讀查詢（排行榜裝備列、圖鑑、掛機結算用）；查不到回傳 undefined，不產生任何物品 */
 const GEAR=new Proxy({},{get(o,id){if(typeof id!=='string')return undefined;const t=tplOf(id);if(!t)return undefined;const sl=slotsOfType(t.k)[0];return {n:tplName(t.k,t.lv),slot:sl,t:zoneOf(t.lv),lv:t.lv,price:Math.round(basePrice(t.lv)*slotPm(t.k)),uniq:0,k:t.k}},has(o,id){return !!tplOf(id)},ownKeys(){return []}});
-const TLV=[1,11,21,31,41,51,61,71,81,91],TPRICE=TLV.map(basePrice);
-const RZ={},SPEC={},SETS=[],CSET={},DGCORE=[],BOSSU={},BGEM={},MDROP={},SUBS={},WN={};
+const TLV=[1,11,21,31,41,51,61,71,81,91];
 const GEMS=V6.GEM.map(g=>g.id);
-const dgCore=()=>[];
-const RW=[60,28,10,1.9,.1,0],DIS=DISST.map(n=>[n,0]);
-const tierCap=()=>99,sealed=()=>false;
-const specV=()=>0,specD=()=>'';
+const tierCap=()=>99;
 /* ---------- 物品：材料、消耗品、寶石 ---------- */
 const CONSD={'恢復最大HP':v=>`回復 ${v}% HP`,'恢復最大MP':v=>`回復 ${v}% MP`,'清除負面狀態數':v=>`清除 ${v} 個負面狀態`,'護盾占最大HP':v=>`獲得 ${v}% HP 的護盾`};
 for(const m of V6.MAT)ITEMS[m.id]={n:m.n,d:{'採集':'採集取得的素材','怪物':'魔物身上取得的素材','分解':'分解裝備取得，強化用','首領':'區域首領掉落'}[m.src]||m.src,sell:m.sell,mat:1,v6:1,z:Math.floor((m.lv-1)/10)};
@@ -111,18 +107,16 @@ function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2;let n=1;
 /* 舊程式的掉寶入口：保留名字，改用新規則 */
 /* 舊入口；p（%）有給時先判定一次掉落，沒掉回傳 null */
 function rollGear(tier,minR,bonus,hard,p){if(p!=null&&!(Math.random()*100<p))return null;const r=Math.max(minR||0,rollRar6('N',bonus)),g=genGear(pickDrop6(),gearLvNow(),r);bagAdd(g);if(r>=2)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`);return g}
-function makeGear(tier,r){const g=genGear(pickType6(),gearLvNow(),r||0);bagAdd(g);return g}
-function addGear(id,r){const t=tplOf(id);let g;if(t)g=genGear(t.k,t.lv,r||0);else{const J=jobEq(),k=/^w_/.test(id||'')?TYK[J.main]:/^a_/.test(id||'')?'B_'+ARMK[J.armor]:/^f_/.test(id||'')?'F_'+ARMK[J.armor]:/^h_/.test(id||'')?'H_'+ARMK[J.armor]:pickType6();g=genGear(k,id?1:gearLvNow(),r||0)}return bagAdd(g)}
-const minG=g=>g,shine=g=>g,rollQ=()=>1,rollSubs=()=>[];
-function rollRar(minR,bonus){return Math.max(minR||0,rollRar6('N',bonus))}
+/* 依正式樣板 ID 發放一件裝備；ID 不是正式樣板時回傳 null，不會隨機產生 */
+function addGear(id,r){const t=tplOf(id);if(!t)return null;return bagAdd(genGear(t.k,t.lv,r||0))}
 /* ---------- 數值 ---------- */
 const ENHM=p=>(V6.ENH[p]||V6.ENH[0]).m;
-function gearStat(g){gfix(g);const e=V6.EQ[g.k],o={},m=RAR[g.r].m*ENHM(g.p);for(const k in e.st){const v=e.st[k][g.lv-1];if(v)o[k]=Math.round(v*m)}return o}
+function gearStat(g){gfix(g);const e=V6.EQ[g.k],o={};if(!e)return o;const m=RAR[g.r].m*ENHM(g.p);for(const k in e.st){const v=e.st[k][g.lv-1];if(v)o[k]=Math.round(v*m)}return o}
 function gearAll(g,inOff){const o=gearStat(g);if(inOff&&o.atk)o.atk=Math.round(o.atk*.6);const ad=(k,v)=>o[k]=Math.round(((o[k]||0)+v)*100)/100;
   for(const x of g.af||[]){const a=AFF6[x.id];if(a)ad(AFK6[a.id],x.v)}for(const gm of g.sock||[])if(gm&&ITEMS[gm]&&ITEMS[gm].gem6)for(const k in ITEMS[gm].gem6)ad(k,ITEMS[gm].gem6[k]);return o}
-const gfix=g=>{if(g&&!g.k){const t=tplOf(g.id);if(t){g.k=t.k;g.lv=t.lv}else{g.k='SWORD';g.lv=1}if(g.r==null||g.r>5)g.r=0;g.af=g.af||[];g.sock=g.sock||[];g.p=g.p||0}return g};
-const gearName=g=>{gfix(g);return `${tplName(g.k,g.lv)}${g.p?` +${g.p}`:''}`};
-const gearDesc=g=>`Lv.${g.lv}　`+Object.entries(gearStat(g)).map(([k,v])=>fmt(k,v)).join('　')+((g.af||[]).length?`　詞條×${g.af.length}`:'')+(g.set?`　${SETX[g.set].n}`:'')+(g.my?`　【${MYX[g.my].n}】`:'')+((g.sock||[]).length?`　孔 ${(g.sock||[]).filter(Boolean).length}/${g.sock.length}`:'');
+const gfix=g=>{if(g&&!g.k){const t=tplOf(g.id);if(t){g.k=t.k;g.lv=t.lv}/* 認不得的 ID：不轉換、不產生，顯示為「未知裝備」 */if(g.r==null||g.r>5)g.r=0;g.af=g.af||[];g.sock=g.sock||[];g.p=g.p||0}return g};
+const gearName=g=>{gfix(g);if(!V6.EQ[g.k])return '未知裝備';return `${tplName(g.k,g.lv)}${g.p?` +${g.p}`:''}`};
+const gearDesc=g=>!V6.EQ[g.k]?'':`Lv.${g.lv}　`+Object.entries(gearStat(g)).map(([k,v])=>fmt(k,v)).join('　')+((g.af||[]).length?`　詞條×${g.af.length}`:'')+(g.set?`　${SETX[g.set].n}`:'')+(g.my?`　【${MYX[g.my].n}】`:'')+((g.sock||[]).length?`　孔 ${(g.sock||[]).filter(Boolean).length}/${g.sock.length}`:'');
 /* 身上裝備是否合法（職業／防具類型／副手）。不合法的不計入屬性（客戶端與伺服器重播同一套程式） */
 function wornOk6(g,sl){try{return canUseType(g.k,sl)&&!(sl==='off'&&offBlocked())}catch(e){return true}}
 function eqList(){const L=[];for(const sl of SL6){const g=gearBy(S.eq&&S.eq[sl]);if(g&&wornOk6(g,sl))L.push([sl,g])}return L}
@@ -131,7 +125,6 @@ function fixEq6(){let n=0;if(!S||!S.eq)return 0;for(const sl of ['main',...SL6.f
 const ownGear6=g=>{try{return equipSlots(g).length>0}catch(e){return true}};
 const bulkOk6=g=>!!S.bulkAll||ownGear6(g);
 function setCount6(){const c={};for(const [sl,g] of eqList())if(g.set&&SETSL.has(sl))c[g.set]=(c[g.set]||0)+1;return c}
-function setCounts(){return {}}
 function mythOn6(){const out=[];for(const [sl,g] of eqList())if(g.my&&!out.includes(g.my)&&out.length<2)out.push(g.my);return out}
 function setFx6(){const c=setCount6(),o=[];for(const id in c)if(c[id]>=4)o.push(id);return o}
 function gearTotals(){const e={},add=o=>{for(const k in o)e[k]=(e[k]||0)+o[k]};const P=typeof skPassive6==='function'?(skPassive6()||{}):{};
@@ -162,10 +155,6 @@ function eqScore6(eq){let sc=0;const cnt={},my=[];for(const sl of SL6){const g=e
   for(const id in cnt){const X=SETX[id];if(!X)continue;const c=cnt[id];if(c>=2)sc+=wScore6(setStat(X.s2));if(c>=3)sc+=wScore6(setStat(X.s3));if(c>=4)sc+=SET4V}
   return sc+Math.min(2,my.length)*MYTHV}
 function power(){const s=stats();return Math.round(s.HP/4+s.MP/4+s.ATK*3+s.MAG*3+s.DEF*2.5+s.MRES*1.5+s.CRIT*4+(s.CD-150)*1.5+s.EVA*3+s.SPD*8+s.PEN*4+s.MPEN*4+s.DOUBLE*4+s.BLOCK*3+s.SKILL*5+s.LS*5)}
-function kwCount(){return {}}
-function buildName(){return ''}
-function setFold(g){return g}
-function setFoldAll(){}
 const gIco=id=>{const t=tplOf(id);if(!t)return ic('weapon');const k=t.k,ti=Math.min(5,Math.floor((t.lv-1)/17));
   const m={SWORD:'w_swordsman',GREATSWORD:'w_knight',AXE:'w_berserker',DAGGER:'w_assassin',BOW:'w_ranger',STAFF:'w_mage',WAND:'w_warlock',BOOK:'w_warlock',HOLY:'w_cleric',MACE:'w_templar',SHIELD:'w_knight',NECK:'n',RING:'r'};
   let base=m[k];if(!base){const sl=k[0]==='H'?'h':k[0]==='B'?'a':'f';base=sl+(k.endsWith('HEAVY')?'':'b')}
@@ -270,7 +259,7 @@ function eqDiff6(g,sl){const eq0=Object.assign({},S.eq),hp0=S.hp,mp0=S.mp;let a,
   const cur=gearBy(eq0[sl]),off=sl==='main'&&V6.EQ[g.k].occ===2&&gearBy(eq0.off);
   return `<div class="gsec"><b>換上後的變化（${SLOTS[sl]}${cur?`：取代 ${gearName(cur)}`:'：目前空著'}）</b>${off?`<span class="why">⚠ 這是雙手武器，副手的「${gearName(off)}」會被卸下（已算進下面的變化）</span>`:''}${rows.length?`<div class="cmp">${rows.join('')}<span>戰力</span><span>${p0} → ${p1}</span><span class="${p1>=p0?'up':'dn'}">${p1>=p0?'+':''}${p1-p0}</span></div><span class="sub">戰力只是參考：請看你的職業主要用的能力（物理職業看攻擊，法系看魔力）有沒有變強。</span>`:'<span class="sub">能力沒有變化。</span>'}</div>`}
 Object.assign(MV,{
-  gear(u){const g=gearBy(u);if(!g)return{t:'裝備',b:'<p class="empty">這件裝備已不存在</p>'};
+  gear(u){const g=gearBy(u);if(!g)return{t:'裝備',b:'<p class="empty">這件裝備已不存在</p>'};gfix(g);if(!V6.EQ[g.k])return{t:'未知裝備',b:'<p class="empty">未知裝備：無法辨識的裝備資料，已原樣保留，不會轉換成其他物品。</p>'};
     const sls=equipSlots(g),onSl=SL6.find(s=>S.eq[s]===g.u),cur=sls.length?gearBy(S.eq[sls[0]]):null,cmp=!onSl&&cur?gearPower(g)-gearPower(cur):null;
     const s=g.set?SETX[g.set]:null,sc=s?(setCount6()[g.set]||0):0;
     const eqBtns=onSl?`<button class="btn big" data-a="unequip" data-v="${onSl}">卸下</button>`:sls.map(sl=>`<button class="btn pri big" data-a="equip" data-v="${g.u}|${sl}" ${canEquip(g,sl)?'':'disabled'}>裝備到${SLOTS[sl]}</button>${canEquip(g,sl)?'':`<span class="why">✗ 不能裝備：${eqWhy6(g,sl)}</span>`}`).join('')||`<p class="why" style="text-align:center">✗ 不能裝備：${eqWhy6(g,slotsOfType(g.k)[0])}</p>`;
@@ -387,15 +376,15 @@ function gearDmgMul6(o){o=o||{};const s=stats(),M=s.MYTH,F=s.SETFX,f=o.foe||{};l
   if(M.includes('MY04')&&o.hpPct<.3)m*=1.1;
   if(M.includes('MY06')&&o.foeHpPct<.25)m*=1.1;
   if(M.includes('MY08')&&o.mag&&f.debuff)m*=1.08;
-  if((F.includes('SET01')||F.includes('SET11'))&&f.burn)m*=1.08;
-  if((F.includes('SET02')||F.includes('SET12'))&&f.slow)m*=1.08;
-  if((F.includes('SET06')||F.includes('SET16'))&&f.poison)m*=1.08;
-  if((F.includes('SET10')||F.includes('SET20'))&&o.hpPct<.3)m*=1.08;
+  if((F.includes('SET01')||F.includes('SET14'))&&f.burn)m*=1.08;
+  if((F.includes('SET02')||F.includes('SET19'))&&f.slow)m*=1.08;
+  if((F.includes('SET06')||F.includes('SET18'))&&f.poison)m*=1.08;
+  if((F.includes('SET10')||F.includes('SET16'))&&o.hpPct<.3)m*=1.08;
   return m}
 /* v21.5：迴避觸發的套裝 4 件效果（原本規格有、程式未實作）：疾風／生命 迴避後行動條 +10（冷卻 2 次自身行動）；暗殺／獵人 迴避後下次攻擊增傷 8%（不疊加） */
 function gearEvade6(){if(!B||!B.p6)return;const F=stats().SETFX||[],P=B.p6,now=acOf('p');
-  if((F.includes('SET03')||F.includes('SET13'))&&B.rt&&!(P.set3cd>now)){P.set3cd=now+2+1;B.rt.pgB=(B.rt.pgB||0)+10}
-  if((F.includes('SET08')||F.includes('SET18'))&&!P.nx.some(n=>n.set8))P.nx.push({sk:null,v:8,pen:0,set8:1})}
+  if((F.includes('SET03')||F.includes('SET20'))&&B.rt&&!(P.set3cd>now)){P.set3cd=now+2+1;B.rt.pgB=(B.rt.pgB||0)+10}
+  if((F.includes('SET08')||F.includes('SET11'))&&!P.nx.some(n=>n.set8))P.nx.push({sk:null,v:8,pen:0,set8:1})}
 function gearFatal6(){if(!B||B.my5)return false;if(!stats().MYTH.includes('MY05'))return false;B.my5=1;return true}
 /* v23.0：其餘觸發型神話／套裝 4 件（數值與限制照 V6.MYTH／V6.SET 的文字）。計數放在 B／B.p6，隨戰鬥重置；冷卻只用玩家行動次數 acOf('p')，不用時間與亂數 */
 const gearP6=()=>B&&B.p6?B.p6:null;
@@ -405,15 +394,15 @@ function gearCastEnd6(){if(B)B.my1=0}
 /* 連擊命中：MY02 下一次行動時間×0.95（冷卻 2 次自身行動，不疊加）；雷擊／魔盾 4 件 下次傷害+8% */
 function gearCombo6(){const P=gearP6();if(!P)return;const s=stats(),M=s.MYTH||[],F=s.SETFX||[],now=acOf('p');
   if(M.includes('MY02')&&!(P.my2cd>now)){P.my2cd=now+2+1;P.my2=now+1}
-  if((F.includes('SET07')||F.includes('SET17'))&&!P.nx.some(n=>n.set7))P.nx.push({sk:null,v:8,pen:0,set7:1})}
+  if((F.includes('SET07')||F.includes('SET15'))&&!P.nx.some(n=>n.set7))P.nx.push({sk:null,v:8,pen:0,set7:1})}
 /* 技能扣 MP：MY03 累計消耗 100MP 恢復 10MP（每次行動最多一次） */
 function gearMp6(c){const P=gearP6();if(!P||!(c>0))return;if(!(stats().MYTH||[]).includes('MY03'))return;
   P.my3=(P.my3||0)+c;if(P.my3>=100){P.my3-=100;S.mp=Math.min(rtS6().MP,S.mp+10)}}
 /* 有效治療：MY07 累計達自身 HP 20% 獲得自身 HP 5% 護盾（冷卻 4 次自身行動，持續 2 次行動）；治療／勇士 4 件 下次傷害+8% */
 function gearHeal6(real){const P=gearP6();if(!P||!(real>0))return;const s=stats(),M=s.MYTH||[],F=s.SETFX||[],now=acOf('p');
   if(M.includes('MY07')){const hp=rtS6().HP;P.my7=(P.my7||0)+real;if(P.my7>=hp*.2&&!(P.my7cd>now)){P.my7-=hp*.2;P.my7cd=now+4+1;const a=Math.round(hp*.05);stAdd('p','SHIELD',{amt:a,dur:2});try{blog(`【治療護盾】展開護盾（${a}）`)}catch(e){}}}
-  if((F.includes('SET09')||F.includes('SET19'))&&!P.nx.some(n=>n.set9))P.nx.push({sk:null,v:8,pen:0,set9:1})}
+  if((F.includes('SET09')||F.includes('SET13'))&&!P.nx.some(n=>n.set9))P.nx.push({sk:null,v:8,pen:0,set9:1})}
 /* 魔法爆擊：法師／遊俠 4 件 回 MP 2%（冷卻 2 次自身行動） */
 function gearCrit6(mag){const P=gearP6();if(!P||!mag)return;const F=stats().SETFX||[],now=acOf('p');
-  if((F.includes('SET05')||F.includes('SET15'))&&!(P.set5cd>now)){P.set5cd=now+2+1;const m=rtS6().MP;S.mp=Math.min(m,S.mp+Math.round(m*.02))}}
-function gearLowHp6(){if(!B||B.set4hp)return 0;const F=stats().SETFX;if(!F.includes('SET04')&&!F.includes('SET14'))return 0;B.set4hp=1;return Math.round(stats().HP*.1)}
+  if((F.includes('SET05')||F.includes('SET17'))&&!(P.set5cd>now)){P.set5cd=now+2+1;const m=rtS6().MP;S.mp=Math.min(m,S.mp+Math.round(m*.02))}}
+function gearLowHp6(){if(!B||B.set4hp)return 0;const F=stats().SETFX;if(!F.includes('SET04')&&!F.includes('SET12'))return 0;B.set4hp=1;return Math.round(stats().HP*.1)}

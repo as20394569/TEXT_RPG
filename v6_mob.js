@@ -286,15 +286,57 @@ function phaseChk6(fx,f){f=f||B;if(!f)return;if(!f.ph6||!f.ph6.length||f.hp<=0)r
 
 /* ============ 傷害到玩家 ============ */
 const st6Src=f=>({atk:f.atk,mag:f.mag,lv:f.L});
-function inflict6(id,f,o){o=o||{};if(!id)return;if(typeof stAdd==='function'){try{stAdd('p',id,Object.assign({src:st6Src(f)},o));blog(`你陷入${(V6.STAT.find(x=>x.id===id)||{n:id}).n}`);return}catch(e){}}
+/* 每場戰鬥內的怪物編號（依第一次需要的順序發號，不用亂數；換目標時跟著怪走，見 FKX7） */
+function fuid6(f){if(!f||!B)return 0;return f.uid6||(f.uid6=B.fuN6=(B.fuN6||0)+1)}
+/* 玩家身上的獵印：來源怪對玩家的直接傷害倍率（其他怪＝1） */
+function pMark6(f){try{const x=B&&B.psx&&B.psx.MARK;if(!x||!f||!f.uid6||!x.src||x.src.uid!==f.uid6||!has6('p','MARK'))return 1;return 1+(+stVal('p','markIn')||0)/100}catch(e){return 1}}
+function inflict6(id,f,o){o=o||{};if(!id)return;if(typeof stAdd==='function'){try{const so=Object.assign({src:st6Src(f)},o);if(id==='MARK'){/* 獵印（怪→玩家）：記下來源怪的編號，持續 2 次玩家行動；重上＝刷新不疊加 */so.src.uid=fuid6(f);if(so.dur==null)so.dur=2}stAdd('p',id,so);blog(`你陷入${(V6.STAT.find(x=>x.id===id)||{n:id}).n}`);return}catch(e){}}
   const M={POISON:['poison',3],BURN:['burn',2],BLEED:['bleed',3],WEAK:['weak',2],STUN:['stun',1]}[id];if(M&&B.pst){B.pst[M[0]]=Math.max(B.pst[M[0]]||0,M[1]);blog(`你陷入${HST[M[0]]||M[0]}`)}}
-function mobSelfSt6(f,id,v){if(typeof stAdd==='function'){try{stAdd(f,id,{v});return}catch(e){}}
+function mobSelfSt6(f,id,v){if(typeof stAdd==='function'){try{stAdd(f,id,id==='SHIELD'?{v,amt:Math.round(f.max*.08),dur:2}:{v})/* 護盾（骨盾）：吸收最大HP 8%，持續自己 2 次行動；同類不疊加（stAdd 取較高剩餘量，重放只補回、不相加） */;return}catch(e){}}
   const M={HARDEN:{def:.25},WARD:{mres:.25},GUARD:{def:.25},RAGE:{atk:.2},FOCUS:{crit:10},HASTE:{},THORN:{},SHIELD:{}}[id]||{};if(id==='SHIELD')f.fshield=(f.fshield||0)+Math.round(f.max*.08);else f.fb.push(Object.assign({id:'v6'+id,n:(V6.STAT.find(x=>x.id===id)||{n:id}).n,t:2},M))}
-/* 怪物招式的傷害類型（給屬性減傷詞條用）：怪物資料只有「物／魔」沒有類型欄位，所以比照玩家 dmgTag6 的做法看招式名稱（戰鬥中顯示的那個名字）。
-   魔法招只判 暗／炎／霜／雷／聖，物理招只判 刺／斬／打；名字看不出類型（魔彈、風刃、水炮、追擊類…）或沒有招式資料的攻擊＝無類型，不吃任何屬性減傷。純函式，不用亂數。 */
-function mobTag6(k,mag){const n=k&&typeof k.n==='string'?k.n:'';if(!n)return '';
-  if(mag)return /暗|幽|黑/.test(n)?'DARK':/火|炎|焰|熔岩|灼/.test(n)?'FIRE':/冰|霜|寒/.test(n)?'ICE':/雷/.test(n)?'THUNDER':/光|聖|星/.test(n)?'HOLY':'';
-  return /刺|牙|咬|啄|喙|針|螫|角突|噬/.test(n)?'PIERCE':/斬|刃|爪/.test(n)?'SLASH':/砸|錘|拳|掌|踏|踢|蹄|鞭|拍|撞|衝|撲|壓|甩尾|投擲|擲石|碎石|踢石|猛擊|重擊|打擊|揮擊/.test(n)?'BLUNT':''}
+/* 怪物傷害類型資料（v23.1）：戰鬥時不再看招式名稱猜類型，全部查下面的表。
+   類型：SLASH 斬／BLUNT 打／PIERCE 刺／FIRE 炎／ICE 霜／THUNDER 雷／HOLY 聖／DARK 暗／NEUTRAL 無（不吃任何屬性減傷）。每一擊只有一個類型。
+   物理招只會是 斬／打／刺／無，魔法招只會是 炎／霜／雷／聖／暗／無；表上的類型與實際結算的物魔別對不上時一律當無。
+   MSKTYPE6：招式模板 id → 類型，所有會造成傷害的模板都有；'ATK'＝這招沒有固定類型，跟著出招怪物自己的普攻類型（猛擊、魔彈、強力衝擊、各種追擊／反擊）。
+   MSKARCH6：野獸系怪物的招式會依種族換名字（ALT6），換名後類型不同的物理招在這裡覆寫（魔法招換名只加種族動作，元素不變，不用覆寫）。
+   MSKLEG6：純物理的非野獸怪（傀儡、騎士…）把魔法系首領招換成物理外觀時的覆寫。
+   MOBATK6：每隻怪物的普攻類型，'物理類型' 或 '物理類型/魔法類型'（普攻是魔彈或以魔法結算時用後者；沒寫＝無）。 */
+const MTYN6={SLASH:'斬',BLUNT:'打',PIERCE:'刺',FIRE:'炎',ICE:'霜',THUNDER:'雷',HOLY:'聖',DARK:'暗',NEUTRAL:'無'};
+const MTYP6={SLASH:1,BLUNT:1,PIERCE:1},MTYM6={FIRE:1,ICE:1,THUNDER:1,HOLY:1,DARK:1};
+const MSKTYPE6={M01:'ATK',M02:'ATK',M03:'BLUNT',M04:'PIERCE',M05:'FIRE',M08:'NEUTRAL',M09:'ATK',
+  M010:'BLUNT',M011:'PIERCE',M012:'BLUNT',M013:'PIERCE',M014:'SLASH',M015:'BLUNT',M016:'BLUNT',M017:'SLASH',M018:'BLUNT',M019:'BLUNT',M020:'BLUNT',M021:'PIERCE',M022:'BLUNT',M023:'BLUNT',
+  M024:'ICE',M025:'THUNDER',M026:'DARK',M027:'HOLY',M028:'NEUTRAL',M029:'NEUTRAL',M030:'FIRE',M031:'ICE',M032:'THUNDER',M033:'DARK',M034:'NEUTRAL',M035:'HOLY',M036:'NEUTRAL',M037:'NEUTRAL',
+  M038:'SLASH',M039:'SLASH',M040:'PIERCE',M041:'SLASH',M042:'BLUNT',M043:'PIERCE',M044:'BLUNT',M045:'PIERCE',M046:'PIERCE',M047:'SLASH',
+  M048:'NEUTRAL',M049:'NEUTRAL',M050:'NEUTRAL',M051:'NEUTRAL',M052:'FIRE',M053:'ICE',M054:'NEUTRAL',M055:'DARK',M056:'NEUTRAL',M057:'DARK',
+  M058:'DARK',M059:'DARK',M060:'DARK',M061:'NEUTRAL',M062:'DARK',M063:'DARK',M064:'DARK',M065:'NEUTRAL',M066:'NEUTRAL',M067:'NEUTRAL',M068:'DARK',M069:'NEUTRAL',M070:'NEUTRAL',M071:'NEUTRAL',M072:'NEUTRAL',
+  M073:'BLUNT',M074:'NEUTRAL',M075:'NEUTRAL',M076:'NEUTRAL',M077:'NEUTRAL',M078:'BLUNT',M079:'NEUTRAL',M080:'BLUNT',M081:'NEUTRAL',M082:'NEUTRAL',
+  M094:'DARK',M099:'DARK',M100:'DARK',
+  M113:'SLASH',M114:'ATK',M115:'ATK',M116:'ATK',M117:'ATK',M118:'ATK',M119:'ATK',M120:'ATK',M121:'ATK',M122:'ATK',
+  M123:'ATK',M124:'ATK',M125:'ATK',M126:'ATK',M127:'ATK',M128:'ATK',M129:'ATK',M130:'ATK',M131:'ATK',M132:'ATK',M133:'PIERCE',M134:'ATK',M135:'BLUNT',M136:'ATK',
+  M137:'NEUTRAL',M138:'NEUTRAL',M139:'FIRE',M140:'ICE',M141:'THUNDER',M142:'HOLY',M143:'DARK',M144:'NEUTRAL',M145:'DARK',M146:'NEUTRAL',M147:'DARK',M148:'NEUTRAL',M149:'NEUTRAL',M150:'NEUTRAL'};
+const MSKARCH6={
+  wolf:{M012:'PIERCE',M015:'SLASH',M018:'ATK',M020:'PIERCE',M023:'SLASH',M042:'PIERCE',M044:'SLASH'},
+  boar:{M08:'BLUNT',M014:'PIERCE',M017:'BLUNT',M038:'BLUNT',M039:'BLUNT',M040:'BLUNT',M041:'BLUNT',M046:'BLUNT',M047:'BLUNT'},
+  spider:{M03:'PIERCE',M010:'PIERCE',M012:'NEUTRAL',M014:'PIERCE',M018:'NEUTRAL',M019:'PIERCE',M020:'PIERCE',M023:'PIERCE',M038:'PIERCE',M042:'NEUTRAL',M044:'SLASH'},
+  scorp:{M03:'SLASH',M08:'SLASH',M010:'SLASH',M011:'SLASH',M017:'BLUNT',M019:'SLASH',M020:'SLASH',M023:'SLASH',M044:'SLASH'},
+  bug:{M03:'PIERCE',M012:'PIERCE',M014:'PIERCE',M020:'PIERCE',M023:'PIERCE',M038:'PIERCE',M039:'PIERCE',M041:'PIERCE',M044:'NEUTRAL'},
+  reptile:{M010:'PIERCE',M014:'PIERCE',M017:'BLUNT',M019:'PIERCE',M020:'PIERCE',M023:'PIERCE',M038:'PIERCE',M039:'PIERCE',M041:'PIERCE',M045:'NEUTRAL',M046:'BLUNT',M047:'BLUNT'},
+  bird:{M010:'PIERCE',M015:'SLASH',M020:'PIERCE',M023:'SLASH',M044:'SLASH',M045:'SLASH'},
+  beast:{M044:'SLASH',M046:'BLUNT'}};
+const MSKLEG6={M142:'NEUTRAL',M147:'ICE'};
+const MOBATK6={cursearmor:'SLASH/DARK',shadowpriest:'BLUNT/DARK',gatewarden:'SLASH/FIRE',mistcrow:'PIERCE',shieldbandit:'BLUNT',tollcaptain:'SLASH',inkslime:'BLUNT',pagewraith:'NEUTRAL/DARK',sealguard:'SLASH',orebeetle:'BLUNT',gasbat:'PIERCE/ICE',lampghost:'NEUTRAL/FIRE',drillmole:'PIERCE',icebear:'SLASH/ICE',snowshaman:'BLUNT/ICE',icethorn:'PIERCE/ICE',yetichief:'BLUNT/ICE',thornboar:'BLUNT',mosscrab:'BLUNT',windfairy:'NEUTRAL',wolfrider:'PIERCE',sporemother:'NEUTRAL',mirrormoth:'NEUTRAL',rootguard:'BLUNT',elderdruid:'BLUNT',slime:'BLUNT',hornrabbit:'PIERCE',goblin:'SLASH',goblinboss:'SLASH',shroom:'PIERCE',wolf:'PIERCE',treant:'BLUNT',treeking:'BLUNT',bat:'PIERCE/DARK',skeleton:'SLASH/DARK',golem:'BLUNT',worm:'PIERCE',snowwolf:'PIERCE/ICE',icesprite:'NEUTRAL/ICE',frostgiant:'BLUNT/ICE',icedragon:'SLASH/ICE',darkknight:'SLASH/DARK',phantom:'NEUTRAL/DARK',demon:'SLASH/FIRE',zenos:'BLUNT/DARK',shadow:'SLASH',bogslime:'BLUNT',sparkrabbit:'PIERCE/THUNDER',soulshroom:'PIERCE/DARK',shadewolf:'PIERCE/DARK',lavabat:'PIERCE/FIRE',crystalgolem:'BLUNT',blizzardwolf:'PIERCE/ICE',stormsprite:'NEUTRAL/ICE',bloodknight:'SLASH/DARK',voidwraith:'NEUTRAL/DARK',rabbitking:'PIERCE',moonwolf:'PIERCE',foreman:'SLASH/DARK',giantking:'BLUNT/ICE',mistgeneral:'SLASH/DARK',bandit:'SLASH',deserter:'SLASH',stormhawk:'PIERCE/THUNDER',weathergolem:'BLUNT/THUNDER',bookworm:'PIERCE',waterwraith:'NEUTRAL',rustguard:'SLASH',archivist:'BLUNT',dragonling:'PIERCE/FIRE',wyvern:'SLASH',rockdrake:'BLUNT',elderdragon:'SLASH/FIRE',impling:'SLASH/DARK',voidhound:'PIERCE/DARK',abysseye:'NEUTRAL/DARK',abyssbeast:'SLASH/DARK',castleknight:'SLASH/DARK',ghostmage:'BLUNT/DARK',gargoyle:'SLASH',castleguard:'SLASH/DARK',mxabad:'PIERCE',mxabaf:'PIERCE',mxabaj:'PIERCE',mxabba:'PIERCE',mxabbd:'PIERCE',mxabbe:'BLUNT',mxabbf:'PIERCE',mxabbh:'PIERCE',mxabbj:'BLUNT',mxabca:'SLASH',mxacab:'BLUNT',mxacac:'PIERCE',mxacag:'PIERCE',mxacbd:'PIERCE',mxacbg:'PIERCE',mxacbh:'PIERCE',mxacbi:'PIERCE',mxacbj:'PIERCE',mxacca:'BLUNT',mxadac:'PIERCE/FIRE',mxadad:'PIERCE',mxadae:'PIERCE',mxadag:'BLUNT',mxadba:'PIERCE/FIRE',mxadbd:'PIERCE/FIRE',mxadbe:'BLUNT',mxadbf:'PIERCE/FIRE',mxadbg:'SLASH/FIRE',mxadbi:'BLUNT',mxadbj:'PIERCE/FIRE',mxadca:'BLUNT/FIRE',mxaeac:'BLUNT',mxaead:'PIERCE',mxaeae:'PIERCE',mxaeag:'PIERCE',mxaeaj:'BLUNT',mxaeba:'PIERCE',mxaebd:'BLUNT',mxaebe:'PIERCE',mxaebf:'PIERCE',mxaebg:'BLUNT',mxaebh:'BLUNT',mxaebi:'PIERCE',mxaebj:'NEUTRAL',mxaeca:'NEUTRAL',mxafab:'PIERCE/ICE',mxafac:'PIERCE/ICE',mxafad:'BLUNT/ICE',mxafag:'PIERCE/ICE',mxafaj:'BLUNT/ICE',mxafbg:'PIERCE/ICE',mxafbh:'SLASH',mxafca:'PIERCE/ICE',mxagac:'BLUNT/DARK',mxagae:'PIERCE/DARK',mxagaf:'BLUNT/DARK',mxagag:'PIERCE/DARK',mxagbe:'BLUNT/DARK',mxagbh:'SLASH/DARK',mxagca:'SLASH/DARK',mxahab:'BLUNT',mxahac:'PIERCE/THUNDER',mxahae:'BLUNT',mxahaf:'NEUTRAL',mxahag:'PIERCE/THUNDER',mxahaj:'PIERCE/THUNDER',mxahba:'BLUNT',mxahbd:'BLUNT',mxahbg:'BLUNT/THUNDER',mxahbh:'BLUNT',mxahbi:'BLUNT',mxahca:'BLUNT',mxaiad:'PIERCE',mxaiae:'PIERCE',mxaiaf:'SLASH/FIRE',mxaiag:'SLASH/ICE',mxaiba:'PIERCE',mxaibd:'SLASH',mxaibe:'SLASH/FIRE',mxaibf:'SLASH/ICE',mxaibg:'SLASH',mxaibh:'SLASH/ICE',mxaibi:'SLASH',mxaibj:'SLASH',mxajab:'BLUNT/DARK',mxajae:'PIERCE/DARK',mxajaf:'PIERCE/DARK',mxajag:'PIERCE/DARK',mxajbd:'SLASH/DARK',mxajbe:'SLASH/DARK',mxajbf:'NEUTRAL/DARK',mxajbg:'BLUNT/DARK',mxajbh:'SLASH/DARK',mxajbi:'PIERCE/DARK',mxajbj:'SLASH/DARK',mxbaac:'SLASH/DARK',mxbaad:'PIERCE/DARK',mxbaae:'SLASH/DARK',mxbaaf:'SLASH',mxbaag:'BLUNT',mxbaaj:'BLUNT/DARK',mxbaba:'PIERCE/DARK',mxbabd:'SLASH',mxbabe:'SLASH/DARK',mxbabf:'SLASH/DARK',mxbabg:'BLUNT',mxbabh:'SLASH',mxbabi:'SLASH',dummy8:'NEUTRAL'};
+/* 怪物 mid 的普攻類型（mag＝這一擊以魔法結算）；回傳含 NEUTRAL */
+function mobAtk6(mid,mag){const v=String(MOBATK6[mid]||'NEUTRAL').split('/'),t=mag?(v[1]||v[0]):v[0];return (mag?MTYM6[t]:MTYP6[t])?t:'NEUTRAL'}
+/* 招式 k（SKM 物件）由怪物 mid 使出時的類型；dmid＝決定招式顯示名稱的那隻怪（戰鬥中＝B.id，和 ALT6 換名用同一個來源），回傳含 NEUTRAL。純查表，不看名稱、不用亂數。 */
+function mobSkType6(k,mag,mid,dmid){const id=k&&k.v6;if(!id)return mobAtk6(mid,mag);
+  let t=MSKTYPE6[id]||'NEUTRAL',a=null;try{a=typeof ALT6!=='undefined'&&dmid?ALT6.of(dmid):null}catch(e){}
+  if(a&&a.arch&&MSKARCH6[a.arch]&&MSKARCH6[a.arch][id])t=MSKARCH6[a.arch][id];else if(a&&!a.arch&&a.o&&a.o[id]&&MSKLEG6[id])t=MSKLEG6[id];
+  if(t==='ATK')return mobAtk6(mid,mag);
+  return (mag?MTYM6[t]:MTYP6[t])?t:'NEUTRAL'}
+/* 給屬性減傷用：有類型回傳類型，無類型回傳 ''。f＝出招的怪物；沒有招式資料（普攻）就用牠的普攻類型。 */
+function mobTag6(k,mag,f){const mid=f&&f.id,t=mobSkType6(k,mag,mid,(typeof B!=='undefined'&&B&&B.id)||mid);return t==='NEUTRAL'?'':t}
+/* 顯示用：怪物的普攻類型文字（圖鑑、怪物情報） */
+function mobAtkLbl6(mid){try{const m=MOBS[mid]||{},r=role6Of(mid),mag=['MAGE','WARD','DOT','DRAIN'].includes(r)||m.ty==='caster';return MTYN6[mobAtk6(mid,mag)]}catch(e){return MTYN6.NEUTRAL}}
 /* 直接攻擊一次：回傳 {d,miss,cr,blk} */
 function foeHit6(f,k,s,o){o=o||{};const mag=k?(k.either?f.mag>=f.atk&&f.role6==='MAGE':!!k.mag):(f.role6==='MAGE'||f.role6==='WARD'),pw=k?k.pow:1,h=k&&k.h||1;
   /* v21.5：命中分兩段判定（機率與舊版相同）：先判敵人命中率（自然未命中），再判玩家迴避（被動迴避，會觸發迴避事件） */
@@ -312,17 +354,18 @@ function foeHit6(f,k,s,o){o=o||{};const mag=k?(k.either?f.mag>=f.atk&&f.role6===
   let vul=(mag&&has6('p','SHOCK')?10:0);   /* v23.0：易傷已由 foeWrap6（pInMul6）套用，不再重複 */vul=Math.min(25,vul);d*=1+vul/100;
   const red=Math.min(40,(mag?(s.MRED||0):(s.PRED||0)));d*=1-red/100;   /* v23.0：守勢減傷已由 foeWrap6（pInMul6）套用，不再重複 */
   /* 屬性減傷詞條：招式類型對得上才乘一次 (1-TYPER/100)，上限 20；獨立乘區，不併入上面物理／魔法減傷的 40 上限，原本的減傷算法不變。 */
-  {const tt=mobTag6(k,mag),tr=tt&&s.TYPER?+s.TYPER[tt]||0:0;if(tr>0)d*=1-Math.min(20,tr)/100}
+  const tt=mobTag6(k,mag,f);{const tr=tt&&s.TYPER?+s.TYPER[tt]||0:0;if(tr>0)d*=1-Math.min(20,tr)/100}
   let blk=false;if(!mag&&Math.random()*100<Math.min(35,s.BLOCK||0)){d*=Math.max(.3,.65-(typeof effSum==='function'?effSum('blockRed'):0)/100);blk=true}/* 格擋減傷天賦（T0523、T1234） */
   if(ps.includes('P29')&&(B.shield>0||has6('p','SHIELD')))d*=1.15;
-  return{d,cr,blk,mag}}
+  return{d,cr,blk,mag,tt}}
 function applyHit6(f,r,fx,k,nm,o){o=o||{};const s=stats();let d=r.d;
+  d*=pMark6(f);/* 獵印：只有上印的那隻怪的直接傷害 +10%，每次命中乘一次（不放在 foeWrap6／foeHit6，避免重複，也不影響持續傷害） */
   if(B.lunaWard){d*=.6;B.lunaWard=0;blog('魔法護盾擋下了部分衝擊')}
   if(B.guard)d*=o.big?.25:.5;if(B.guard&&o.big){B.opening=1;blog('✦ 完美防禦！下次攻擊傷害 +50%');setTimeout(()=>{try{talk('guard')}catch(e){}},600)}
   d=Math.max(1,Math.round(d));let ab=0;if(B.shield>0){ab=Math.min(B.shield,d);B.shield-=ab;d-=ab}
   S.hp=Math.max(0,S.hp-d);B.dmgT6=(B.dmgT6||0)+d;fx.d=(fx.d||0)+d;fx.cr=fx.cr||r.cr;fx.quake=!!k||d>s.HP*.15;f.fhit6=1;
   try{SFX.hurt(k&&!B.rt?.85:0);buzz(k?120:50)}catch(e){}
-  blog(`${f.name} 的${nm}造成 ${d} 傷害${r.cr?'（爆擊）':''}${ab?`（護盾吸收 ${ab}）`:''}${r.blk?'（格擋率）':''}`);
+  blog(`${f.name} 的${nm}造成 ${d} 傷害${r.tt&&MTYN6[r.tt]?'〔'+MTYN6[r.tt]+'〕':''}${r.cr?'（爆擊）':''}${ab?`（護盾吸收 ${ab}）`:''}${r.blk?'（格擋率）':''}`);
   if(S.hp<=0&&B.endure){S.hp=1;B.endure=0;blog('鬥氣護體！以 1 HP 撐了下來')}
   if(S.hp<=0&&typeof gearFatal6==='function'&&gearFatal6()){S.hp=1;blog('【不屈】撐住了致命一擊')}
   if(S.hp>0&&typeof gearLowHp6==='function'&&S.hp<stats().HP*.3){const a=gearLowHp6();if(a>0&&typeof stAdd==='function'){try{stAdd('p','SHIELD',{amt:a,dur:2});blog(`套裝護盾展開（${a}）`)}catch(e){}}}

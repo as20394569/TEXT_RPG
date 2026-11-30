@@ -214,8 +214,7 @@ NPCBODY.altar.event=function(){const op=openAreas8();return `<p class="sub">各�
 NPCBODY.altar.src=function(){const op=openAreas8(),zs=[...new Set(op.map(zOfArea8))];
   const mats=zs.flatMap(z=>(V6.MAT||[]).filter(m=>zoneOf(m.lv)===z)).map(m=>`<span class="subl">◆ ${m.n}：${{採集:'採集點、草藥類委託',怪物:'擊敗魔物',分解:'分解裝備',首領:'區域首領'}[m.src]||m.src}</span>`).join('');
   const bosses=op.map(a=>AREAS[a].boss).filter((v,i,x)=>x.indexOf(v)===i);
-  const gems=bosses.filter(b=>BGEM[b]&&ITEMS[BGEM[b]]).map(b=>`<span class="subl">◆ ${inm8(BGEM[b])}：${MOBS[b].n}（首領必掉）</span>`).join('');
-  const uq=bosses.filter(b=>BOSSU[b]&&GEAR[BOSSU[b]]).map(b=>`<span class="subl">◆ ${GEAR[BOSSU[b]].n}：${MOBS[b].n}（首領專屬）</span>`).join('');
+  const gems='',uq='';
   return `<div class="gsec"><b>素材</b>${mats||'<span class="sub">—</span>'}</div><div class="gsec"><b>寶石</b>${gems||'<span class="sub">—</span>'}<span class="sub">精英怪也有少量機率掉落隨機寶石。</span></div>${uq?`<div class="gsec"><b>首領專屬裝備</b>${uq}</div>`:''}
     <div class="gsec"><b>食材</b><span class="sub">${NPC8CFG.ing.map(x=>x[1]).join('、')}：擊敗魔物時有機率掉落（精英、首領較高），蜜可的素材區也有賣。</span></div>`};
 /* 圖鑑：魔物依地區篩選並顯示擊敗數；裝備依部位篩選並顯示最高取得品質 */

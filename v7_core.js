@@ -10,7 +10,7 @@ const V7=true;
 try{FK.push('ac','next','spoiled','summon7','xmul','gmul','dmul','grp7')}catch(e){}
 /* v20.9：換目標時，怪物身上的所有資料都跟著牠走（CODE_AUDIT P0-3、P1-3、P2-2）。
    副目標物件只放怪物資料，所以「副目標有的欄位＋FK＋下列戰鬥中才出現的旗標」就是完整的怪物資料；玩家狀態（chg7、p6、psx…）永遠留在 B */
-const FKX7=['lv','dr6Used','mresB6','p22','p23','p24','p34','gdA6','nextInf6','sm70','sm35','ph2','chg','chgSh','chgHp','chgNeed','brkN','brkP','brkFx','mid7','sumGone7','lastP6','fhit6','rage','sx','ac','acts6','mcd','phx6','pen6','st','fb','fshield','rtg','rtw','rta','rth'];
+const FKX7=['uid6','lv','dr6Used','mresB6','p22','p23','p24','p34','gdA6','nextInf6','sm70','sm35','ph2','chg','chgSh','chgHp','chgNeed','brkN','brkP','brkFx','mid7','sumGone7','lastP6','fhit6','rage','sx','ac','acts6','mcd','phx6','pen6','st','fb','fshield','rtg','rtw','rta','rth'];
 const FKNO7=new Set(['chg7','rt','log','adds','p6','psx','pcd6','fx','tot','auto','busy','menu','icd','acP','pops','ds','actor','preAc','preRes','ally']);
 swapFoe=function(i){const a=B.adds[i];if(!a)return;const keys=new Set([...FK,...FKX7,...Object.keys(a)]);const cur={};for(const k of keys){if(FKNO7.has(k))continue;cur[k]=B[k];if(k in a)B[k]=a[k];else delete B[k]}for(const k in cur)if(cur[k]===undefined)delete cur[k];B.adds[i]=cur;B.fhp=null};
 const aliveFoes7=()=>B?[B,...(B.adds||[])].filter(f=>f&&f.hp>0):[];
@@ -63,7 +63,7 @@ Object.assign(PSV,{
   J09S14:[{k:'pierce',v:5}],J09S15:[{k:'condcrit',st:['MARK'],v:5}],J09S16:[{k:'execcd',th:30,v:10}],
   J10S14:[{k:'dotk',st:['BLEED'],v:10}],J10S15:[{k:'cond',st:['POISON'],v:6}],J10S16:[{k:'evmp',ev:'evade',v:1,gap:1}],
   J11S14:[{k:'cond',st:['JUDGE'],v:6}],J11S15:[{k:'cleansh',v:5,cd:2}],J11S16:[{k:'healmp',v:2,cd:2}],
-  J12S14:[{k:'alldmg',s:'ATK',v:6}]/* v22.9：聖錘精通只加戰錘打擊（物理）技能 */,J12S15:[{k:'shamp',v:10}],J12S16:[{k:'evmp',ev:'block',v:1,gap:1}],
+  J12S14:['J12S1','J12S2','J12S3','J12S7','J12S8','J12S10','J12S11','J12S12','J12S13'].map(sk=>({k:'skdmg',sk,v:6}))/* 聖錘精通只加「戰錘打擊」技能，明列清單：聖錘擊、裁決錘、庇護打擊、地震錘、橫錘、治療擊、破甲錘、反擊錘、重裁決（九招都是物理、吃物攻的戰錘揮擊）；聖盾術（J12S9，純護盾、無傷害）不算 */,J12S15:[{k:'shamp',v:10}],J12S16:[{k:'evmp',ev:'block',v:1,gap:1}],
   J13S14:[{k:'stat',key:'double',v:2}],J13S15:[{k:'combomp',v:1}],J13S16:[{k:'stat',key:'spd',v:2},{k:'skdmg',sk:'J13S2',v:4}]});
 
 /* ---------- 技能配置：4 主動（含基礎技）＋ 3 被動，3 組預設 ---------- */
@@ -277,8 +277,14 @@ autoAct=function(){if(!B||B.busy||!B.auto)return;if(B.rt&&(B.rt.pg<100||B.rt.don
   if(B.chg7)return pAct('skill',B.chg7);
   const L=battleSkills(),base=L[L.length-1],th=C.off?.3:C.hp;
   if(hpR<th){const hk=L.slice(0,-1).find(k=>healK7(k)&&skUsable7(k)&&healOk7(k,s));if(hk)return pAct('skill',hk);
-    if(!C.off&&itemReady7()){const p=potBest('hp');if(p&&pAct('item',p)!==false)return}}
-  if(!C.off&&C.mp>0&&mpR<C.mp&&itemReady7()){const p=potBest('mp');if(p&&pAct('item',p)!==false)return}
+  }
+  /* v23.1 共用冷卻的喝藥優先序：HP<25% 先生命藥；否則 MP 低於門檻且付不起最便宜的技能時先魔力藥；其餘依設定（生命藥→魔力藥）。
+     缺口不到藥水回復量一半不喝（HP<25% 例外），滿的不喝。回復量、冷卻、行動消耗都不變。 */
+  if(!C.off&&itemReady7()){const pv=p=>p?(ITEMS[p].use.v||0)/100:0,hp=potBest('hp'),mp=potBest('mp'),crit=hpR<.25;
+    const wH=!!hp&&hpR<th&&(crit||1-hpR>=pv(hp)*.5),wM=!!mp&&C.mp>0&&mpR<C.mp&&1-mpR>=pv(mp)*.5;
+    const cs=L.slice(0,-1).map(k=>mpCost6(k)).filter(c=>c>0),starve=cs.length>0&&S.mp<Math.min.apply(null,cs);
+    const ord=wM&&starve&&!(crit&&wH)?[mp,wH?hp:null]:[wH?hp:null,wM?mp:null];
+    for(const p of ord)if(p&&pAct('item',p)!==false)return}
   for(const k of L.slice(0,-1))if(skUsable7(k))return pAct('skill',k);
   pAct('skill',base)};
 /* 生命藥冷卻依模式（共用冷卻），其餘道具沿用 it.cd（魔力藥 10） */
