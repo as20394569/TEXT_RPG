@@ -2648,11 +2648,11 @@ function enhFx(g,p0,rate,cls,msg){const app=$('#app'),o=document.createElement('
   const done=()=>{bx.classList.add(cls);rs.innerHTML=msg;try{cls==='ng'?SFX.hurt():(SFX.holy(0),buzz([30,40,80]))}catch(e){}setTimeout(()=>{o.classList.add('out');setTimeout(()=>{o.remove();render()},300)},cls==='great'?2200:1500)};
   setTimeout(hit,250);o.onclick=()=>{if(bx.classList.contains(cls)){o.remove();render()}}}
 const MV={
-  pview(id){let x=id==='me'?{name:S.name,ttl:ttlCur(),cls:clsName(),lv:S.lv,power:power(),hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),st:(()=>{const s=stats();return[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT]})()}:(RANKTOP||[]).find(r=>r.id===id);if(!x)return{t:'玩家',b:'<p class="empty">找不到這位玩家</p>'};
+  pview(id){let x=id==='me'?{name:S.name,ttl:ttlCur(),cls:clsName(),lv:S.lv,power:power(),hk:HK(),cos:cosCur(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),st:(()=>{const s=stats();return[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT]})()}:(RANKTOP||[]).find(r=>r.id===id);if(!x)return{t:'玩家',b:'<p class="empty">找不到這位玩家</p>'};
     const sl=(k,i)=>{const e=x.eq&&x.eq[i];if(!e||!GEAR[e[0]])return `<div class="dslot empty"><small>${SLOTS[k]}</small><span class="ico c0">${SLOTCH[k]}</span><b>未裝備</b></div>`;const g={id:e[0],r:e[1],p:e[2],sh:e[3],set:e[4]>=0&&SETS[e[4]]?e[4]:null};return `<div class="dslot r${g.r}"><small>${SLOTS[k]}</small><span class="ico c${g.r}">${gIco(g.id)}</span><b class="c${g.r}">${gearName(g)}</b><small>${RAR[g.r].n}</small></div>`};
     const ks=Object.keys(SLOTS),pos=k=>ks.indexOf(k),hk=/^class_[a-z]+_[mf]$/.test(x.hk||'')?x.hk:null;
     return{t:esc(x.name),b:`${x.ttl&&ttlName(x.ttl)?`<p>${ttlTag(x.ttl)}</p>`:''}<div class="row"><span class="tag">${esc(x.cls||'')}</span><span class="sub">Lv.${x.lv}　戰力 <b>${x.power}</b></span></div>
-      ${x.eq?`<div class="doll" style="margin-top:8px"><div class="dcol">${sl('head',pos('head'))}${sl('body',pos('body'))}${sl('feet',pos('feet'))}</div><div class="dmid">${hk?art(hasArt(hk+'_stand')?hk+'_stand':hk,x.cls,'r34'):''}</div><div class="dcol">${sl('main',pos('main'))}${sl('off',pos('off'))}${sl('neck',pos('neck'))}${sl('ring',pos('ring'))}</div></div>`:'<p class="sub">這位玩家還沒更新到新版本，暫時看不到裝備。</p>'}
+      ${x.eq?`<div class="doll" style="margin-top:8px"><div class="dcol">${sl('head',pos('head'))}${sl('body',pos('body'))}${sl('feet',pos('feet'))}</div><div class="dmid">${cosRowKey(x)?art(cosRowKey(x),x.cls,'r34'):hk?art(hasArt(hk+'_stand')?hk+'_stand':hk,x.cls,'r34'):''}</div><div class="dcol">${sl('main',pos('main'))}${sl('off',pos('off'))}${sl('neck',pos('neck'))}${sl('ring',pos('ring'))}</div></div>`:'<p class="sub">這位玩家還沒更新到新版本，暫時看不到裝備。</p>'}
       ${x.st?`<div class="stat-g" style="margin-top:8px">${['HP','MP','攻擊','魔力','防禦','爆擊'].map((n,i)=>`<div><span>${n}</span><b>${x.st[i]}${i===5?'%':''}</b></div>`).join('')}</div>`:''}<button class="btn big" data-a="openM" data-v="rank">返回排行榜</button>`}},
   idleRes(){const R=IDLERES;if(!R)return{t:'結算',b:''};const c=R.c,best=[...R.gs].sort((a,b)=>b.r-a.r).slice(0,12);
     return{t:'掛機結算',b:`<div class="idle-res"><div class="ir-h">${c.a.n}・${hms(c.ms)}</div><div class="stat-g"><div><span>擊倒</span><b>${c.kills}</b></div><div><span>經驗</span><b>+${c.exp}</b></div><div><span>金幣</span><b>+${c.gold}</b></div><div><span>強化石</span><b>+${c.stone}</b></div><div><span>藥水</span><b>+${c.pot}</b></div><div><span>等級</span><b>${R.lv0===R.lv1?'Lv.'+R.lv1:`${R.lv0}→<span class="up">${R.lv1}</span>`}</b></div></div>
@@ -3312,7 +3312,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
-{v:'22.6',d:'2026-11-30',t:'冒險頁改版',b:'冒險頁改成四個分頁：主線區域、挑戰、刷裝備、掛機。主線區域最上面直接顯示目前進度的地區，其他已開放與尚未開放的地區改成精簡列表；惡夢與霧淵放在「挑戰」，大型副本放在「刷裝備」，背景掛機放在「掛機」。'},
+{v:'22.6',d:'2026-11-30',t:'冒險頁改版',b:'排行榜點進玩家資料時，也會顯示對方（和自己）目前換上的外觀；更換外觀後排行榜立即重新整理。冒險頁改成四個分頁：主線區域、挑戰、刷裝備、掛機。主線區域最上面直接顯示目前進度的地區，其他已開放與尚未開放的地區改成精簡列表；惡夢與霧淵放在「挑戰」，大型副本放在「刷裝備」，背景掛機放在「掛機」。'},
 {v:'22.5.1',d:'2026-11-30',t:'修正：換上按鈕可重複按',b:'線上探索中，戰利品的「換上」按下後會立刻停用，裝備生效後按鈕消失，不會再能重複按。'},
 {v:'22.5',d:'2026-11-30',t:'三種玩法分工',b:'①主線區域（冒險地點）：推進主線、練等。②挑戰（惡夢）：不給經驗，拿稱號與略高掉落。③刷裝備（大型副本）：不再推進主線，需先在主線區域通關路線上的所有地圖才能進入；經驗改為普通 ×0.5、困難 ×0.6、煉獄 ×0.8，金幣與額外裝備掉落不變；每個副本每個難度每週首次通關另送強化石（普通 3、困難 5、煉獄 8）。已通關的地區不受影響。'},
 {v:'22.4',d:'2026-11-30',t:'惡夢模式重新開放',b:'惡夢模式改為挑戰型玩法：擊敗該地區首領後，冒險頁會出現「惡夢」按鈕。怪物 +10 級；惡夢中不提供任何經驗；金幣 ×1.2；裝備掉落率略高（普通 +1、精英與首領 +2 個百分點），首領掉稀有以上的機率 +2 個百分點；沒有次數限制。在惡夢模式擊敗各區首領可取得專屬稱號「惡夢・○○征服者」。'},
@@ -4619,7 +4619,7 @@ const S_CLS=()=>S.cls;
 let IMPOK=null;
 const ACT={
   async cosSel(v){const c=v||null;if(c&&!cosOwned().includes(c)){toast('尚未持有這個外觀');return}
-    if(cosOnline()){const r=await onlApi('acct/cos/sel',{cid:c});if(r.s===200&&r.j){COS.owned=Array.isArray(r.j.owned)?r.j.owned:COS.owned;COS.sel=r.j.sel||null;COS.acc=ACC.n;COS.at=Date.now();toast(c?`已換上「${COS_SETS[c].n}」外觀`:'已換回普通外觀')}else{toast(onlMsg(r.j));return}}
+    if(cosOnline()){const r=await onlApi('acct/cos/sel',{cid:c});if(r.s===200&&r.j){COS.owned=Array.isArray(r.j.owned)?r.j.owned:COS.owned;COS.sel=r.j.sel||null;COS.acc=ACC.n;COS.at=Date.now();toast(c?`已換上「${COS_SETS[c].n}」外觀`:'已換回普通外觀');try{rankSync(true)}catch(e){}}else{toast(onlMsg(r.j));return}}
     else{if(c)S.cos=c;else delete S.cos;save()}
     render()},
   pickSex(v){const i=$('#nm');if(i)NEWNAME=i.value;NEWSEX=v;render()},
