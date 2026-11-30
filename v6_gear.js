@@ -262,14 +262,22 @@ function inhCheck6(g,s){if(!S||S.lv<30)return {ok:false,why:'Lv.30 開放'};if(!
   if(s.k!==g.k)return {ok:false,why:'必須是同類型裝備'};if(g.lv<s.lv)return {ok:false,why:'目標裝備等級不能低於來源'};
   if(!(s.p>0))return {ok:false,why:'來源沒有強化'};if((g.p||0)!==0)return {ok:false,why:'目標必須是 +0'};
   const cost=Math.round(s.p*g.lv*10);if(!(cost>0)||S.gold<cost)return {ok:false,why:`需要 ${cost} G（持有 ${S.gold}）`,cost};return {ok:true,cost}}
+/* v22.8 裝備比較（純顯示）：暫時換上再算 stats()，算完還原，不存檔、不動任何狀態 */
+function eqWhy6(g,sl){const J=jobEq(),e=V6.EQ[g.k];if(!canUseType(g.k,sl)){return `${J.job||'目前職業'}不能使用「${e.type}」`}if(g.lv>S.lv)return `需要 Lv.${g.lv}（目前 Lv.${S.lv}）`;if(sl==='off'&&offBlocked()){return offTypes6(J).length?'主手是雙手武器，副手被占用（先換成單手武器）':'這個職業沒有副手欄'}return ''}
+function eqDiff6(g,sl){const eq0=Object.assign({},S.eq),hp0=S.hp,mp0=S.mp;let a,b,p0,p1;try{a=stats();p0=power();if(sl==='main'&&V6.EQ[g.k].occ===2)S.eq.off=null;for(const s of SL6)if(S.eq[s]===g.u)S.eq[s]=null;S.eq[sl]=g.u;EFC=null;b=stats();p1=power()}catch(e){b=null}finally{S.eq=eq0;S.hp=hp0;S.mp=mp0;try{EFC=null}catch(e){}}
+  if(!a||!b)return '';const N={HP:'HP',MP:'MP',ATK:'攻擊',MAG:'魔力',DEF:'防禦',MRES:'魔抗',CRIT:'爆擊%',CD:'爆傷%',EVA:'閃避%',SPD:'速度',PEN:'物穿',MPEN:'魔穿',DOUBLE:'連擊%',BLOCK:'格擋%',SKILL:'技能傷害%',LS:'吸血%'};
+  const rows=Object.keys(N).map(k=>[k,+(a[k]||0),+(b[k]||0)]).filter(x=>Math.abs(x[2]-x[1])>1e-9).map(([k,x,y])=>{const d=Math.round((y-x)*10)/10;return `<span>${N[k]}</span><span>${Math.round(x*10)/10} → ${Math.round(y*10)/10}</span><span class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</span>`});
+  const cur=gearBy(eq0[sl]),off=sl==='main'&&V6.EQ[g.k].occ===2&&gearBy(eq0.off);
+  return `<div class="gsec"><b>換上後的變化（${SLOTS[sl]}${cur?`：取代 ${gearName(cur)}`:'：目前空著'}）</b>${off?`<span class="why">⚠ 這是雙手武器，副手的「${gearName(off)}」會被卸下（已算進下面的變化）</span>`:''}${rows.length?`<div class="cmp">${rows.join('')}<span>戰力</span><span>${p0} → ${p1}</span><span class="${p1>=p0?'up':'dn'}">${p1>=p0?'+':''}${p1-p0}</span></div><span class="sub">戰力只是參考：請看你的職業主要用的能力（物理職業看攻擊，法系看魔力）有沒有變強。</span>`:'<span class="sub">能力沒有變化。</span>'}</div>`}
 Object.assign(MV,{
   gear(u){const g=gearBy(u);if(!g)return{t:'裝備',b:'<p class="empty">這件裝備已不存在</p>'};
     const sls=equipSlots(g),onSl=SL6.find(s=>S.eq[s]===g.u),cur=sls.length?gearBy(S.eq[sls[0]]):null,cmp=!onSl&&cur?gearPower(g)-gearPower(cur):null;
     const s=g.set?SETX[g.set]:null,sc=s?(setCount6()[g.set]||0):0;
-    const eqBtns=onSl?`<button class="btn big" data-a="unequip" data-v="${onSl}">卸下</button>`:sls.map(sl=>`<button class="btn pri big" data-a="equip" data-v="${g.u}|${sl}" ${canEquip(g,sl)?'':'disabled'}>裝備到${SLOTS[sl]}</button>`).join('')||'<p class="sub" style="text-align:center">目前職業無法使用</p>';
+    const eqBtns=onSl?`<button class="btn big" data-a="unequip" data-v="${onSl}">卸下</button>`:sls.map(sl=>`<button class="btn pri big" data-a="equip" data-v="${g.u}|${sl}" ${canEquip(g,sl)?'':'disabled'}>裝備到${SLOTS[sl]}</button>${canEquip(g,sl)?'':`<span class="why">✗ 不能裝備：${eqWhy6(g,sl)}</span>`}`).join('')||`<p class="why" style="text-align:center">✗ 不能裝備：${eqWhy6(g,slotsOfType(g.k)[0])}</p>`;
+    let cmpH='';try{if(!onSl)cmpH=sls.filter(sl=>canEquip(g,sl)).map(sl=>eqDiff6(g,sl)).join('')}catch(e){}
     return{t:gearName(g),b:`<div class="row"><span class="ico c${g.r}">${gIco(g.id)}</span><div class="grow"><b class="c${g.r}" style="display:block">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・${V6.EQ[g.k].type}・${sls.map(x=>SLOTS[x]).join('／')||SLOTS[slotsOfType(g.k)[0]]}・需求 Lv.${g.lv}・評分 ${gearPower(g)}${cmp!=null?`（${cmp>=0?'+':''}${cmp}）`:''}</span></div></div>
      <div class="gsec"><b>基礎${g.p?`（強化 +${g.p}）`:''}</b><div class="chips">${Object.entries(gearStat(g)).map(([k,v])=>`<span class="chip">${fmt(k,v)}</span>`).join('')}</div></div>
-     <div class="gsec"><b>詞條</b>${affRows(g)}</div>
+     <div class="gsec"><b>詞條</b>${affRows(g)}</div>${cmpH}
      ${(g.sock||[]).length?`<div class="gsec"><b>鑲嵌孔</b>${g.sock.map(gm=>`<span class="subl">◆ ${gm?ITEMS[gm].n+'：'+ITEMS[gm].d.replace('鑲嵌：',''):'空'}</span>`).join('')}</div>`:''}
      ${s?`<div class="gsec"><b>${s.n}（已裝備 ${sc} 件）</b><span class="sub ${sc>=2?'son':''}">2 件：${s.s2}</span><span class="sub ${sc>=3?'son':''}">3 件：${s.s3}</span><span class="sub ${sc>=4?'son':''}">4 件：${s.s4}</span></div>`:''}
      ${g.my?`<div class="gsec"><b class="c5">神話【${MYX[g.my].n}】</b><span class="sub">${MYX[g.my].when}：${MYX[g.my].fx}（${MYX[g.my].lim}）</span></div>`:''}

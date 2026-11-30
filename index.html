@@ -162,7 +162,7 @@ input,textarea{font:inherit;width:100%;padding:8px 10px;border:2px solid var(--l
 
 /* 冒險 */
 .area{position:relative;text-align:left;display:flex;flex-direction:column;gap:6px;width:100%}
-.advtabs{display:flex;gap:6px;margin:6px 0 10px;position:sticky;top:0;z-index:5;background:var(--bg,#14161f);padding:6px 0}.advtabs .chip{flex:1 1 0;min-width:0;text-align:center;padding:9px 4px;font-size:15px;font-weight:700;white-space:nowrap}.advsec[hidden]{display:none}.goal{border-color:var(--gold,#d9ae4c)}.goal p{margin:4px 0}.dginfo{display:grid;gap:4px;margin:6px 0}.dginfo>div{display:flex;gap:8px;font-size:13.5px;line-height:1.45}.dginfo>div>span{flex:0 0 5.2em;opacity:.7}.dginfo>div>b{flex:1;font-weight:600}.dginfo .bad,.bad{color:var(--hp,#ff7a7a)}.advtabs .chip.on{background:var(--gold,#d9ae4c);color:#1a1d2a;border-color:var(--gold,#d9ae4c)}
+.advtabs{display:flex;gap:6px;margin:6px 0 10px;position:sticky;top:0;z-index:5;background:var(--bg,#14161f);padding:6px 0}.advtabs .chip{flex:1 1 0;min-width:0;text-align:center;padding:9px 4px;font-size:15px;font-weight:700;white-space:nowrap}.advsec[hidden]{display:none}.cmp{display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;font-size:13.5px}.cmp .up{color:#6fd48a;font-weight:700}.cmp .dn{color:var(--hp,#ff7a7a);font-weight:700}.why{color:var(--hp,#ff7a7a);font-size:13px;display:block;margin:2px 0}.sktag{font-size:11px;padding:1px 6px;border-radius:4px;margin-left:6px;border:1px solid currentColor;white-space:nowrap}.sktag.eq{color:#d9ae4c}.sktag.ok{color:#6fd48a}.sktag.lk{color:#999}.goal{border-color:var(--gold,#d9ae4c)}.goal p{margin:4px 0}.dginfo{display:grid;gap:4px;margin:6px 0}.dginfo>div{display:flex;gap:8px;font-size:13.5px;line-height:1.45}.dginfo>div>span{flex:0 0 5.2em;opacity:.7}.dginfo>div>b{flex:1;font-weight:600}.dginfo .bad,.bad{color:var(--hp,#ff7a7a)}.advtabs .chip.on{background:var(--gold,#d9ae4c);color:#1a1d2a;border-color:var(--gold,#d9ae4c)}
 .area.lock{opacity:.55}
 .pips{display:flex;gap:6px;justify-content:center}
 .pip{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:11px;color:var(--sub)}
@@ -2627,7 +2627,7 @@ function vQuest(){
     else{const c=CH[m.ch];
       body=`${art(SKEY(m.ch+1,'intro'),c.t)}<h3>${c.t}</h3><p>${c.goal}</p><div class="list">${c.steps.map((st,i)=>{const done=m.acc&&i<m.step,now=m.acc&&i===m.step;return `<div class="step ${done?'done':''}"><span>${done?'✔':'・'}</span><span>${st.type==='kill'?`擊敗 ${MOBS[st.mob].n} ${st.n} 隻`:`討伐首領 ${MOBS[st.mob].n}`}</span>${now&&st.type==='kill'?`<i>${m.prog}/${st.n}</i>`:''}</div>`}).join('')}</div>
       <p class="sub">地點：${AREAS[m.ch].n}　獎勵：${rwText(c.rw)}</p>${m.ch>0?`<p class="sub">與露娜的羈絆：<span class="bond">${'◆'.repeat(Math.min(10,S.bond||0))||'—'}</span></p>`:''}
-      ${!m.acc&&!chLvOk()?`<button class="btn big" disabled>需要 Lv.${CHLV[m.ch]}（目前 Lv.${S.lv}）</button><p class="sub">先在已開放的地區磨練，或做支線與人物故事。</p>`:!m.acc?`<button class="btn pri big" data-a="mainAccept">接受主線</button>`:mainReady()?`<button class="btn pri big" data-a="mainDone">回報任務</button>`:`<button class="btn big" data-a="tab" data-v="adv">前往冒險</button>`}`}
+      ${!m.acc&&!chLvOk()?`<button class="btn big" disabled>需要 Lv.${CHLV[m.ch]}（目前 Lv.${S.lv}）</button><p class="sub">先在已開放的地區磨練，或做支線與人物故事。</p>`:!m.acc?`<button class="btn pri big" data-a="mainAccept">接受主線</button>`:mainReady()?`<button class="btn pri big" data-a="mainDone">回報任務</button>`:`<button class="btn pri big" data-a="startRun" data-v="${m.ch}">前往 ${AREAS[m.ch].n}</button>`}<p class="sub">回報條件：上面每一步都打勾後，在這裡或首頁按「回報任務」領獎勵，並開放下一章。</p>`}
     const past=CH.slice(0,m.ch).map((c,i)=>`<div class="row"><span class="grow sub">${c.t}</span><button class="btn sm" data-a="replay" data-v="${i}">回顧劇情</button></div>`).join('');
     if(past)body+=`<h3>已完成章節</h3>${past}`}
   else if(QTAB==='board'){body=typeof vBoard6==='function'?vBoard6():''}
@@ -2733,7 +2733,7 @@ const MV={
      <div class="row wrap"><button class="btn grow" data-a="enh" data-v="${u}" ${canEnh(g)?'':'disabled'}>${g.p>=15?'已滿強化':`強化 ${enhRate(g)}%`}</button><button class="btn grow" data-a="reforge" data-v="${u}" ${canReforge(g)?'':'disabled'}>洗練</button>${g.r>=2&&!GEAR[g.id].uniq?`<button class="btn grow" data-a="inscribe" data-v="${u}">銘刻詞綴</button>`:''}<button class="btn grow" data-a="lock" data-v="${u}">${g.lock?'解鎖':'鎖定'}</button></div>
      <p class="sub">強化：${g.p>=15?'已達上限':`${enhCost(g)} G＋強化石×${enhStone(g)}（持有 ${S.items.stone||0}）`}<br>洗練：${g.r?`星塵×${rf.d}（持有 ${S.items.dust||0}）＋${rf.g} G，重新隨機附加詞條`:'普通裝備沒有詞條'}</p>
      ${on||g.lock?'':`<div class="row"><button class="btn grow" data-a="dis" data-v="${u}">分解：星塵×${dz[0]+g.p*2}${dz[1]?`、強化石×${dz[1]}`:''}</button><button class="btn grow" data-a="sellGear" data-v="${u}">出售 ${gearSell(g)} G</button></div>`}`}},
-  settings(){const ONL=(typeof AUTH!=='undefined'&&AUTH.on);return{t:'設定',b:`${ONL?`<div class="panel"><h3>線上角色</h3><p class="sub">進度由伺服器保存，任何裝置登入同一帳號即可接續；不需要存檔碼或轉移碼。</p></div>`:accPanel()}
+  settings(){const ONL=(typeof AUTH!=='undefined'&&AUTH.on);return{t:'設定',b:`<div class="panel"><div class="row"><div class="grow"><b>新手提示</b><div class="sub">隨進度出現的說明。已看過 ${Object.keys(S.tut||{}).length}／${Object.keys(TIPS).length} 則。</div></div><button class="btn sm" data-a="tipReset">重新查看</button><button class="btn sm" data-a="tipSkip">全部關閉</button></div></div>${ONL?`<div class="panel"><h3>線上角色</h3><p class="sub">進度由伺服器保存，任何裝置登入同一帳號即可接續；不需要存檔碼或轉移碼。</p></div>`:accPanel()}
     ${ONL?'':`<div class="panel"><h3>裝置轉移</h3><p class="sub">把進度搬到另一台手機或電腦：這台按「產生轉移碼」，在新裝置輸入 6 碼即可，24 小時內有效、只能使用一次。</p>
       ${XFC?`<div class="xfcode">${XFC.code.split('').join(' ')}</div><p class="sub" style="text-align:center">有效到 ${new Date(XFC.exp).toLocaleString()}・在新裝置的「設定 → 裝置轉移」輸入</p>`:''}
       <button class="btn pri" data-a="xferUp">${XFC?'重新產生轉移碼':'產生轉移碼'}</button>
@@ -3304,14 +3304,16 @@ const TIPS={
   bag:['背包','裝備依部位分類。紫色史詩、金色傳說有鑲嵌孔，可以放寶石。'],
   adv20:['轉職','Lv.30、打倒第 3 區首領後，可以到轉職神殿挑戰自己的影子，贏了就能轉職。'],
   tower:['霧淵','每週規則不同。能走多深就走多深。'],
+  dg:['大型副本','連打多個地區不回城，用來刷裝備與素材。卡片上有推薦等級與戰力，低於推薦也能進，但會比較辛苦。'],
+  gear:['裝備比較','點裝備可以看「換上後」每項能力實際增減。綠色變強、紅色變弱；不能穿的會寫原因。'],
   ally:['夥伴','露娜會跟你一起戰鬥。她會攻擊，也會在你危險時治療。可以在角色頁更換或取消夥伴。']};
-function tipCheck(){const el0=$('#tip');if(!S||STORY||(MODAL&&MODAL.k!=='smith')){if(el0)el0.hidden=true;return}if(!S.tut)S.tut={};let k=null;
-  if(MODAL)k='smith';else if(B)k=S.tut.battle?(B.ally&&!S.tut.ally?'ally':null):'battle';
+function tipCheck(){const el0=$('#tip');if(!S||STORY||(MODAL&&MODAL.k!=='smith'&&MODAL.k!=='gear')){if(el0)el0.hidden=true;return}if(!S.tut)S.tut={};let k=null;
+  if(MODAL)k=MODAL.k==='gear'?'gear':'smith';else if(B)k=S.tut.battle?(B.ally&&!S.tut.ally?'ally':null):'battle';
   else if(RUN&&RUN.view)k=RUN.view.type==='fork'?'fork':RUN.view.type==='event'?'event':RUN.tower?'tower':null;
-  else k={town:'town',quest:'quest',adv:S.lv>=TRIAL.lv&&!S.adv&&CLS[S.cls].adv.length?'adv20':'adv',char:'char',bag:'bag'}[TAB];
+  else k={town:'town',quest:'quest',adv:(typeof ADVT!=='undefined'&&ADVT==='gear'&&S.tut.adv)?'dg':S.lv>=TRIAL.lv&&!S.adv&&CLS[S.cls].adv.length?'adv20':'adv',char:'char',bag:'bag'}[TAB];
   if(k&&S.tut[k])k=null;const el=$('#tip');if(!el)return;
   if(!k){el.hidden=true;return}
-  el.hidden=false;el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><button class="btn sm pri" data-a="tipOk" data-v="${k}">知道了</button>`}
+  el.hidden=false;el.innerHTML=`<b>${TIPS[k][0]}</b><p>${TIPS[k][1]}</p><div class="row" style="justify-content:flex-end;gap:6px"><button class="btn sm" data-a="tipSkip">不再提示</button><button class="btn sm pri" data-a="tipOk" data-v="${k}">知道了</button></div>`}
 
 /* ============ 存檔備份 ============ */
 function saveCode(){const j=JSON.stringify(S);let h=0;for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return 'AO1.'+btoa(unescape(encodeURIComponent(j)))+'.'+(h>>>0).toString(36)}
@@ -3320,7 +3322,8 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
-{v:'22.7',d:'2026-11-30',t:'操作更直覺、大型副本調整',b:'首頁新增「目前主線」，直接顯示這一章要做什麼、進度多少，一鍵繼續主線。冒險頁分成主線區域、大型副本、迷霧深淵、掛機；未開放的地區與副本會寫出還差什麼條件。大型副本改為：必須先完成路線上各地區的主線與首領才能進入；經驗維持 ×0.5／×0.6／×0.8，並改以「玩家等級、該區等級上限」較低者計算，高等角色回頭刷低等副本不再拿到超額經驗；困難／煉獄改成金幣 ×1.15／×1.3、強化素材 ×1.25／×1.5、通關寶箱裝備率 85%／90%、稀有以上權重 ×1.1／×1.25。怪物素材改為每隻怪結算一次，不再跟著裝備判定重複發放。精英討伐委託的稀有裝備由必得改為 40% 機率（掉落時最低稀有）。副本入口會顯示推薦等級、推薦戰力、獎勵與通關紀錄。惡夢模式關閉（已取得的稱號保留）。戰敗後會給養成建議。'},
+{v:'22.8',d:'2026-11-30',t:'裝備比較、任務捷徑、技能與天賦說明',b:'①裝備詳情新增「換上後的變化」：逐項列出攻擊、防禦、HP 等實際增減；不能穿會寫原因（等級不足、職業不能用、雙手武器占用副手），換雙手武器會提醒副手將被卸下。②主線與討伐委託可以一鍵前往對應地區，並寫明回報條件。③技能列表標示「配置中／可配置／Lv.X 解鎖」，並顯示 MP 消耗、冷卻與對象；天賦說明會寫出目前不能點的原因。④新手提示可以「不再提示」，也能在設定裡重新查看。數值、掉落、經驗與戰鬥都沒有變動。'},
+  {v:'22.7',d:'2026-11-30',t:'操作更直覺、大型副本調整',b:'首頁新增「目前主線」，直接顯示這一章要做什麼、進度多少，一鍵繼續主線。冒險頁分成主線區域、大型副本、迷霧深淵、掛機；未開放的地區與副本會寫出還差什麼條件。大型副本改為：必須先完成路線上各地區的主線與首領才能進入；經驗維持 ×0.5／×0.6／×0.8，並改以「玩家等級、該區等級上限」較低者計算，高等角色回頭刷低等副本不再拿到超額經驗；困難／煉獄改成金幣 ×1.15／×1.3、強化素材 ×1.25／×1.5、通關寶箱裝備率 85%／90%、稀有以上權重 ×1.1／×1.25。怪物素材改為每隻怪結算一次，不再跟著裝備判定重複發放。精英討伐委託的稀有裝備由必得改為 40% 機率（掉落時最低稀有）。副本入口會顯示推薦等級、推薦戰力、獎勵與通關紀錄。惡夢模式關閉（已取得的稱號保留）。戰敗後會給養成建議。'},
   {v:'22.6',d:'2026-11-30',t:'冒險頁改版',b:'排行榜點進玩家資料時，也會顯示對方（和自己）目前換上的外觀；更換外觀後排行榜立即重新整理。冒險頁改成四個分頁：主線區域、挑戰、刷裝備、掛機。主線區域最上面直接顯示目前進度的地區，其他已開放與尚未開放的地區改成精簡列表；惡夢與霧淵放在「挑戰」，大型副本放在「刷裝備」，背景掛機放在「掛機」。'},
 {v:'22.5.1',d:'2026-11-30',t:'修正：換上按鈕可重複按',b:'線上探索中，戰利品的「換上」按下後會立刻停用，裝備生效後按鈕消失，不會再能重複按。'},
 {v:'22.5',d:'2026-11-30',t:'三種玩法分工',b:'①主線區域（冒險地點）：推進主線、練等。②挑戰（惡夢）：不給經驗，拿稱號與略高掉落。③刷裝備（大型副本）：不再推進主線，需先在主線區域通關路線上的所有地圖才能進入；經驗改為普通 ×0.5、困難 ×0.6、煉獄 ×0.8，金幣與額外裝備掉落不變；每個副本每個難度每週首次通關另送強化石（普通 3、困難 5、煉獄 8）。已通關的地區不受影響。'},
@@ -4652,7 +4655,7 @@ const ACT={
   bagSlot(v){BAGTAB='gear';BAGF=v;ACT.tab('bag')},
   idleStart(){S.idle={area:IDLESEL,start:Date.now()};save();toast(`開始在 ${AREAS[IDLESEL].n} 掛機`);render()},
   idleEnd(){if(!S.idle)return;const c=idleCalc();if(c.ms<60e3&&!confirm('掛機不到 1 分鐘，幾乎沒有收穫，確定結束？'))return;idleSettle();render()},
-  startRun(v){if(S.hp<=1){toast('HP 太低，先到旅店休息');return}startRun(+v);if(RUN&&TAB!=='adv'){TAB='adv';render()}},
+  startRun(v){if(S.hp<=1){toast('HP 太低，先到旅店休息');return}startRun(+v);if(RUN&&(TAB!=='adv'||MODAL)){TAB='adv';if(MODAL)closeM();render()}},
   trial(){if(S.adv||S.trial||S.lv<TRIAL.lv)return;if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const sh=SHADOW[S.cls];MOBS.shadow.ty=sh[0];MOBS.shadow.sk=sh[1];
     closeM();TAB='adv';RUN={area:Math.min(4,Math.max(0,S.main.ch)),trial:true,nm:false,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};startBattle('shadow','boss');render()},
   startDg(v){if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const [d,k]=String(v).split(':').map(Number);startDg(d,k)},dgNext(){dgNext()},dgDiff(v){DGDIFF=+v;render()},
@@ -4709,6 +4712,8 @@ const ACT={
   craft(v){const r=RECIPE[+v];if(!r||!canCraft(r))return;for(const k in r.need)addItem(k,-r.need[k]);S.gold-=r.g;addItem(r.out,r.n);S.st.craft=(S.st.craft||0)+1;SFX.buff();toast(`合成了 ${ITEMS[r.out].n}`);save();render();drawModal()},
   startTower(v){if(!towerOpen())return;startTower(v)},towerNext(){if(RUN&&RUN.tower&&!B)towerNext()},
   tipOk(v){if(!S.tut)S.tut={};S.tut[v]=1;save();tipCheck()},
+  tipSkip(){if(!S.tut)S.tut={};for(const k in TIPS)S.tut[k]=1;save();tipCheck();toast('已關閉新手提示，可在「設定」重新查看')},
+  tipReset(){S.tut={};save();if(MODAL)closeM();render();toast('新手提示已重新開啟')},
   lbuy(v){const e=liveNow().find(x=>x.shop);if(!e)return;if(!S.lbuy)S.lbuy={};const x=e.shop[+v],key=e.id+':'+v,tk=e.tok.id;if((S.items[tk]||0)<x.c||(S.lbuy[key]||0)>=x.lim)return;addItem(tk,-x.c);addItem(x.k,x.n);S.lbuy[key]=(S.lbuy[key]||0)+1;SFX.buff();toast(`兌換了 ${ITEMS[x.k].n}×${x.n}`);save();render();drawModal()},
   nstStart(v){nstStart(v)},nstEnd(v){nstEnd(v)},
   nstReplay(v){const q=NST.find(x=>x.id===v);if(q)play([...q.a,...(q.b||[])],q.key,`${q.npc}的故事・${q.n}`,null,true)},
