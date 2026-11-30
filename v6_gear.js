@@ -104,7 +104,7 @@ function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const p=opt.p!=null?o
     if(opt.rar)r=Math.max(r,{N:0,U:1,R:2,E:3}[opt.rar]||0);
     const g=genGear(k,glv,r);if(rank==='B'&&slotsOfType(k).some(s=>SETSL.has(s))&&Math.random()<.2)g.set=pick(zoneSets(zoneOf(lv)));
     bagAdd(g);got.push(g);if(r>=2||g.set)DROPS.push(g);if(r>=4)sys(`恭喜 ${S.name} 獲得${RAR[r].n}裝備【${gearName(g)}】！`)}
-  lootMat6(lv,rank);return got}
+  return got}   /* v22.7：素材不再跟著裝備判定發放；每隻怪的基礎素材由 spoil 呼叫 lootMat6 結算一次（裝備與素材獨立） */
 function lootMat6(lv,rank){const z=zoneOf(lv),add=(k,n)=>{if(n>0)addItem(matId(z,k),n)};const r=Math.random;
   if(rank==='B'){add(6,2);add(3,1+(r()<.5?1:0));add(4,2)}else if(rank==='E'){add(4,1+(r()<.5?1:0));if(r()<.6)add(3,1)}else{if(r()<.3)add(4,1);if(r()<.12)add(3,1)}}
 function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2;let n=1;if(Math.random()*100<stats().MAT)n++;addItem(matId(z,k),n);return [matId(z,k),n]}

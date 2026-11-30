@@ -99,7 +99,7 @@ const dgMainOk=i=>i>=CH.length||S.main.done||S.main.ch>i;
 function dgNeed7(d){const D=DG[d],o=[];for(const i of D.segs){if(!dgMainOk(i))o.push({k:'main',i,t:`完成第 ${i+1} 章主線（${AREAS[i].n}）`});else if(!(S.cleared&&S.cleared[i]))o.push({k:'boss',i,t:`擊敗 ${AREAS[i].n} 的首領 ${MOBS[AREAS[i].boss].n}`})}
   if(S.lv<dgLv7(d))o.push({k:'lv',t:`等級達到 Lv.${dgLv7(d)}（目前 Lv.${S.lv}）`});return o}
 const dgRecLv=(d,df)=>Math.min(100,dgLv7(d)+[0,3,6][df||0]),dgRecPow=(d,df)=>Math.round((250+15.5*dgRecLv(d,df))*[1,1.1,1.2][df||0]/10)*10;
-{const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;const nd=dgNeed7(d);if(nd.length){toast('還不能進入：'+nd[0].t);return}return _sd.apply(this,arguments)}}
+{const _sd=startDg;startDg=function(d,k){const D=DG[d];if(!D)return;const nd=dgNeed7(d);if(nd.length){toast('還不能進入：'+nd[0].t);return}return _sd.call(this,d,0)}}   /* 一律從第一區開始，不能直接挑戰後段 */
 dgEnter=function(){const o=RUN,D=dgOf(),nk=o.dg.k+1,na=D.segs[nk];track('run');
   RUN={dg:{diff:o.dg.diff||0}};startRun(na,o.nm);if(!RUN)return;RUN.loot=o.loot;RUN.dg={d:o.dg.d,k:nk,depth:(o.dg.depth||0)+1,diff:o.dg.diff||0};save();render();toast(`第 ${nk+1} 區：${AREAS[na].n}`)};
 dgNext=function(){if(!RUN||!RUN.dg||B||!dgCanGo())return;dgEnter()};
