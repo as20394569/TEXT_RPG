@@ -58,19 +58,41 @@ async function main() {
   const gates = chunks.reduce((n, c) => n + c.res.gate.length, 0), bads = chunks.reduce((n, c) => n + c.res.bad, 0);
   console.log('log entries', full.length, 'gate', gates, 'bad', bads, 'errs', JSON.stringify(chunks.flatMap(c => c.res.err)).slice(0, 300));
   assert.strictEqual(bads, 0);
-  // (0) 首領預告切段：預告出現的那一步結束本段（tele=2、end 'more'、vt < want）；預告／蓄力期間後續段 ≤ 250ms（tele=1）
+  // (0) 首領預告切段：預告出現的那一步結束本段（tele=2、end 'more'、vt <= want）；預告／蓄力期間後續段 ≤ 250ms（tele=1）
+  //     vt == want 為合法邊界：預告剛好出現在本段最後一步（伺服器不看時間、預告一出現就結束），所以不得只靠 vt 判定，改以下列 (0a)~(0e) 驗證行為
   const cuts = chunks.map((c, i) => i).filter(i => chunks[i].tele === 2);
   assert(cuts.length > 0, 'no telegraph cut in run (boss telegraph not reached)');
-  let capped = 0;
+  const preLog = n => [].concat(...chunks.slice(0, n).map(c => c.log));
+  const probe = async (log, extra) => { const w = new Wk(); await w.ready; const o = await w.call(Object.assign({ op: 'open' }, base, { log })); assert(o.ok, JSON.stringify(o).slice(0, 300));
+    const st = await w.call(Object.assign({ op: 'step', acts: [], want: 1 /* 不足一步（50ms）：只讀取段起點的預告旗標，不推進戰鬥；0 會被視為預設 1000 */, seed: hex(999, 7), dseed: hex(999, 9) }, extra || {})); w.kill(); assert.strictEqual(st.res.s, 0, 'probe must not step'); return { o, st }; };
+  let capped = 0, mid = 0, edge = 0, noPrev = 0, synth = 0;
   for (const i of cuts) {
-    assert.strictEqual(chunks[i].end, 'more'); assert(chunks[i].vt < 1000, 'cut chunk vt ' + chunks[i].vt);
-    const last = chunks[i].log.filter(e => e[0] === 's').pop(); assert(last, 'cut chunk without battle steps');
-    const n = chunks[i + 1]; if (n && n.view.battle && n.end === 'more') { assert(n.tele >= 1 && n.vt <= 250, 'chunk after telegraph: tele ' + n.tele + ' vt ' + n.vt); }
+    const c = chunks[i];
+    assert.strictEqual(c.end, 'more'); assert(c.vt <= 1000, 'cut chunk vt ' + c.vt);
+    if (c.vt < 1000) mid++; else edge++;
+    // (0a)(0c) 預告出現後立即停止：本段最後一筆紀錄就是那批戰鬥步，其後沒有任何計時器／操作／步數；且段結束時間 = 該批步數的結束時間（每步 50ms）
+    const li = c.log.length - 1, ls = c.log[li]; assert(ls && ls[0] === 's' && ls[1] >= 1, 'cut chunk must end with battle steps: ' + JSON.stringify(c.log.slice(-3)));
+    assert.strictEqual(c.tm[li] + ls[1] * 50, c.vt, 'cut chunk ran past the telegraph step: tm ' + c.tm[li] + ' n ' + ls[1] + ' vt ' + c.vt);
+    // (0c) 預告確實是「最後一步」才出現：少重播一步 → 該預告尚未出現；完整重播 → 預告／蓄力進行中，且與伺服器段末雜湊一致
+    const fullP = preLog(i + 1), cutP = fullP.slice(0, -1); if (ls[1] > 1) cutP.push(['s', ls[1] - 1]);
+    const pf = await probe(fullP); assert.strictEqual(pf.o.h, c.h, 'replay hash at telegraph cut ' + i); assert.strictEqual(pf.st.tele, 1, 'telegraph not pending after cut chunk ' + i);
+    const pc = await probe(cutP);   /* 雜湊只涵蓋存檔，戰鬥中狀態以 tele 旗標判定 */
+    if (!(chunks[i - 1] && chunks[i - 1].tele)) { noPrev++; assert(!pc.st.tele, 'telegraph already pending one step before cut ' + i + ' (extra actions ran after telegraph)'); }
+    // (0d) 下一段保留預告／蓄力狀態：tele>=1 且段長 ≤250ms（戰鬥在下一段內結束者除外）
+    const n = chunks[i + 1]; assert(n, 'no chunk after telegraph cut');
+    if (n.view.battle && n.end === 'more') { assert(n.tele >= 1 && n.vt <= 250, 'chunk after telegraph: tele ' + n.tele + ' vt ' + n.vt); }
+    // (0b) 邊界：把同一段的 want 設成剛好等於預告出現的時間 → 預告落在本段最後一步，必須正常結束且結果與原段完全相同
+    if (c.vt < 1000 && synth < 3) { synth++; const w = new Wk(); await w.ready;
+      const o = await w.call(Object.assign({ op: 'open' }, base, { log: preLog(i) })); assert.strictEqual(o.h, chunks[i - 1].h);
+      const b = await w.call(Object.assign({}, sent[i], { want: c.vt })); w.kill();
+      assert.strictEqual(b.end, 'more'); assert.strictEqual(b.tele, 2, 'boundary: telegraph on last step must still cut'); assert.strictEqual(b.vt, c.vt); assert.strictEqual(b.h, c.h, 'boundary chunk differs from mid-chunk cut');
+      assert.deepStrictEqual(b.log, c.log); }
   }
+  assert(mid > 0, 'no mid-chunk telegraph cut in run'); assert(noPrev > 0, 'no fresh telegraph cut to verify'); assert(synth > 0, 'boundary case not exercised');
   for (const c of chunks) if (c.tele === 1) { assert(c.vt <= 250, 'capped chunk vt ' + c.vt); capped++; }
   const normal = chunks.filter(c => !c.tele && c.end === 'more' && c.view.battle);
   assert(normal.length && normal.every(c => c.vt >= 950), 'normal battle chunks should stay ~1000ms');
-  console.log('(0) telegraph cuts', cuts.length, 'at chunks', cuts.slice(0, 8).join(','), 'vt', cuts.slice(0, 8).map(i => chunks[i].vt).join(','), 'capped chunks', capped);
+  console.log('(0) telegraph cuts', cuts.length, 'mid', mid, 'edge(vt=1000)', edge, 'fresh', noPrev, 'boundary-synth', synth, 'at chunks', cuts.slice(0, 8).join(','), 'vt', cuts.slice(0, 8).map(i => chunks[i].vt).join(','), 'capped chunks', capped);
   const ping1 = await w1.call({ op: 'ping' });
 
   // (1) 完整重播
