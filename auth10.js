@@ -46,7 +46,7 @@ function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+na
 /* 掉落待結算時不能動的裝備操作 */
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|inherit|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT)$/;
 /* security1：會產生或消耗金幣、道具、裝備的城鎮操作：探索、戰鬥、劇情中也必須對應畫面上可按的按鈕 */
-const AUTH_TOWNECO=/^(buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|inherit|sockIn|sockOut|dis|disAll|disSel)$/;
+const AUTH_TOWNECO=/^(sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|inherit|sockIn|sockOut|dis|disAll|disSel)$/;
 /* 開始探索／副本／試煉：先向伺服器領票券（票券存在伺服器；未用掉前重領拿到同一顆種子） */
 const AUTH_RUNSTART=new Set(['startRun','startNm','startDg','startTower','trial','nstStart']);
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
@@ -107,7 +107,7 @@ const authQuiet=()=>!RUN&&!B&&!STORY&&Object.keys(AUTH.T).length===0;
 function authPersist(){if(AUTH.worker||!AUTH.on)return;try{localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,log:AUTH.log,rng:AUTH.rng,tseq:AUTH.tseq,ep:AUTH.ep}))}catch(e){}}
 function authBlocked(){toast(AUTH.st==='taken'?'這個角色正在其他分頁或裝置操作，重新整理可接管':AUTH.st==='boot'?'正在連線線上角色，請稍候':AUTH.st==='offline'?'伺服器離線：線上角色暫停，恢復連線後即可繼續':'正在同步線上角色，請稍候')}
 /* 介面狀態（選中的裝備、分頁、視窗）：伺服器每次重播前還原，讓同一串點擊得到同樣結果 */
-const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMSRC','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY'];
+const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMSRC','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF'];
 function authUiGet(){const o={};for(const k of AUTH_UIV){try{const v=eval(k);o[k]=v===undefined?null:JSON.parse(JSON.stringify(v))}catch(e){}}return o}
 function authUiSet(o){for(const k of AUTH_UIV){if(!(k in o))continue;try{AUTH.__v=o[k];eval(k+'=AUTH.__v')}catch(e){}}AUTH.__v=null}
 /* 伺服器重播工作：j={S,ui,rng|seed,tseq,log,t0,tmin,tmax} */

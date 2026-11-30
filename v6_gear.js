@@ -45,7 +45,7 @@ const AINT=new Set(['STR','VIT','INT','AGI','LUK','PATK','MATK','HP','MP','DEF',
 const STATN={atk:'物攻',mag:'魔攻',def:'防禦',mres:'魔抗',hp:'HP',mp:'MP'};
 for(const a of V6.AFF)STATN[AFK6[a.id]]=a.n.replace(/加成$/,'');
 Object.assign(STATN,{STR:'力量',DEX:'敏捷',INT:'智力',VIT:'體力',LUK:'幸運',atkp:'物攻',magp:'魔攻',hpp:'HP',defp:'防禦',mresp:'魔抗',mpp:'MP'});
-const PCT=new Set(Object.values(AK).filter(k=>!['STR','VIT','INT','DEX','LUK','atk','mag','hp','mp','def','mres'].includes(k)));
+const PCT=new Set(Object.values(AFK6).filter(k=>!['STR','VIT','INT','DEX','LUK','atk','mag','hp','mp','def','mres'].includes(k)));
 const fmt=(k,v)=>`${STATN[k]||k} +${v}${PCT.has(k)?'%':''}`;
 const lvMul=lv=>.15+.85*Math.pow(lv/100,1.2);
 function tagsOf(k){const t=new Set(['全部']);const sl=slotsOfType(k);if(WPN.has(k))t.add('武器');if(k==='SHIELD')t.add('盾');if(k==='HOLY')t.add('聖杖');
@@ -319,7 +319,7 @@ function eqSet(g,sl){if(!canEquip(g,sl))return false;if(sl==='main'&&V6.EQ[g.k].
 Object.assign(ACT,{
   equip(v){const [u,sl0]=String(v).split('|'),g=gearBy(+u);if(!g)return;const sl=sl0||equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl)){toast(g.lv>S.lv?`需要 Lv.${g.lv}`:sl==='off'&&canUseType(g.k,'off')&&offBlocked()?'雙手武器不能搭配副手':'目前無法裝備');return}toast(`裝備了 ${gearName(g)}`);save();closeM();render()},
   dropEq(u,el){const g=gearBy(+u);if(!g||!dropUp(g))return;const sl=equipSlots(g).find(s=>canEquip(g,s));if(!sl||!eqSet(g,sl))return;try{const b=el&&el.closest?el:document.querySelector('.drop [data-a="dropEq"][data-v="'+g.u+'"]');if(b){const d=b.closest('.drop');if(d)d.classList.add('done');b.remove()}}catch(e){}save();   /* 線上重播時沒有按鈕元素：改從畫面找到那顆按鈕移除，避免還能再按 */toast(`換上 ${gearName(g)}`)},
-  unequip(sl){S.eq[sl]=null;clamp();save();closeM();render()},
+  unequip(sl){if(!SL6.includes(sl))return;S.eq[sl]=null;clamp();save();closeM();render()},
   gboxTake(){let n=0;while((S.gbox||[]).length&&S.gear.length<100){S.gear.push(S.gbox.shift());n++}toast(n?`領取 ${n} 件`:'背包已滿');save();render()},
   bulkAll(){S.bulkAll=!S.bulkAll;toast(S.bulkAll?'一鍵出售／分解：包含其他職業裝備':'一鍵出售／分解：保護其他職業裝備');save();if(MODAL)drawModal();else render()},
   sellAll(v){const mx=+v||1,eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=mx&&!g.lock&&!eqd.includes(g.u)&&!g.set&&bulkOk6(g));if(!L.length){toast('沒有可賣的裝備');return}const sum=L.reduce((a,g)=>a+gearSell(g),0);if(!confirm(`賣出 ${L.length} 件，得到 ${sum} G？`))return;const ids=new Set(L.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));S.gold+=sum;toast(`賣出 ${L.length} 件，+${sum} G`);save();render()},
@@ -337,7 +337,7 @@ Object.assign(ACT,{
     const c2=inhCheck6(gearBy(SMSEL),gearBy(SMSRC));if(!c2.ok||c2.cost!==c.cost){toast(c2.why||'狀態已變更，請重新確認');return}/* 確認期間狀態改變則取消 */
     const g0=S.gold,gp=g.p,sp=s.p;try{S.gold-=c.cost;g.p=sp;s.p=0}catch(e){S.gold=g0;g.p=gp;s.p=sp;toast('繼承失敗');return}
     SMSRC=null;toast(`繼承完成：+${g.p}（-${c.cost} G）`);clamp();save();drawModal()},
-  sockIn(v){const [u,gm]=String(v).split('|'),g=gearBy(+u);if(!g||!(S.items[gm]>0))return;const i=(g.sock||[]).indexOf(null);if(i<0||g.sock.includes(gm))return;g.sock[i]=gm;addItem(gm,-1);toast(`鑲上 ${ITEMS[gm].n}`);clamp();save();drawModal()},
+  sockIn(v){const [u,gm]=String(v).split('|'),g=gearBy(+u);if(!g||!(S.items[gm]>0)||!ITEMS[gm]||!ITEMS[gm].gem6)return;const i=(g.sock||[]).indexOf(null);if(i<0||g.sock.includes(gm))return;g.sock[i]=gm;addItem(gm,-1);toast(`鑲上 ${ITEMS[gm].n}`);clamp();save();drawModal()},
   sockOut(v){const [u,i]=String(v).split('|'),g=gearBy(+u);if(!g||!g.sock[+i])return;const c=Math.round(gBase(g)*.2);if(S.gold<c){toast(`需要 ${c} G`);return}S.gold-=c;addItem(g.sock[+i],1);g.sock[+i]=null;clamp();save();drawModal()},
   gemMake(id){const c=gemCost();if((S.items[c.cr]||0)<3||(S.items[c.ore]||0)<2)return;addItem(c.cr,-3);addItem(c.ore,-2);addItem(id,1);toast(`做好了 ${ITEMS[id].n}`);save();drawModal()},
   craft6(){const k=SMCK,c=craftCost(k,S.lv);if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=V6.DROP[0].r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,S.lv,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},

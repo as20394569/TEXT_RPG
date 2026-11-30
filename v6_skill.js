@@ -254,9 +254,9 @@ function hitFoe(stat,pow,o){o=o||{};if(!B)return {d:0,cr:false};const s=rtS6(),f
 /* ---------- 出手 ---------- */
 function nextBuff6(k,direct){const P=B.p6;if(!P||!P.nx.length)return {v:0,pen:0};let v=0,pen=0;P.nx=P.nx.filter(n=>{if(n.sk?n.sk===k:direct){v+=n.v||0;pen+=n.pen||0;return false}return true});return {v,pen}}
 function trig6(ev,o){if(!B||!B.p6)return;o=o||{};const P=B.p6,now=acOf('p'),s=rtS6();
-  const pool=e=>{if(/共用觸發冷卻/.test(e.lim||'')){if(P.tcd>now)return false;P.tcd=now+3}if(e.lim==='每場一次'||e.once){if(P.once[e.from])return false;P.once[e.from]=1}return true};
+  const open=!(P.tcd>now);const pool=e=>{if(/共用觸發冷卻/.test(e.lim||'')){if(!open)return false;P.tcd=now+3}   /* v22.9：同一事件的多個天賦一起觸發，不再被排在前面的天賦搶走冷卻（T1035 等永遠不發動） */if(e.lim==='每場一次'||e.once){if(P.once[e.from])return false;P.once[e.from]=1}return true};
   for(const e of effs6()){
-    if(e.k==='next'&&e.ev===ev&&(!e.src||e.src===o.sk)&&(!e.need||e.need.some(x=>stHas(B,x)))){if(pool(e))P.nx.push({sk:e.sk||null,v:e.v,pen:e.pen||0})}
+    if(e.k==='next'&&e.ev===ev&&(!e.src||e.src===o.sk)&&(!e.need||e.need.some(x=>stHas(B,x)))){if(pool(e)){P.nx=P.nx.filter(n=>n.from!==e.from);P.nx.push({from:e.from,sk:e.sk||null,v:e.v,pen:e.pen||0})}}   /* v22.9：「下一次」增傷同一來源不疊加（重複觸發只刷新） */
     else if(e.k==='gauge'&&e.ev===ev&&(!e.src||e.src===o.sk)&&(!e.st||e.st.some(x=>stHas(B,x)))){if(pool(e))B.rt.pgB=(B.rt.pgB||0)+e.v}
     else if(e.k==='evmp'&&e.ev===ev){/* v21.3：「每自身行動間隔一次」以玩家行動次數計，同一行動內多次觸發只算一次 */if(e.gap){P.gapT=P.gapT||{};if(P.gapT[e.from]===now)continue;P.gapT[e.from]=now}if(pool(e))S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*e.v/100))}}}
 function pAct(type,arg){if(!B||B.busy)return false;const s=rtS6();B.p6=B.p6||{nx:[],once:{},tcd:0,seq:[],third:{},mpUse:0};
@@ -318,7 +318,7 @@ function useSkill6(k,s){const rel=B.chgRel===k,x=SK[k],P=B.p6,now=acOf('p'),c=re
   blog(`你施展【${x.n}】${ps.length?'，'+ps.join('，'):''}`)}
 /* 依目標狀態而變的增傷（條件增傷、斬殺、腐蝕追加）：範圍技對每個目標各自重算 */
 function tgtAmp6(k,f){const s=rtS6();let a=0;for(const e of effK('cond'))if((!e.sk||e.sk===k)&&e.st&&e.st.some(t=>stHas(f,t)))a+=e.v;for(const e of effK('exec'))if(f.hp<f.max*e.th/100)a+=e.v;if(k==='J08S3'&&stHas(f,'CORRODE'))a+=25;return a}
-const selfSt6=k=>({J01S3:'GUARD',J05S3:'BLOCKUP',J07S3:'SHIELD',J12S3:'SHIELD',J10S3:'EVAUP',J13S3:'COMBOUP',J06S2:'TAKEUP'})[k];
+const selfSt6=k=>({J01S3:'GUARD',J01S16:'GUARD',J05S3:'BLOCKUP',J07S3:'SHIELD',J12S3:'SHIELD',J10S3:'EVAUP',J13S3:'COMBOUP',J06S2:'TAKEUP'})[k];
 function heal6(k,pct,magR,s,ps){let amp=effSum('skheal',k)+(skmLv6(k)-1);for(const e of effK('lowhealp'))if(e.sk===k&&S.hp<s.HP*e.th/100)amp+=e.v;
   let h=(s.HP*pct+s.MAG*magR)*(1+Math.min(30,s.HEALP||0)/100)*(1+amp/100)*healInM6();for(const e of effK('lowheal'))if(e.sk===k&&S.hp<s.HP*e.th/100)h+=s.HP*e.pct/100;
   h=Math.round(h);const room=s.HP-S.hp,real=Math.min(room,h);S.hp+=real;B.fx.heal=(B.fx.heal||0)+real;ps.push(`回復 ${real} HP`);
@@ -339,7 +339,7 @@ function skFx6(k,s,d,ps,hit){const T=B,dot=x=>1+(effSum('skdot',k)+(rtS6().DOT||
     case 'J04S2':foeSt('SEAL',{dur:durOf6(k,2)});break;
     case 'J11S2':foeSt('JUDGE',{dur:durOf6(k,2)});break;
     case 'J04S3':heal6(k,.08,.5,s,ps);break;
-    case 'J11S3':{heal6(k,.10,.6,s,ps);const bad=stList('p').find(id=>STX[id].bad&&id!=='STUN');if(bad){stClear('p',bad);ps.push(`解除${STX[bad].n}`);trig6('cleanse',{sk:k});for(const e of effK('cleanseShield'))stAdd('p','SHIELD',{amt:s.HP*e.v/100,dur:2})}break}
+    case 'J11S3':{heal6(k,.10,.6,s,ps);const bad=stList('p').find(id=>STX[id].bad&&id!=='STUN');if(bad){stClear('p',bad);ps.push(`解除${STX[bad].n}`);trig6('cleanse',{sk:k});if(typeof cleansh7==='function')cleansh7();for(const e of effK('cleanseShield'))stAdd('p','SHIELD',{amt:s.HP*e.v/100,dur:2})}break}
     case 'J05S3':stAdd('p','BLOCKUP',{v:20+fxvOf6(k),dur:durOf6(k,2)});ps.push('格擋率提升');break;
     case 'J06S2':stAdd('p','TAKEUP',{v:Math.max(0,10+fxvOf6(k,'承傷')),dur:2});break;
     case 'J06S3':case 'J08S3':ls7Rate((k==='J06S3'?20:10)+fxvOf6(k,'吸血'));break;/* v21.3：改走統一吸血流程 ls7Fin */

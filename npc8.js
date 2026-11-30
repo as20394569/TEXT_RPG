@@ -112,7 +112,7 @@ function bqClaim8(id){const Q=BQ8(),i=Q.act.findIndex(q=>q.id===id);if(i<0)retur
   Q.act.splice(i,1);Q.done.push(id);if(Q.done.length>50)Q.done=Q.done.slice(-50);S.gold+=q.gold;for(const [k,n] of q.items)if(ITEMS[k])addItem(k,n);return {ok:true,q}}
 ACT.bqDone8=function(id){const r=bqClaim8(id);if(!r.ok){toast(r.why);return}toast(`懸賞完成：+${r.q.gold} G`);redraw8()};
 /* 擊殺計數（含食材掉落）：在 spoil 之後 */
-{const _sp=spoil;spoil=function(){const r=_sp.apply(this,arguments);try{if(B&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso){const a=RUN.area,rk=B.kind==='boss'?'B':B.rare6?'R':B.kind==='elite'?'E':'N';
+{const _sp=spoil;spoil=function(){const skip=!B||B.spoiled||B.summon7;const r=_sp.apply(this,arguments);try{if(!skip&&B&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso){const a=RUN.area,rk=B.kind==='boss'?'B':B.rare6?'R':B.kind==='elite'?'E':'N';
     for(const q of (S.npc&&S.npc.bq?S.npc.bq.act:[])){if(q.a!==a||q.p>=q.n)continue;if((q.t==='N'&&B.id===q.tg&&rk!=='B')||(q.t==='E'&&rk==='E')||(q.t==='R'&&rk==='R')||(q.t==='B'&&rk==='B'&&B.id===q.tg))q.p++}
     const pr=NPC8CFG.food.ingDrop[rk==='R'?'E':rk]||0;if(Math.random()<pr){const ig=NPC8CFG.ing[Math.floor(Math.random()*NPC8CFG.ing.length)][0];addItem(ig,1);try{(B.tot&&B.tot.got||[]).push(inm8(ig))}catch(e){}}}}catch(e){console.error(e)}return r}}
 

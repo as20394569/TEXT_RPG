@@ -168,7 +168,7 @@ const dotK7=id=>effs6().filter(e=>e.k==='dotk'&&e.st.includes(id)).reduce((a,e)=
 /* 新技能的附加效果：每個命中的目標各自判定狀態；自身效果只做一次 */
 function fx7Apply(k,s,d,ps,hit,f){const o=FX7[k];if(!o)return;const T=f||B;
   if(o.inf&&hit&&T&&T.hp>0&&Math.random()<o.inf.p){const id=STALIAS[o.inf.id]||o.inf.id,D=STX[id]||{};const src=D.dot==='mag'?{mag:s.MAG}:D.dot?{atk:s.ATK}:null;
-    const amp=(o.dotAmp||0)+(effSum('skdot',k)+(rtS6().DOT||0)+dotK7(id))/100;if(stAdd(T,id,src?{src,amp,dur:durOf6(k,D.dur||2)}:{dur:durOf6(k,D.dur||2)}))ps.push(`${T===B?'敵人':T.name}陷入${D.n||id}`)}
+    const amp=(o.dotAmp||0)+(effSum('skdot',k)+(rtS6().DOT||0)+dotK7(id)+(id==='POISON'?effSum('dotst'):0))/100;if(stAdd(T,id,src?{src,amp,dur:durOf6(k,D.dur||2)}:{dur:durOf6(k,D.dur||2)}))ps.push(`${T===B?'敵人':T.name}陷入${D.n||id}`)}
   if(o.push&&hit&&T){if(T===B)B.rtg=Math.max(0,(B.rtg||0)-o.push);else T.rtg=Math.max(0,(T.rtg||0)-o.push)}
   if(f&&f!==B)return;
   if(o.self){const id=o.self;if(id==='SHIELD'){const a=s.HP*.12*(1+(effSum('skshield',k)+effSum('shamp'))/100);stAdd('p','SHIELD',{amt:a,dur:durOf6(k,2)});ps.push('獲得護盾')}else{stAdd('p',id,{dur:durOf6(k,2)});ps.push((STX[id]||{}).n||id)}}
