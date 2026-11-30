@@ -383,7 +383,7 @@ function migratePots6(){if(!S||!S.items)return;for(const k of Object.keys(POTOLD
    gearLowHp6()：HP 跌破 30% 時呼叫，回傳護盾量（重甲／熔岩套裝 4 件，每場一次）
    其他觸發型效果（連擊加速、耗魔回復、治療護盾、疾風／法師／雷擊／暗殺／治療套裝 4 件）看 stats().MYTH 與 stats().SETFX 的 ID 由戰鬥程式實作 */
 function gearDmgMul6(o){o=o||{};const s=stats(),M=s.MYTH,F=s.SETFX,f=o.foe||{};let m=1;
-  if(M.includes('MY01')&&o.wsk&&o.wsk%3===0)m*=1.12;
+  if(M.includes('MY01')&&o.my1)m*=1.12;
   if(M.includes('MY04')&&o.hpPct<.3)m*=1.1;
   if(M.includes('MY06')&&o.foeHpPct<.25)m*=1.1;
   if(M.includes('MY08')&&o.mag&&f.debuff)m*=1.08;
@@ -397,4 +397,23 @@ function gearEvade6(){if(!B||!B.p6)return;const F=stats().SETFX||[],P=B.p6,now=a
   if((F.includes('SET03')||F.includes('SET13'))&&B.rt&&!(P.set3cd>now)){P.set3cd=now+2+1;B.rt.pgB=(B.rt.pgB||0)+10}
   if((F.includes('SET08')||F.includes('SET18'))&&!P.nx.some(n=>n.set8))P.nx.push({sk:null,v:8,pen:0,set8:1})}
 function gearFatal6(){if(!B||B.my5)return false;if(!stats().MYTH.includes('MY05'))return false;B.my5=1;return true}
+/* v23.0：其餘觸發型神話／套裝 4 件（數值與限制照 V6.MYTH／V6.SET 的文字）。計數放在 B／B.p6，隨戰鬥重置；冷卻只用玩家行動次數 acOf('p')，不用時間與亂數 */
+const gearP6=()=>B&&B.p6?B.p6:null;
+/* 每次施放呼叫一次（蓄力技只在放出時）：MY01 以「造成傷害的技能施放次數」計，第三次那一整次施放 B.my1=1（多目標、多段、連擊都只算這一次） */
+function gearCast6(dmg){if(!B)return;B.my1=0;if(dmg){B.wsk6=(B.wsk6||0)+1;if(B.wsk6%3===0)B.my1=1}}
+function gearCastEnd6(){if(B)B.my1=0}
+/* 連擊命中：MY02 下一次行動時間×0.95（冷卻 2 次自身行動，不疊加）；雷擊／魔盾 4 件 下次傷害+8% */
+function gearCombo6(){const P=gearP6();if(!P)return;const s=stats(),M=s.MYTH||[],F=s.SETFX||[],now=acOf('p');
+  if(M.includes('MY02')&&!(P.my2cd>now)){P.my2cd=now+2+1;P.my2=now+1}
+  if((F.includes('SET07')||F.includes('SET17'))&&!P.nx.some(n=>n.set7))P.nx.push({sk:null,v:8,pen:0,set7:1})}
+/* 技能扣 MP：MY03 累計消耗 100MP 恢復 10MP（每次行動最多一次） */
+function gearMp6(c){const P=gearP6();if(!P||!(c>0))return;if(!(stats().MYTH||[]).includes('MY03'))return;
+  P.my3=(P.my3||0)+c;if(P.my3>=100){P.my3-=100;S.mp=Math.min(rtS6().MP,S.mp+10)}}
+/* 有效治療：MY07 累計達自身 HP 20% 獲得自身 HP 5% 護盾（冷卻 4 次自身行動，持續 2 次行動）；治療／勇士 4 件 下次傷害+8% */
+function gearHeal6(real){const P=gearP6();if(!P||!(real>0))return;const s=stats(),M=s.MYTH||[],F=s.SETFX||[],now=acOf('p');
+  if(M.includes('MY07')){const hp=rtS6().HP;P.my7=(P.my7||0)+real;if(P.my7>=hp*.2&&!(P.my7cd>now)){P.my7-=hp*.2;P.my7cd=now+4+1;const a=Math.round(hp*.05);stAdd('p','SHIELD',{amt:a,dur:2});try{blog(`【治療護盾】展開護盾（${a}）`)}catch(e){}}}
+  if((F.includes('SET09')||F.includes('SET19'))&&!P.nx.some(n=>n.set9))P.nx.push({sk:null,v:8,pen:0,set9:1})}
+/* 魔法爆擊：法師／遊俠 4 件 回 MP 2%（冷卻 2 次自身行動） */
+function gearCrit6(mag){const P=gearP6();if(!P||!mag)return;const F=stats().SETFX||[],now=acOf('p');
+  if((F.includes('SET05')||F.includes('SET15'))&&!(P.set5cd>now)){P.set5cd=now+2+1;const m=rtS6().MP;S.mp=Math.min(m,S.mp+Math.round(m*.02))}}
 function gearLowHp6(){if(!B||B.set4hp)return 0;const F=stats().SETFX;if(!F.includes('SET04')&&!F.includes('SET14'))return 0;B.set4hp=1;return Math.round(stats().HP*.1)}

@@ -242,6 +242,9 @@ function hitFoe(stat,pow,o){o=o||{};if(!B)return {d:0,cr:false};const s=rtS6(),f
   if(o.skill)m*=1+Math.min(20,s.SKILL||0)/100;
   if(f.kind==='boss')m*=1+Math.min(25,s.BOSS||0)/100;else if(f.kind==='elite')m*=1+Math.min(25,s.ELITE||0)/100;
   m*=elMul6(foeTags6(f),o.tag||'NEUTRAL');
+  /* 屬性傷害加成詞條（斬打刺炎霜雷聖暗）：每一擊只有一個傷害標籤 o.tag（dmgTag6：聖職＝聖；魔法技能看技能名＝炎／霜／雷，咒術師＝暗，其餘魔法＝無屬性；物理＝職業主手武器的斬／打／刺）。
+     標籤對得上才乘一次 (1+TYPED/100)（上限 20 已在 stats() 算好）；無屬性或沒帶標籤的追加傷害不加成。連擊是照這一擊的結果乘 35%，所以自然帶到、不會再乘第二次；持續傷害不走這裡，不吃。 */
+  {const td=o.tag&&s.TYPED?+s.TYPED[o.tag]||0:0;if(td>0)m*=1+Math.min(20,td)/100}
   let vin=stVal(f,'dmgIn')+(mg?stVal(f,'magIn'):0)+(o.tag==='FIRE'?stVal(f,'fireIn'):0);m*=1+Math.min(25,vin)/100;m*=1+stVal(f,'markIn')/100;
   if(B.opening)m*=1.5;
   const crc=cl6((s.CRIT||0)+(o.cr||0),0,100),cr=!!o.crit||Math.random()*100<crc;
@@ -253,18 +256,23 @@ function hitFoe(stat,pow,o){o=o||{};if(!B)return {d:0,cr:false};const s=rtS6(),f
 
 /* ---------- 出手 ---------- */
 function nextBuff6(k,direct){const P=B.p6;if(!P||!P.nx.length)return {v:0,pen:0};let v=0,pen=0;P.nx=P.nx.filter(n=>{if(n.sk?n.sk===k:direct){v+=n.v||0;pen+=n.pen||0;return false}return true});return {v,pen}}
+/* v22.9 共用觸發冷卻（天賦限制欄「2次自身行動共用觸發冷卻」）：以玩家自身行動次數計，不看時間、不用亂數。
+   同一個事件（同一次施放 P.tk、同一次敵方攻擊 B.inAtk、或同一次 trig6）裡符合條件的天賦全部一起觸發，之後才進入共用冷卻 */
+function tTok6(){const P=B.p6;return P.tk||(B.inAtk?'f'+B.inAtk:0)}
+function tOpen6(){const P=B.p6,tk=tTok6();return !(P.tcd>acOf('p'))||(!!tk&&P.tkc===tk)}
+function tpool6(e){if(!/共用觸發冷卻/.test(e.lim||''))return true;if(!tOpen6())return false;const P=B.p6;P.tcd=acOf('p')+3;P.tkc=tTok6();return true}
 function trig6(ev,o){if(!B||!B.p6)return;o=o||{};const P=B.p6,now=acOf('p'),s=rtS6();
-  const open=!(P.tcd>now);const pool=e=>{if(/共用觸發冷卻/.test(e.lim||'')){if(!open)return false;P.tcd=now+3}   /* v22.9：同一事件的多個天賦一起觸發，不再被排在前面的天賦搶走冷卻（T1035 等永遠不發動） */if(e.lim==='每場一次'||e.once){if(P.once[e.from])return false;P.once[e.from]=1}return true};
-  for(const e of effs6()){
+  const own=!tTok6();if(own)P.tk='t'+(P.tn=(P.tn||0)+1);const pool=e=>{if(!tpool6(e))return false;   /* v22.9：同一事件的多個天賦一起觸發，不再被排在前面的天賦搶走冷卻（T1035 等永遠不發動） */if(e.lim==='每場一次'||e.once){if(P.once[e.from])return false;P.once[e.from]=1}return true};
+  try{for(const e of effs6()){
     if(e.k==='next'&&e.ev===ev&&(!e.src||e.src===o.sk)&&(!e.need||e.need.some(x=>stHas(B,x)))){if(pool(e)){P.nx=P.nx.filter(n=>n.from!==e.from);P.nx.push({from:e.from,sk:e.sk||null,v:e.v,pen:e.pen||0})}}   /* v22.9：「下一次」增傷同一來源不疊加（重複觸發只刷新） */
     else if(e.k==='gauge'&&e.ev===ev&&(!e.src||e.src===o.sk)&&(!e.st||e.st.some(x=>stHas(B,x)))){if(pool(e))B.rt.pgB=(B.rt.pgB||0)+e.v}
-    else if(e.k==='evmp'&&e.ev===ev){/* v21.3：「每自身行動間隔一次」以玩家行動次數計，同一行動內多次觸發只算一次 */if(e.gap){P.gapT=P.gapT||{};if(P.gapT[e.from]===now)continue;P.gapT[e.from]=now}if(pool(e))S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*e.v/100))}}}
+    else if(e.k==='evmp'&&e.ev===ev){/* v21.3：「每自身行動間隔一次」以玩家行動次數計，同一行動內多次觸發只算一次 */if(e.gap){P.gapT=P.gapT||{};if(P.gapT[e.from]===now)continue;P.gapT[e.from]=now}if(pool(e))S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*e.v/100))}}}finally{if(own)P.tk=null}}
 function pAct(type,arg){if(!B||B.busy)return false;const s=rtS6();B.p6=B.p6||{nx:[],once:{},tcd:0,seq:[],third:{},mpUse:0};
   if(type==='atk'){type='skill';arg=battleSkills()[0]}
   if(type==='skill'){const x=SK[arg];if(!x||!x.act||!skOk6(arg))return false;if(cdLeft6(arg)>0)return false;const c=mpCost6(arg);if(S.mp<c){toast('MP 不足');return false}
     if(stHas('p','SILENCE')&&x.s==='MAG'&&c>0){toast('沉默中，只能用不耗 MP 的招式');return false}}
   if(type==='flee'&&typeof flee6==='function')return flee6();
-  if(type==='flee'&&B.kind==='boss'){toast('首領戰無法逃跑');return false}
+  if(type==='flee'&&[B,...(B.adds||[])].some(f=>f&&f.kind==='boss'&&f.hp>0)){toast('首領戰無法逃跑');return false}
   if(B.opening&&type!=='guard'&&type!=='item'){B.opn2=1}B.elHit=null;
   if(type==='skill')useSkill6(arg,s);
   else if(type==='item'){if(typeof useItem6==='function'){if(useItem6(arg,true)===false)return false}else{const it=ITEMS[arg];if(!it||!S.items[arg]||!it.use)return false;addItem(arg,-1);const h0=S.hp;if(it.use.hp)S.hp=Math.min(s.HP,S.hp+Math.round(it.use.hp*healInM6()));if(it.use.mp)S.mp=Math.min(s.MP,S.mp+it.use.mp);B.fx={by:'me',glow:1,heal:S.hp-h0||0};SFX.heal();blog(`你使用了${it.n}`)}}
@@ -273,8 +281,8 @@ function pAct(type,arg){if(!B||B.busy)return false;const s=rtS6();B.p6=B.p6||{nx
   if(B.rt){rtAfterP(type);const R=B.rt;if(R.pgB){R.pg=Math.min(100,R.pg+R.pgB);R.pgB=0}return true}
   B.menu='main';B.busy=true;render();if(B.hp<=0){winSoon(1350);return true}setTimeout(foeTurn,AS(850));return true}
 function useSkill6(k,s){const rel=B.chgRel===k,x=SK[k],P=B.p6,now=acOf('p'),c=rel?0:mpCost6(k),j=job6(),ps=[];try{lunaSkill(k)}catch(e){}
-  if(typeof FX7!=='undefined'&&FX7[k]&&FX7[k].charge&&B.rt&&!rel){S.mp-=c;P.mpUse+=c;if(x.cd)B.pcd6[k]=now+cdOf6(k)+1;B.chg7=k;B.fx={by:'me',cut:x.n+'・蓄力',skill:k,glow:1};try{SFX.buff()}catch(e){}blog(`你開始蓄力【${x.n}】`);return}
-  S.mp-=c;P.mpUse+=c;if(x.cd&&!rel){B.pcd6[k]=now+cdOf6(k)+1;for(const e of effK('skcdn'))if(e.sk===k){P.cast=P.cast||{};P.cast[k]=(P.cast[k]||0)+1;if(P.cast[k]%e.th===0)B.pcd6[k]-=1}}
+  if(typeof FX7!=='undefined'&&FX7[k]&&FX7[k].charge&&B.rt&&!rel){S.mp-=c;P.mpUse+=c;try{gearMp6(c)}catch(e){}if(x.cd)B.pcd6[k]=now+cdOf6(k)+1;B.chg7=k;B.fx={by:'me',cut:x.n+'・蓄力',skill:k,glow:1};try{SFX.buff()}catch(e){}blog(`你開始蓄力【${x.n}】`);return}
+  S.mp-=c;P.mpUse+=c;try{gearCast6(!!x.dmg);gearMp6(c)}catch(e){}if(x.cd&&!rel){B.pcd6[k]=now+cdOf6(k)+1;for(const e of effK('skcdn'))if(e.sk===k){P.cast=P.cast||{};P.cast[k]=(P.cast[k]||0)+1;if(P.cast[k]%e.th===0)B.pcd6[k]-=1}}
   {const L=Math.abs((B.L||B.lv||S.lv)-S.lv);if(L<=10){S.skm=S.skm||{};S.skm[k]=(S.skm[k]||0)+1}}
   const fx=B.fx={by:'me',cut:x.n,skill:k,el:dmgTag6(k).toLowerCase(),hits:x.dmg?x.dmg.h:1};B.srcNow=x.n;if(rel)blog(`你釋放蓄力的【${x.n}】`);
   try{playSkillSfx(k,x)}catch(e){}
@@ -294,37 +302,39 @@ function useSkill6(k,s){const rel=B.chgRel===k,x=SK[k],P=B.p6,now=acOf('p'),c=re
     if(x.dmg.h>1&&r.d>0){const a=Math.floor(r.d/x.dmg.h);fx.hl=Array.from({length:x.dmg.h},(_,i)=>i===x.dmg.h-1?r.d-a*(x.dmg.h-1):a)}
     if(r.miss)ps.push(`${B.name} 閃開了`);else{ps.push(`造成 ${r.d} 傷害${r.cr?'（爆擊！）':''}`);
       /* 連擊：只判一次，追加這招實際傷害的 35% */
-      const dbl=Math.min(20,(s.DOUBLE||0));if(B.hp>0&&Math.random()*100<dbl){const ex=Math.max(1,Math.round(r.d*(.35+effSum('comboAmp')/100)));foeTake6(B,ex,'連擊');tot+=ex;ps.push(`連擊 +${ex}`);(fx.tags=fx.tags||[]).push('連擊');trig6('combo',{sk:k});try{onCombo7()}catch(e){}}
+      const dbl=Math.min(20,(s.DOUBLE||0));if(B.hp>0&&Math.random()*100<dbl){const ex=Math.max(1,Math.round(r.d*(.35+effSum('comboAmp')/100)));foeTake6(B,ex,'連擊');tot+=ex;ps.push(`連擊 +${ex}`);(fx.tags=fx.tags||[]).push('連擊');trig6('combo',{sk:k});try{onCombo7()}catch(e){}try{gearCombo6()}catch(e){}}
       trig6('hit',{sk:k});if(r.cr)trig6('crit',{sk:k});
-      if(c===0){const z=effSum('zmp');if(z)S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*z/100)))}
-      for(const e of effK('hitmp'))if(e.sk===k)S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*e.v/100)));
-      for(const e of effK('extra'))if(e.src===k&&e.st&&e.st.some(t=>stHas(B,t))&&B.hp>0){const r2=hitFoe(e.stat,e.v/100,{sure:1,tag:dmgTag6(k)});tot+=r2.d;ps.push(`追加 ${r2.d}`)}
-      for(const e of effK('extraHeal'))if(e.src===k&&e.st&&e.st.some(t=>stHas(B,t))){const h=Math.round(s.HP*e.v/100*healInM6());S.hp=Math.min(s.HP,S.hp+h);fx.heal=(fx.heal||0)+h}
+      if(c===0){let z=0;for(const e of effK('zmp'))if(tpool6(e))z+=e.v;if(z)S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*z/100)))}
+      for(const e of effK('hitmp'))if(e.sk===k&&tpool6(e))S.mp=Math.min(s.MP,S.mp+Math.max(1,Math.round(s.MP*e.v/100)));
+      for(const e of effK('extra'))if(e.src===k&&e.st&&e.st.some(t=>stHas(B,t))&&B.hp>0&&tpool6(e)){const r2=hitFoe(e.stat,e.v/100,{sure:1,tag:dmgTag6(k)});tot+=r2.d;ps.push(`追加 ${r2.d}`)}
+      for(const e of effK('extraHeal'))if(e.src===k&&e.st&&e.st.some(t=>stHas(B,t))&&tpool6(e)){const h=Math.round(s.HP*e.v/100*healInM6());S.hp=Math.min(s.HP,S.hp+h);fx.heal=(fx.heal||0)+h}
       for(const e of effK('markexec'))if(stHas(B,'MARK')&&B.hp>0&&B.hp<B.max*e.th/100&&!P.once[e.from]){P.once[e.from]=1;const r2=hitFoe('ATK',e.v/100,{sure:1});tot+=r2.d;ps.push(`追加 ${r2.d}`)}
       for(const e of effK('corrShield'))if(stHas(B,'CORRODE')&&!P.once[e.from]){P.once[e.from]=1;stAdd('p','SHIELD',{amt:s.HP*e.v/100,dur:2})}
-      for(const e of effK('push'))if(e.src===k)B.rtg=Math.max(0,(B.rtg||0)-e.v);
-      for(const e of effK('third'))if(e.src===k){P.third[e.from]=(P.third[e.from]||0)+1;if(P.third[e.from]%3===0&&B.pcd6[e.sk])B.pcd6[e.sk]-=e.v}}
+      for(const e of effK('push'))if(e.src===k&&tpool6(e))B.rtg=Math.max(0,(B.rtg||0)-e.v);
+      for(const e of effK('third'))if(e.src===k){/* v22.9：第三次命中遇到共用冷卻時保留，等冷卻結束的下一次命中補發（不會被同技能的回魔天賦永遠擋掉） */const n3=P.third[e.from]=(P.third[e.from]||0)+1;if(n3>=3){if(!B.pcd6[e.sk])P.third[e.from]=0;else if(tpool6(e)){P.third[e.from]=0;B.pcd6[e.sk]-=e.v}}}}
     skFx6(k,s,r.d,ps,B.hp>0&&!r.miss);
     if(typeof aoeHit7==='function')tot+=aoeHit7(k,s,amp,pen,cr,cdB,ps);
     ls7Fin(k,s,ps);
     try{afterCast7(k,s,!r.miss)}catch(e){}}
   else{skFx6(k,s,0,ps,false);try{afterCast7(k,s,false)}catch(e){}}
   /* 三種不同技能依序使用 */
-  if(new Set(P.seq).size===3&&P.seq.length===3){trig6('seq3',{sk:k});P.seq=[]}
+  if(new Set(P.seq).size===3&&P.seq.length===3){/* v22.9：共用冷卻中湊滿三種時保留序列，下一次符合時補發 */const op=tOpen6();trig6('seq3',{sk:k});if(op)P.seq=[]}
   trig6('cast',{sk:k});
-  for(const e of effK('mpcycle')){const per=s.MP*e.per/100;if(per>0&&P.mpUse>=per){P.mpUse-=per;S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*e.v/100))}}
+  for(const e of effK('mpcycle')){const per=s.MP*e.per/100;if(per>0&&P.mpUse>=per&&tpool6(e)){P.mpUse-=per;S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*e.v/100))}}
   fx.d=x.dmg?tot:undefined;if(x.dmg)fx.d=tot;
   fx.tags=(fx.tags||[]).concat(ps.filter(t=>/陷入|護盾|減傷|格擋率|迴避|連擊率/.test(t)).map(t=>t.replace(/^敵人陷入/,''))).slice(0,3);
-  blog(`你施展【${x.n}】${ps.length?'，'+ps.join('，'):''}`)}
+  blog(`你施展【${x.n}】${ps.length?'，'+ps.join('，'):''}`);try{gearCastEnd6()}catch(e){}}
+/* v22.9：一次施放＝一個共用觸發冷卻事件（命中、爆擊、連擊、回魔、追加傷害、施放後效果一起觸發） */
+{const _us=useSkill6;useSkill6=function(k,s){const P=B&&B.p6;if(P)P.tk='a'+acOf('p');try{return _us.apply(this,arguments)}finally{if(B&&B.p6)B.p6.tk=null}}}
 /* 依目標狀態而變的增傷（條件增傷、斬殺、腐蝕追加）：範圍技對每個目標各自重算 */
 function tgtAmp6(k,f){const s=rtS6();let a=0;for(const e of effK('cond'))if((!e.sk||e.sk===k)&&e.st&&e.st.some(t=>stHas(f,t)))a+=e.v;for(const e of effK('exec'))if(f.hp<f.max*e.th/100)a+=e.v;if(k==='J08S3'&&stHas(f,'CORRODE'))a+=25;return a}
 const selfSt6=k=>({J01S3:'GUARD',J01S16:'GUARD',J05S3:'BLOCKUP',J07S3:'SHIELD',J12S3:'SHIELD',J10S3:'EVAUP',J13S3:'COMBOUP',J06S2:'TAKEUP'})[k];
 function heal6(k,pct,magR,s,ps){let amp=effSum('skheal',k)+(skmLv6(k)-1);for(const e of effK('lowhealp'))if(e.sk===k&&S.hp<s.HP*e.th/100)amp+=e.v;
-  let h=(s.HP*pct+s.MAG*magR)*(1+Math.min(30,s.HEALP||0)/100)*(1+amp/100)*healInM6();for(const e of effK('lowheal'))if(e.sk===k&&S.hp<s.HP*e.th/100)h+=s.HP*e.pct/100;
+  let h=(s.HP*pct+s.MAG*magR)*(1+Math.min(30,s.HEALP||0)/100)*(1+amp/100)*healInM6();for(const e of effK('lowheal'))if(e.sk===k&&S.hp<s.HP*e.th/100&&tpool6(e))h+=s.HP*e.pct/100;
   h=Math.round(h);const room=s.HP-S.hp,real=Math.min(room,h);S.hp+=real;B.fx.heal=(B.fx.heal||0)+real;ps.push(`回復 ${real} HP`);
-  for(const e of effK('overShield'))if(e.sk===k&&h>real)stAdd('p','SHIELD',{amt:Math.min(s.HP*e.v/100,h-real),dur:2});
+  for(const e of effK('overShield'))if(e.sk===k&&h>real&&tpool6(e))stAdd('p','SHIELD',{amt:Math.min(s.HP*e.v/100,h-real),dur:2});
   for(const e of effK('healDr'))if(real>0)B.healDr={v:e.v,e:acOf('p')+e.dur+1};
-  if(real>0)trig6('heal',{sk:k});return real}
+  if(real>0){trig6('heal',{sk:k});try{gearHeal6(real)}catch(e){}}return real}
 /* 主動技能效果（企劃表「效果」欄） */
 function skFx6(k,s,d,ps,hit){const T=B,dot=x=>1+(effSum('skdot',k)+(rtS6().DOT||0)+(x==='POISON'?effSum('dotst'):0)+(typeof dotK7==='function'?dotK7(x||''):0))/100,foeSt=(id,o)=>{if(hit&&stAdd(T,id,o))ps.push(`敵人陷入${STX[id].n}`)};
   switch(k){
@@ -339,7 +349,7 @@ function skFx6(k,s,d,ps,hit){const T=B,dot=x=>1+(effSum('skdot',k)+(rtS6().DOT||
     case 'J04S2':foeSt('SEAL',{dur:durOf6(k,2)});break;
     case 'J11S2':foeSt('JUDGE',{dur:durOf6(k,2)});break;
     case 'J04S3':heal6(k,.08,.5,s,ps);break;
-    case 'J11S3':{heal6(k,.10,.6,s,ps);const bad=stList('p').find(id=>STX[id].bad&&id!=='STUN');if(bad){stClear('p',bad);ps.push(`解除${STX[bad].n}`);trig6('cleanse',{sk:k});if(typeof cleansh7==='function')cleansh7();for(const e of effK('cleanseShield'))stAdd('p','SHIELD',{amt:s.HP*e.v/100,dur:2})}break}
+    case 'J11S3':{heal6(k,.10,.6,s,ps);const bad=stList('p').find(id=>STX[id].bad&&id!=='STUN');if(bad){stClear('p',bad);ps.push(`解除${STX[bad].n}`);trig6('cleanse',{sk:k});if(typeof cleansh7==='function')cleansh7();for(const e of effK('cleanseShield'))if(tpool6(e))stAdd('p','SHIELD',{amt:s.HP*e.v/100,dur:2})}break}
     case 'J05S3':stAdd('p','BLOCKUP',{v:20+fxvOf6(k),dur:durOf6(k,2)});ps.push('格擋率提升');break;
     case 'J06S2':stAdd('p','TAKEUP',{v:Math.max(0,10+fxvOf6(k,'承傷')),dur:2});break;
     case 'J06S3':case 'J08S3':ls7Rate((k==='J06S3'?20:10)+fxvOf6(k,'吸血'));break;/* v21.3：改走統一吸血流程 ls7Fin */
@@ -382,22 +392,22 @@ function ls7Fin(k,s,ps){const L=B&&B.ls7;if(!L)return;B.ls7=null;const hpR=L.hp0
   if(L.d>0){let amp=effSum('lsamp');for(const e of effK('lowhealp'))if(e.sk===k&&hpR<e.th)amp+=e.v;
     let h=(L.d*Math.min(10,s.LS||0)/100+L.d*L.r/100*(1+amp/100))*healInM6();h=Math.round(Math.min(s.HP*.1,h));
     if(h>0){const real=Math.min(h,s.HP-S.hp);S.hp+=real;B.fx.heal=(B.fx.heal||0)+real;if(L.r>0)ps.push(`吸取 ${real} HP`)}
-    for(const e of effK('lowheal'))if(e.sk===k&&hpR<e.th){const h=Math.round(s.HP*e.pct/100),real=Math.min(h,s.HP-S.hp);S.hp+=real;B.fx.heal=(B.fx.heal||0)+real;ps.push(`回復 ${real} HP`)}}}
+    for(const e of effK('lowheal'))if(e.sk===k&&hpR<e.th&&tpool6(e)){const h=Math.round(s.HP*e.pct/100),real=Math.min(h,s.HP-S.hp);S.hp+=real;B.fx.heal=(B.fx.heal||0)+real;ps.push(`回復 ${real} HP`)}}}
 function pShieldAbsorb6(d){const sh=B&&B.psx&&B.psx.SHIELD;if(!sh||!stHas('p','SHIELD')||!(sh.amt>0))return d;const ab=Math.min(sh.amt,d);sh.amt-=ab;if(sh.amt<=0)delete B.psx.SHIELD;return d-ab}
 const foeWrap6=(fn,isAdd)=>function(){if(!B||window.MOB6_MUL)return fn.apply(this,arguments);const f=isAdd?arguments[0]:B,act=isAdd||!B.rt||B.rtPh!=='tick';
   const h0=S.hp,shx=B.psx&&B.psx.SHIELD&&stHas('p','SHIELD')?B.psx.SHIELD:null,amt=shx?shx.amt||0:0,mul=act&&f?foeOutMul6(f)*pInMul6(false):1,a0=f&&f.atk,m0=f&&f.mag;
   if(mul!==1&&f){f.atk=a0*mul;f.mag=m0*mul}S.hp+=amt;
   try{return fn.apply(this,arguments)}finally{if(f&&mul!==1){f.atk=a0;f.mag=m0}
-    const lost=Math.max(0,h0+amt-S.hp);if(amt){const ab=Math.min(amt,lost);shx.amt-=ab;if(shx.amt<=0&&B&&B.psx)delete B.psx.SHIELD;S.hp=Math.max(0,h0-Math.max(0,lost-amt))}
+    const lost=Math.max(0,h0+amt-S.hp);if(amt){const ab=Math.min(amt,lost);shx.amt-=ab;if(shx.amt<=0&&B&&B.psx&&B.psx.SHIELD===shx)delete B.psx.SHIELD;S.hp=Math.max(0,h0-Math.max(0,lost-amt))}
     if(B)try{onHurt6(Math.max(0,lost-amt),!!shx)}catch(e){}}};
 foeTurn=foeWrap6(foeTurn,false);if(typeof rtAddGo==='function')rtAddGo=foeWrap6(rtAddGo,true);
 /* 玩家格擋成功（即時格擋按鈕）也算格擋 */
 {const _rr=rtReact;rtReact=function(fx){const r=_rr.apply(this,arguments);if(r&&fx&&fx.parry)try{onBlock6()}catch(e){}if(r&&fx&&fx.evade)try{onEvade6()}catch(e){}return r}}
 /* 行動條：玩家看行動速度、狀態速度另乘；怪物被減速時變慢（首領減半已在施加時處理） */
-function rtPT(){let t=3/(1+Math.min(25,rtS6().SPD||0)/100);if(job6()==='dual')t*=.9;const sp=B&&B.psx?stCap('p','spd'):0;return t/Math.max(.7,1+sp/100)}
+function rtPT(){let t=3/(1+Math.min(25,rtS6().SPD||0)/100);if(job6()==='dual')t*=.9;if(B&&B.p6&&B.p6.my2===acOf('p'))t*=.95;/* MY02 連擊加速 */const sp=B&&B.psx?stCap('p','spd'):0;return t/Math.max(.7,1+sp/100)}
 
 /* 冷卻中的技能：保留預約，冷卻好了才放 */
-{const _rd=rtDo;rtDo=function(c){if(B&&B.rt&&SK[c]&&!skReady6(c)){if(S.mp<mpCost6(c)){B.rt.q=null;return}B.rt.q=c;return}return _rd.apply(this,arguments)}}
+{const _rd=rtDo;rtDo=function(c){if(B&&B.rt&&SK[c]&&!skReady6(c)){if(S.mp<mpCost6(c)){B.rt.q=null;return}B.rt.q=null;return}   /* v23.0：冷卻中／不能放的技能不再留在佇列（冷卻以自身行動計，留著會永遠卡住不動） */return _rd.apply(this,arguments)}}
 Object.assign(ACT,{rtCmd(v){if(!B||!B.rt||B.rt.done)return;const R=B.rt,xi=$('#xitems');if(xi)xi.hidden=true;if(R.paused)return;
   if(v[0]!=='@'&&SK[v]){if(S.mp<mpCost6(v)){toast('MP 不足');return}if(stHas('p','SILENCE')&&SK[v].s==='MAG'&&mpCost6(v)>0){toast('沉默中');return}}
   if(R.pg>=100&&R.t>=R.pstun&&R.t>=0&&(!SK[v]||skReady6(v)))rtDo(v);else R.q=R.q===v?null:v;try{SFX.ui()}catch(e){}}});

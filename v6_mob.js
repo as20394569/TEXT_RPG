@@ -290,13 +290,18 @@ function inflict6(id,f,o){o=o||{};if(!id)return;if(typeof stAdd==='function'){tr
   const M={POISON:['poison',3],BURN:['burn',2],BLEED:['bleed',3],WEAK:['weak',2],STUN:['stun',1]}[id];if(M&&B.pst){B.pst[M[0]]=Math.max(B.pst[M[0]]||0,M[1]);blog(`你陷入${HST[M[0]]||M[0]}`)}}
 function mobSelfSt6(f,id,v){if(typeof stAdd==='function'){try{stAdd(f,id,{v});return}catch(e){}}
   const M={HARDEN:{def:.25},WARD:{mres:.25},GUARD:{def:.25},RAGE:{atk:.2},FOCUS:{crit:10},HASTE:{},THORN:{},SHIELD:{}}[id]||{};if(id==='SHIELD')f.fshield=(f.fshield||0)+Math.round(f.max*.08);else f.fb.push(Object.assign({id:'v6'+id,n:(V6.STAT.find(x=>x.id===id)||{n:id}).n,t:2},M))}
+/* 怪物招式的傷害類型（給屬性減傷詞條用）：怪物資料只有「物／魔」沒有類型欄位，所以比照玩家 dmgTag6 的做法看招式名稱（戰鬥中顯示的那個名字）。
+   魔法招只判 暗／炎／霜／雷／聖，物理招只判 刺／斬／打；名字看不出類型（魔彈、風刃、水炮、追擊類…）或沒有招式資料的攻擊＝無類型，不吃任何屬性減傷。純函式，不用亂數。 */
+function mobTag6(k,mag){const n=k&&typeof k.n==='string'?k.n:'';if(!n)return '';
+  if(mag)return /暗|幽|黑/.test(n)?'DARK':/火|炎|焰|熔岩|灼/.test(n)?'FIRE':/冰|霜|寒/.test(n)?'ICE':/雷/.test(n)?'THUNDER':/光|聖|星/.test(n)?'HOLY':'';
+  return /刺|牙|咬|啄|喙|針|螫|角突|噬/.test(n)?'PIERCE':/斬|刃|爪/.test(n)?'SLASH':/砸|錘|拳|掌|踏|踢|蹄|鞭|拍|撞|衝|撲|壓|甩尾|投擲|擲石|碎石|踢石|猛擊|重擊|打擊|揮擊/.test(n)?'BLUNT':''}
 /* 直接攻擊一次：回傳 {d,miss,cr,blk} */
 function foeHit6(f,k,s,o){o=o||{};const mag=k?(k.either?f.mag>=f.atk&&f.role6==='MAGE':!!k.mag):(f.role6==='MAGE'||f.role6==='WARD'),pw=k?k.pow:1,h=k&&k.h||1;
   /* v21.5：命中分兩段判定（機率與舊版相同）：先判敵人命中率（自然未命中），再判玩家迴避（被動迴避，會觸發迴避事件） */
   const acc=clamp6((f.hit6||100)-(has6(f,'BLIND')?15:0),0,100)/100,eva=clamp6((s.EVA||0)+(typeof buffSum==='function'?buffSum('eva'):0),0,95)/100;
   if(!o.sure){if(Math.random()>acc)return{d:0,miss:1};if(Math.random()<eva)return{d:0,miss:1,ev:1}}
   const hpP=S.hp/Math.max(1,s.HP);
-  let am=(f.atkM6||1)*(1+fbSum('atk'))*(has6(f,'RAGE')?1.2:1)*(has6(f,'FEAR')?.9:1)*(!mag&&has6(f,'WEAK')?.85:1)*(mag&&has6(f,'HEX')?.85:1)*(f.st&&f.st.weak>0?.75:1)*grudgeM();
+  let am=(f.atkM6||1)*(1+fbSum('atk'))*/* v23.0：狂暴／恐懼／虛弱已由 foeWrap6（foeOutMul6）套用，這裡不再重複乘 */(mag&&has6(f,'HEX')?.85:1)*(f.st&&f.st.weak>0?.75:1)*grudgeM();
   const ps=f.pass6||[];if(ps.includes('P21')&&f.hp/f.max<.3)am*=1.1;if(f.role6==='BERSERK'&&f.hp/f.max<.3)am*=1.1;if(ps.includes('P26')&&!f.fhit6)am*=1.15;if(ps.includes('P27')&&hpP<.3)am*=1.1;if(ps.includes('P28')&&pDebuff6())am*=1.05;
   if(ps.includes('P35')&&(f.acts6||0)%3===2)am*=1.1;
   if(typeof stVal==='function'){try{am*=1-clamp6(+stVal(f,'dmgDown')||0,0,30)/100}catch(e){}}
@@ -304,8 +309,10 @@ function foeHit6(f,k,s,o){o=o||{};const mag=k?(k.either?f.mag>=f.atk&&f.role6===
   const pen=mag?f.pen6.m:f.pen6.p,def=(mag?(s.MRES||0):(s.DEF||0)*(1+(typeof buffSum==='function'?buffSum('def'):0))*(1-(k&&k.pierce||0)))*(1-clamp6(pen,0,30)/100);
   let d=base*100/(100+Math.max(0,def))*(.9+Math.random()*.2),cr=false;
   if(Math.random()*100<(f.crit||5)+(has6(f,'FOCUS')?10:0)+fbSum('crit')){d*=(f.cd6||150)/100;cr=true}
-  let vul=(has6('p','VULN')?10:0)+(mag&&has6('p','SHOCK')?10:0);vul=Math.min(25,vul);d*=1+vul/100;
-  const red=Math.min(40,(mag?(s.MRED||0):(s.PRED||0))+(has6('p','GUARD')?20:0));d*=1-red/100;
+  let vul=(mag&&has6('p','SHOCK')?10:0);   /* v23.0：易傷已由 foeWrap6（pInMul6）套用，不再重複 */vul=Math.min(25,vul);d*=1+vul/100;
+  const red=Math.min(40,(mag?(s.MRED||0):(s.PRED||0)));d*=1-red/100;   /* v23.0：守勢減傷已由 foeWrap6（pInMul6）套用，不再重複 */
+  /* 屬性減傷詞條：招式類型對得上才乘一次 (1-TYPER/100)，上限 20；獨立乘區，不併入上面物理／魔法減傷的 40 上限，原本的減傷算法不變。 */
+  {const tt=mobTag6(k,mag),tr=tt&&s.TYPER?+s.TYPER[tt]||0:0;if(tr>0)d*=1-Math.min(20,tr)/100}
   let blk=false;if(!mag&&Math.random()*100<Math.min(35,s.BLOCK||0)){d*=Math.max(.3,.65-(typeof effSum==='function'?effSum('blockRed'):0)/100);blk=true}/* 格擋減傷天賦（T0523、T1234） */
   if(ps.includes('P29')&&(B.shield>0||has6('p','SHIELD')))d*=1.15;
   return{d,cr,blk,mag}}
@@ -551,7 +558,7 @@ function vBoard6(){const op=AREAS.map((_,i)=>i).filter(i=>i<ZN6.length&&areaOpen
 Object.assign(ACT,{
   ev6(v){if(RUN&&RUN.view&&RUN.view.type==='ev6')ev6Do(v)},
   bz6(v){BZ6=+v;render()},
-  q6acc(id){const q=V6.QUEST.find(x=>x.id===id);if(!q)return;S.q6=S.q6||{};const [k]=q6Need(q),z=q6Z(q);S.q6[id]={acc:1,b:k==='herb'?0:zst6(z)[k]};save();render()},
+  q6acc(id){const q=V6.QUEST.find(x=>x.id===id);if(!q)return;S.q6=S.q6||{};{const s0=S.q6[id];if(s0&&(s0.acc||(s0.done&&/一次性/.test(q.rep))))return}   /* claim1：已接受不重設進度基準；一次性委託完成後不能再接再領 */const [k]=q6Need(q),z=q6Z(q);S.q6[id]={acc:1,b:k==='herb'?0:zst6(z)[k]};save();render()},
   q6done(id){const q=V6.QUEST.find(x=>x.id===id);if(!q)return;const st=(S.q6||{})[id];const [k,n]=q6Need(q);if(!st||!st.acc||q6Prog(q)<n)return;if(!q6Cap(q,1)){toast(`這條委託今天已回報 ${Q6CAP} 次，明天再來`);return}if(k==='herb')addItem(zmat6(q6Z(q),1),-n);const t=q6Rw(q,true);S.q6[id]={done:/一次性/.test(q.rep)?1:0};toast(`委託完成：${t}`);save();render()},
   diff6(v){if(B||RUN)return;S.diff6=+v;save();render()},
   mark6(v){if((S.items.mark6||0)<1)return;addItem('mark6',-1);const z=ZN6.length-1;if(+v===0)addItem(zmat6(z,2),5);else addItem(zmat6(z,5),2);toast('已兌換');save();render()}});

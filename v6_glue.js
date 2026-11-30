@@ -12,11 +12,11 @@ function foeDmgMod6(d,c){const f=c.f||B,o=c.o||{},s=stats();if(!f)return d;
   if(f.block6&&Math.random()*100<Math.min(35,f.block6)){d*=.65;try{B.log.push(`${f.name} 擋下了一部分傷害`)}catch(e){}}
   /* 神話與套裝增傷 */
   try{const has=id=>typeof stHas==='function'&&stHas(f,id);
-    B.wsk6=(B.wsk6||0)+(o.skill?1:0);
-    d*=gearDmgMul6({wsk:o.skill?B.wsk6:0,hpPct:S.hp/s.HP,foeHpPct:f.hp/f.max,mag:c.stat==='MAG',
+    if(c.cr&&c.stat==='MAG')gearCrit6(1);
+    d*=gearDmgMul6({my1:o.skill&&B.my1?1:0,hpPct:S.hp/s.HP,foeHpPct:f.hp/f.max,mag:c.stat==='MAG',
       foe:{burn:has('BURN'),slow:has('SLOW')||has('FROST'),poison:has('POISON'),debuff:typeof V6!=='undefined'&&V6.STAT.some(x=>x.bad&&has(x.id))}})}catch(e){}
   /* 反刺：直接傷害的一部分彈回 */
-  if(f.thorn6&&d>1){const r=Math.max(1,Math.round(d*f.thorn6/100));S.hp=Math.max(1,S.hp-r);try{B.log.push(`${f.name} 的尖刺反彈 ${r} 傷害`)}catch(e){}}
+  const th6=(f.thorn6||0)+(typeof stVal==='function'?stVal(f,'thorn'):0);if(th6&&d>1){const r=Math.max(1,Math.round(d*th6/100));S.hp=Math.max(1,S.hp-r);try{B.log.push(`${f.name} 的尖刺反彈 ${r} 傷害`)}catch(e){}}
   return d}
 /* 怪物韌性：已由 v6_skill.js stAdd 本體處理；這裡原本又縮短一次（CODE_AUDIT P1-1），v20.9 移除 */
 /* 一鍵換上最強組合（v20.9）：只挑這個職業能用的；考慮套裝件數與神話效果，逐格嘗試替換直到整套分數不再提高 */

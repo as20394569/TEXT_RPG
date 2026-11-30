@@ -46,7 +46,7 @@ function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+na
 /* 掉落待結算時不能動的裝備操作 */
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|inherit|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT)$/;
 /* security1：會產生或消耗金幣、道具、裝備的城鎮操作：探索、戰鬥、劇情中也必須對應畫面上可按的按鈕 */
-const AUTH_TOWNECO=/^(sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|inherit|sockIn|sockOut|dis|disAll|disSel)$/;
+const AUTH_TOWNECO=/^(mainDone|nstStart|nstEnd|sign|idleEnd|mark6|sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft|craft6|cook8|kiln|inscribe|fortune|lbuy|gemMake|enh|refine|reforge|inherit|sockIn|sockOut|dis|disAll|disSel)$/;
 /* 開始探索／副本／試煉：先向伺服器領票券（票券存在伺服器；未用掉前重領拿到同一顆種子） */
 const AUTH_RUNSTART=new Set(['startRun','startNm','startDg','startTower','trial','nstStart']);
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
@@ -280,6 +280,17 @@ function authSessChk(){if(AUTH.chkBusy||AUTH.st!=='ok'||AUTH.pr)return;const has
 if(!AUTH.worker){
   try{const _of=onlFetch;onlFetch=async function(path){const r=await _of.apply(this,arguments);try{if(r&&r.s===409&&r.j&&r.j.error==='session'&&AUTH.on)authTaken(String(path).replace('/api/',''))}catch(e){}return r}}catch(e){}
   window.addEventListener('storage',e=>{try{if(e.key!=='ao_auth_sess'||!e.newValue)return;const v=JSON.parse(e.newValue);if(v&&ACC&&v.n===ACC.n&&v.sid!==authSid&&AUTH.on)authTaken('tab')}catch(x){}})}
+
+/* claim1：城鎮領獎／回報／結算一律不能在探索、副本、戰鬥（或劇情播放）中執行。
+   包在 authWrapAct 之前，所以客戶端按鈕與伺服器重播（authApply 走 f.__f）執行的是同一個檢查；只看呼叫當下的狀態，不影響探索內事件、寶箱與副本自動結算 */
+const TOWN_CLAIM=new Set(['mainDone','sqDone','q6done','bqDone8','sign','dailyGet','weekGet','nstStart','nstEnd','idleEnd','mark6','mailClaim']);
+const CLAIM_MSG='冒險途中不能領取，回到城鎮後再試';
+for(const k of TOWN_CLAIM){const f=ACT[k];if(typeof f!=='function'||f.__claim)continue;
+  const w=function(){if(RUN||B){toast(CLAIM_MSG);return}if(STORY){toast('劇情播放中，結束後再試');return}return f.apply(this,arguments)};w.__claim=1;ACT[k]=w}
+/* 探索／戰鬥中畫面上的領獎按鈕一律停用並標示原因（伺服器的按鈕檢查也因此不通過） */
+function claimLock(){try{if(!(RUN||B))return;document.querySelectorAll('#main [data-a],#modal [data-a]').forEach(el=>{const a=el.dataset.a;if(!TOWN_CLAIM.has(a)||el.disabled)return;
+  el.disabled=true;el.title=CLAIM_MSG;if(a!=='nstStart')el.textContent=/^(mainDone|sqDone|q6done|nstEnd)$/.test(a)?'回城後回報':a==='mark6'?'回城後兌換':'回城後領取'})}catch(e){}}
+{const _r=render;render=function(){const x=_r.apply(this,arguments);claimLock();return x};const _d=drawModal;drawModal=function(){const x=_d.apply(this,arguments);claimLock();return x}}
 
 authWrapAct();authWrapCore();
 if(typeof module!=='undefined')module.exports={AUTH};

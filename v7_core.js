@@ -56,14 +56,14 @@ Object.assign(PSV,{
   J02S14:[{k:'dotk',st:['BURN'],v:10}],J02S15:[{k:'cond',st:SLOWK,v:8}],J02S16:[{k:'mp3',v:3}],
   J03S14:[{k:'pierce',v:5}],J03S15:[{k:'condcrit',st:SLOWK,v:4}],J03S16:[{k:'stat',key:'eva',v:3},{k:'stat',key:'spd',v:2}],
   J04S14:[{k:'cond',st:['SEAL'],v:6}],J04S15:[{k:'healsh',v:3,cd:2}],J04S16:[{k:'zmp',v:1}],
-  J05S14:[{k:'alldmg',v:6}],J05S15:[{k:'evmp',ev:'block',v:1,gap:1}],J05S16:[{k:'counterAmp',v:10}],
+  J05S14:['J05S1','J05S3','J05S7','J05S9','J05S13'].map(sk=>({k:'skdmg',sk,v:6}))/* v22.9：盾擊精通只加「盾系」技能（名稱帶盾：盾劍擊、盾壁反擊、盾震、盾擊、盾衝），不再全技能 +6% */,J05S15:[{k:'evmp',ev:'block',v:1,gap:1}],J05S16:[{k:'counterAmp',v:10}],
   J06S14:[{k:'bigdmg',v:6}],J06S15:[{k:'lsamp',v:15}],J06S16:[{k:'lowhp',th:40,type:'crit',v:5}],
   J07S14:[{k:'dotk',st:['BURN'],v:12}],J07S15:[{k:'shamp',v:10}],J07S16:[{k:'mp3',v:4}],
   J08S14:[{k:'dotk',st:['POISON','CORRODE'],v:10}],J08S15:[{k:'lsamp',v:15}],J08S16:[{k:'debuffamp',v:6}],
   J09S14:[{k:'pierce',v:5}],J09S15:[{k:'condcrit',st:['MARK'],v:5}],J09S16:[{k:'execcd',th:30,v:10}],
   J10S14:[{k:'dotk',st:['BLEED'],v:10}],J10S15:[{k:'cond',st:['POISON'],v:6}],J10S16:[{k:'evmp',ev:'evade',v:1,gap:1}],
   J11S14:[{k:'cond',st:['JUDGE'],v:6}],J11S15:[{k:'cleansh',v:5,cd:2}],J11S16:[{k:'healmp',v:2,cd:2}],
-  J12S14:[{k:'alldmg',v:6}],J12S15:[{k:'shamp',v:10}],J12S16:[{k:'evmp',ev:'block',v:1,gap:1}],
+  J12S14:[{k:'alldmg',s:'ATK',v:6}]/* v22.9：聖錘精通只加戰錘打擊（物理）技能 */,J12S15:[{k:'shamp',v:10}],J12S16:[{k:'evmp',ev:'block',v:1,gap:1}],
   J13S14:[{k:'stat',key:'double',v:2}],J13S15:[{k:'combomp',v:1}],J13S16:[{k:'stat',key:'spd',v:2},{k:'skdmg',sk:'J13S2',v:4}]});
 
 /* ---------- 技能配置：4 主動（含基礎技）＋ 3 被動，3 組預設 ---------- */
@@ -154,7 +154,7 @@ function skAmp7(k,f){f=f||B;const x=SK[k],o=FX7[k],s=rtS6();let a=0;
   if(o&&o.amp){const A=o.amp;if(A.st&&A.st.some(t=>stHas(f,t)))a+=A.v;if(A.foeLt&&f.hp<f.max*A.foeLt/100)a+=A.v;if(A.selfLt&&S.hp<s.HP*A.selfLt/100)a+=A.v;if(A.last&&lastOk7(A.last))a+=A.v}
   for(const e of effK('tagdmg'))if(x&&x.tags&&x.tags.includes(e.tag))a+=e.v;
   for(const e of effK('bigdmg'))if(x&&x.dmg&&x.pow>=1.5)a+=e.v;
-  for(const e of effK('alldmg'))if(x&&x.dmg)a+=e.v;
+  for(const e of effK('alldmg'))if(x&&x.dmg&&(!e.s||x.s===e.s))a+=e.v;
   for(const e of effK('drbuff'))if(stHas('p','GUARD')||stHas('p','POST'))a+=e.v;
   for(const e of effK('debuffamp'))if(stList(f).some(id=>STX[id]&&STX[id].bad))a+=e.v;
   return a}
