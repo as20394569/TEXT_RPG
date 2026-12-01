@@ -1,3 +1,4 @@
+import re
 """Focused real-HTTP smoke test. Creates only an ephemeral, synthetic database."""
 from contextlib import closing
 import base64
@@ -14,6 +15,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+GV = re.search(r"NEWS=\[\s*\{v:'([^']+)'", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'), encoding='utf8').read()).group(1)   # 目前遊戲版本（NEWS 第一筆），避免每次發版都要改測試
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 checks = []
@@ -62,7 +64,7 @@ def main():
                 time.sleep(.25)
             else:
                 raise AssertionError('isolated server readiness')
-            ok(config['gv'] == '24.5' and config['flags']['market'] is False, 'HTTP server runs v24.5 worker with market closed')
+            ok(config['gv'] == GV and config['flags']['market'] is False, f'HTTP server runs v{GV} worker with market closed')
             raw = '{}'
             h = 0
             for char in raw:
@@ -77,7 +79,7 @@ def main():
             ok(status == 200, 'HTTP account registration')
             auth = {'name': 'v245smoke', 'token': account['token'], 'sid': 'isolated245'}
             status, character = request('char/create', dict(auth, cname='Smoke245', cls='swordsman', sex='m'))
-            ok(status == 200 and character['gv'] == '24.5', 'HTTP authoritative character creation')
+            ok(status == 200 and character['gv'] == GV, 'HTTP authoritative character creation')
             # Seed resources only in this test's disposable database, never a production account.
             state = json.loads(character['S'])
             state['lv'] = 10
@@ -88,7 +90,7 @@ def main():
                 conn.execute('UPDATE chars SET S=?,ui=?,lv=10,gold=1000000', (json.dumps(state), json.dumps(ui)))
                 conn.commit()
             before = snapshot()
-            body = dict(auth, base=before[1], ep=before[2], gv='24.5', bid='boss245', rulesVersion='24.1', originVersion='24.1', rules='legacy', expectedH='forged-profile-hash', log=[['x', 'bcraft6', 'SWORD|10', 0, int(time.time() * 1000)]])
+            body = dict(auth, base=before[1], ep=before[2], gv=GV, bid='boss245', rulesVersion='24.1', originVersion='24.1', rules='legacy', expectedH='forged-profile-hash', log=[['x', 'bcraft6', 'SWORD|10', 0, int(time.time() * 1000)]])
             status, crafted = request('char/sync', body)
             ok(status == 200, 'HTTP boss craft accepted through secret-roll settlement')
             after = snapshot()
@@ -101,12 +103,12 @@ def main():
             status, duplicate = request('char/sync', body)
             ok(status == 200 and duplicate.get('dup') and snapshot() == after, 'HTTP duplicate batch does not charge or create gear again')
             for action in ['setTitle', 'craft', 'lbuy', 'bAtk', 'bGuard', 'bFlee', 'bSkill', 'bItem', 'bMenu', 'bAuto']:
-                bad = dict(auth, base=after[1], ep=after[2], gv='24.5', log=[['a', action, None, 0, int(time.time() * 1000)]])
+                bad = dict(auth, base=after[1], ep=after[2], gv=GV, log=[['a', action, None, 0, int(time.time() * 1000)]])
                 status, response = request('char/sync', bad)
                 ok(status == 409 and response.get('error') == 'retired action', 'HTTP town rejects ' + action)
                 status, response = request('play/start', dict(auth, base=after[1], gv=config['gv'], act=[action, None, 0]))
                 ok(status == 400 and response.get('error') == 'retired action', 'HTTP play rejects ' + action)
-            status, response = request('char/sync', dict(auth, base=after[1], ep=after[2], gv='24.5', log=[['k', 'seed', 'drop', 0, 'legacy']]))
+            status, response = request('char/sync', dict(auth, base=after[1], ep=after[2], gv=GV, log=[['k', 'seed', 'drop', 0, 'legacy']]))
             ok(status == 409, 'HTTP client cannot inject replay-rule marker')
             status, response = request('char/sync', dict(auth, base=after[1], ep=after[2], gv='99.0', log=[]))
             ok(status == 426, 'HTTP wrong game version rejected')

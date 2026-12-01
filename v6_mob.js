@@ -499,7 +499,8 @@ function spoil(){const m=B.m,L=B.L,bs=B.kind==='boss',rk=B.rank6||(bs?'B':B.kind
   const firstB=rk==='B'&&bs&&!m.field&&!B.mid7&&!!RUN&&!RUN.trial&&!RUN.tower&&!RUN.dg&&!(S.cleared&&S.cleared[RUN.area]);
   const xr=historyPre242()?R.exp:rk==='E'?2:rk==='B'?(firstB?12:3):R.exp;
   const xp6=historyPre242()?xpPen(RUN&&RUN.dg?EL:L):RUN&&RUN.dg?xpPen(EL):RUN&&(RUN.tower||RUN.trial)?xpPen(L):Math.min(xpPen(L),regPen6(S.lv,(ZN6[z]||ZN6[0]).hi));
-  const exp=B.nm?0:Math.round(expBase6(EL)*dgX*xr*xm*(fortK('exp')?1.15:1)*liveExp()*xp6*(1+(s.EXP||0)/100));
+  const ash=allyExpShare6(),exp=B.nm?0:Math.round(expBase6(EL)*dgX*xr*xm*(fortK('exp')?1.15:1)*liveExp()*xp6*(1+(s.EXP||0)/100)*(1-ash));
+  if(ash>0&&B.ally&&exp>0)blog(`${B.ally.n}分走了 ${Math.round(ash*100)}% 經驗`);
   const gold=Math.round(row[12]*R.gold*dgK*(B.gmul||1)*(B.nm?1.2:1)*(.9+Math.random()*.2)*(fortK('gold')?1.25:1)*(RUN&&RUN.bless==='luck'?1.3:1)*(1+(s.GOLD||0)/100));
   S.gold+=gold;T.exp+=exp;T.gold+=gold;T.names.push(B.name);
   if(B.id!=='shadow'){if(Math.random()<({N:.15,E:.5,B:1}[rk]))give6(zmat6(z,Math.random()<.5?2:3),mN(1),got);if(bs)give6(zmat6(z,5),mN(1),got)}
