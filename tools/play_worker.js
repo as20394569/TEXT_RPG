@@ -57,12 +57,13 @@ async function run(j) {
   if (j.op === 'ping') return { ok: true, ver: VER, open: !!BASE, k: CHUNKS.length, steps: NSTEP, rebuilds: NREB, rss: Math.round(process.memoryUsage().rss / 1048576) };
   if (j.op === 'open') {
     // Only the Python authority supplies expectedH/profile from its committed database row.
-    const allowed = ['24.1','24.1.1','24.4','24.5'];
+    const allowed = ['24.1','24.1.1','24.4','24.5','24.6'];
     if (j.rulesVersion != null && !allowed.includes(j.rulesVersion)) return {ok:false,error:'unsupported replay profile'};
     const logs = Array.isArray(j.log) ? j.log : [];
-    const legacy = logs.some(e => Array.isArray(e) && e[0] === 'k' && e[4] !== '24.5');
+    const legacy = logs.some(e => Array.isArray(e) && e[0] === 'k' && e[4] !== '24.5' && e[4] !== '24.6');
+    const current = logs.some(e => Array.isArray(e) && e[0] === 'k' && e[4] === '24.5') && !logs.some(e => Array.isArray(e) && e[0] === 'k' && e[4] === '24.6') ? '24.5' : '24.6';
     const expected = typeof j.expectedH === 'string' ? j.expectedH : null;
-    const candidates = j.rulesVersion ? [j.rulesVersion] : expected && legacy ? ['24.4','24.1','24.1.1'] : [legacy ? '24.4' : '24.5'];
+    const candidates = j.rulesVersion ? [j.rulesVersion] : expected && legacy ? ['24.4','24.1','24.1.1'] : [legacy ? '24.4' : current];
     BASE = null; CHUNKS = [];
     for (const rulesVersion of candidates) {
       const p = { S:j.S, ui:j.ui||{}, rng:j.rng||null, seed:j.seed||null, dseed:j.dseed||null, tseq:j.tseq|0, lastT:+j.lastT||0, log:logs, rulesVersion };

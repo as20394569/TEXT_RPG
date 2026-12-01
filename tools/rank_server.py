@@ -2593,7 +2593,7 @@ def play_chunk(r):
     if end == 'quiet':
         st = r.get('state'); need(isinstance(st, dict) and isinstance(st.get('S'), str) and isinstance(st.get('rng'), list), 503, 'play error')
     return ch
-PLAY_RULES_VERSIONS = frozenset(('24.5', '24.4', '24.1', '24.1.1'))
+PLAY_RULES_VERSIONS = frozenset(('24.6', '24.5', '24.4', '24.1', '24.1.1'))
 
 def play_open(w, pr):
     """Reconstruct committed state exactly; only server-owned rows select legacy rules."""
@@ -2648,7 +2648,7 @@ def play_commit(aid, run, k, ch, st, d, new=None):
             t = now_ms()
             if new is not None:
                 c.execute('INSERT INTO play_runs(acc_id,run,ver0,S0,ui0,rng0,seed0,tseq0,lastT0,log,tm,k,last,vt,started,updated,rkey,rules_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t, new.get('rkey'), '24.5'))
+                          (aid, run, new['ver0'], new['S0'], new['ui0'], new['rng0'], new['seed0'], new['tseq0'], new['lastT0'], '[]', '[]', 0, None, 0, new['started'], t, new.get('rkey'), '24.6'))
             if ch['end'] == 'quiet':
                 ch['settled'] = play_settle(c, aid, r, ch, st, run, k)
                 c.execute('INSERT OR REPLACE INTO play_done(acc_id,run,k,resp,ts) VALUES(?,?,?,?,?)', (aid, run, k, json.dumps(out, ensure_ascii=False), t))

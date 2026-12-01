@@ -104,7 +104,7 @@ function prTaken(){AUTH.st='taken';try{authBar();authBlocked()}catch(e){}}
 function prRebuild(pr,run){
   if(pr.inf){if((run.k|0)<pr.inf.k)pr.pend=pr.inf.acts.map(a=>[a[0],a[1],a[2],[]]).concat(pr.pend);pr.inf=null}
   const s0=typeof run.S0==='string'?run.S0:JSON.stringify(run.S0);
-  const wasOn=AUTH.on;AUTH.on=false;AUTH.originVersion=['24.1','24.1.1','24.4','24.5'].includes(run.rulesVersion)?run.rulesVersion:'24.4';const firstRule=(run.log||[]).find(e=>e&&e[0]==='k');AUTH.ruleVersion=firstRule?(firstRule[4]==='24.5'?'24.5':AUTH.originVersion):'24.5';AUTH.rules=AUTH.ruleVersion==='24.5'?'current':'legacy';AUTH.historical=AUTH.rules==='legacy';
+  const wasOn=AUTH.on;AUTH.on=false;AUTH.originVersion=['24.1','24.1.1','24.4','24.5','24.6'].includes(run.rulesVersion)?run.rulesVersion:'24.4';const firstRule=(run.log||[]).find(e=>e&&e[0]==='k');AUTH.ruleVersion=firstRule?(['24.5','24.6'].includes(firstRule[4])?firstRule[4]:AUTH.originVersion):'24.6';AUTH.rules=['24.5','24.6'].includes(AUTH.ruleVersion)?'current':'legacy';AUTH.historical=AUTH.rules==='legacy';
   try{S=JSON.parse(s0);try{oldGemPurge6()}catch(e){}EFC=null;B=null;RUN=null;STORY=null;MODAL=null;try{DROPS=[];DROPS6=[]}catch(e){}
     try{prCAF(RTK.raf);RTK.raf=0;RTK.acc=0}catch(e){}for(const k in AUTH.T){try{if(AUTH.T[k].h)AUTH_CT(AUTH.T[k].h)}catch(e){}}AUTH.T={};
     try{const tp=document.getElementById('tip');if(tp)tp.hidden=true}catch(e){}

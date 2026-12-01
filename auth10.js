@@ -104,7 +104,7 @@ function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.repl
     else if(k==='s'){if(!Number.isInteger(e[1])||e[1]<1||e[1]>200000||e.length!==2){res.bad++;continue}const n=e[1];for(let j=0;j<n;j++){if(B&&B.rt&&!B.rt.done){try{rtStep(.05)}catch(x){if(res.err.length<5)res.err.push('step: '+String(x&&x.message||x).slice(0,120))}res.s++}else{res.bad++;break}}}
     else if(k==='t'){if(o.clampT&&!(typeof e[2]==='number'&&isFinite(e[2]))){res.bad++;continue}const t=AUTH.T[e[1]];if(t&&o.clampT){const tf=o.clampT(+e[2]||0);if(tf<t.rt+t.ms*.8-100){res.bad++;(res.early=res.early||0);res.early++;continue}}if(t){delete AUTH.T[e[1]];try{authLogic(t.fn,null,t.a)}catch(x){if(res.err.length<5)res.err.push('timer: '+String(x&&x.message||x).slice(0,120))}res.t++}else res.bad++}
     else if(k==='w'){const tw=o.clampT?o.clampT(+e[1]||0):(+e[1]||AUTH.now);if(B&&tw-(AUTH.lastA||0)>=9000){AUTH.now=tw;try{authLogic(wdAct.__f||wdAct,null,[])}catch(x){}res.w=(res.w||0)+1}else res.bad++}
-    else if(k==='k'){if(typeof e[1]!=='string'||typeof e[2]!=='string'){res.bad++;continue}AUTH.rng=authSeed(e[1]);AUTH.rngD=authSeed(e[2]);AUTH.ruleVersion=e[4]==='24.5'?'24.5':(AUTH.originVersion||'24.4');AUTH.rules=AUTH.ruleVersion==='24.5'?'current':'legacy';AUTH.historical=!o.gate&&AUTH.rules==='legacy';res.k=(res.k||0)+1}   /* 伺服器權威探索：每段開頭換新的秘密種子 */
+    else if(k==='k'){if(typeof e[1]!=='string'||typeof e[2]!=='string'){res.bad++;continue}AUTH.rng=authSeed(e[1]);AUTH.rngD=authSeed(e[2]);AUTH.ruleVersion=['24.5','24.6'].includes(e[4])?e[4]:(AUTH.originVersion||'24.4');AUTH.rules=['24.5','24.6'].includes(AUTH.ruleVersion)?'current':'legacy';AUTH.historical=!o.gate&&AUTH.rules==='legacy';res.k=(res.k||0)+1}   /* 伺服器權威探索：每段開頭換新的秘密種子 */
     else if(k==='b'){AUTH.T={}}
     else res.bad++}}
   finally{AUTH.replay=!!AUTH.worker;AUTH.historical=wasHistorical;AUTH.cq=null}return res}
@@ -123,7 +123,7 @@ let AUTH_UI0=null;
 function authUiSet(o){o=o||{};if(AUTH.worker&&!AUTH_UI0)AUTH_UI0=authUiGet();for(const k of AUTH_UIV){const has=k in o;if(!has&&!(AUTH.worker&&AUTH_UI0&&k in AUTH_UI0))continue;try{AUTH.__v=has?o[k]:JSON.parse(JSON.stringify(AUTH_UI0[k]));eval(k+'=AUTH.__v')}catch(e){}}AUTH.__v=null}
 /* 伺服器重播工作：j={S,ui,rng|seed,tseq,log,t0,tmin,tmax} */
 AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};try{document.querySelectorAll('.enhfx').forEach(e=>e.remove())}catch(e){}  /* 強化遮罩殘留：上一個工作的特效元素會擋住下一次強化 */
-  AUTH.ruleVersion='24.5';AUTH.rules=j.gate==='enforce'?'current':j.rules==='legacy'?'legacy':'current';AUTH.econNow=j.gate==='enforce'&&Number.isFinite(+j.now)&&+j.now>0?+j.now:0;
+  AUTH.ruleVersion='24.6';AUTH.rules=j.gate==='enforce'?'current':j.rules==='legacy'?'legacy':'current';AUTH.econNow=j.gate==='enforce'&&Number.isFinite(+j.now)&&+j.now>0?+j.now:0;
   S=typeof j.S==='string'?JSON.parse(j.S):j.S;try{oldGemPurge6()}catch(e){}B=null;RUN=null;STORY=null;MODAL=null;DROPS=[];DROPS6=[];FA=null;EFC=null;GM=false;MAINT=false;ISO8=null;try{CT={};if(!AUTH_UIV.includes('CT'))AUTH_UIV.push('CT')}catch(e){}   /* v24.4：二次確認（confirmTap）的狀態不可跨工作／跨角色殘留；改為每個角色各自保存、還原（CT 併入介面狀態清單） */
   
   authUiSet(j.ui||{});AUTH.rng=j.rng?{s:j.rng.map(x=>x>>>0)}:authSeed(j.seed);AUTH.rngD=authSeed(j.dseed||'d0');AUTH.tseq=j.tseq|0;AUTH.now=j.t0||j.tmin||0;
@@ -137,7 +137,7 @@ AUTH.job=function(j){AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};try{docu
 function authInfo(){EFC=null;const o={lv:S.lv,gold:S.gold,power:0,row:null};try{o.power=power();const s=stats();
   o.row={name:S.name,cls:clsName(),lv:S.lv,hk:HK(),eq:Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return g?[String(g.id).toLowerCase(),g.r,g.p||0,0,g.set?parseInt(String(g.set).slice(3)):-1]:null}),
     st:[s.HP,s.MP,s.ATK,s.MAG,s.DEF,s.CRIT],ex:{ch:S.main.done?CH.length:S.main.ch,kills:S.st.kills||0,enh:Math.max(0,...(S.gear||[]).map(g=>g.p||0)),nm:S.st.nmboss||0,ab:abSt().best,abw:abW()}}}catch(e){o.err=String(e).slice(0,100)}return o}
-AUTH.newChar=function(name,cls,sex,seed,t){AUTH.originVersion=AUTH.ruleVersion='24.5';AUTH.historical=false;AUTH.rules='current';authUiSet({});AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.now=t;B=null;RUN=null;MODAL=null;STORY=null;
+AUTH.newChar=function(name,cls,sex,seed,t){AUTH.originVersion=AUTH.ruleVersion='24.6';AUTH.historical=false;AUTH.rules='current';authUiSet({});AUTH.on=true;AUTH.replay=true;AUTH.inL=0;AUTH.T={};AUTH.rng=authSeed(seed);AUTH.tseq=0;AUTH.now=t;B=null;RUN=null;MODAL=null;STORY=null;
   authLogic(()=>{newGame(name,cls,sex);S.pid=AUTH.__pid||S.pid},null,[]);STORY=null;MODAL=null;TAB='town';return {S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s,tseq:AUTH.tseq,info:authInfo()}};
 AUTH.info=function(Sj){S=typeof Sj==='string'?JSON.parse(Sj):Sj;try{oldGemPurge6()}catch(e){}EFC=null;let p=0;try{p=power()}catch(e){}return {lv:S.lv,gold:S.gold,power:p,cls:S.cls,name:S.name,adv:S.adv||''}};
 
@@ -151,7 +151,7 @@ const authBid=()=>Date.now().toString(36)+Math.floor(AUTH_NR()*1e12).toString(36
 function authBatchStart(){if(AUTH.next&&AUTH.next.seed&&AUTH.next.ep>AUTH.ep){AUTH.ep=AUTH.next.ep;AUTH.rng=authSeed(AUTH.next.seed);AUTH.next=null}AUTH.b0={ep:AUTH.ep,rng0:AUTH.rng.s.slice(),tseq0:AUTH.tseq}}
 function authStore(){if(AUTH.worker||AUTH.st==='taken')return;try{if(!AUTH.on){localStorage.removeItem('ao_auth');return}localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,sid:authSid,ver:AUTH.ver,q:AUTH.q,log:AUTH.log,b0:AUTH.b0,ep:AUTH.ep,next:AUTH.next}))}catch(e){}}
 authPersist=authStore;
-function authAdopt(st,full,nob){const wasOn=AUTH.on;AUTH.on=false;AUTH.ruleVersion='24.5';AUTH.historical=false;AUTH.rules='current';try{
+function authAdopt(st,full,nob){const wasOn=AUTH.on;AUTH.on=false;AUTH.ruleVersion='24.6';AUTH.historical=false;AUTH.rules='current';try{
     S=JSON.parse(st.S);try{oldGemPurge6()}catch(e){}EFC=null;AUTH.ver=st.ver;if(st.next&&(!AUTH.next||st.next.ep>=AUTH.next.ep))AUTH.next=st.next;
     if(full){B=null;RUN=null;STORY=null;MODAL=null;try{cancelAnimationFrame(RTK.raf);RTK.raf=0}catch(e){}for(const k in AUTH.T){try{if(AUTH.T[k].h)AUTH_CT(AUTH.T[k].h)}catch(e){}}AUTH.T={};
       authUiSet(st.ui||{});AUTH.rng={s:st.rng.map(x=>x>>>0)};AUTH.tseq=st.tseq|0;AUTH.ep=st.ep|0;AUTH.log=[];AUTH.q=[];AUTH.dropUsed=0;AUTH.dropPend=0;if(!nob)authBatchStart()}

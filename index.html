@@ -1868,6 +1868,10 @@ function newGame(name,cls,sex){
   learn(true);const s=stats();S.hp=s.HP;S.mp=s.MP;checkDaily();save();
 }
 /* 舊存檔升級：三格裝備 → 六格、四階稀有度 → 五階 */
+/* v24.6 規則：24.5 以前錄製的戰鬥維持原規則重播 */
+function rule246(){try{return !AUTH.ruleVersion||AUTH.ruleVersion==='24.6'}catch(e){return true}}
+/* 蓄力中被暈眩：不打斷蓄力、不出手，只消耗一次暈眩中的行動（跳一次持續傷害、到期的狀態清掉） */
+function rtStunTurn(){if(!B||B.hp<=0)return;B.ac=(B.ac||0)+1;try{stTick(B)}catch(e){}if(B.st&&!has6(B,'STUN'))B.st.stun=0;blog(`${B.name} 暈眩中`);render()}
 function historyPre242(){try{return AUTH.historical===true&&['24.1','24.1.1'].includes(AUTH.ruleVersion)}catch(e){return false}}
 function oldGemPurge6(){/* v24.5：當前載入不回收既有資產；只模擬已驗證歷史載入時的舊遷移。 */try{if(!(AUTH.historical===true&&AUTH.ruleVersion==='24.4'))return 0}catch(e){return 0}let n=0;try{if(!S)return 0;const wh=S.npc&&S.npc.wh;for(const k of OLDGEM6){if(S.items&&S.items[k]!=null){n+=+S.items[k]||0;delete S.items[k]}if(wh&&wh.i&&wh.i[k]!=null){n+=+wh.i[k]||0;delete wh.i[k]}}
   for(const L of [S.gear,S.gbox,wh&&wh.g])for(const g of (L||[]))if(g&&Array.isArray(g.sock)&&g.sock.some(x=>OLDGEM6.includes(x))){n+=g.sock.filter(x=>OLDGEM6.includes(x)).length;g.sock=g.sock.map(x=>OLDGEM6.includes(x)?null:x)}}catch(e){}return n}
@@ -3268,6 +3272,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'24.6',d:'2026-12-01',t:'修正暈眩後怪物不再行動',b:'修正：主要敵人被暈眩後（例如遊俠的技能），暈眩結束時間沒有被計算，敵人會一直停住、不再行動。現在暈眩期間敵人的行動條照常累積，暈眩的回合用完後就會恢復行動；蓄力中被暈眩也一樣。更新前已開始的探索照原規則結算。'},
 {v:'24.5',d:'2026-11-30',t:'素材經濟與每日名額修正',b:'採集單次收益提高，探索路線權重不變。首領裝備改需印記30、同區礦石8與獸材4，金幣與品質機率維持。取消一般商店不限量強化石，每日特殊商品仍3個。怪物懸賞每角色每區每類每日最多3次，依伺服器台灣時間判定；名額不跨日週累積。流浪商人依探索區域販售藥品，清理舊操作及停用星象，保留玩家資產。'},
 {v:'24.4',d:'2026-11-30',t:'製藥、首領裝備與商店改版',b:'①蜜可新增「製藥」：用草藥等素材製作各區藥品，可一次做 1、5、10 次。②巴爾德新增「首領裝備」：用首領印記 10、礦石 8、獸材 4 與金幣製作，成品至少稀有品質。③蜜可的素材、藥品、裝備改為所有已解鎖區域都能選，未解鎖區域不能購買；每日特殊寶石改為固定 100 G。④修正：多條支線與人物故事要求拿不到的素材或找不到的魔物、本週訂單要求未解鎖區域素材、撤退後料理卡住、終局印記可能被 0 G 賣掉、每日占卜抽到沒有效果的星象。⑤移除已停用的舊合成工坊；成就「巧手」改為製作裝備 10 次。'},
 {v:'24.3',d:'2026-11-30',t:'裝備製作可以選等級',b:'①鐵匠「製作」新增裝備等級選擇：可以做該類裝備最低等級到自己目前等級之間的任何等級，需要的礦石、獸材和金幣會跟著選擇的等級改變，等級超前但還沒到下一區時，可以用手上的素材做低等裝備；介面會顯示需要、持有、缺少的數量和素材來源。②製作寶石可以選擇已解鎖區域的素材（魔晶×3、礦石×2 不變），並顯示各區持有數量。③每週製作訂單不會再要求尚未解鎖區域的素材和裝備（下週的訂單起生效）。'},
@@ -3778,7 +3783,9 @@ function rtStep(dt){const R=B.rt;R.t+=dt;if(R.t<0)return;
   if(can&&R.pg>=100){if(R.q){rtDo(R.q);if(!B||!B.rt||R.done)return}else if(B.auto){if(!R.ac)R.ac=R.t+.12;if(R.t>=R.ac){R.ac=0;rtAuto();if(!B||!B.rt||R.done)return}}}
   const fr=(!B.auto&&can&&R.pg>=100)?.5:1;
   if(B.hp>0){
-    if(B.st.stun>0){if(B.rtw&&B.rtw.k!=='big'){B.rtw=null;B.rtg=30;$('#rtb .warnb')&&$('#rtb .warnb').remove();const mc=rtMain();rtPop(mc&&mc.el,'打斷','p')}else if(B.rtw&&B.chgNeed&&brkDone()>=B.chgNeed)rtFoeGo()}
+    if(B.st.stun>0){if(B.rtw&&B.rtw.k!=='big'){B.rtw=null;B.rtg=30;$('#rtb .warnb')&&$('#rtb .warnb').remove();const mc=rtMain();rtPop(mc&&mc.el,'打斷','p')}else if(B.rtw&&B.chgNeed&&brkDone()>=B.chgNeed)rtFoeGo()
+      /* v24.6：暈眩以怪物自己的行動次數計時。暈眩期間行動條照常跑，跑滿時消耗一次「暈眩中」的行動（不出手），暈眩才會到期；舊版此處行動條停住，暈眩永遠不會結束 */
+      else if(rule246()){if(!B.rtw){B.rtg=(B.rtg||0)+dt*fr*100/rtFT(B);if(B.rtg>=100)rtFoeGo()}else{B.rtsg=(B.rtsg||0)+dt*fr*100/rtFT(B);if(B.rtsg>=100){B.rtsg=0;rtStunTurn()}}}}
     else if(B.rtw){if(B.rtw.k==='big'&&B.chgNeed&&brkDone()>=B.chgNeed)rtFoeGo();else{B.rtw.t+=dt*fr;if(B.rtw.t>=B.rtw.dur)rtFoeGo()}}
     else{B.rtg=(B.rtg||0)+dt*fr*100/rtFT(B);if(B.rtg>=100)rtWind()}
     if(!B||!B.rt||R.done)return}
