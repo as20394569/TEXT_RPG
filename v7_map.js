@@ -59,7 +59,7 @@ function summon7(f){if(!B||!B.rt||!f||f.kind!=='boss'||f.mid7||f.hp<=0||!RUN||RU
 {const _w=win;win=function(){if(!B||B.hp>0)return _w.apply(this,arguments);
   if(B.kind==='boss'&&!B.mid7)(B.adds||[]).forEach(f=>{if(f.summon7&&f.hp>0){f.hp=0;blog(`${f.name} 消失了`)}});
   (B.adds||[]).forEach((f,i)=>{if(f.hp<=0&&!f.spoiled&&!f.summon7){swapFoe(i);try{spoil()}catch(e){}B.spoiled=1;swapFoe(i)}});
-  if(B.kind!=='boss'&&!(B.adds||[]).some(f=>f.hp>0)){const bi=(B.adds||[]).findIndex(f=>f.kind==='boss');if(bi>=0)swapFoe(bi)}   /* v23.0：首領在副目標位置倒下時，結算前換回主位，才拿得到首領寶箱 */const last=!!RUN&&!RUN.tower&&!RUN.trial&&RUN.step===RUN.nodes.length-1&&!(B.adds||[]).some(f=>f.hp>0);
+  if(B.kind!=='boss'&&!(B.adds||[]).some(f=>f.hp>0)){const bi=(B.adds||[]).findIndex(f=>f.kind==='boss');if(bi>=0)swapFoe(bi)}   /* v23.0：首領在副目標位置倒下時，結算前換回主位，才拿得到首領寶箱 */const last=!!RUN&&!RUN.tower&&!RUN.trial&&!RUN.map&&RUN.step===RUN.nodes.length-1&&!(B.adds||[]).some(f=>f.hp>0);   /* v24.6 地圖制沒有終點：不發完成獎勵 */
   const r=_w.apply(this,arguments);
   if(last&&!B&&RUN&&RUN.view&&!RUN.done7){RUN.done7=1;const z=zoneOf6(),lo=ZN6[z].lo,x=RUN.nm?0:Math.round(expBase6(RUN.dg?Math.min(lo,S.lv):lo)*2*(RUN.dg?xpPen(Math.min(ZN6[z].hi,S.lv))*([.5,.6,.8][RUN.dg.diff||0]||.5):(RUN.tower||RUN.trial?1:regPen6(S.lv,ZN6[z].hi)))),g=MLV6(lo)[12]*3;S.gold+=g;RUN.loot.gold+=g;RUN.loot.exp+=x;gainExp(x);RUN.view.text=(RUN.view.text||'')+`<br>探索完成：${x} EXP、${g} G。`;
     if(RUN.dg){const D=DG[RUN.dg.d];if(D&&RUN.dg.k===D.segs.length-1)dgChest7()}save();render()}
