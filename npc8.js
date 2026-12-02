@@ -504,7 +504,7 @@ function grp6(slots,F,age,a,j){slots=slots.filter(x=>x.k!=='G');const G=[];for(c
     const nmc=(typeof NM36SRC!=='undefined'&&NM36SRC[X.main?'MAIN'+a:X.id]||[]).length;
     const dg=fdanger6(X,lvs),dots=g.list.length>1?`<span class="fdots">${sts.map(t=>`<i class="${t.st==='alive'?'a':t.st==='fight'?(t.mine?'m':'f'):'d'}"></i>`).join('')}</span>`:'';
     const ord=(mine?0:free.length?1:joinable?2:3)*1000+(lvs.length?Math.min(...lvs):999);
-    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}${typeof qTgt36==='function'&&qTgt36(X.id)?` <span class="tag ok">📜委託</span>`:''}</b>${typeof trait36==='function'&&MOBS[X.id]&&MOBS[X.id].w30?`<span class="sub">特性：${esc(trait36(X.id))}</span>`:''}${typeof lootTx36==='function'&&LOOT36[X.id]?`<span class="sub">掉落：${lootTx36(X.id)}</span>`:''}<span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
+    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}${typeof qTgt36==='function'&&qTgt36(X.id)?` <span class="tag ok">📜委託</span>`:''}</b>${typeof mobInfo36==='function'&&MOBS[X.id]&&MOBS[X.id].w30?mobInfo36(X.id,X.k):''}<span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
 /* 選怪介面：依等級差與種類標難度（顏色＋文字），只影響畫面 */
 function fdanger6(X,lvs){const me=(S&&S.lv)|0,lv=lvs.length?Math.max(...lvs):me+5,d=lv-me+(X.k==='E'?2:X.k==='S'?5:X.k==='B'?6:0);
   return d<=-3?[0,'輕鬆']:d<=1?[1,'適合']:d<=4?[2,'危險']:[3,'極危']}
@@ -619,7 +619,7 @@ const LOOTR36={beast:['B_LIGHT','F_LIGHT','DAGGER','RING','H_LIGHT'],flyer:['F_L
   elemental:['STAFF','WAND','NECK','F_CLOTH'],insect:['F_HEAVY','DAGGER','SHIELD','H_HEAVY'],demon:['AXE','BOOK','RING','B_CLOTH']},LOOTT36={tank:'SHIELD',caster:'STAFF',swift:'BOW',brute:'GREATSWORD'};
 const LOOT36={};for(const m of MOB36){const L=(LOOTR36[m.race]||LOOTR36.beast).slice(),r=rng6('loot'+m.id),o=[];while(o.length<3&&L.length)o.push(L.splice(Math.floor(r()*L.length),1)[0]);const t=LOOTT36[m.ty];if(t&&!o.includes(t))o.push(t);LOOT36[m.id]=o}
 {const _pd=pickDrop6;pickDrop6=function(lv){try{if(rule246()&&B&&LOOT36[B.id]){const ok=new Set(dropPool6(lv==null?1:lv)),c=LOOT36[B.id].filter(k=>ok.has(k));if(c.length)return pick(c)}}catch(e){}return _pd.apply(this,arguments)}}
-const lootTx36=id=>(LOOT36[id]||[]).map(k=>V6.EQ[k]?(V6.EQ[k].type==='飾品'?V6.EQ[k].slot:V6.EQ[k].type+(['重甲','輕甲','布甲'].includes(V6.EQ[k].type)?V6.EQ[k].slot:'')):k).join('、');
+const lootTx36=id=>(LOOT36[id]||[]).map(k=>{const E=V6.EQ[k];if(!E)return k;if(E.type==='飾品')return E.slot;if(['重甲','輕甲','布甲'].includes(E.type))return E.type+'（'+E.slot+'）';return E.type}).join('、');
 /* 3.0：每種魔物至少 1 個被動特性（原本普通怪有一半沒有），列表顯示定位與特性 */
 {const _ps=passives6;passives6=function(id,role,rk){const o=_ps.apply(this,arguments);try{if(MOBS[id]&&MOBS[id].w30&&!o.length){const ban={FAST:['P04'],TANK:['P01'],WARD:['P20'],REGEN:['P17'],DRAIN:['P18'],COUNTER:['P19'],BERSERK:['P21']}[role]||[];
   const pool=V6.MPASS.filter(p=>p.min==='普通'&&!ban.includes(p.id));if(pool.length)o.push(pool[hash6('sig'+id)%pool.length].id)}}catch(e){}return o}}
@@ -752,16 +752,21 @@ setInterval(()=>{try{if(!AHUNT36||(typeof AUTH!=='undefined'&&AUTH.worker)||docu
 /* ============================== 3.0 採集加深：讀條（3～5 秒，採集等級越高越快）、每個點可採 3 次、稀有發現（寶石、魔晶，採集等級越高機率越高） ============================== */
 var GATH36=null;
 const gathMs36=()=>{let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}return Math.max(2000,5000-L*60)};
-ACT.gath36=function(v){if(!mapReady6()||GATH36)return;const ms=gathMs36();GATH36={v,t0:Date.now(),ms};render();
-  const tick=()=>{if(!GATH36)return;if(!mapReady6()){GATH36=null;return}if(Date.now()-GATH36.t0>=GATH36.ms){const vv=GATH36.v;GATH36=null;ACT.mapGather6(vv);return}try{const el=document.querySelector('.gbar i');if(el)el.style.width=Math.min(100,(Date.now()-GATH36.t0)/GATH36.ms*100)+'%'}catch(e){}setTimeout(tick,120)};setTimeout(tick,120)};
+/* 採集讀條：全螢幕遮罩＋小動畫，採集中不能點其他東西（計時用 requestAnimationFrame，伺服器權威模式下 setTimeout 會被接管） */
+function gathOv36(on,txt){let el=document.getElementById('gathov');if(!on){if(el)el.remove();return}if(!el){el=document.createElement('div');el.id='gathov';el.innerHTML='<div class="gbox"><div class="gico"></div><b class="gtx"></b><div class="gbar"><i></i></div></div>';document.body.appendChild(el)}
+  el.querySelector('.gico').textContent=txt.ico;el.querySelector('.gtx').textContent=txt.t}
+ACT.gath36=function(v){if(!mapReady6()||GATH36)return;const [a,l,sl]=String(v||'').split('|').map(Number),X=(mapSlots6(a,l)||[])[sl];if(!X||X.k!=='G')return;const ms=gathMs36();
+  GATH36={v,t0:performance.now(),ms};gathOv36(true,{ico:X.g===0?'⛏':'🌿',t:X.g===0?'挖礦中……':'採藥中……'});
+  const tick=()=>{if(!GATH36){gathOv36(false);return}const k=(performance.now()-GATH36.t0)/GATH36.ms;const bar=document.querySelector('#gathov .gbar i');if(bar)bar.style.width=Math.min(100,k*100)+'%';
+    if(k>=1){const vv=GATH36.v;GATH36=null;gathOv36(false);ACT.mapGather6(vv);return}requestAnimationFrame(tick)};requestAnimationFrame(tick)};
 ACT.gathX36=function(){GATH36=null;render()};
 {const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0;const r=_g.apply(this,arguments);try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}
   if(Math.random()<.03+L*.002){const gems=(V6.GEM||[]).map(x=>x.id).filter(id=>ITEMS[id]);const got=[];if(gems.length&&Math.random()<.5)give6(gems[Math.floor(Math.random()*gems.length)],1,got);else give6(zmat6(RUN.area,2),2,got);
     RUN.loot.items.push(...got);if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　✦ 稀有發現：${got.join('、')}！`;else blog(`✦ 稀有發現：${got.join('、')}！`)}}}catch(e){}return r}}
 {const _mh=mapHtml6;mapHtml6=function(){let h=_mh.apply(this,arguments);try{if(!rule246()||!mapOn6())return h;const a=RUN.area,j=RUN.map.loc,F=(FIELDST6[a+'|'+j]||{}).slots||[];
   h=h.replace(/data-a="mapGather6" data-v="(\d+\|\d+\|(\d+))">([^<]*)<\/button>/g,(m,v,sl,t)=>`data-a="gath36" data-v="${v}">${t}（剩 ${(F[+sl]||{}).left_uses??3} 次）</button>`);
-  if(GATH36)h=h.replace('<div class="chips mapc">',`<div class="gsec"><b>採集中……</b><div class="gbar"><i style="width:${Math.min(100,(Date.now()-GATH36.t0)/GATH36.ms*100)}%"></i></div><button class="btn sm" data-a="gathX36">取消</button></div><div class="chips mapc">`)}catch(e){}return h}}
-(()=>{try{const st=document.createElement('style');st.textContent='.gbar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.gbar i{display:block;height:100%;background:var(--gold,#d9ae4c);transition:width .12s linear}';document.head.appendChild(st)}catch(e){}})();
+}catch(e){}return h}}
+(()=>{try{const st=document.createElement('style');st.textContent='.gbar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.gbar i{display:block;height:100%;width:0;background:var(--gold,#d9ae4c)}#gathov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;pointer-events:all}#gathov .gbox{background:var(--panel,#1e2028);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:18px 26px;min-width:220px;text-align:center}#gathov .gico{font-size:44px;animation:gsw .5s ease-in-out infinite alternate;transform-origin:70% 70%}@keyframes gsw{from{transform:rotate(-25deg)}to{transform:rotate(20deg)}}#gathov .gtx{display:block;margin:6px 0}/* 角色總覽改一般風格（不要科技風） */.cy-hero::before,.cy-hero::after,.cy-pt::before,.cy-pt::after{display:none!important}.cy-pt{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.12)!important}.cy-tag,.cy-g,.cy-k{font-family:inherit!important;letter-spacing:0!important}.cy-tag{font-size:12px!important;color:var(--sub)!important;opacity:1!important}.cy-k{color:var(--gold,#d9ae4c)!important}.cy-radar{display:none!important}.cy-res span{border-color:rgba(255,255,255,.12)!important}.cy-tabs button.on{background:var(--gold,#d9ae4c)!important;box-shadow:none!important}.cy-ab{transform:none!important;border-radius:3px}.cy-ab u{background:var(--gold,#d9ae4c)!important;box-shadow:none!important}.cy-pw{border-color:rgba(255,255,255,.12)!important}';document.head.appendChild(st)}catch(e){}})();
 /* 3.0 金錢控管：打怪（含背景掛機的擊倒）不掉金幣；金幣只從賣東西、委託、交易等來源取得 */
 {const _ic=idleCalc;idleCalc=function(){const c=_ic.apply(this,arguments);if(c&&rule246())c.gold=0;return c}}
 
@@ -803,3 +808,19 @@ ACT.brew36=function(v){const [id,n]=String(v||'').split('|');const r=brew36(id,+
   const rows=[6,5].map(k=>{const I=rec36('IT'+String(z+1).padStart(2,'0')+k);if(!I)return '';const need=I.mats.map(([m,q])=>`${inm8(m)} ${q}（持有 ${own(m)}）`).join('、');const ok=I.mats.every(([m,q])=>own(m)>=q)&&S.gold>=I.fee;
     return `<div class="item"><span class="grow"><b>${ITEMS[I.id].n}</b><span class="sub">${ITEMS[I.id].d}・持有 ${own(I.id)}　需要：${need}、${I.fee} G</span></span><button class="btn sm" data-a="brew36" data-v="${I.id}|1" ${ok?'':'disabled'}>做 1</button><button class="btn sm" data-a="brew36" data-v="${I.id}|5">做 5</button></div>`}).join('');
   return h+`<div class="gsec"><b>高級製藥</b><span class="sub">秘藥要用藥草叢偶爾採到的珍稀草藥；地區料理用獸材和草藥。</span><div class="list">${rows}</div></div>`}}
+
+/* ============================== 選怪列表：簡短介紹＋招式＋掉落（玩家回饋：特性不用列，掉落要寫清楚機率） ============================== */
+const FLAV36=[['墨史萊姆','沾滿墨水的史萊姆，會噴出黑色黏液'],['泥史萊姆','滾在泥巴裡的史萊姆，黏答答又難纏'],['史萊姆','軟綿綿的可愛史萊姆，最常見的魔物'],['電光兔','全身帶電的兔子，靠近會被電到'],['角兔','頭上長角的兔子，衝撞很痛'],
+ ['狼騎兵','騎著野狼的哥布林，衝鋒很快'],['月狼','月光下特別兇猛的狼'],['暴雪狼','在暴風雪中獵食的白狼'],['雪狼','雪原上成群行動的狼'],['影狼','藏在陰影裡偷襲的黑狼'],['森狼','森林裡的灰狼，會一起圍攻'],['草狼','草原上的野狼，喜歡成群結隊'],['狼','兇猛的狼'],
+ ['野豬','脾氣暴躁的野豬，會直線衝撞'],['棘豬','背上長刺的野豬，打牠會被刺到'],['哥布林','矮小狡猾的哥布林，拿著木棒亂揮'],['盜賊','專搶旅人的盜賊，出手很快'],['逃兵','逃離軍隊的士兵，盔甲還很堅固'],['重盾','拿著大盾的逃兵，很難打穿'],['頭目','盜賊的頭頭，比手下兇狠得多'],
+ ['鴉','黑色的烏鴉，喜歡啄人'],['蟹','背著苔蘚的螃蟹，殼很硬'],['田蟲','土裡鑽出來的大蟲，會咬人'],['書蟲','啃食古書的大蟲'],['岩蟲','在岩石裡鑽洞的蟲'],['深淵蟲','從裂縫爬出的怪蟲'],['蟲','會咬人的大蟲'],
+ ['孢母','長滿孢子的巨大菇母，會放毒霧'],['魂菇','吸收靈魂的發光蘑菇'],['毒菇','有毒的蘑菇，別碰'],['樹精','會走路的樹，動作慢但很耐打'],['根衛','守護森林的樹根守衛'],['德魯伊','森林裡的老德魯伊，會用自然魔法'],['風精','調皮的風之精靈，很難打中'],
+ ['熔岩蝠','身上帶火的蝙蝠'],['毒氣蝠','會噴毒氣的蝙蝠'],['蝙蝠','洞窟裡成群的蝙蝠'],['骷髏','還會動的骷髏'],['晶岩魔像','身上長滿水晶的魔像'],['天候魔像','控制天氣的古代魔像'],['魔像','石頭做的守衛，很硬'],['甲蟲','背殼像礦石一樣硬的甲蟲'],['鼴','會鑽地的大鼴鼠'],['工頭','礦坑裡的工頭，拿著鐵鎬'],['燈魂','提著燈游蕩的亡魂'],['鏽衛','生鏽的古代守衛'],
+ ['霜巨人','冰原上的巨人，力氣很大'],['冰熊','雪山上的大白熊'],['冰棘','長滿冰刺的植物'],['冰精','冰之精靈，會冰凍敵人'],['風暴精','操縱雷雨的精靈'],['雪巫','會用冰雪魔法的巫師'],['龍巫','侍奉龍族的巫師'],['鷹','在高空盤旋的猛禽'],['雪人','雪山上的大雪人'],
+ ['黑騎士','穿著黑甲的騎士，防禦很強'],['古城騎士','守護古城的亡靈騎士'],['血騎士','嗜血的騎士亡靈'],['幽魂術士','亡靈術士，會用暗魔法'],['幽影','飄忽不定的影子'],['怨靈','充滿怨念的亡魂'],['沼泥','沼澤裡的泥怪'],['咒鎧','被詛咒的空盔甲'],['祭司','神祕的祭司，會詛咒人'],['魔將','守門的魔族將軍'],['惡魔','從深淵來的惡魔'],['小鬼','頑皮又惡毒的小惡魔'],['影犬','裂谷裡的影子獵犬'],['魔眼','漂浮的巨大眼球'],
+ ['封印衛士','守護封印的石像衛士'],['檔案管理者','書庫裡的古代管理員'],['鏡蛾','翅膀像鏡子的大飛蛾'],['石像鬼','會飛的石像'],['幼龍','還很小的龍，但已經會噴火'],['飛龍','速度很快的飛龍'],['地龍','披著岩甲的地龍'],['冰龍','吐出寒氣的冰龍'],['龍人','有龍血統的戰士'],['火精','火焰精靈'],['龍蜥','像龍一樣的大蜥蜴']];
+const flav36=n=>{for(const [k,d] of FLAV36)if(n.includes(k))return d;return ''};
+function mobInfo36(id,k){const M=MOBS[id]||{},m=MOB36.find(x=>x.id===id)||{};let sk=[];try{sk=skills6(id,role6Of(id),k==='B'||k==='S'?'B':k==='E'?'E':'N').map(x=>SKM[x]&&SKM[x].n).filter(Boolean).slice(-2)}catch(e){}
+  const gp=k==='N'?12:k==='E'?65:100,loot=(typeof lootTx36==='function'&&LOOT36[id])?lootTx36(id):'',mat=MAT36BY[id];
+  const d=m.d&&k!=='N'?m.d:flav36(M.n||'');
+  return `<span class="sub">${esc(d)}</span>${sk.length?`<span class="sub">招式：${sk.map(esc).join('、')}</span>`:''}<span class="sub">掉落：${mat?esc(mat.n)+(k==='N'?'（35%）':'')+'、':''}${loot?`裝備 ${gp}%（${loot}）`:''}</span>`}
