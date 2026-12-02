@@ -25,7 +25,7 @@ const {load}=require('./test_v245_server.cjs');
  ACT.fieldSync('500|2000');ok(B.hp===7000&&B.fpart===2000,'fieldSync applies teammates damage');ACT.fieldSync('499|9999');ok(B.hp===7000,'sync for another claim ignored');
  B.hp-=500;ok(fieldView6().d===500&&fieldView6().max===9000&&fieldView6().cur===500,'report own damage 500 of 9000');
  const g0=S.gold;ACT.fieldSync('500|8600');spoil();ok(B.spoiled&&S.gold===g0&&RUN.fwon.includes(500),'own damage under 10%: kill counts but no reward');B=null;RUN.view={type:'map'};
- ACT.mapLoc6(1);ACT.fieldOk('0|1|29|700');ACT.mapFight6('0|1|29');ok(B&&B.kind==='boss'&&B.m.n==='灰牙頭狼'&&B.L===5,'area boss (non-main) fights at its level');const e0=S.exp,l0=S.lv,g1=S.gold;S.lv=5;B.hp=0;spoil();ok((S.exp>e0||S.lv>5)&&S.gold===g1,'area boss pays EXP, no gold (3.0)');S.lv=l0;B=null;RUN.view={type:'map'};
+ ACT.mapLoc6(1);ACT.fieldOk('0|1|29|700');ACT.mapFight6('0|1|29');ok(B&&B.kind==='boss'&&B.m.n==='灰牙頭狼'&&B.L===5,'area boss (non-main) fights at its level');const e0=S.exp,l0=S.lv,g1=S.gold;S.lv=5;B.hp=0;spoil();ok(B.tot&&B.tot.exp>0&&B.tot.gold===0&&S.gold===g1,'area boss pays EXP, no gold (3.0)');S.lv=l0;B=null;RUN.view={type:'map'};
  ACT.mapHome6();ok(!RUN&&fieldView6().cur===null,'go home: locks released');
  AUTH.ruleVersion='24.5';startRun(0);ok(RUN&&!RUN.map&&RUN.nodes.length>=8,'24.5 rules: classic route');RUN=null;AUTH.ruleVersion='24.6';
  return {passed:checks.length,checks}})()`);W.close();console.log(JSON.stringify(out))})().catch(e=>{console.error(e);process.exit(1)});
