@@ -1860,7 +1860,8 @@ MK_ITEMS = {   # 可交易物品白名單 code → (名稱, cat)；不在表內�
 def _mk30():
     """3.0 新增可交易：魔物素材 MAT3、珍稀草藥 MAT0z7、地區料理 IT0z5、地區秘藥 IT0z6（從 v6data.js 讀取）"""
     try:
-        raw = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'v6data.js'), encoding='utf8').read()
+        gd = os.environ.get('RANK_GAME_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+        raw = open(os.path.join(gd, 'v6data.js'), encoding='utf8').read()
         V = json.loads(raw.split('const V6=', 1)[1].strip().rstrip(';'))
         for x in V.get('MAT3', []):
             MK_ITEMS[x['id']] = (x['n'], 'mat')

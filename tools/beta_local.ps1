@@ -22,6 +22,12 @@ $data0 = Join-Path $env:LOCALAPPDATA 'ao_beta'
 $pidf = Join-Path $data0 'tunnel.pid'
 if (Test-Path $pidf) { try { Stop-Process -Id ([int](Get-Content $pidf)) -Force -ErrorAction SilentlyContinue } catch {} }   # 上一次的封測通道（只停自己記錄的那一個）
 Start-Sleep 1
+# 先關掉上一次的封測伺服器（只認封測埠 8788／8765，不會動到正式伺服器），否則新版伺服器開不起來、舊版會繼續跑
+foreach ($port in 8788, 8765) {
+  Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+}
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and ($_.CommandLine -like '*127.0.0.1:8765*' -or ($_.CommandLine -like '*play_worker.js*' -and $_.CommandLine -like '*TEXT_RPG_v246*')) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 1
 $data = Join-Path $env:LOCALAPPDATA 'ao_beta'
 New-Item -ItemType Directory -Force -Path $data | Out-Null
 Copy-Item (Join-Path $root 'tools\rank_server.py') (Join-Path $data 'rank_server.py') -Force
