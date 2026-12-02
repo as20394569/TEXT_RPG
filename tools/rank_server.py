@@ -1857,6 +1857,22 @@ MK_ITEMS = {   # 可交易物品白名單 code → (名稱, cat)；不在表內�
     'GEM09': ("靈晶", 'gem'), 'GEM10': ("生命晶", 'gem'), 'ING01': ("野菜", 'mat'), 'ING02': ("生肉", 'mat'),
     'ING03': ("香草", 'mat'), 'ING04': ("河魚", 'mat'), 'ING05': ("麥穗", 'mat'), 'ING06': ("野菇", 'mat'),
 }
+def _mk30():
+    """3.0 新增可交易：魔物素材 MAT3、珍稀草藥 MAT0z7、地區料理 IT0z5、地區秘藥 IT0z6（從 v6data.js 讀取）"""
+    try:
+        raw = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'v6data.js'), encoding='utf8').read()
+        V = json.loads(raw.split('const V6=', 1)[1].strip().rstrip(';'))
+        for x in V.get('MAT3', []):
+            MK_ITEMS[x['id']] = (x['n'], 'mat')
+        for x in V.get('MAT', []):
+            if x['id'].endswith('7'):
+                MK_ITEMS[x['id']] = (x['n'], 'mat')
+        for x in V.get('CONS', []):
+            if x['id'][-1] in '56':
+                MK_ITEMS[x['id']] = (x['n'], 'use')
+    except Exception as e:
+        print('MK 3.0 whitelist load failed', e)
+_mk30()
 MK_EXCLUDED = ["MAT016", "MAT026", "MAT036", "MAT046", "MAT056", "MAT066", "MAT076", "MAT086", "MAT096", "MAT106", "dust", "mark6", "tok"]   # 明確排除（活動徽章、洗練星塵、首領印記、終局印記）
 SCHEMA4 = """
 CREATE TABLE IF NOT EXISTS mk_listings(id INTEGER PRIMARY KEY AUTOINCREMENT, seller INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('gear','item')),
