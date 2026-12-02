@@ -2,7 +2,7 @@
 
 - 檔名：`art/mob_<id>.webp`（放進去就會自動取代暫用的換色圖）
 - 風格：沿用現有魔物圖（同尺寸、同畫風、透明背景）
-- 「參考」＝目前暫用的原魔物造型，可以當構圖參考，但每隻要畫出自己的特徵
+- 「參考」＝目前暫用的原魔物造型，只當構圖參考，每隻要畫出自己的特徵
 
 ## 大地區 1
 ### 晨風村外（Lv.1–2）：新手教學、稻草人遍布
@@ -70,6 +70,20 @@
 - `zwaej` 金冠泥史萊姆｜稀有｜參考 mob_bogslime｜稀有：重生很久，掉落較好
 - `zwaek` 狂怒泥史萊姆｜精英｜參考 mob_bogslime
 - `zwael` 古老苔蟹｜精英｜參考 mob_mosscrab
+### 風車地下室（Lv.10–11）：隱藏區域：打倒「鏽蝕守衛」後出現
+- `zwafa` 風車野豬｜普通｜參考 mob_thornboar｜隱藏區域
+- `zwafb` 微風風車草原鴉｜普通｜參考 mob_mistcrow｜隱藏區域
+- `zwafc` 微風風車角兔｜普通｜參考 mob_hornrabbit｜隱藏區域
+- `zwafd` 微風風車電光兔｜普通｜參考 mob_sparkrabbit｜隱藏區域
+- `zwafe` 微風風車狼騎兵｜普通｜參考 mob_wolfrider｜隱藏區域
+- `zwaff` 風車哥布林｜普通｜參考 mob_goblin｜隱藏區域
+- `zwafg` 微風風車苔蟹｜普通｜參考 mob_mosscrab｜隱藏區域
+- `zwafh` 微風風車草狼｜普通｜參考 mob_wolf｜隱藏區域
+- `zwafi` 微風風車盜賊｜普通｜參考 mob_bandit｜隱藏區域
+- `zwafj` 幻之盜賊｜稀有｜參考 mob_bandit｜隱藏區域的稀有魔物
+- `zwafk` 秘境草狼｜精英｜參考 mob_wolf
+- `zwafl` 秘境盜賊統領｜精英｜參考 mob_bandit
+- `zwafm` 地下室之主｜區域首領｜參考 mob_rustguard｜機關護甲：要先破壞機關
 
 ## 大地區 2
 ### 霧之入口（Lv.11–12）：霧氣降低命中，點燈驅霧
@@ -137,6 +151,20 @@
 - `zwbej` 月影風精｜稀有｜參考 mob_windfairy｜稀有：重生很久，掉落較好
 - `zwbek` 狂怒風精｜精英｜參考 mob_windfairy
 - `zwbel` 古老棘豬｜精英｜參考 mob_thornboar
+### 精靈石環深處（Lv.20–21）：隱藏區域：打倒「腐根蛇」後出現
+- `zwbfa` 精靈魂菇｜普通｜參考 mob_soulshroom｜隱藏區域
+- `zwbfb` 迷霧精靈霧鴉｜普通｜參考 mob_mistcrow｜隱藏區域
+- `zwbfc` 精靈森狼｜普通｜參考 mob_wolf｜隱藏區域
+- `zwbfd` 迷霧精靈根衛｜普通｜參考 mob_rootguard｜隱藏區域
+- `zwbfe` 迷霧精靈孢母｜普通｜參考 mob_sporemother｜隱藏區域
+- `zwbff` 迷霧精靈影狼｜普通｜參考 mob_shadewolf｜隱藏區域
+- `zwbfg` 迷霧精靈棘豬｜普通｜參考 mob_thornboar｜隱藏區域
+- `zwbfh` 精靈樹精｜普通｜參考 mob_treant｜隱藏區域
+- `zwbfi` 迷霧精靈苔蟹｜普通｜參考 mob_mosscrab｜隱藏區域
+- `zwbfj` 幻之霧鴉｜稀有｜參考 mob_mistcrow｜隱藏區域的稀有魔物
+- `zwbfk` 秘境魂菇｜精英｜參考 mob_soulshroom
+- `zwbfl` 秘境霧鴉統領｜精英｜參考 mob_mistcrow
+- `zwbfm` 古精靈王｜區域首領｜參考 mob_elderdruid｜四屬性結界輪替
 
 ## 大地區 3
 ### 礦坑入口（Lv.21–22）：礦脈最多（採礦主場）
@@ -204,6 +232,20 @@
 - `zwcej` 血紋礦石甲蟲｜稀有｜參考 mob_orebeetle｜稀有：重生很久，掉落較好
 - `zwcek` 狂怒礦石甲蟲｜精英｜參考 mob_orebeetle
 - `zwcel` 古老燈魂｜精英｜參考 mob_lampghost
+### 矮人密庫（Lv.30–31）：隱藏區域：打倒「火蜥蜴王」後出現
+- `zwcfa` 矮人熔岩蝠｜普通｜參考 mob_lavabat｜隱藏區域
+- `zwcfb` 廢棄矮人工頭｜普通｜參考 mob_foreman｜隱藏區域
+- `zwcfc` 矮人骷髏｜普通｜參考 mob_skeleton｜隱藏區域
+- `zwcfd` 廢棄矮人鑽地鼴｜普通｜參考 mob_drillmole｜隱藏區域
+- `zwcfe` 廢棄矮人岩蟲｜普通｜參考 mob_worm｜隱藏區域
+- `zwcff` 廢棄矮人晶岩魔像｜普通｜參考 mob_crystalgolem｜隱藏區域
+- `zwcfg` 廢棄矮人燈魂｜普通｜參考 mob_lampghost｜隱藏區域
+- `zwcfh` 矮人魔像｜普通｜參考 mob_golem｜隱藏區域
+- `zwcfi` 廢棄矮人毒氣蝠｜普通｜參考 mob_gasbat｜隱藏區域
+- `zwcfj` 幻之燈魂｜稀有｜參考 mob_lampghost｜隱藏區域的稀有魔物
+- `zwcfk` 秘境晶岩魔像｜精英｜參考 mob_crystalgolem
+- `zwcfl` 秘境燈魂統領｜精英｜參考 mob_lampghost
+- `zwcfm` 寶庫守護者｜區域首領｜參考 mob_crystalgolem｜反射一半傷害
 
 ## 大地區 4
 ### 白峰山道（Lv.31–32）：寒冷：要篝火或防寒裝
@@ -271,6 +313,20 @@
 - `zwdej` 星輝冰熊｜稀有｜參考 mob_icebear｜稀有：重生很久，掉落較好
 - `zwdek` 狂怒冰熊｜精英｜參考 mob_icebear
 - `zwdel` 古老月狼｜精英｜參考 mob_moonwolf
+### 冰封寶庫（Lv.40–41）：隱藏區域：打倒「冰棘守護者」後出現
+- `zwdfa` 冰封暴雪狼｜普通｜參考 mob_blizzardwolf｜隱藏區域
+- `zwdfb` 霜雪冰封風暴鷹｜普通｜參考 mob_stormhawk｜隱藏區域
+- `zwdfc` 霜雪冰封冰精｜普通｜參考 mob_icesprite｜隱藏區域
+- `zwdfd` 霜雪冰封冰棘｜普通｜參考 mob_icethorn｜隱藏區域
+- `zwdfe` 霜雪冰封雪人｜普通｜參考 mob_yetichief｜隱藏區域
+- `zwdff` 冰封風暴精｜普通｜參考 mob_stormsprite｜隱藏區域
+- `zwdfg` 霜雪冰封月狼｜普通｜參考 mob_moonwolf｜隱藏區域
+- `zwdfh` 霜雪冰封霜巨人｜普通｜參考 mob_frostgiant｜隱藏區域
+- `zwdfi` 霜雪冰封雪巫｜普通｜參考 mob_snowshaman｜隱藏區域
+- `zwdfj` 幻之天候魔像｜稀有｜參考 mob_weathergolem｜隱藏區域的稀有魔物
+- `zwdfk` 秘境冰熊｜精英｜參考 mob_icebear
+- `zwdfl` 秘境天候魔像統領｜精英｜參考 mob_weathergolem
+- `zwdfm` 冰后｜區域首領｜參考 mob_icesprite｜冰霧隱身＋冰凍
 
 ## 大地區 5
 ### 霧牆外圍（Lv.41–42）：黑霧遮蔽視線
@@ -338,6 +394,20 @@
 - `zweej` 翠玉沼泥｜稀有｜參考 mob_bogslime｜稀有：重生很久，掉落較好
 - `zweek` 狂怒沼泥｜精英｜參考 mob_bogslime
 - `zweel` 古老守門魔將｜精英｜參考 mob_gatewarden
+### 霧中廢墟（Lv.50–51）：隱藏區域：打倒「天候核心」後出現
+- `zwefa` 霧中血騎士｜普通｜參考 mob_bloodknight｜隱藏區域
+- `zwefb` 霧中影祭司｜普通｜參考 mob_shadowpriest｜隱藏區域
+- `zwefc` 霧中幽影｜普通｜參考 mob_phantom｜隱藏區域
+- `zwefd` 霧中霧鴉｜普通｜參考 mob_mistcrow｜隱藏區域
+- `zwefe` 霧中逃兵｜普通｜參考 mob_deserter｜隱藏區域
+- `zweff` 霧中虛空怨靈｜普通｜參考 mob_voidwraith｜隱藏區域
+- `zwefg` 霧中守門魔將｜普通｜參考 mob_gatewarden｜隱藏區域
+- `zwefh` 霧中惡魔｜普通｜參考 mob_demon｜隱藏區域
+- `zwefi` 霧中咒鎧｜普通｜參考 mob_cursearmor｜隱藏區域
+- `zwefj` 幻之逃兵｜稀有｜參考 mob_deserter｜隱藏區域的稀有魔物
+- `zwefk` 秘境霧鴉｜精英｜參考 mob_mistcrow
+- `zwefl` 秘境逃兵統領｜精英｜參考 mob_deserter
+- `zwefm` 霧之化身｜區域首領｜參考 mob_phantom｜霧散後重生一次
 
 ## 大地區 6
 ### 灰石驛（Lv.51–52）：難民、支線多
@@ -405,6 +475,20 @@
 - `zwfej` 銀鬃霧鴉｜稀有｜參考 mob_mistcrow｜稀有：重生很久，掉落較好
 - `zwfek` 狂怒霧鴉｜精英｜參考 mob_mistcrow
 - `zwfel` 古老狼騎兵｜精英｜參考 mob_wolfrider
+### 怨靈黑市（Lv.60–61）：隱藏區域：打倒「灰冠司祭」後出現
+- `zwffa` 怨靈重盾逃兵｜普通｜參考 mob_shieldbandit｜隱藏區域
+- `zwffb` 怨靈咒鎧｜普通｜參考 mob_cursearmor｜隱藏區域
+- `zwffc` 怨靈逃兵｜普通｜參考 mob_deserter｜隱藏區域
+- `zwffd` 怨靈骷髏兵｜普通｜參考 mob_skeleton｜隱藏區域
+- `zwffe` 怨靈血騎士｜普通｜參考 mob_bloodknight｜隱藏區域
+- `zwfff` 怨靈驛站頭目｜普通｜參考 mob_tollcaptain｜隱藏區域
+- `zwffg` 怨靈狼騎兵｜普通｜參考 mob_wolfrider｜隱藏區域
+- `zwffh` 怨靈風暴鷹｜普通｜參考 mob_stormhawk｜隱藏區域
+- `zwffi` 怨靈燈魂｜普通｜參考 mob_lampghost｜隱藏區域
+- `zwffj` 灰石幻之盜賊｜稀有｜參考 mob_bandit｜隱藏區域的稀有魔物
+- `zwffk` 秘境燈魂｜精英｜參考 mob_lampghost
+- `zwffl` 灰石秘境盜賊統領｜精英｜參考 mob_bandit
+- `zwffm` 黑市之王｜區域首領｜參考 mob_tollcaptain｜叫來打手
 
 ## 大地區 7
 ### 王都下城（Lv.61–62）：城鎮任務、聲望樞紐
@@ -472,6 +556,20 @@
 - `zwgej` 炎心檔案管理者｜稀有｜參考 mob_archivist｜稀有：重生很久，掉落較好
 - `zwgek` 狂怒檔案管理者｜精英｜參考 mob_archivist
 - `zwgel` 古老魔像｜精英｜參考 mob_golem
+### 時之夾縫（Lv.70–71）：隱藏區域：打倒「時之看守」後出現
+- `zwgfa` 時之書頁怨靈｜普通｜參考 mob_pagewraith｜隱藏區域
+- `zwgfb` 王都時之燈魂｜普通｜參考 mob_lampghost｜隱藏區域
+- `zwgfc` 王都時之水怨靈｜普通｜參考 mob_waterwraith｜隱藏區域
+- `zwgfd` 王都時之鏡蛾｜普通｜參考 mob_mirrormoth｜隱藏區域
+- `zwgfe` 王都時之影祭司｜普通｜參考 mob_shadowpriest｜隱藏區域
+- `zwgff` 時之封印衛士｜普通｜參考 mob_sealguard｜隱藏區域
+- `zwgfg` 王都時之魔像｜普通｜參考 mob_golem｜隱藏區域
+- `zwgfh` 王都時之墨史萊姆｜普通｜參考 mob_inkslime｜隱藏區域
+- `zwgfi` 王都時之鏽衛｜普通｜參考 mob_rustguard｜隱藏區域
+- `zwgfj` 幻之水怨靈｜稀有｜參考 mob_waterwraith｜隱藏區域的稀有魔物
+- `zwgfk` 王都秘境燈魂｜精英｜參考 mob_lampghost
+- `zwgfl` 秘境水怨靈統領｜精英｜參考 mob_waterwraith
+- `zwgfm` 失落的時間｜區域首領｜參考 mob_archivist｜回溯：清除你的增益
 
 ## 大地區 8
 ### 龍眠村外（Lv.71–72）：龍族友好村落、龍語
@@ -539,6 +637,20 @@
 - `zwhej` 霜魂冰龍｜稀有｜參考 mob_icedragon｜稀有：重生很久，掉落較好
 - `zwhek` 狂怒冰龍｜精英｜參考 mob_icedragon
 - `zwhel` 古老火山甲蟲｜精英｜參考 mob_orebeetle
+### 龍語聖地（Lv.80–81）：隱藏區域：打倒「雷鳥」後出現
+- `zwhfa` 龍語熔岩蝠｜普通｜參考 mob_lavabat｜隱藏區域
+- `zwhfb` 龍語龍蜥｜普通｜參考 mob_worm｜隱藏區域
+- `zwhfc` 龍語迅翼飛龍｜普通｜參考 mob_wyvern｜隱藏區域
+- `zwhfd` 龍語龍人｜普通｜參考 mob_wolfrider｜隱藏區域
+- `zwhfe` 龍語石像鬼｜普通｜參考 mob_gargoyle｜隱藏區域
+- `zwhff` 龍語風暴鷹｜普通｜參考 mob_stormhawk｜隱藏區域
+- `zwhfg` 龍語火山甲蟲｜普通｜參考 mob_orebeetle｜隱藏區域
+- `zwhfh` 龍語岩甲地龍｜普通｜參考 mob_rockdrake｜隱藏區域
+- `zwhfi` 龍語火精｜普通｜參考 mob_stormsprite｜隱藏區域
+- `zwhfj` 幻之岩甲地龍｜稀有｜參考 mob_rockdrake｜隱藏區域的稀有魔物
+- `zwhfk` 秘境火山甲蟲｜精英｜參考 mob_orebeetle
+- `zwhfl` 秘境岩甲地龍統領｜精英｜參考 mob_rockdrake
+- `zwhfm` 古龍之魂｜區域首領｜參考 mob_icedragon｜龍魂狂暴
 
 ## 大地區 9
 ### 裂谷營地（Lv.81–82）：深淵侵蝕值
@@ -606,6 +718,20 @@
 - `zwiej` 雷角影狼｜稀有｜參考 mob_shadewolf｜稀有：重生很久，掉落較好
 - `zwiek` 狂怒影狼｜精英｜參考 mob_shadewolf
 - `zwiel` 古老深淵蟲｜精英｜參考 mob_worm
+### 魔族密道（Lv.90–91）：隱藏區域：打倒「凝視之眼」後出現
+- `zwifa` 魔族惡魔｜普通｜參考 mob_demon｜隱藏區域
+- `zwifb` 地下魔族魂菇｜普通｜參考 mob_soulshroom｜隱藏區域
+- `zwifc` 魔族影犬｜普通｜參考 mob_voidhound｜隱藏區域
+- `zwifd` 地下魔族守門魔將｜普通｜參考 mob_gatewarden｜隱藏區域
+- `zwife` 地下魔族血騎士｜普通｜參考 mob_bloodknight｜隱藏區域
+- `zwiff` 地下魔族虛空怨靈｜普通｜參考 mob_voidwraith｜隱藏區域
+- `zwifg` 地下魔族深淵蟲｜普通｜參考 mob_worm｜隱藏區域
+- `zwifh` 魔族魔眼｜普通｜參考 mob_abysseye｜隱藏區域
+- `zwifi` 地下魔族咒鎧｜普通｜參考 mob_cursearmor｜隱藏區域
+- `zwifj` 幻之惡魔｜稀有｜參考 mob_demon｜隱藏區域的稀有魔物
+- `zwifk` 秘境影祭司｜精英｜參考 mob_shadowpriest
+- `zwifl` 秘境惡魔統領｜精英｜參考 mob_demon
+- `zwifm` 密道魔君｜區域首領｜參考 mob_gatewarden｜怨念越深越強
 
 ## 大地區 10
 ### 古城前哨（Lv.91–92）：全勢力集結
@@ -673,4 +799,18 @@
 - `zwjej` 黑曜深淵小鬼｜稀有｜參考 mob_impling｜稀有：重生很久，掉落較好
 - `zwjek` 狂怒深淵小鬼｜精英｜參考 mob_impling
 - `zwjel` 古老冰龍｜精英｜參考 mob_icedragon
+### 七英雄墓所（Lv.100–101）：隱藏區域：打倒「灰冠教主」後出現
+- `zwjfa` 七英黑騎士｜普通｜參考 mob_darkknight｜隱藏區域
+- `zwjfb` 七英虛空怨靈｜普通｜參考 mob_voidwraith｜隱藏區域
+- `zwjfc` 七英幽魂術士｜普通｜參考 mob_ghostmage｜隱藏區域
+- `zwjfd` 七英封印衛士｜普通｜參考 mob_sealguard｜隱藏區域
+- `zwjfe` 七英晶岩魔像｜普通｜參考 mob_crystalgolem｜隱藏區域
+- `zwjff` 七英惡魔｜普通｜參考 mob_demon｜隱藏區域
+- `zwjfg` 七英冰龍｜普通｜參考 mob_icedragon｜隱藏區域
+- `zwjfh` 七英石像鬼｜普通｜參考 mob_gargoyle｜隱藏區域
+- `zwjfi` 七英血騎士｜普通｜參考 mob_bloodknight｜隱藏區域
+- `zwjfj` 古城幻之惡魔｜稀有｜參考 mob_demon｜隱藏區域的稀有魔物
+- `zwjfk` 古城秘境晶岩魔像｜精英｜參考 mob_crystalgolem
+- `zwjfl` 古城秘境惡魔統領｜精英｜參考 mob_demon
+- `zwjfm` 第七位英雄｜區域首領｜參考 mob_darkknight｜英雄之盾：格擋反擊
 

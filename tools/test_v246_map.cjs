@@ -3,8 +3,8 @@
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  const now=Date.parse('2026-12-02T08:30:00Z');AUTH.newChar('map','swordsman','m','map246',now);STORY=null;RUN=null;B=null;S.lv=1;S.main.ch=1;S.cleared={0:1};S.party='none';AUTH.ruleVersion='24.6';
- ok(FIELDLAY6.join()===[0,1,2,3,4].map(j=>'N'.repeat(27)+(j===4?'EE':'E')+'SB').join(),'layout matches the server');
- ok(V6.AREA3.length===50&&V6.MOB3.length===600&&new Set(V6.MOB3.map(m=>m.n)).size===600&&V6.MOB3.every(m=>MOBS[m.id]&&MVAR[m.id]),'3.0: 50 areas, 600 unique monsters registered');
+ ok(FIELDLAY6.join()===[0,1,2,3,4,5].map(j=>'N'.repeat(27)+(j>=4?'EE':'E')+'SB').join(),'layout matches the server');
+ ok(V6.AREA3.length===60&&V6.MOB3.length===730&&new Set(V6.MOB3.map(m=>m.n)).size===730&&V6.MOB3.every(m=>MOBS[m.id]&&MVAR[m.id]),'3.0: 60 areas (10 hidden), 730 unique monsters registered');
  startRun(0);ok(RUN&&RUN.map&&RUN.view.type==='map'&&RUN.nodes.length===0,'24.6: area run opens the map');
  const Z=ZN6[0],L=mapLocs6(0);ok(L.length===5&&L[0].slots.length===30&&L[4].slots.filter(x=>x.k==='E').length===2&&L[0].slots[28].k==='S'&&L[0].slots[29].k==='B'&&!L[0].slots[29].main&&L[4].slots[30].main,'5 areas with fixed slots (area boss, main boss in area 5)');
  const ids0=L[0].slots.filter(x=>x.k==='N').map(x=>x.id),sp=[...new Set(ids0)];ok(sp.every(id=>ids0.filter(x=>x===id).length>=3),'same-species packs: each species has several instances ('+sp.map(id=>ids0.filter(x=>x===id).length).join('/')+')');

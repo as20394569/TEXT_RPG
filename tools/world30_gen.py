@@ -107,6 +107,16 @@ REG = [
    ('封印衛士', 'sealguard', 'construct', 'tank', ['thunder']), ('血騎士', 'bloodknight', 'undead', 'brute', ['holy']), ('虛空怨靈', 'voidwraith', 'undead', 'caster', ['holy']),
    ('冰龍', 'icedragon', 'dragon', 'brute', ['fire']), ('魔眼', 'abysseye', 'demon', 'caster', ['holy']), ('晶岩魔像', 'crystalgolem', 'construct', 'tank', ['thunder'])]),
 ]
+HIDDEN = [('風車地下室', '狼嚎丘陵首領', ('地下室之主', 'rustguard', 'construct', 'tank', 'iron', '機關護甲：要先破壞機關')),
+          ('精靈石環深處', '腐根蛇', ('古精靈王', 'elderdruid', 'humanoid', 'caster', 'ward', '四屬性結界輪替')),
+          ('矮人密庫', '火蜥蜴王', ('寶庫守護者', 'crystalgolem', 'construct', 'tank', 'rebound', '反射一半傷害')),
+          ('冰封寶庫', '冰棘守護者', ('冰后', 'icesprite', 'elemental', 'caster', 'veil', '冰霧隱身＋冰凍')),
+          ('霧中廢墟', '天候核心', ('霧之化身', 'phantom', 'undead', 'caster', 'undying', '霧散後重生一次')),
+          ('怨靈黑市', '灰冠司祭', ('黑市之王', 'tollcaptain', 'humanoid', 'brute', 'summon', '叫來打手')),
+          ('時之夾縫', '時之看守', ('失落的時間', 'archivist', 'humanoid', 'caster', 'cleanse', '回溯：清除你的增益')),
+          ('龍語聖地', '雷鳥', ('古龍之魂', 'icedragon', 'dragon', 'brute', 'enrage', '龍魂狂暴')),
+          ('魔族密道', '凝視之眼', ('密道魔君', 'gatewarden', 'demon', 'brute', 'grudge', '怨念越深越強')),
+          ('七英雄墓所', '灰冠教主', ('第七位英雄', 'darkknight', 'humanoid', 'tank', 'plate', '英雄之盾：格擋反擊'))]
 ELT = ['巨型', '老練', '暴走', '鐵甲', '狂怒', '古老']                  # 精英稱號
 RARE = ['金冠', '月影', '血紋', '星輝', '翠玉', '銀鬃', '炎心', '霜魂', '雷角', '黑曜']   # 稀有怪稱號（每大地區一種）
 HUE = [0, 35, 70, 110, 150, 190, 230, 270, 310, 340]
@@ -145,6 +155,22 @@ def gen():
                 bid = 'zw' + L[r] + L[a] + 'm'
                 mobs.append(dict(id=bid, r=r, a=a, k='B', n=bn, art=art, race=race, ty=ty, el=pool[a][4], lv=ahi + 1, mech=mech, f=flt(r, a, 12), d=desc))
             areas.append(dict(id=f'A{r + 1:02d}{a + 1}', r=r, a=a, n=an, lo=alo, hi=ahi, feat=feat, boss=bid or 'MAIN'))
+    for r, (rn, race0, alist, pool) in enumerate(REG):                # 隱藏區域：打倒指定的區域首領後出現（每大地區 1 個）
+        hn, cond, boss = HIDDEN[r]; a = 5; lo = r * 10 + 1; alo, ahi = lo + 8, lo + 9
+        for k in range(9):
+            n, art, race, ty, weak = pool[(k * 5 + 3) % len(pool)]
+            mobs.append(dict(id='zw' + L[r] + 'f' + L[k], r=r, a=a, k='N', n=hn[:2] + n, art=art, race=race, ty=ty, el=weak, lv=alo + (k % 2) + 1, mech=['', 'spike', '', 'veil', ''][k % 5], f=flt(r, a, k) + ' contrast(1.15)', d='隱藏區域'))
+        n, art, race, ty, weak = pool[(r + 7) % len(pool)]
+        mobs.append(dict(id='zw' + L[r] + 'fj', r=r, a=a, k='S', n='幻之' + n, art=art, race=race, ty=ty, el=weak, lv=min(100, ahi + 3), mech='veil', f=flt(r, a, 9) + ' drop-shadow(0 0 4px violet)', d='隱藏區域的稀有魔物'))
+        for e in range(2):
+            n, art, race, ty, weak = pool[(r + 2 + e * 5) % len(pool)]
+            mobs.append(dict(id='zw' + L[r] + 'f' + L[10 + e], r=r, a=a, k='E', n='秘境' + n + ('' if e == 0 else '統領'), art=art, race=race, ty=ty, el=weak, lv=ahi + 1, mech='enrage', f=flt(r, a, 10 + e), d=''))
+        bn, art, race, ty, mech, desc = boss
+        mobs.append(dict(id='zw' + L[r] + 'fm', r=r, a=a, k='B', n=bn, art=art, race=race, ty=ty, el=pool[r % len(pool)][4], lv=ahi + 2, mech=mech, f=flt(r, a, 12), d=desc))
+        areas.append(dict(id=f'A{r + 1:02d}H', r=r, a=a, n=hn, lo=alo + 1, hi=ahi + 1, feat='隱藏區域：打倒「' + cond + '」後出現', boss='zw' + L[r] + 'fm', hidden=1, need='zw' + L[r] + 'dm' if r != 9 else 'zwjdm'))
+    for A in areas:                                                   # 隱藏區域的出現條件文字用實際首領名稱
+        if A.get('hidden'):
+            A['feat'] = '隱藏區域：打倒「' + next(m['n'] for m in mobs if m['id'] == A['need']) + '」後出現'
     seen = set()
     for m in mobs:                                                   # 名稱不重複：撞名時加大地區名
         if m['n'] in seen:

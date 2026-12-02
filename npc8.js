@@ -444,13 +444,14 @@ const MAPLOC6=[0,1,2,3,4].map(j=>(AREA36.find(x=>x.r===0&&x.a===j)||{}).n||'區�
   try{MVAR[m.id]={n:m.n,lv:m.lv,ty:m.ty,base:m.art,f:m.f,sk:[],el:m.el,boss:bs}}catch(e){}try{MEL[m.id]=m.el}catch(e){}try{RACEOF[m.id]=m.race}catch(e){}}})();
 const area36=(i,j)=>AREA36.find(x=>x.r===i&&x.a===j)||{n:'區域',lo:1,hi:2,feat:''};
 /* 每個地點固定的魔物格位（與伺服器 FIELD_LAYOUT 相同）。種類與等級由這裡決定，存活／戰鬥中／重生由伺服器決定（全服共用） */
-const FIELDLAY6=[0,1,2,3,4].map(j=>'N'.repeat(27)+(j===4?'EE':'E')+'SB'),FIELDRES6={N:60,E:300,S:1800,B:900},FKN6={N:'',E:'精英',S:'稀有',B:'首領'};
+const FIELDLAY6=[0,1,2,3,4,5].map(j=>'N'.repeat(27)+(j>=4?'EE':'E')+'SB'),FIELDRES6={N:60,E:300,S:1800,B:900},FKN6={N:'',E:'精英',S:'稀有',B:'首領'};
 function mapSlots6(i,j){const ms=MOB36.filter(m=>m.r===i&&m.a===j),N=ms.filter(m=>m.k==='N'),E=ms.filter(m=>m.k==='E'),S1=ms.find(m=>m.k==='S'),B1=ms.find(m=>m.k==='B'),lay=FIELDLAY6[j]||FIELDLAY6[0];let e=0;
   return [...lay].map((kd,sl)=>{if(kd==='N'){const m=N[Math.min(N.length-1,Math.floor(sl*N.length/27))]||{};return {s:sl,k:kd,id:m.id,lv:m.lv}}   /* 9 種、每種 3 隻成群 */
     if(kd==='E'){const m=E[e++%Math.max(1,E.length)]||{};return {s:sl,k:kd,id:m.id,lv:m.lv}}
     if(kd==='S')return {s:sl,k:kd,id:(S1||{}).id,lv:(S1||{}).lv};
     return j===4?{s:sl,k:'B',id:AREAS[i].boss,lv:null,main:1}:{s:sl,k:'B',id:(B1||{}).id,lv:(B1||{}).lv}})}
-function mapLocs6(i){return [0,1,2,3,4].map(j=>{const sl=mapSlots6(i,j),A3=area36(i,j);return {n:A3.n,lv:A3.lo+'–'+A3.hi,feat:A3.feat,j,slots:sl,mobs:sl.filter(x=>x.k!=='B').map(x=>x.id),boss:j===4?1:0}})}
+const hidOk36=i=>{const H=AREA36.find(x=>x.r===i&&x.hidden);try{dexInit()}catch(e){}return !!(H&&S.dex&&S.dex.m&&S.dex.m[H.need])};   /* 隱藏區域：打倒指定區域首領後出現 */
+function mapLocs6(i){return [0,1,2,3,4].concat(hidOk36(i)?[5]:[]).map(j=>{const sl=mapSlots6(i,j),A3=area36(i,j);return {n:A3.n,lv:A3.lo+'–'+A3.hi,feat:A3.feat,j,slots:sl,mobs:sl.filter(x=>x.k!=='B').map(x=>x.id),boss:j===4?1:0,hid:j===5?1:0}})}
 const mapOn6=()=>!!(RUN&&RUN.map);
 {const _sr=startRun;startRun=function(){const pre=RUN;const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!(pre&&pre.dg)&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'}}}catch(e){}return r}}
 function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null);RUN.blind.push(null);if(RUN.nodes.length%8===0)try{track('run')}catch(e){}}
@@ -530,7 +531,7 @@ function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P
   if(j===1&&mapStoryOk6())ex.push(`<button class="btn pri" data-a="mapDo6" data-v="story">★ 主線事件</button>`);
   if(j===2)ex.push(`<button class="btn" data-a="mapDo6" data-v="rest" ${u.rest?'disabled':''}>營地${u.rest?'（已休息）':''}</button>`);
   return `<div class="panel"><h3>${esc(A.n)}　<small class="sub">HP ${Math.round(S.hp/s.HP*100)}%・MP ${Math.round(S.mp/Math.max(1,s.MP)*100)}%</small></h3>
-    <div class="chips mapc">${L.map(x=>`<button class="chip ${x.j===j?'on':''}" data-a="mapLoc6" data-v="${x.j}">${esc(x.n)} <small>${x.lv}</small>${x.boss?' ★':''}</button>`).join('')}</div>
+    <div class="chips mapc">${L.map(x=>`<button class="chip ${x.j===j?'on':''}" data-a="mapLoc6" data-v="${x.j}">${x.hid?'✦ ':''}${esc(x.n)} <small>${x.lv}</small>${x.boss?' ★':''}</button>`).join('')}</div>
     <div class="gsec"><b>${esc(P.n)}　<small class="sub">Lv.${P.lv}・${F?`在場魔物 ${alive}／${P.slots.length}`:'讀取中……'}</small></b>${P.feat?`<span class="sub">${esc(P.feat)}</span>`:''}<div class="list">${grp6(P.slots,F,age,a,j)}</div>${ex.length?`<div class="row wrap">${ex.join('')}</div>`:''}</div>
     ${fieldSocial6(a,j,P)}
     <p class="sub">魔物全伺服器共用：打倒會消失，過一段時間才重生；別人正在打的可以按「加入」一起打（最多 4 人，自己傷害 ≥10% 才有獎勵）。這次出門：金幣 ${RUN.loot.gold} G・經驗 ${RUN.loot.exp}。</p>
@@ -603,3 +604,6 @@ function mkNamed36(x){const g=genGear(x.k,x.lv,x.r),R0=Math.random,rr=rng6('name
 /* 3.0 地區料理：稀有魔物必掉 1 個、精英 10% */
 {const _sp=spoil;spoil=function(){let r0=null,k=null;try{if(B&&!B.spoiled&&rule246()){const m=MOB36.find(y=>y.id===B.id);if(m&&(m.k==='S'||m.k==='E')){r0=m.r;k=m.k}}}catch(e){}const r=_sp.apply(this,arguments);
   try{if(r0!=null&&(k==='S'||Math.random()<.1)){const id='IT'+String(r0+1).padStart(2,'0')+'5';if(ITEMS[id]){addItem(id,1);blog(`取得 ${ITEMS[id].n}`)}}}catch(e){}return r}}
+
+/* 隱藏區域出現提示 */
+{const _sp=spoil;spoil=function(){const id=B&&B.id,was=id&&rule246()&&AREA36.some(x=>x.hidden&&x.need===id)&&!((S.dex||{}).m||{})[id];const r=_sp.apply(this,arguments);try{if(was){const H=AREA36.find(x=>x.hidden&&x.need===id);blog(`✦ 發現隱藏區域「${H.n}」！`);toast(`發現隱藏區域「${H.n}」`)}}catch(e){}return r}}
