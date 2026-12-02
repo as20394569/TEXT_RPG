@@ -1,6 +1,6 @@
 ﻿# 蒼藍誓約 Online 本機私人封測（零預算：本機 Python＋Node＋SQLite，不影響正式伺服器）
-# 用法：在 authoritative1 分支的專案資料夾執行  powershell -ExecutionPolicy Bypass -File tools\beta_local.ps1
-# 然後瀏覽器開 http://127.0.0.1:8765/beta.html
+# 用法：在要測試的分支（例如 v246）的專案資料夾執行  powershell -ExecutionPolicy Bypass -File tools\beta_local.ps1
+# 然後瀏覽器開 http://127.0.0.1:8765/index.html?beta=1（封測模式：不受維修公告影響、只連本機封測伺服器）
 $ErrorActionPreference = 'Stop'
 $py = Join-Path $env:LOCALAPPDATA 'Python\bin\python.exe'      # 與正式伺服器相同的 Python
 if (-not (Test-Path $py)) { $py = (Get-Command python -ErrorAction SilentlyContinue).Source }
@@ -54,7 +54,7 @@ if (Test-Path $cf) {
   }
 }
 $share = Join-Path (Split-Path -Parent $root) 'beta_url.txt'
-if ($pub) { Set-Content -Encoding UTF8 $share ($pub + '/beta.html'); Write-Host '其他電腦封測網址：' ($pub + '/beta.html') } else { Write-Host '公開通道未就緒（只能本機遊玩）' }
-$url = 'http://127.0.0.1:8765/beta.html?t=' + [DateTimeOffset]::Now.ToUnixTimeSeconds()
+if ($pub) { Set-Content -Encoding UTF8 $share ($pub + '/index.html?beta=1'); Write-Host '其他電腦封測網址：' ($pub + '/index.html?beta=1') } else { Write-Host '公開通道未就緒（只能本機遊玩）' }
+$url = 'http://127.0.0.1:8765/index.html?beta=1&t=' + [DateTimeOffset]::Now.ToUnixTimeSeconds()
 try { Start-Process msedge $url } catch { Start-Process $url }
-Write-Host '封測伺服器 127.0.0.1:8788、遊戲頁 http://127.0.0.1:8765/beta.html 已啟動（關閉兩個最小化的 python 視窗即可停止）'
+Write-Host '封測伺服器 127.0.0.1:8788、遊戲頁 http://127.0.0.1:8765/index.html?beta=1 已啟動（關閉兩個最小化的 python 視窗即可停止）'
