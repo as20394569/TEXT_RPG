@@ -504,7 +504,7 @@ function grp6(slots,F,age,a,j){slots=slots.filter(x=>x.k!=='G');const G=[];for(c
     const nmc=(typeof NM36SRC!=='undefined'&&NM36SRC[X.main?'MAIN'+a:X.id]||[]).length;
     const dg=fdanger6(X,lvs),dots=g.list.length>1?`<span class="fdots">${sts.map(t=>`<i class="${t.st==='alive'?'a':t.st==='fight'?(t.mine?'m':'f'):'d'}"></i>`).join('')}</span>`:'';
     const ord=(mine?0:free.length?1:joinable?2:3)*1000+(lvs.length?Math.min(...lvs):999);
-    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}</b>${typeof trait36==='function'&&MOBS[X.id]&&MOBS[X.id].w30?`<span class="sub">特性：${esc(trait36(X.id))}</span>`:''}${typeof lootTx36==='function'&&LOOT36[X.id]?`<span class="sub">掉落：${lootTx36(X.id)}</span>`:''}<span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
+    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}${typeof qTgt36==='function'&&qTgt36(X.id)?` <span class="tag ok">📜委託</span>`:''}</b>${typeof trait36==='function'&&MOBS[X.id]&&MOBS[X.id].w30?`<span class="sub">特性：${esc(trait36(X.id))}</span>`:''}${typeof lootTx36==='function'&&LOOT36[X.id]?`<span class="sub">掉落：${lootTx36(X.id)}</span>`:''}<span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
 /* 選怪介面：依等級差與種類標難度（顏色＋文字），只影響畫面 */
 function fdanger6(X,lvs){const me=(S&&S.lv)|0,lv=lvs.length?Math.max(...lvs):me+5,d=lv-me+(X.k==='E'?2:X.k==='S'?5:X.k==='B'?6:0);
   return d<=-3?[0,'輕鬆']:d<=1?[1,'適合']:d<=4?[2,'危險']:[3,'極危']}
@@ -780,3 +780,6 @@ const sigOf36=id=>{const m=MOB36.find(x=>x.id===id);if(!m||m.r!==0)return null;c
 for(const m of MOB36){const sg=sigOf36(m.id);if(sg&&SKM['v6'+sg[0]])SKM['sig36'+m.id]=Object.assign({},SKM['v6'+sg[0]],{n:sg[1]})}
 {const _sk=skills6;skills6=function(id){const o=_sk.apply(this,arguments);try{if(SKM['sig36'+id]&&rule246()){const out=o.slice();if(out.length>1)out[out.length-1]='sig36'+id;else out.push('sig36'+id);return out}}catch(e){}return o}}
 {const _t=trait36;trait36=function(id){const t=_t.apply(this,arguments),sg=sigOf36(id);return sg?t+`・招牌技「${sg[1]}」`:t}}
+
+/* 地圖列表標出「已接委託」的目標魔物（討伐指定魔物、或要交的素材的來源魔物） */
+function qTgt36(id){try{for(const q of Q36){const st=(S.q6||{})[q.id];if(!st||!st.acc||q6Prog(q)>=q.c)continue;if(q.t==='km'&&q.tgt===id)return 1;if(q.t==='it'&&MAT36BY[id]&&MAT36BY[id].id===q.tgt)return 1}}catch(e){}return 0}
