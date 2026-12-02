@@ -11,7 +11,7 @@ const {load}=require('./test_v245_server.cjs');
  B.hp-=100;ok(coopView6().d===100,'own damage reported');
  ACT.coopSync('300');ok(B.hp===mx-400&&B.coopPart===300&&coopView6().d===100,'partner damage applied, own damage unchanged');
  ACT.coopSync('200');ok(B.hp===mx-400,'stale sync ignored');
- S.rtSpd=3;ok(spdEff()===1&&rtSpdV()===1,'co-op runs at 1x even with 3x speed set');ACT.rtSpd();ok(S.rtSpd===3,'speed button does not change in co-op');
+ S.rtSpd=3;ok(spdEff()===2&&rtSpdV()===2,'co-op runs at 2x even with 3x speed set');S.rtSpd=1;ok(spdEff()===2,'co-op runs at 2x even with 1x speed set');S.rtSpd=3;ACT.rtSpd();ok(S.rtSpd===3,'speed button does not change in co-op');
  B=null;RUN=null;ok(spdEff()===3,'normal battles keep the speed setting');S.rtSpd=1;
  COOP6={room:5,area:1,max:0,n:'阿明',host:true};ACT.coopStart(1);const g0=S.gold,m0=B.max;B.hp-=Math.floor(m0*.05);ACT.coopSync(String(m0));spoil();ok(B.spoiled&&S.gold===g0,'own damage under 10%: no reward');
  B=null;RUN=null;ACT.coopStart(1);const m1=B.max;B.hp-=Math.ceil(m1*.2);ACT.coopSync(String(m1-Math.ceil(m1*.2)));const g1=S.gold;spoil();ok(S.gold>g1,'own damage 20%: normal boss reward');

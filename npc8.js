@@ -427,7 +427,7 @@ function coopCard6(){if(!rule246())return '';if(coopOk6(COOP6)&&!RUN&&!B&&typeof
     else if(rm.state==='ready')b=rm.host?`<span class="sub">${P} 已準備好。你開打後，對方就能進場。</span><div class="row"><button class="btn pri grow" data-a="coopStart" data-v="${rm.area}">開打【${A}】</button><button class="btn grow" data-a="coopLeave6" data-v="${rm.id}">解散</button></div>`:`<span class="sub">等待 ${P} 開打【${A}】……</span><button class="btn" data-a="coopLeave6" data-v="${rm.id}">離開</button>`;
     else if(rm.state==='fight')b=`<span class="sub">戰鬥中：首領剩 ${rm.hp!=null?rm.hp:'?'}／${rm.max||'?'}，你造成 ${rm.mine}</span>${!rm.host&&!rm.mine&&!Object.keys(rm.dead||{}).length?`<button class="btn pri" data-a="coopStart" data-v="${rm.area}">進場【${A}】</button>`:''}`}
   if(rm)COOPSEL6=rm.id;
-  return `<div class="panel"><h3>兩人共鬥首領</h3><div class="gsec">${b}<span class="sub">兩人同時在線，一起打首領（HP ×${COOPMUL6}）；各自結算掉落（自己造成的傷害要占 10% 以上）；共鬥中固定 1 倍速。兩人都要先打倒過這一區的首領。</span></div></div>`}
+  return `<div class="panel"><h3>兩人共鬥首領</h3><div class="gsec">${b}<span class="sub">兩人同時在線，一起打首領（HP ×${COOPMUL6}）；各自結算掉落（自己造成的傷害要占 10% 以上）；共鬥中固定 2 倍速。兩人都要先打倒過這一區的首領。</span></div></div>`}
 ACT.coopF6=function(v){const s=String(v||'');COOPF6=COOPF6||{};if(s[0]==='f')COOPF6.f=+s.slice(1);else if(s[0]==='a')COOPF6.a=+s.slice(1);render()};
 ACT.coopInv6=function(){if(!COOPF6||!COOPF6.f||!(COOPF6.a>=0))return;coopDo6('coop/create',{friend:COOPF6.f,area:COOPF6.a})};
 ACT.coopJoin6=function(v){coopDo6('coop/join',{id:+v})};ACT.coopLeave6=function(v){coopDo6('coop/leave',{id:+v})};
