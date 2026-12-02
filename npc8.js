@@ -686,3 +686,18 @@ try{FK.push('wb36')}catch(e){}
 /* 地圖上方提示目前的世界首領 */
 {const _mh=mapHtml6;mapHtml6=function(){const h=_mh.apply(this,arguments);try{const t=Date.now(),w=wbNow36(t),n=(WB36.find(x=>x[1]===w.r)||[])[0];const tx=w.open?`⚔ 世界首領「${n}」出現在 ${AREAS[w.r].n}（剩 ${mmss6(w.end-t)}）`:`下一隻世界首領：${(WB36.find(x=>x[1]===(w.r+1)%10)||[])[0]}（${AREAS[(w.r+1)%10].n}，${mmss6(w.next-t)} 後）`;
   return h.replace('<div class="chips mapc">',`<p class="sub wbline">${tx}</p><div class="chips mapc">`)}catch(e){return h}}}
+
+/* ============================== 3.0：寵物（60 種：各地區稀有魔物 5%、世界首領 20% 掉落寵物蛋）；帶一隻在身上給被動加成，打怪升級（最高 Lv.20） ============================== */
+const PETB36={beast:['ATK','物攻',1],flyer:['EVA','迴避',0],slime:['HP','HP',1],plant:['DEF','防禦',1],undead:['MAG','魔攻',1],construct:['DEF','防禦',1],humanoid:['GOLD','金幣獲取',0],
+  dragon:['ATK','物攻',1],elemental:['MAG','魔攻',1],insect:['CRIT','爆擊率',0],demon:['MAG','魔攻',1]};
+const PETS36=MOB36.filter(m=>m.k==='S').map(m=>({id:m.id,n:m.n.replace(/^(金冠|月影|血紋|星輝|翠玉|銀鬃|炎心|霜魂|雷角|黑曜|幻之)/,'')+'寶寶',race:m.race,src:m.id}));
+const pet36=id=>PETS36.find(p=>p.id===id),petLv36=x=>Math.min(20,1+Math.floor((x||0)/30)),petVal36=(p,lv)=>{const b=PETB36[p.race]||PETB36.beast;return b[2]?2+lv*.4:(b[0]==='GOLD'?3+lv*.5:1+lv*.2)};
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{if(!rule246()||!S||!S.pet36||!S.pets36||!S.pets36[S.pet36])return s;const p=pet36(S.pet36);if(!p)return s;const b=PETB36[p.race]||PETB36.beast,v=petVal36(p,petLv36(S.pets36[S.pet36].x)),o=Object.assign({},s);
+  if(b[2])o[b[0]]=Math.round((o[b[0]]||0)*(1+v/100));else o[b[0]]=Math.round(((o[b[0]]||0)+v)*10)/10;return o}catch(e){return s}}}
+{const _sp=spoil;spoil=function(){const id=B&&!B.spoiled&&rule246()?B.id:null;const r=_sp.apply(this,arguments);try{if(id){S.pets36=S.pets36||{};if(S.pet36&&S.pets36[S.pet36]){const o=S.pets36[S.pet36],l0=petLv36(o.x);o.x=(o.x||0)+1;if(petLv36(o.x)>l0)blog(`${pet36(S.pet36).n}升到 Lv.${petLv36(o.x)}！`)}
+  const m=MOB36.find(x=>x.id===id),wb=MOBS[id]&&MOBS[id].wb;let egg=null;if(m&&m.k==='S'&&Math.random()<.05)egg=id;else if(wb&&Math.random()<.2){const L=PETS36.filter(p=>MOB36.find(x=>x.id===p.id).r==='abcdefghij'.indexOf(id[4]));egg=L.length?L[Math.floor(Math.random()*L.length)].id:null}
+  if(egg&&!S.pets36[egg]){S.pets36[egg]={x:0};blog(`🥚 獲得寵物「${pet36(egg).n}」！`);toast(`獲得寵物「${pet36(egg).n}」`)}}}catch(e){}return r}}
+ACT.pet36=function(v){const id=String(v||'');if(id==='none'){S.pet36=null;save();render();return}if(!S.pets36||!S.pets36[id])return;S.pet36=id;toast(`帶上了 ${pet36(id).n}`);save();render()};
+{const _lp=lifePanel6;lifePanel6=function(){const h=_lp.apply(this,arguments);if(!rule246())return h;const own=PETS36.filter(p=>(S.pets36||{})[p.id]);
+  return h+`<div class="panel"><h3>寵物 ${own.length}／${PETS36.length}</h3><p class="sub">各地區的稀有魔物有 5% 機率掉寵物蛋，世界首領 20%。帶一隻在身上給加成，跟著你打怪升級（最高 Lv.20）。</p><div class="list">${own.map(p=>{const lv=petLv36(S.pets36[p.id].x),b=PETB36[p.race]||PETB36.beast,on=S.pet36===p.id;
+    return `<div class="item"><span class="grow"><b>${esc(p.n)}</b> Lv.${lv}<span class="sub">${b[1]} +${petVal36(p,lv).toFixed(1)}${b[2]||b[0]==='GOLD'||b[0]==='EVA'||b[0]==='CRIT'?'%':''}</span></span>${on?'<button class="btn sm" data-a="pet36" data-v="none">收回</button>':`<button class="btn sm pri" data-a="pet36" data-v="${p.id}">帶上</button>`}</div>`}).join('')||'<span class="sub">還沒有寵物。</span>'}</div></div>`}}
