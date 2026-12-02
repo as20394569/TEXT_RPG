@@ -6,6 +6,11 @@ $py = Join-Path $env:LOCALAPPDATA 'Python\bin\python.exe'      # 與正式伺服
 if (-not (Test-Path $py)) { $py = (Get-Command python -ErrorAction SilentlyContinue).Source }
 if (-not $py) { throw '找不到 Python' }
 $root = Split-Path -Parent $PSScriptRoot
+# 自動更新到最新的測試版（只在開發分支更新；main／authoritative1 不動，避免碰到正式版資料夾）
+try {
+  $br = (git -C $root rev-parse --abbrev-ref HEAD 2>$null)
+  if ($br -and $br -notin @('main', 'authoritative1')) { Write-Host "更新測試版（$br）……"; git -C $root pull --ff-only | Out-Host }
+} catch { Write-Host '自動更新失敗，沿用目前版本' }
 # 先停掉上一次的封測程序（只停占用 8765／8788 的 python，正式伺服器 8787 不動）
 foreach ($port in 8765, 8788) {
   Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
