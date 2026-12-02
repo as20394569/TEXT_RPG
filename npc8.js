@@ -503,7 +503,7 @@ function grp6(slots,F,age,a,j){const G=[];for(const X of slots){const k=X.k==='N
     const nmc=(typeof NM36SRC!=='undefined'&&NM36SRC[X.main?'MAIN'+a:X.id]||[]).length;
     const dg=fdanger6(X,lvs),dots=g.list.length>1?`<span class="fdots">${sts.map(t=>`<i class="${t.st==='alive'?'a':t.st==='fight'?(t.mine?'m':'f'):'d'}"></i>`).join('')}</span>`:'';
     const ord=(mine?0:free.length?1:joinable?2:3)*1000+(lvs.length?Math.min(...lvs):999);
-    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}</b><span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
+    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}</b>${typeof lootTx36==='function'&&LOOT36[X.id]?`<span class="sub">掉落：${lootTx36(X.id)}</span>`:''}<span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
 /* 選怪介面：依等級差與種類標難度（顏色＋文字），只影響畫面 */
 function fdanger6(X,lvs){const me=(S&&S.lv)|0,lv=lvs.length?Math.max(...lvs):me+5,d=lv-me+(X.k==='E'?2:X.k==='S'?5:X.k==='B'?6:0);
   return d<=-3?[0,'輕鬆']:d<=1?[1,'適合']:d<=4?[2,'危險']:[3,'極危']}
@@ -609,3 +609,11 @@ function mkNamed36(x,rk){/* 具名裝備：名稱、類型、等級、套裝固�
 
 /* 隱藏區域出現提示 */
 {const _sp=spoil;spoil=function(){const id=B&&B.id,was=id&&rule246()&&AREA36.some(x=>x.hidden&&x.need===id)&&!((S.dex||{}).m||{})[id];const r=_sp.apply(this,arguments);try{if(was){const H=AREA36.find(x=>x.hidden&&x.need===id);blog(`✦ 發現隱藏區域「${H.n}」！`);toast(`發現隱藏區域「${H.n}」`)}}catch(e){}return r}}
+
+/* ============================== 3.0：每種魔物自己的掉落表（一般裝備只掉 3～4 種部位，依種族與定位），不再全部部位都有機會 ============================== */
+const LOOTR36={beast:['B_LIGHT','F_LIGHT','DAGGER','RING','H_LIGHT'],flyer:['F_LIGHT','BOW','NECK','H_LIGHT'],slime:['RING','NECK','B_CLOTH','WAND'],plant:['STAFF','H_CLOTH','B_CLOTH','HOLY','F_CLOTH'],
+  undead:['SWORD','H_HEAVY','B_HEAVY','BOOK'],construct:['SHIELD','MACE','B_HEAVY','F_HEAVY'],humanoid:['SWORD','GREATSWORD','BOW','H_LIGHT','AXE'],dragon:['GREATSWORD','AXE','B_HEAVY','NECK'],
+  elemental:['STAFF','WAND','NECK','F_CLOTH'],insect:['F_HEAVY','DAGGER','SHIELD','H_HEAVY'],demon:['AXE','BOOK','RING','B_CLOTH']},LOOTT36={tank:'SHIELD',caster:'STAFF',swift:'BOW',brute:'GREATSWORD'};
+const LOOT36={};for(const m of MOB36){const L=(LOOTR36[m.race]||LOOTR36.beast).slice(),r=rng6('loot'+m.id),o=[];while(o.length<3&&L.length)o.push(L.splice(Math.floor(r()*L.length),1)[0]);const t=LOOTT36[m.ty];if(t&&!o.includes(t))o.push(t);LOOT36[m.id]=o}
+{const _pd=pickDrop6;pickDrop6=function(lv){try{if(rule246()&&B&&LOOT36[B.id]){const ok=new Set(dropPool6(lv==null?1:lv)),c=LOOT36[B.id].filter(k=>ok.has(k));if(c.length)return pick(c)}}catch(e){}return _pd.apply(this,arguments)}}
+const lootTx36=id=>(LOOT36[id]||[]).map(k=>V6.EQ[k]?(V6.EQ[k].type==='飾品'?V6.EQ[k].slot:V6.EQ[k].type+(['重甲','輕甲','布甲'].includes(V6.EQ[k].type)?V6.EQ[k].slot:'')):k).join('、');
