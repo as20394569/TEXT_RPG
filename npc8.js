@@ -538,3 +538,23 @@ function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P
 /* 每日任務「完成 2 次冒險」在地圖制下改成「野外遭遇 16 次」（每 8 次遭遇記一次） */
 try{const D=DAILY.find(d=>d.k==='run');if(D){const n0=D.n;Object.defineProperty(D,'n',{get:()=>rule246()?'野外遭遇 16 次':n0})}}catch(e){}
 (()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}.list .item.fdead{opacity:.45}.fmob{border-left:4px solid transparent}.fmob.fd0{border-left-color:#6a8f6a}.fmob.fd1{border-left-color:#5fae5f}.fmob.fd2{border-left-color:#d9913c}.fmob.fd3{border-left-color:#d0483c}.fdg{font-size:11px;font-weight:600;padding:0 5px;border-radius:4px;margin-left:2px}.fd0 .fdg{color:#9bb89b}.fd1 .fdg{color:#7ed07e}.fd2 .fdg{color:#f0a24a}.fd3 .fdg{color:#ff6b5e}.fdots{display:inline-flex;gap:2px;margin:0 4px;vertical-align:middle}.fdots i{width:7px;height:7px;border-radius:50%;display:inline-block;background:#5fae5f}.fdots i.f{background:#d9913c}.fdots i.m{background:#4aa3ff}.fdots i.d{background:#555}.fpls{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fpl{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--line,#444);border-radius:999px;font-size:12px}.fpl.me{border-color:var(--gold,#d9ae4c)}.fpl small{color:#e8794a}.fpl .btn.xs{padding:1px 6px;font-size:11px}.fmsgs{display:flex;flex-direction:column;gap:2px;margin:4px 0;max-height:150px;overflow:auto;font-size:12.5px}.fmsg.sys{color:#9fb7d6}';document.head.appendChild(st)})();
+
+/* ============================== 3.0：魔物專屬素材（V6.MAT3，600 種）、精煉、主線擊殺對應、圖鑑地區篩選 ============================== */
+const MAT36=(V6.MAT3||[]),MAT36BY=Object.fromEntries(MAT36.map(x=>[x.mob,x]));
+for(const x of MAT36)if(!ITEMS[x.id])ITEMS[x.id]={n:x.n,d:`${(MOBS[x.mob]||{}).n||''}的素材。可在生活職業的「素材精煉」換成通用素材，也能賣錢`,sell:x.sell,mat3:1};
+/* 打倒 3.0 魔物掉落專屬素材：普通 35%、精英 1 個、稀有 2 個、區域首領 3 個 */
+{const _sp=spoil;spoil=function(){let id=null,k=null;try{if(B&&!B.spoiled&&rule246()&&MAT36BY[B.id]){id=B.id;k=MAT36BY[id].k}}catch(e){}const r=_sp.apply(this,arguments);
+  try{if(id&&!(B&&B.spoiled&&B.fpart>0&&Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0))<B.max*.1)){const n=k==='N'?(Math.random()<.35?1:0):k==='E'?1:k==='S'?2:3;if(n){addItem(MAT36BY[id].id,n);blog(`取得 ${MAT36BY[id].n}${n>1?'×'+n:''}`);try{RUN&&RUN.loot&&RUN.loot.items.push(MAT36BY[id].n+(n>1?'×'+n:''))}catch(e){}}}}catch(e){}return r}}
+/* 精煉：5 個普通／精英素材（價值合計 5）→ 1 個該大地區的通用素材；稀有／首領素材價值高 */
+function refine36(id){const x=MAT36.find(m=>m.id===id);if(!x)return {ok:0,why:'不是魔物素材'};const have=S.items[id]||0,need=Math.max(1,Math.ceil(5/x.val));if(have<need)return {ok:0,why:`至少要 ${need} 個`};
+  const out=zmat6(x.r,x.cls);if(!out)return {ok:0,why:'無法精煉'};const times=Math.floor(have/need),got=Math.floor(times*need*x.val/5);addItem(id,-times*need);addItem(out,got);return {ok:1,out,got,used:times*need}}
+ACT.refine36=function(v){const r=refine36(String(v||''));if(!r.ok){toast(r.why);return}toast(`精煉完成：${itemN6(r.out)}×${r.got}（用掉 ${r.used} 個）`);save();render()};
+{const _lp=lifePanel6;lifePanel6=function(){const h=_lp.apply(this,arguments);if(!rule246())return h;const own=MAT36.filter(x=>(S.items[x.id]||0)>0);
+  const rows=own.map(x=>{const n=S.items[x.id],need=Math.max(1,Math.ceil(5/x.val));return `<div class="item"><span class="grow"><b>${esc(x.n)}</b><span class="sub">×${n}・${need} 個 → 1 個 ${esc(itemN6(zmat6(x.r,x.cls)))}</span></span><button class="btn sm" data-a="refine36" data-v="${x.id}" ${n<need?'disabled':''}>精煉</button></div>`}).join('');
+  return h+`<div class="panel"><h3>素材精煉</h3><p class="sub">每種魔物都有專屬素材。精煉成大地區的通用素材（礦石、草藥、魔晶、獸材），拿去強化、做寶石或藥水。</p><div class="list">${rows||'<span class="sub">還沒有魔物素材。打倒魔物會掉落。</span>'}</div></div>`}}
+/* 主線、支線、新手任務的「擊敗某魔物」：3.0 魔物用同造型的原魔物計算（例如迷霧森林的森狼算狼） */
+{const _tk=track;track=function(type,key,n){const r=_tk.apply(this,arguments);try{if(type==='kill'&&MOBS[key]&&MOBS[key].w30){const m=MOB36.find(x=>x.id===key);if(m&&m.art&&MOBS[m.art]&&m.art!==key)_tk.call(this,'kill',m.art,n)}}catch(e){}return r}}
+/* 圖鑑：3.0 只列地圖上的魔物（600 種＋主線首領），依大地區篩選 */
+{const _dm=dexMobs;dexMobs=function(){const all=_dm.apply(this,arguments);if(!rule246())return all;const main=new Set(AREAS.map(a=>a.boss));return all.filter(k=>MOBS[k].w30||main.has(k))}}
+{const _vd=vDex;vDex=function(){if(!rule246()||DEXAR8==='all')return _vd.apply(this,arguments);const i=+DEXAR8,A=AREAS[i],keep=A?{mobs:A.mobs,boss:A.boss}:null;
+  if(A){A.mobs=MOB36.filter(m=>m.r===i).map(m=>m.id)}try{return _vd.apply(this,arguments)}finally{if(A&&keep){A.mobs=keep.mobs}}}}

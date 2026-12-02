@@ -3136,7 +3136,7 @@ function addsAct(fx){const s=stats();for(const f of B.adds||[]){if(f.hp<=0||S.hp
 function addsDot(){for(const f of B.adds||[])for(const k of ['poison','burn'])if(f.hp>0&&f.st[k]>0){const d=Math.max(1,Math.round(f.max*(k==='poison'?.05:.04)));f.hp=Math.max(1,f.hp-d);f.st[k]--}}
 
 /* ============ 圖鑑 ============ */
-const dexMobs=()=>Object.keys(MOBS).filter(k=>k!=='shadow'&&k!=='dummy8');
+let dexMobs=()=>Object.keys(MOBS).filter(k=>k!=='shadow'&&k!=='dummy8');
 function dexInit(){if(!S.dex)S.dex={m:{},g:{}};if(!S.ach)S.ach={};if(!S.tower)S.tower={best:0};if(!S.st.craft)S.st.craft=0;if(!S.st.nmboss)S.st.nmboss=0;
   for(const g of S.gear||[])S.dex.g[g.id]=1}
 let DEXTAB='m';

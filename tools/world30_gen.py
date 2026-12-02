@@ -155,6 +155,21 @@ def gen():
     return areas, mobs
 
 
+PART = {'beast': ('牙', 3), 'flyer': ('羽', 3), 'slime': ('凝膠', 2), 'plant': ('孢子', 1), 'undead': ('骨片', 2), 'construct': ('齒輪', 0),
+        'humanoid': ('徽章', 3), 'dragon': ('鱗', 3), 'elemental': ('精華', 2), 'insect': ('甲殼', 3), 'demon': ('角', 2)}
+RKN = {'N': '', 'S': '稀有', 'E': '精英', 'B': '首領'}
+
+
+def gen_mats(mobs):
+    """每種魔物一種專屬素材（600 種）：打倒掉落；可精煉成大地區的通用素材（cls：0 礦石 1 草藥 2 魔晶 3 獸材），稀有／首領素材更值錢"""
+    out = []
+    for m in mobs:
+        suf, cls = PART.get(m['race'], ('碎片', 2))
+        val = {'N': 1, 'E': 3, 'S': 6, 'B': 8}[m['k']]
+        out.append(dict(id='P' + m['id'], mob=m['id'], n=m['n'] + suf, r=m['r'], a=m['a'], k=m['k'], cls=cls, lv=m['lv'], val=val, sell=max(2, int(m['lv'] * 2 * val))))
+    return out
+
+
 if __name__ == '__main__':
     areas, mobs = gen()
     names = [m['n'] for m in mobs]
@@ -162,6 +177,7 @@ if __name__ == '__main__':
     print('areas', len(areas), 'mobs', len(mobs), 'N', sum(m['k'] == 'N' for m in mobs), 'S', sum(m['k'] == 'S' for m in mobs),
           'E', sum(m['k'] == 'E' for m in mobs), 'B', sum(m['k'] == 'B' for m in mobs), 'dup', len(dup), sorted(dup)[:20])
     if '--write' in sys.argv:
-        V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs
+        V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs)
+        G.DESC['MAT3'] = '3.0 魔物素材（每種魔物 1 種；cls 精煉成的通用素材：0 礦石 1 草藥 2 魔晶 3 獸材；val 精煉價值）'
         G.DESC['AREA3'] = '3.0 區域（10 大地區 × 5）'; G.DESC['MOB3'] = '3.0 魔物（k：N 普通、S 稀有、E 精英、B 區域首領）'
         open(G.JS, 'w', encoding='utf8').write(G.js_text(V)); G.export(V); print('written')
