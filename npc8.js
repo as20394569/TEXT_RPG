@@ -452,7 +452,7 @@ function mapSlots6(i,j){const ms=MOB36.filter(m=>m.r===i&&m.a===j),N=ms.filter(m
     return j===4?{s:sl,k:'B',id:AREAS[i].boss,lv:null,main:1}:{s:sl,k:'B',id:(B1||{}).id,lv:(B1||{}).lv}})}
 function mapLocs6(i){return [0,1,2,3,4].map(j=>{const sl=mapSlots6(i,j),A3=area36(i,j);return {n:A3.n,lv:A3.lo+'–'+A3.hi,feat:A3.feat,j,slots:sl,mobs:sl.filter(x=>x.k!=='B').map(x=>x.id),boss:j===4?1:0}})}
 const mapOn6=()=>!!(RUN&&RUN.map);
-{const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'}}}catch(e){}return r}}
+{const _sr=startRun;startRun=function(){const pre=RUN;const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!(pre&&pre.dg)&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'}}}catch(e){}return r}}
 function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null);RUN.blind.push(null);if(RUN.nodes.length%8===0)try{track('run')}catch(e){}}
 {const _rn=runNext;runNext=function(){if(!mapOn6())return _rn.apply(this,arguments);
   if(RUN.mapq){const t=RUN.mapq;RUN.mapq=null;mapPush6(t);return _rn.apply(this,arguments)}
@@ -580,3 +580,13 @@ function repPanel36(){S.rep36=S.rep36||{};S.repc36=S.repc36||{};return `<div cla
   const btn=c<lv?`<button class="btn sm pri" data-a="rep36" data-v="${F.id}|${c+1}">領「${REPN36[c+1]}」獎勵</button>`:'';
   return `<div class="item"><span class="grow"><b>${esc(F.n)}</b> <span class="tag">${REPN36[lv]}</span><span class="sub">${esc(F.d)}　聲望 ${p}${nx?` / ${nx}`:'（最高）'}</span></span>${btn}</div>`}).join('')}</div></div>`}
 {const _vb=vBoard6;vBoard6=function(){if(!rule246())return _vb.apply(this,arguments);const all=V6.QUEST;V6.QUEST=Q36;try{return _vb.apply(this,arguments)+repPanel36()}finally{V6.QUEST=all}}}
+
+/* ============================== 3.0：20 個副本（每大地區 2 個），用 3.0 魔物與區域首領 ============================== */
+(function dg36(){if(!MOB36.length)return;const NM=[['狼嚎洞窟','風車地下室'],['菇母巢穴','精靈遺跡'],['坍塌坑道深處','熔爐核心'],['冰晶迷宮','冰封神殿'],['黑霧沼澤','氣候引擎塔'],['地下墓穴','灰冠密所'],['王都下水道','禁書迴廊'],['龍骨墓窟','火山心臟'],['墜落深淵','深淵之眼'],['誓約迴廊','碎晶聖殿']];
+  const pool=(r,as,ks)=>MOB36.filter(m=>m.r===r&&as.includes(m.a)&&ks.includes(m.k)).map(m=>m.id),bossOf=(r,a)=>(MOB36.find(m=>m.r===r&&m.a===a&&m.k==='B')||{}).id;
+  DG.length=0;for(let r=0;r<10&&r<AREAS.length;r++){const R=AREAS[r].n;
+    DG.push({id:'D3'+r+'a',n:NM[r][0],d:`${R}前半（${area36(r,0).n}～${area36(r,2).n}）的魔物盤據的地下迷宮。最深處是 ${(MOBS[bossOf(r,2)]||{}).n}。`,segs:[r],pools:[pool(r,[0,1,2],['N','E'])],bosses:[bossOf(r,2)]});
+    DG.push({id:'D3'+r+'b',n:NM[r][1],d:`${R}後半（${area36(r,3).n}～${area36(r,4).n}）的兩層副本。第一層首領 ${(MOBS[bossOf(r,3)]||{}).n}，最深處是 ${MOBS[AREAS[r].boss].n}。`,segs:[r,r],pools:[pool(r,[3],['N','E']),pool(r,[4],['N','E','S'])],bosses:[bossOf(r,3),AREAS[r].boss]})}
+  for(const k in DGX)delete DGX[k]})();
+{const _rn=runNext;runNext=function(){const D=RUN&&RUN.dg?DG[RUN.dg.d]:null;if(!D||!D.pools)return _rn.apply(this,arguments);const a=AREAS[RUN.area],k=Math.min(RUN.dg.k||0,D.pools.length-1),keep={m:a.mobs,b:a.boss};
+  a.mobs=D.pools[k];a.boss=D.bosses[k]||keep.b;try{return _rn.apply(this,arguments)}finally{a.mobs=keep.m;a.boss=keep.b}}}
