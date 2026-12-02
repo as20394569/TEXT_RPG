@@ -549,12 +549,14 @@ for(const x of MAT36)if(!ITEMS[x.id])ITEMS[x.id]={n:x.n,d:`${(MOBS[x.mob]||{}).n
 {const _sp=spoil;spoil=function(){let id=null,k=null;try{if(B&&!B.spoiled&&rule246()&&MAT36BY[B.id]){id=B.id;k=MAT36BY[id].k}}catch(e){}const r=_sp.apply(this,arguments);
   try{if(id&&!(B&&B.spoiled&&B.fpart>0&&Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0))<B.max*.1)){const n=k==='N'?(Math.random()<.35?1:0):k==='E'?1:k==='S'?2:3;if(n){addItem(MAT36BY[id].id,n);blog(`取得 ${MAT36BY[id].n}${n>1?'×'+n:''}`);try{RUN&&RUN.loot&&RUN.loot.items.push(MAT36BY[id].n+(n>1?'×'+n:''))}catch(e){}}}}catch(e){}return r}}
 /* 精煉：5 個普通／精英素材（價值合計 5）→ 1 個該大地區的通用素材；稀有／首領素材價值高 */
-function refine36(id){const x=MAT36.find(m=>m.id===id);if(!x)return {ok:0,why:'不是魔物素材'};const have=S.items[id]||0,need=Math.max(1,Math.ceil(5/x.val));if(have<need)return {ok:0,why:`至少要 ${need} 個`};
-  const out=zmat6(x.r,x.cls);if(!out)return {ok:0,why:'無法精煉'};const times=Math.floor(have/need),got=Math.floor(times*need*x.val/5);addItem(id,-times*need);addItem(out,got);return {ok:1,out,got,used:times*need}}
+function refine36(id){/* 同大地區、同類（礦石／草藥／魔晶／獸材）的魔物素材可以混在一起精煉：價值合計每 5 → 1 個通用素材 */const x=MAT36.find(m=>m.id===id);if(!x)return {ok:0,why:'不是魔物素材'};
+  const grp=MAT36.filter(m=>m.r===x.r&&m.cls===x.cls&&(S.items[m.id]||0)>0),tot=grp.reduce((a,m)=>a+(S.items[m.id]||0)*m.val,0),got=Math.floor(tot/5);if(got<1)return {ok:0,why:'同類素材價值合計要 5 以上'};
+  const out=zmat6(x.r,x.cls);if(!out)return {ok:0,why:'無法精煉'};let need=got*5,used=0;for(const m of grp.sort((a,b)=>a.val-b.val)){while(need>0&&(S.items[m.id]||0)>0){addItem(m.id,-1);need-=m.val;used++}}addItem(out,got);return {ok:1,out,got,used}}
 ACT.refine36=function(v){const r=refine36(String(v||''));if(!r.ok){toast(r.why);return}toast(`精煉完成：${itemN6(r.out)}×${r.got}（用掉 ${r.used} 個）`);save();render()};
 {const _lp=lifePanel6;lifePanel6=function(){const h=_lp.apply(this,arguments);if(!rule246())return h;const own=MAT36.filter(x=>(S.items[x.id]||0)>0);
-  const rows=own.map(x=>{const n=S.items[x.id],need=Math.max(1,Math.ceil(5/x.val));return `<div class="item"><span class="grow"><b>${esc(x.n)}</b><span class="sub">×${n}・${need} 個 → 1 個 ${esc(itemN6(zmat6(x.r,x.cls)))}</span></span><button class="btn sm" data-a="refine36" data-v="${x.id}" ${n<need?'disabled':''}>精煉</button></div>`}).join('');
-  return h+`<div class="panel"><h3>素材精煉</h3><p class="sub">每種魔物都有專屬素材。精煉成大地區的通用素材（礦石、草藥、魔晶、獸材），拿去強化、做寶石或藥水。</p><div class="list">${rows||'<span class="sub">還沒有魔物素材。打倒魔物會掉落。</span>'}</div></div>`}}
+  const G={};for(const x of own){const k=x.r+'|'+x.cls;(G[k]=G[k]||[]).push(x)}
+  const rows=Object.values(G).map(L=>{const x=L[0],tot=L.reduce((a,m)=>a+(S.items[m.id]||0)*m.val,0);return `<div class="item"><span class="grow"><b>${esc(itemN6(zmat6(x.r,x.cls)))}</b><span class="sub">${L.map(m=>esc(m.n)+'×'+S.items[m.id]).join('、')}・價值 ${tot}（每 5 換 1 個）</span></span><button class="btn sm" data-a="refine36" data-v="${x.id}" ${tot<5?'disabled':''}>精煉</button></div>`}).join('');
+  return h+`<div class="panel"><h3>素材精煉</h3><p class="sub">同地區、同類的魔物素材可以混在一起精煉（普通 1、精英 3、稀有 6、首領 8 點，每 5 點換 1 個通用素材）。</p><div class="list">${rows||'<span class="sub">還沒有魔物素材。打倒魔物會掉落。</span>'}</div></div>`}}
 /* 主線、支線、新手任務的「擊敗某魔物」：3.0 魔物用同造型的原魔物計算（例如迷霧森林的森狼算狼） */
 {const _tk=track;track=function(type,key,n){const r=_tk.apply(this,arguments);try{if(type==='kill'&&MOBS[key]&&MOBS[key].w30){const m=MOB36.find(x=>x.id===key);if(m&&m.art&&MOBS[m.art]&&m.art!==key)_tk.call(this,'kill',m.art,n)}}catch(e){}return r}}
 /* 圖鑑：3.0 只列地圖上的魔物（600 種＋主線首領），依大地區篩選 */
