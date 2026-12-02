@@ -68,7 +68,7 @@ def main():
             ok(s == 200 and ja['chunk']['view']['run'] and not ja['chunk']['view']['battle'], 'HTTP 24.6 run opens the map (no forced battle): ' + str(s) + ' ' + str(ja.get('error')))
             s, jb = req('play/start', dict(Bq, base=ver(bid), gv=cfg['gv'], act=['startRun', 0, 0])); ok(s == 200, 'HTTP second player on the same map')
             ra, ka, rb, kb = ja['run'], ja['k'], jb['run'], jb['k']
-            s, f0 = req('field/loc', dict(A, area=0, loc=0)); ok(s == 200 and len(f0['slots']) == 30 and all(x['st'] == 'alive' for x in f0['slots']), 'HTTP field/loc: 30 live monsters in area 1')
+            s, f0 = req('field/loc', dict(A, area=0, loc=0)); ok(s == 200 and len(f0['slots']) == 32 and all(x['st'] == 'alive' for x in f0['slots']), 'HTTP field/loc: 30 live monsters in area 1')
             time.sleep(1.1)
             s, a1 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[['mapFight6', '0|0|0', 0]], want=300)); ka = a1['k']
             ok(s == 200 and a1['chunk']['view']['battle'] and any(isinstance(e, list) and len(e) > 1 and e[1] == 'fieldOk' for e in a1['chunk']['log']), 'HTTP player A claims slot 0 (server-inserted fieldOk) and fights')

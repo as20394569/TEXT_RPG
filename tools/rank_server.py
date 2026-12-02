@@ -2583,7 +2583,7 @@ def coop_partner_dmg(aid, snap):
         other = r['guest'] if aid == r['host'] else r['host']
         return int(json.loads(r['dmg']).get(str(other), 0))
 # ---------- v24.6 MMO 野外：全服共用的魔物實體（伺服器只記狀態；怪物種類與等級由遊戲依格位決定） ----------
-FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' for j in range(6)}
+FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' + 'GG' for j in range(6)}   # GG＝礦脈、藥草叢（全服共用，採完 10 分鐘重生）
 FIELD_LAYOUT[6] = 'W'                                                # 地點 6＝世界首領（每 2 小時輪到一個大地區，出現 30 分鐘，全服一起打）
 WB_PERIOD, WB_OPEN, WB_PARTY = 7200000, 1800000, 20
 def wb_state(area, t):
@@ -2595,7 +2595,7 @@ def wb_state(area, t):
     while (w + k) % 10 != area:
         k += 1
     return False, 0, (w + k) * WB_PERIOD   # 地點 5＝隱藏區域   # 3.0：每大地區 5 個區域＝地點；與 npc8.js FIELDLAY6 相同（N 普通、E 精英、S 稀有、B 首領）
-FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 1800000, 'B': 900000, 'W': WB_PERIOD}   # 打倒後重生時間（毫秒）：稀有 30 分鐘
+FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 1800000, 'B': 900000, 'W': WB_PERIOD, 'G': 600000}   # 打倒後重生時間（毫秒）：稀有 30 分鐘
 FIELD_LOCK = 10 * 60 * 1000                                          # 鎖定上限：戰鬥卡住或斷線時最多 10 分鐘自動釋放
 def field_key(v):
     """'area|loc|slot' → (area, loc, slot)；格式或範圍不對回傳 None"""
@@ -3080,7 +3080,7 @@ def play_step(d):
         else:
             csnap = None
         fmiss = []                                                      # v24.6 野外搶怪：伺服器先鎖定，成功才把 fieldOk 插在玩家操作前；被搶走的操作丟掉並回報
-        if any(x[0] in ('mapFight6', 'mapDo6', 'mapJoin6') for x in acts):
+        if any(x[0] in ('mapFight6', 'mapDo6', 'mapJoin6', 'mapGather6') for x in acts):
             na = []
             for x in acts:
                 if x[0] == 'mapJoin6':
@@ -3088,7 +3088,7 @@ def play_step(d):
                     if not jn:
                         fmiss.append(str(x[1])[:20]); continue
                     na.append(['fieldOk', '%d|%d|%d|%d|%d' % (key + jn), 0, []]); na.append(x); continue
-                if x[0] == 'mapFight6' or (x[0] == 'mapDo6' and str(x[1]).startswith('boss|')):
+                if x[0] in ('mapFight6', 'mapGather6') or (x[0] == 'mapDo6' and str(x[1]).startswith('boss|')):
                     key = field_key(str(x[1]).split('boss|')[-1] if x[0] == 'mapDo6' else x[1])
                     cid = field_claim(aid, key) if key else None
                     if not cid:

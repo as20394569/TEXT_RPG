@@ -3,10 +3,10 @@
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  const now=Date.parse('2026-12-02T08:30:00Z');AUTH.newChar('map','swordsman','m','map246',now);STORY=null;RUN=null;B=null;S.lv=1;S.main.ch=1;S.cleared={0:1};S.party='none';AUTH.ruleVersion='24.6';
- ok(FIELDLAY6.join()===[0,1,2,3,4,5].map(j=>'N'.repeat(27)+(j>=4?'EE':'E')+'SB').concat('W').join(),'layout matches the server');
+ ok(FIELDLAY6.join()===[0,1,2,3,4,5].map(j=>'N'.repeat(27)+(j>=4?'EE':'E')+'SB'+'GG').concat('W').join(),'layout matches the server');
  ok(V6.AREA3.length===60&&V6.MOB3.length===730&&new Set(V6.MOB3.map(m=>m.n)).size===730&&V6.MOB3.every(m=>MOBS[m.id]&&MVAR[m.id]),'3.0: 60 areas (10 hidden), 730 unique monsters registered');
  startRun(0);ok(RUN&&RUN.map&&RUN.view.type==='map'&&RUN.nodes.length===0,'24.6: area run opens the map');
- const Z=ZN6[0],L=mapLocs6(0);ok(L.length===5&&L[0].slots.length===30&&L[4].slots.filter(x=>x.k==='E').length===2&&L[0].slots[28].k==='S'&&L[0].slots[29].k==='B'&&!L[0].slots[29].main&&L[4].slots[30].main,'5 areas with fixed slots (area boss, main boss in area 5)');
+ const Z=ZN6[0],L=mapLocs6(0);ok(L.length===5&&L[0].slots.length===32&&L[4].slots.filter(x=>x.k==='E').length===2&&L[0].slots[28].k==='S'&&L[0].slots[29].k==='B'&&!L[0].slots[29].main&&L[4].slots[30].main,'5 areas with fixed slots (area boss, main boss in area 5)');
  const ids0=L[0].slots.filter(x=>x.k==='N').map(x=>x.id),sp=[...new Set(ids0)];ok(sp.every(id=>ids0.filter(x=>x===id).length>=3),'same-species packs: each species has several instances ('+sp.map(id=>ids0.filter(x=>x===id).length).join('/')+')');
  ok(L[0].slots[0].lv===1&&L[4].slots[0].lv===9&&L[0].slots[28].lv===4,'levels: area 1 Lv1–2, area 5 Lv9–10, rare = area max+2');
  let h=vRun();RUN.map.loc=4;const h2=vRun();RUN.map.loc=0;ok(/data-a="mapFight6" data-v="0\\|0\\|0"/.test(h)&&/稀有/.test(h2)&&/精英/.test(h2),'map lists every monster instance with kind tags');
@@ -19,7 +19,7 @@ const {load}=require('./test_v245_server.cjs');
  B.hp=0;spoil();B=null;RUN.view={type:'res',title:'勝利',text:''};ok(fieldView6().won.includes(99)&&fieldView6().cur===null,'report: claim 99 won, nothing locked');
  runNext();ok(RUN.view.type==='map','continue returns to the map');
  ACT.mapLoc6(4);ACT.mapDo6('boss');ok(!B&&RUN.nodes.length===2,'boss without claim refused');
- ACT.mapDo6('gather');ok(RUN.nodes.length===2,'gather only at its locations');ACT.mapLoc6(0);ACT.mapDo6('gather');ok(RUN.nodes[2]==='gather','gather point');
+ ACT.mapDo6('gather');ok(RUN.nodes.length===2,'3.0: old one-click gather disabled');ACT.mapLoc6(0);ACT.mapGather6('0|0|30');ok(RUN.nodes.length===2,'gather node needs a server claim');ACT.fieldOk('0|0|30|321');Math.random=()=>0.9;ACT.mapGather6('0|0|30');ok(RUN.nodes[2]==='gather'&&RUN.fwon.includes(321),'shared gather node: claimed, used up (reported as won)');
  runNext();ACT.mapLoc6(0);ACT.mapJoin6('0|0|3');ok(!B,'join without server claim refused');
  ACT.fieldOk('0|0|3|500|9000');ACT.mapJoin6('0|0|3');ok(B&&B.max===9000&&B.hp===9000&&RUN.fcur===500,'join: same monster with the shared max HP');
  ACT.fieldSync('500|2000');ok(B.hp===7000&&B.fpart===2000,'fieldSync applies teammates damage');ACT.fieldSync('499|9999');ok(B.hp===7000,'sync for another claim ignored');
