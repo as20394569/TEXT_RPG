@@ -229,6 +229,14 @@ def gen_named(mobs):
     return out
 
 
+DISH = ['草原燉肉', '森林蘑菇湯', '礦工烤餅', '雪山熱奶茶', '要塞黑麥麵包', '驛站燉豆', '王都蜂蜜蛋糕', '龍谷辣烤肉', '裂谷暗麥酒', '古城祝福餐']
+
+
+def gen_dish(V):
+    """地區料理 10 種（道具 40 → 50）：同時回復 HP 與 MP；稀有魔物必掉、精英 10%"""
+    return [dict(id='IT%02d5' % (r + 1), n=DISH[r], lv=r * 10 + 1, fx='恢復HP與MP', v=30 + r, cd=20, price=(r * 10 + 1) * 30) for r in range(10)]
+
+
 if __name__ == '__main__':
     areas, mobs = gen()
     names = [m['n'] for m in mobs]
@@ -237,6 +245,7 @@ if __name__ == '__main__':
           'E', sum(m['k'] == 'E' for m in mobs), 'B', sum(m['k'] == 'B' for m in mobs), 'dup', len(dup), sorted(dup)[:20])
     if '--write' in sys.argv:
         V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs); V['QUEST3'] = gen_quests(areas, mobs, V['MAT3']); V['FACTION'] = FACTION; V['NAMED3'] = gen_named(mobs)
+        V['CONS'] = [c for c in V['CONS'] if c['fx'] != '恢復HP與MP'] + gen_dish(V)
         G.DESC['NAMED3'] = '3.0 具名裝備（src 來源魔物；MAIN<n> 為該大地區主線首領；r 2 稀有 3 史詩 4 傳說；set 套裝；my 神話效果）'
         G.DESC['QUEST3'] = '3.0 任務（每區域 4 條；t：km 擊敗指定魔物、it 交出素材）'; G.DESC['FACTION'] = '3.0 勢力（聲望）'
         G.DESC['MAT3'] = '3.0 魔物素材（每種魔物 1 種；cls 精煉成的通用素材：0 礦石 1 草藥 2 魔晶 3 獸材；val 精煉價值）'

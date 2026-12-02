@@ -28,7 +28,7 @@ const TLV=[1,11,21,31,41,51,61,71,81,91];
 const GEMS=V6.GEM.map(g=>g.id);
 const tierCap=()=>99;
 /* ---------- 物品：材料、消耗品、寶石 ---------- */
-const CONSD={'恢復最大HP':v=>`回復 ${v}% HP`,'恢復最大MP':v=>`回復 ${v}% MP`,'清除負面狀態數':v=>`清除 ${v} 個負面狀態`,'護盾占最大HP':v=>`獲得 ${v}% HP 的護盾`};
+const CONSD={'恢復HP與MP':v=>`回復 ${v}% HP 與 MP（地區料理）`,'恢復最大HP':v=>`回復 ${v}% HP`,'恢復最大MP':v=>`回復 ${v}% MP`,'清除負面狀態數':v=>`清除 ${v} 個負面狀態`,'護盾占最大HP':v=>`獲得 ${v}% HP 的護盾`};
 for(const m of V6.MAT)ITEMS[m.id]={n:m.n,d:{'採集':'採集取得的素材','怪物':'魔物身上取得的素材','分解':'分解裝備取得，強化用','首領':'區域首領掉落'}[m.src]||m.src,sell:m.sell,mat:1,v6:1,z:Math.floor((m.lv-1)/10)};
 for(const c of V6.CONS)ITEMS[c.id]={n:c.n,d:CONSD[c.fx](c.v),price:c.price,use:{v6:c.fx,v:c.v},cd:c.cd,lv:c.lv,v6:1};
 const GEMST={'力量':'STR','體力':'VIT','智力':'INT','敏捷':'DEX','幸運':'LUK','物攻':'atk','魔攻':'mag','防禦':'def','物防':'def','魔抗':'mres','HP':'hp'};
@@ -262,9 +262,10 @@ const dexGear=()=>EQK.flatMap(k=>[1,11,21,31,41,51,61,71,81,91].filter(l=>l+9>=e
 function useItem6(k,inB){const it=ITEMS[k];if(!it||!S.items[k])return false;const s=stats(),u=it.use||{};if(!u.v6)return false;
   const now=B&&B.rt?B.rt.t:Date.now()/1000;
   if(inB&&B){if(now<(B.icd||-1)){toast(`藥品冷卻中（${Math.ceil(B.icd-now)} 秒）`);return false}}
-  else if(u.v6!=='恢復最大HP'&&u.v6!=='恢復最大MP'){toast('只能在戰鬥中使用');return false}
+  else if(u.v6!=='恢復最大HP'&&u.v6!=='恢復最大MP'&&u.v6!=='恢復HP與MP'){toast('只能在戰鬥中使用');return false}
   let msg='';
-  if(u.v6==='恢復最大HP'){if(!inB&&S.hp>=s.HP){toast('已經是滿的');return false}const h=Math.round(s.HP*u.v/100),h0=S.hp;S.hp=Math.min(s.HP,S.hp+h);msg=`回復 ${S.hp-h0} HP`;if(B)B.fx={by:'me',glow:1,heal:S.hp-h0}}
+  if(u.v6==='恢復HP與MP'){if(!inB&&S.hp>=s.HP&&S.mp>=s.MP){toast('已經是滿的');return false}const h0=S.hp,m0=S.mp;S.hp=Math.min(s.HP,S.hp+Math.round(s.HP*u.v/100));S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*u.v/100));msg=`回復 ${S.hp-h0} HP、${S.mp-m0} MP`;if(B)B.fx={by:'me',glow:1,heal:S.hp-h0}}
+  else if(u.v6==='恢復最大HP'){if(!inB&&S.hp>=s.HP){toast('已經是滿的');return false}const h=Math.round(s.HP*u.v/100),h0=S.hp;S.hp=Math.min(s.HP,S.hp+h);msg=`回復 ${S.hp-h0} HP`;if(B)B.fx={by:'me',glow:1,heal:S.hp-h0}}
   else if(u.v6==='恢復最大MP'){if(!inB&&S.mp>=s.MP){toast('已經是滿的');return false}const m0=S.mp;S.mp=Math.min(s.MP,S.mp+Math.round(s.MP*u.v/100));msg=`回復 ${S.mp-m0} MP`;if(B)B.fx={by:'me',glow:1}}
   else if(u.v6==='清除負面狀態數'){let n=0;if(typeof stClean==='function')n=stClean('p',u.v);else if(B&&B.pst){for(const h of ['stun','poison','burn','bleed','weak'])if(n<u.v&&B.pst[h]>0){B.pst[h]=0;n++}}msg=n?`清除了 ${n} 個負面狀態`:'沒有負面狀態';if(B)B.fx={by:'me',glow:1}}
   else if(u.v6==='護盾占最大HP'){const cap=Math.round(s.HP*.3),add=Math.round(s.HP*u.v/100*(1+s.SHD/100));B.shield=Math.min(cap,(B.shield||0)+add);msg=`獲得 ${add} 護盾`;B.fx={by:'me',glow:1}}
