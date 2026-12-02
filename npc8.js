@@ -762,3 +762,16 @@ ACT.gathX36=function(){GATH36=null;render()};
 (()=>{try{const st=document.createElement('style');st.textContent='.gbar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.gbar i{display:block;height:100%;background:var(--gold,#d9ae4c);transition:width .12s linear}';document.head.appendChild(st)}catch(e){}})();
 /* 3.0 金錢控管：打怪（含背景掛機的擊倒）不掉金幣；金幣只從賣東西、委託、交易等來源取得 */
 {const _ic=idleCalc;idleCalc=function(){const c=_ic.apply(this,arguments);if(c&&rule246())c.gold=0;return c}}
+
+/* ============================== 3.0：具名裝備專屬特效（裝備中生效）：武器＝對來源種族增傷、防具／盾＝受到來源種族傷害減少、飾品＝對首領增傷 ============================== */
+const nmFx36=()=>{const o=[];try{for(const [sl,g] of eqList())if(g&&g.nm&&NAMED3BY[g.nm]&&NAMED3BY[g.nm].fx)o.push(NAMED3BY[g.nm].fx)}catch(e){}return o};
+{const _rd=raceDef36;raceDef36=function(f){let m=_rd.apply(this,arguments);try{const r=race36(f);for(const x of nmFx36()){if(x.t==='vs'&&x.race===r)m*=1+x.v/100;else if(x.t==='boss'&&f.kind==='boss')m*=1+x.v/100}}catch(e){}return m}}
+{const _fh=foeHit6;foeHit6=function(f){const h0=S.hp,r=_fh.apply(this,arguments);try{if(rule246()&&f&&S.hp<h0&&S.hp>0){const rc=race36(f);let red=0;for(const x of nmFx36())if(x.t==='res'&&x.race===rc)red+=x.v;if(red)S.hp=Math.min(stats().HP,S.hp+Math.round((h0-S.hp)*Math.min(40,red)/100))}}catch(e){}return r}}
+
+/* ============================== 3.0 微風草原深做：每種魔物的招牌技能（取代一個隨機技能） ============================== */
+const SIG36={'史萊姆':['M029','黏液噴射'],'角兔':['M013','衝角突刺'],'草狼':['M011','群狼撕咬'],'野豬':['M003','蠻橫衝撞'],'哥布林':['M020','哥布林亂棒'],'泥史萊姆':['M036','泥沼吞噬'],
+  '電光兔':['M025','靜電跳躍'],'盜賊':['M041','亂刀'],'草原鴉':['M040','連環啄擊'],'苔蟹':['M006','縮殼'],'田蟲':['M049','毒顎'],'狼騎兵':['M019','騎狼衝鋒']};
+const sigOf36=id=>{const m=MOB36.find(x=>x.id===id);if(!m||m.r!==0)return null;const keys=Object.keys(SIG36).sort((a,b)=>b.length-a.length),k=keys.find(c=>m.n.endsWith(c));return k?SIG36[k]:null};
+for(const m of MOB36){const sg=sigOf36(m.id);if(sg&&SKM['v6'+sg[0]])SKM['sig36'+m.id]=Object.assign({},SKM['v6'+sg[0]],{n:sg[1]})}
+{const _sk=skills6;skills6=function(id){const o=_sk.apply(this,arguments);try{if(SKM['sig36'+id]&&rule246()){const out=o.slice();if(out.length>1)out[out.length-1]='sig36'+id;else out.push('sig36'+id);return out}}catch(e){}return o}}
+{const _t=trait36;trait36=function(id){const t=_t.apply(this,arguments),sg=sigOf36(id);return sg?t+`・招牌技「${sg[1]}」`:t}}

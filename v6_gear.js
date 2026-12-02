@@ -139,7 +139,7 @@ function gearAll(g,inOff){const o=gearStat(g);if(inOff&&o.atk)o.atk=Math.round(o
 const gfix=g=>{if(g&&!g.k){const t=tplOf(g.id);if(t){g.k=t.k;g.lv=t.lv}/* 認不得的 ID：不轉換、不產生，顯示為「未知裝備」 */if(g.r==null||g.r>5)g.r=0;g.af=g.af||[];g.sock=g.sock||[];g.p=g.p||0}return g};
 const NAMED3BY=Object.fromEntries((V6.NAMED3||[]).map(x=>[x.id,x]));   /* 3.0 具名裝備 */
 const gearName=g=>{gfix(g);if(!V6.EQ[g.k])return '未知裝備';return `${g.nm&&NAMED3BY[g.nm]?'【'+NAMED3BY[g.nm].n+'】':tplName(g.k,g.lv)}${g.p?` +${g.p}`:''}`};
-const gearDesc=g=>!V6.EQ[g.k]?'':`Lv.${g.lv}　`+Object.entries(gearStat(g)).map(([k,v])=>fmt(k,v)).join('　')+((g.af||[]).length?`　詞條×${g.af.length}`:'')+(g.set?`　${SETX[g.set].n}`:'')+(g.my?`　【${MYX[g.my].n}】`:'')+((g.sock||[]).length?`　孔 ${(g.sock||[]).filter(Boolean).length}/${g.sock.length}`:'');
+const gearDesc=g=>!V6.EQ[g.k]?'':(g.nm&&NAMED3BY[g.nm]&&NAMED3BY[g.nm].fx?`★ ${NAMED3BY[g.nm].fx.txt}　`:'')+`Lv.${g.lv}　`+Object.entries(gearStat(g)).map(([k,v])=>fmt(k,v)).join('　')+((g.af||[]).length?`　詞條×${g.af.length}`:'')+(g.set?`　${SETX[g.set].n}`:'')+(g.my?`　【${MYX[g.my].n}】`:'')+((g.sock||[]).length?`　孔 ${(g.sock||[]).filter(Boolean).length}/${g.sock.length}`:'');
 /* 身上裝備是否合法（職業／防具類型／副手）。不合法的不計入屬性（客戶端與伺服器重播同一套程式） */
 function wornOk6(g,sl){try{return canUseType(g.k,sl)&&!(sl==='off'&&offBlocked())}catch(e){return true}}
 function eqList(){const L=[];for(const sl of SL6){const g=gearBy(S.eq&&S.eq[sl]);if(g&&wornOk6(g,sl))L.push([sl,g])}return L}

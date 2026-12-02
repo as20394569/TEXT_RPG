@@ -202,6 +202,22 @@ FACTION = [dict(id='knight', n='王都騎士團', d='守護王都與秩序的騎
 REGF = ['knight', 'grove', 'forge', 'knight', 'guild', 'ash', 'knight', 'grove', 'ash', None]   # 古城：五個勢力輪流
 
 
+STORY0 = {
+ (0, 0): ('村長莉雅', '稻草人旁邊的果凍東西越來越多，孩子都不敢去田裡了。'), (0, 1): ('藥師瑪莎', '史萊姆的黏液可以做藥膏底，幫我帶一些回來。'),
+ (0, 2): ('衛兵隊長', '有一隻特別大的傢伙在村外遊蕩，新兵打不過。'), (0, 3): ('村長莉雅', '稻草人自己動起來了……這不是正常的事。拜託你去看看。'),
+ (1, 0): ('牧羊人托比', '狼群每晚都來，羊已經少了七隻。'), (1, 1): ('皮匠哈克', '狼皮能做冬衣，冬天快到了。'),
+ (1, 2): ('牧羊人托比', '那隻帶頭的狼特別兇，牠一叫，整群都撲上來。'), (1, 3): ('衛兵隊長', '灰牙頭狼會叫同伴。先處理小狼，再打牠。'),
+ (2, 0): ('商人卡爾', '我的貨車在營地附近被搶了兩次。'), (2, 1): ('商人卡爾', '盜賊身上的徽章能證明是哪一夥人，帶回來給我。'),
+ (2, 2): ('衛兵隊長', '營地裡有個老練的打手，見人就砍。'), (2, 3): ('商人卡爾', '頭目偷了整箱貨。小心，他會偷你的東西然後跑掉。'),
+ (3, 0): ('磨坊主人', '風車停了以後，裡面住進了奇怪的東西。'), (3, 1): ('鐵匠巴爾德', '廢墟裡的零件還能用，撿一些回來。'),
+ (3, 2): ('磨坊主人', '晚上有很大的影子在風車附近走來走去。'), (3, 3): ('鐵匠巴爾德', '鏽蝕守衛快不行的時候會自爆，別站太近。'),
+ (4, 0): ('衛兵隊長', '王丘周圍的野獸被什麼東西驅趕出來了。'), (4, 1): ('藥師瑪莎', '丘頂的野獸身上有霧的味道，我需要樣本。'),
+ (4, 2): ('衛兵隊長', '王丘有兩隻精英擋路，要上去就得先打倒牠們。'), (4, 3): ('村長莉雅', '傳說丘上住著一隻會發光的野獸。看到的人都說運氣變好了。'),
+ (5, 0): ('鐵匠巴爾德', '風車地下室？我爺爺說那裡藏著老機關。'), (5, 1): ('鐵匠巴爾德', '地下室的齒輪是古代的東西，很值錢。'),
+ (5, 2): ('磨坊主人', '地下室深處有東西在動，比外面的大很多。'), (5, 3): ('鐵匠巴爾德', '地下室之主有機關護甲，先把甲打掉。'),
+}
+
+
 def gen_quests(areas, mobs, mats):
     """每區域 4 條（共 200）：討伐指定魔物、收集指定素材、精英／稀有、區域首領（一次性）；回報給該大地區勢力的聲望"""
     out = []
@@ -225,6 +241,11 @@ def gen_quests(areas, mobs, mats):
         else:
             x = Sx[0]
             out.append(dict(id=qid(3), z=z, r=r, a=a, n=f"{A['n']}：傳說中的{x['n']}", t='km', tgt=x['id'], c=1, cond=f"擊敗 稀有 {x['n']}", rw=f"EXP基準×25、金幣×40、魔晶4、聲望{fid}+50", rep='一次性', f=fid))
+    for q in out:                                                     # 微風草原（第一個深做的大地區）：委託人與故事
+        st = STORY0.get((q['a'], int(q['id'][-1]))) if q['r'] == 0 else None
+        if st:
+            q['npc'], q['story'] = st
+            q['cond'] = f"{st[0]}：「{st[1]}」——{q['cond']}"
     return out
 
 
@@ -249,7 +270,15 @@ def gen_named(mobs):
             if any(x['n'] == nm for x in out):
                 continue
             rr = 4 if m['k'] in ('B', 'M') and n % 3 == 0 else 3 if m['k'] in ('S', 'B', 'M') else 2 + (n % 2)
-            out.append(dict(id='N3%d%02d' % (r, n), n=nm, k=k, lv=min(100, m['lv'] + (1 if m['k'] in ('B', 'M') else 0)), r=rr,
+            race = next((x['race'] for x in mobs if x['id'] == m['id']), None) or REG[r][1]
+            rn = {'beast': '野獸', 'flyer': '飛禽', 'slime': '軟泥', 'plant': '植物', 'undead': '亡靈', 'construct': '構造體', 'humanoid': '人形', 'dragon': '龍', 'elemental': '元素', 'insect': '蟲', 'demon': '惡魔'}.get(race, '野獸')
+            if k in ('NECK', 'RING'):
+                fx = dict(t='boss', v=6 + rr * 2, txt=f'對首領傷害 +{6 + rr * 2}%')
+            elif k in SETSLOT or k == 'SHIELD':
+                fx = dict(t='res', race=race, v=6 + rr * 2, txt=f'受到{rn}的傷害 -{6 + rr * 2}%')
+            else:
+                fx = dict(t='vs', race=race, v=8 + rr * 3, txt=f'對{rn}傷害 +{8 + rr * 3}%')
+            out.append(dict(fx=fx, id='N3%d%02d' % (r, n), n=nm, k=k, lv=min(100, m['lv'] + (1 if m['k'] in ('B', 'M') else 0)), r=rr,
                             set='SET%02d' % (r * 2 + 1 + n % 2) if k in SETSLOT else '', my=1 if rr == 4 and k not in SETSLOT and k != 'SHIELD' else 0, src=m['id']))
             n += 1
     return out
