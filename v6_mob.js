@@ -343,7 +343,7 @@ function foeHit6(f,k,s,o){o=o||{};const mag=k?(k.either?f.mag>=f.atk&&f.role6===
   const acc=clamp6((f.hit6||100)-(has6(f,'BLIND')?15:0),0,100)/100,eva=clamp6((s.EVA||0)+(typeof buffSum==='function'?buffSum('eva'):0),0,95)/100;
   if(!o.sure){if(Math.random()>acc)return{d:0,miss:1};if(Math.random()<eva)return{d:0,miss:1,ev:1}}
   const hpP=S.hp/Math.max(1,s.HP);
-  let am=(f.atkM6||1)*(1+fbSum('atk'))*/* v23.0：狂暴／恐懼／虛弱已由 foeWrap6（foeOutMul6）套用，這裡不再重複乘 */(mag&&has6(f,'HEX')?.85:1)*(f.st&&f.st.weak>0?.75:1)*grudgeM();
+  let am=(f.atkM6||1)*(1+fbSum('atk'))*/* v23.0：狂暴／恐懼／虛弱已由 foeWrap6（foeOutMul6）套用，這裡不再重複乘 */(mag&&has6(f,'HEX')?.85:1)*(f.st&&f.st.weak>0?.75:1)*grudgeM()*(rule246()&&f.trait==='enrage'&&(f===B?(B.turn||0):(f.ac||0))>=8?1.8:1);
   const ps=f.pass6||[];if(ps.includes('P21')&&f.hp/f.max<.3)am*=1.1;if(f.role6==='BERSERK'&&f.hp/f.max<.3)am*=1.1;if(ps.includes('P26')&&!f.fhit6)am*=1.15;if(ps.includes('P27')&&hpP<.3)am*=1.1;if(ps.includes('P28')&&pDebuff6())am*=1.05;
   if(ps.includes('P35')&&(f.acts6||0)%3===2)am*=1.1;
   if(typeof stVal==='function'){try{am*=1-clamp6(+stVal(f,'dmgDown')||0,0,30)/100}catch(e){}}
@@ -376,7 +376,7 @@ function applyHit6(f,r,fx,k,nm,o){o=o||{};const s=stats();let d=r.d;
   if(f.nextInf6){inflict6(f.nextInf6,f,{});f.nextInf6=null}
   const P={P11:'POISON',P12:'BURN',P13:'FROST',P14:'BLEED',P15:'SHOCK'};for(const p of ps)if(P[p]&&(f.mcd[p]||0)<=(f.ac||0)&&Math.random()<.15){f.mcd[p]=(f.ac||0)+4;inflict6(P[p],f,{})}
   if(f.role6==='VENOM'&&Math.random()<.2)inflict6('POISON',f,{dur:2});
-  if((f.aff||[]).includes('venom')&&B.pst)B.pst.poison=Math.max(B.pst.poison||0,2);
+  if((f.aff||[]).includes('venom')){if(rule246())inflict6('POISON',f,{dur:2});else if(B.pst)B.pst.poison=Math.max(B.pst.poison||0,2)}
   if(k&&k.atbHit&&B.rt){B.rt.pg=Math.max(0,B.rt.pg-k.atbHit);blog(`你的行動條被打退了`)}}
 /* v21.5：一次敵方攻擊的範圍，用來讓同一次攻擊的格擋／迴避事件只觸發一次 */
 function foeAttack6(f,id,fx,o){const tok=B?(B.atkN=(B.atkN||0)+1):0,sv=B?B.inAtk:null;if(B)B.inAtk=tok;try{return foeAttack6x(f,id,fx,o)}finally{if(B)B.inAtk=sv}}
@@ -431,7 +431,7 @@ function tick6(s){const usedTick=typeof stTick==='function';
   
   tickFoe7(B);
   /* 保留的魔物機制（大副本霧紋等） */
-  if((B.trait==='cleanse'||B.trait==='grove')&&B.hp>0&&(B.st.burn>0||B.st.poison>0||B.st.bleed>0)){B.st.burn=0;B.st.poison=0;B.st.bleed=0;const h=Math.round(B.max*.04);B.hp=Math.min(B.max,B.hp+h);blog(`${B.name} 的【${TRX(B.trait).n}】清除了持續傷害，回復 ${h} HP`)}
+  if((B.trait==='cleanse'||B.trait==='grove')&&B.hp>0){const DOT6=['BURN','POISON','BLEED','CORRODE'],v6d=rule246()&&DOT6.some(x=>has6(B,x));if(v6d||B.st.burn>0||B.st.poison>0||B.st.bleed>0){B.st.burn=0;B.st.poison=0;B.st.bleed=0;if(v6d)for(const x of DOT6)try{stClear(B,x)}catch(e){}const h=Math.round(B.max*.04);B.hp=Math.min(B.max,B.hp+h);blog(`${B.name} 的【${TRX(B.trait).n}】清除了持續傷害，回復 ${h} HP`)}}
   if((B.trait==='summon'||B.trait==='grove')&&B.hp>0&&B.turn%3===0&&(B.adds||[]).filter(x=>x.hp>0).length<2&&RUN){try{const a=mkFoe(pick(AREAS[RUN.area].mobs.slice(0,2)),'');a.hp=a.max=Math.round(a.max*.6);B.adds=(B.adds||[]).filter(x=>x.hp>0);B.adds.push(a);blog(`${B.name} 叫來了 ${a.name}！`)}catch(e){}}
   if(B.trait==='undying'&&B.hp>0&&!(B.st.burn>0||B.st.poison>0||has6(B,'BURN')||has6(B,'POISON'))){const h=Math.round(B.max*.05);B.hp=Math.min(B.max,B.hp+h);blog(`${B.name} 的【不死】再生 ${h} HP`)}
   if(B.spk){blog(`【尖刺】你被反彈了 ${B.spk} 傷害`);B.spk=0}

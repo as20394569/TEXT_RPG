@@ -15,6 +15,15 @@ function foeDmgMod6(d,c){const f=c.f||B,o=c.o||{},s=stats();if(!f)return d;
     if(c.cr&&c.stat==='MAG')gearCrit6(1);
     d*=gearDmgMul6({my1:o.skill&&B.my1?1:0,hpPct:S.hp/s.HP,foeHpPct:f.hp/f.max,mag:c.stat==='MAG',
       foe:{burn:has('BURN'),slow:has('SLOW')||has('FROST'),poison:has('POISON'),debuff:typeof V6!=='undefined'&&V6.STAT.some(x=>x.bad&&has(x.id))}})}catch(e){}
+  /* v24.6：怪物特性與惡夢詞綴照說明生效（舊版只顯示文字、沒有效果）；以牠自己的行動次數為窗口 */
+  if(typeof rule246==='function'&&rule246()&&d>0){const tr=f.trait,ac=f===B?(B.ac||B.turn||0):(f.ac||0),has=id=>typeof has6==='function'&&has6(f,id);
+    if(tr==='iron'&&!(has('STUN')||(f.st&&f.st.stun>0)))d*=.65;
+    if(tr==='ward'&&c.stat==='MAG'&&!((f.wardBrk6||0)>ac))d*=.6;
+    if(tr==='ward'&&c.cr&&!((f.wardBrk6||0)>ac)){f.wardBrk6=ac+2;try{B.log.push(`${f.name} 的【魔障】被爆擊打破了`)}catch(e){}}
+    if(tr==='plate'){if(f.plAc6!==ac){f.plAc6=ac;f.plN6=0}d*=1-Math.min(.6,.15*(f.plN6||0));f.plN6=(f.plN6||0)+1}
+    if(tr==='veil'&&!(has('BURN')||has('POISON')||has('BLEED')||has('CORRODE'))){if(f.vlAc6!==ac){f.vlAc6=ac;f.vlU6=0}if(!f.vlU6){f.vlU6=1;d*=.5;try{B.log.push(`${f.name} 的【霧隱】擋掉一半傷害`)}catch(e){}}}
+    const rf=(tr==='spike'?d*.2:0)+(tr==='rebound'&&d>f.max*.12?(d-f.max*.12)*.3:0)+((f.aff||[]).includes('reflect')?d*.15:0);
+    if(rf>=1&&S.hp>1){const r=Math.min(S.hp-1,Math.round(rf));S.hp-=r;try{B.log.push(`${f.name} 的【${tr==='spike'?'尖刺':tr==='rebound'?'反震':'反射'}】震回 ${r} 傷害`)}catch(e){}}}
   /* 反刺：直接傷害的一部分彈回 */
   const th6=(f.thorn6||0)+(typeof stVal==='function'?stVal(f,'thorn'):0);if(th6&&d>1){const r=Math.max(1,Math.round(d*th6/100));S.hp=Math.max(1,S.hp-r);try{B.log.push(`${f.name} 的尖刺反彈 ${r} 傷害`)}catch(e){}}
   return d}

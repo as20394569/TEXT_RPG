@@ -1137,8 +1137,8 @@ Object.assign(SKM,{s_cut:{n:'影斬',pow:1.7,pierce:.3,fx:'claw',c:'#9a7aff',d:'
   s_mirror:{n:'鏡像分身',self:{atk:.3,def:.3,t:3},fx:'aura',c:'#9a7aff',d:'攻擊、物防 +30%，持續 9 秒'}});
 const SHADOW={swordsman:['brute',['s_cut','m_dread','s_mirror']],mage:['caster',['s_bolt','m_engulf','s_mirror']],ranger:['swift',['s_arrow','s_cut','s_mirror']],dual:['swift',['s_cut','s_cut','s_mirror']],cleric:['tank',['s_light','m_sap','s_mirror']]};
 const TRIAL={lv:30,gold:3000,items:{MAT031:5,MAT033:3}};/* v22：舊素材（魔像礦石、永凍冰晶）已無來源，改用岩石峽谷（Lv21～30）礦石（採集）與魔晶（魔物） */
-const AFF={rage:{n:'狂暴',d:'攻擊 +40%'},shell:{n:'堅殼',d:'物防 +80%'},regen:{n:'再生',d:'每 3 秒回復 6% HP'},leech:{n:'吸血',d:'攻擊吸取 30% 傷害'},
-  reflect:{n:'反射',d:'反彈 15% 受到的傷害'},swift:{n:'迅捷',d:'迴避 +15%、爆擊 +15%'},venom:{n:'劇毒',d:'攻擊附帶中毒'}};
+const AFF={rage:{n:'狂暴',d:'攻擊 +40%'},shell:{n:'堅殼',d:'物防 +80%'},regen:{n:'再生',d:'前 20 次行動，每次回復 6% HP'},leech:{n:'吸血',d:'攻擊吸取 30% 傷害'},
+  reflect:{n:'反射',d:'反彈 15% 受到的傷害（不會讓你倒下）'},swift:{n:'迅捷',d:'迴避 +15、爆擊率 +15 百分點'},venom:{n:'劇毒',d:'攻擊命中附帶中毒 2 次行動'}};
 const HST={poison:'中毒',burn:'灼燒',bleed:'流血',weak:'虛弱',stun:'暈眩'};
 function mobBuild(m,lv,mult,kindHP){const w=MTY[m.ty].w,pts=20+lv*5,a={};for(const k in w)a[k]=Math.max(1,Math.round(pts*w[k]*mult));
   const sw=m.ty==='swift',lg=1+Math.max(0,lv-14)*.007;return{a,HP:Math.round((18+a.VIT*5+lv*18)*(m.hpM||1)*kindHP*lg),ATK:Math.round(((sw?a.DEX:a.STR)*2+lv)*lg),MAG:Math.round((a.INT*2.2+lv)*lg),
@@ -3275,7 +3275,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
-{v:'24.6',d:'2026-12-01',t:'暈眩修正、隊友分經驗、名詞統一',b:'①修正：主要敵人被暈眩後（例如遊俠的技能），暈眩結束時間沒有被計算，敵人會一直停住、不再行動。現在暈眩回合用完後就會恢復行動，蓄力中被暈眩也一樣。②隊友分經驗：露娜、蓋爾同行時，會依本場造成的傷害比例分走擊殺經驗（最多一半），戰鬥紀錄會顯示分走多少；金幣與掉落不變。打怪更快、每隻經驗較少，整體練等速度與獨自戰鬥接近。更新前已開始的探索照原規則結算。③名詞統一：能力一律稱物攻、魔攻、物防、魔抗、速度、迴避；「閃避」改稱迴避、「遲緩」改稱減速、「弱化」狀態改稱虛弱、「受治療」改稱受到治療；技能冷卻以「次行動」顯示。只改文字，效果不變。'},
+{v:'24.6',d:'2026-12-01',t:'暈眩修正、隊友分經驗、怪物特性生效、名詞統一',b:'①修正：主要敵人被暈眩後（例如遊俠的技能），暈眩結束時間沒有被計算，敵人會一直停住、不再行動。現在暈眩回合用完後就會恢復行動，蓄力中被暈眩也一樣。②隊友分經驗：露娜、蓋爾同行時，會依本場造成的傷害比例分走擊殺經驗（最多一半），戰鬥紀錄會顯示分走多少；金幣與掉落不變。打怪更快、每隻經驗較少，整體練等速度與獨自戰鬥接近。更新前已開始的探索照原規則結算。③名詞統一：能力一律稱物攻、魔攻、物防、魔抗、速度、迴避；「閃避」改稱迴避、「遲緩」改稱減速、「弱化」狀態改稱虛弱、「受治療」改稱受到治療；技能冷卻以「次行動」顯示。只改文字，效果不變。④怪物特性照說明生效：鋼皮、魔障、狂怒、尖刺、疊甲、霧隱、反震，以及惡夢詞綴反射、劇毒，以前只顯示文字、沒有效果；淨化、古林現在也會清掉灼燒、中毒、流血、腐蝕。反彈類傷害不會讓你倒下。營地「磨刃」的傷害加成現在會算進傷害。特性說明中的「秒」改成「行動次數」，與實際計算一致。'},
 {v:'24.5',d:'2026-11-30',t:'素材經濟與每日名額修正',b:'採集單次收益提高，探索路線權重不變。首領裝備改需印記30、同區礦石8與獸材4，金幣與品質機率維持。取消一般商店不限量強化石，每日特殊商品仍3個。怪物懸賞每角色每區每類每日最多3次，依伺服器台灣時間判定；名額不跨日週累積。流浪商人依探索區域販售藥品，清理舊操作及停用星象，保留玩家資產。'},
 {v:'24.4',d:'2026-11-30',t:'製藥、首領裝備與商店改版',b:'①蜜可新增「製藥」：用草藥等素材製作各區藥品，可一次做 1、5、10 次。②巴爾德新增「首領裝備」：用首領印記 10、礦石 8、獸材 4 與金幣製作，成品至少稀有品質。③蜜可的素材、藥品、裝備改為所有已解鎖區域都能選，未解鎖區域不能購買；每日特殊寶石改為固定 100 G。④修正：多條支線與人物故事要求拿不到的素材或找不到的魔物、本週訂單要求未解鎖區域素材、撤退後料理卡住、終局印記可能被 0 G 賣掉、每日占卜抽到沒有效果的星象。⑤移除已停用的舊合成工坊；成就「巧手」改為製作裝備 10 次。'},
 {v:'24.3',d:'2026-11-30',t:'裝備製作可以選等級',b:'①鐵匠「製作」新增裝備等級選擇：可以做該類裝備最低等級到自己目前等級之間的任何等級，需要的礦石、獸材和金幣會跟著選擇的等級改變，等級超前但還沒到下一區時，可以用手上的素材做低等裝備；介面會顯示需要、持有、缺少的數量和素材來源。②製作寶石可以選擇已解鎖區域的素材（魔晶×3、礦石×2 不變），並顯示各區持有數量。③每週製作訂單不會再要求尚未解鎖區域的素材和裝備（下週的訂單起生效）。'},
@@ -3526,17 +3526,17 @@ function mkFoe(id,kind){const m=MOBS[id],bs=!!m.boss,el=kind==='elite',nm=!!(RUN
 /* 依玩家實力調整魔物：只在玩家太強、會一擊秒殺時才加強，前期不受影響 */
 function hitEst(def){const s=stats(),P=Math.max(s.ATK,s.MAG),best=Math.max(1,...battleSkills().map(k=>{const d=SK[k].dmg;return d?d.p*(d.h||1):0})),cr=1+Math.min(1,s.CRIT/100)*Math.max(0,s.CD/100-1);return clsDm()*P*best*100/(100+def)*cr}
 function rareFoe(){const r=Math.random();
-  if(r<.04){B.treasure=1;B.name='黃金'+B.m.n;B.hp=B.max=Math.round(B.max*1.5);B.def=Math.round(B.def*1.5);B.gmul=(B.gmul||1)*6;B.xmul=(B.xmul||1)*2;B.hoard=1;B.log.push('✨ 閃閃發亮的寶藏魔物！牠 15 秒後就會逃走，快打倒牠！')}
+  if(r<.04){B.treasure=1;B.name='黃金'+B.m.n;B.hp=B.max=Math.round(B.max*1.5);B.def=Math.round(B.def*1.5);B.gmul=(B.gmul||1)*6;B.xmul=(B.xmul||1)*2;B.hoard=1;B.log.push('✨ 閃閃發亮的寶藏魔物！牠行動 6 次後就會逃走，快打倒牠！')}
   else if(r<.07){B.wander=1;B.kind='elite';B.name='【徘徊強敵】'+B.m.n;B.hp=B.max=Math.round(B.max*2.6);B.atk=Math.round(B.atk*1.45);B.mag=Math.round(B.mag*1.45);B.gmul=(B.gmul||1)*2.5;B.xmul=(B.xmul||1)*2.5;B.hoard=1;B.log.push('⚠ 一股危險的氣息逼近……這不是普通的魔物！');setTimeout(()=>{try{talk('boss',1)}catch(e){}},1400)}}
 function scaleFoe(){if(!B||B.id==='shadow')return;{const ar=RUN?RUN.area:0,bs=B.kind==='boss',el=B.kind==='elite';B.tough=Math.round(ar*4+(el?8:0)+(bs?15:0)+(RUN&&RUN.nm?10:0));B.cdr=Math.min(.6,.05+ar*.06+(el?.1:0)+(bs?.15:0)+(RUN&&RUN.nm?.1:0))}const mul=B.kind==='boss'?7:B.kind==='elite'?3.5:2.2,fl=hitEst(B.def)*mul,m=fl/B.max;
   if(m>1.25&&S.lv>=8){const k=Math.min(6,m);B.hp=B.max=Math.round(B.max*k);const a=B.kind==='boss'?Math.min(1.9,1+(k-1)*.4):Math.min(1.5,1+(k-1)*.3);B.atk=Math.round(B.atk*a);B.mag=Math.round(B.mag*a);B.xmul=(B.xmul||1)*Math.min(1.6,1+(k-1)*.25);B.gmul=(B.gmul||1)*Math.min(1.6,1+(k-1)*.25);B.str=1;B.tough+=10;B.cdr=Math.min(.7,B.cdr+.1);B.log.push('⚡ 牠感受到你的力量，變得更加凶猛！（強敵化：經驗與金幣增加）')}
   (B.adds||[]).forEach(f=>{const fl2=hitEst(f.def)*1.6;if(S.lv>=8&&fl2>f.max*1.25){const k=Math.min(5,fl2/f.max);f.hp=f.max=Math.round(f.max*k);f.atk=Math.round(f.atk*Math.min(1.4,1+(k-1)*.25))}})}
 
 /* ===== 首領特性：惡夢與高塔的首領每週輪換一種特性，要換流派來攻略 ===== */
-const BTRAIT={iron:{n:'鋼皮',d:'沒有暈眩時受到的傷害 -35%',tip:'震擊流、控場'},undying:{n:'不死',d:'每 3 秒回復 5% HP；灼燒或中毒時無法再生',tip:'烈焰流、毒'},ward:{n:'魔障',d:'魔法傷害 -40%；被爆擊後魔障破除 6 秒',tip:'物理、疾風流、高爆擊'},enrage:{n:'狂怒',d:'開戰 24 秒後攻擊 +80%',tip:'速攻、連擊流'},spike:{n:'尖刺',d:'每次受到攻擊反彈 20% 傷害',tip:'吸血流、先機護盾、守護'}};
+const BTRAIT={iron:{n:'鋼皮',d:'沒有暈眩時受到的傷害 -35%',tip:'震擊流、控場'},undying:{n:'不死',d:'每次行動回復 5% HP；灼燒或中毒時無法再生',tip:'烈焰流、毒'},ward:{n:'魔障',d:'魔法傷害 -40%；被爆擊後魔障破除，牠行動 2 次後恢復',tip:'物理、疾風流、高爆擊'},enrage:{n:'狂怒',d:'行動 8 次後攻擊 +80%',tip:'速攻、連擊流'},spike:{n:'尖刺',d:'每次受到攻擊，反彈 20% 傷害（不會讓你倒下）',tip:'吸血流、先機護盾、守護'}};
 const weekNo=()=>Math.floor((Date.now()/864e5+3)/7);
 /* 霧紋：冒險中段強敵的特性，出發時就公布，考驗不同打法 */
-const ETRAIT={cleanse:{n:'淨化',d:'每 3 秒清掉異常並回血',tip:'直接傷害、爆發'},summon:{n:'召喚',d:'會叫幫手',tip:'範圍技能、速戰速決'},grove:{n:'古林',d:'淨化、回血，還會叫幫手',tip:'爆發、範圍、先清小怪'},plate:{n:'疊甲',d:'3 秒內每被打中一次，之後受到的傷害 -15%（最多 -60%），之後重置',tip:'單發重擊、灼燒與中毒'},veil:{n:'霧隱',d:'每 3 秒第一次受到的攻擊傷害減半；身上有灼燒、中毒或流血時霧隱失效',tip:'多段攻擊、持續傷害'},grudge:{n:'記仇',d:'HP 每少 25%，攻擊 +12%（最多 +36%）',tip:'爆發收尾、虛弱、留防禦到最後'},swell:{n:'漲潮',d:'每過 3 秒，攻擊 +12%（最多 +72%）',tip:'速戰速決、開場爆發、奇襲'},rebound:{n:'反震',d:'一擊打太重會震回你身上',tip:'多段攻擊、連擊、持續傷害'}};
+const ETRAIT={cleanse:{n:'淨化',d:'每次行動前清掉身上的持續傷害並回復 4% HP',tip:'直接傷害、爆發'},summon:{n:'召喚',d:'會叫幫手',tip:'範圍技能、速戰速決'},grove:{n:'古林',d:'淨化持續傷害、回血，還會叫幫手',tip:'爆發、範圍、先清小怪'},plate:{n:'疊甲',d:'在牠兩次行動之間，每被打中一次，之後受到的傷害 -15%（最多 -60%）；牠行動後重置',tip:'單發重擊、灼燒與中毒'},veil:{n:'霧隱',d:'牠每次行動後，第一次受到的攻擊傷害減半；身上有灼燒、中毒、流血或腐蝕時失效',tip:'多段攻擊、持續傷害'},grudge:{n:'記仇',d:'HP 每少 25%，攻擊 +12%（最多 +36%）',tip:'爆發收尾、虛弱、留防禦到最後'},swell:{n:'漲潮',d:'每行動一次，攻擊 +12%（最多 +72%）',tip:'速戰速決、開場爆發、奇襲'},rebound:{n:'反震',d:'單次傷害超過牠最大 HP 12% 時，超出部分的 30% 震回你身上（不會讓你倒下）',tip:'多段攻擊、連擊、持續傷害'}};
 const TRT=k=>BTRAIT[k]||ETRAIT[k];
 const trIc=(k,z)=>('icon_trait_'+k) in ATL?`<i class="bi at" style="width:${z||18}px;height:${z||18}px;margin-right:3px;vertical-align:middle;background-position:${(ATL['icon_trait_'+k]%ATC)/(ATC-1)*100}% ${Math.floor(ATL['icon_trait_'+k]/ATC)/(ATR-1)*100}%"></i>`:'⚠ ';
 const grudgeM=()=>B&&B.trait==='grudge'?1+.12*Math.min(3,Math.floor((1-B.hp/B.max)/.25+1e-9)):B&&B.trait==='swell'?1+.12*Math.min(6,Math.max(0,B.turn-1)):1;
