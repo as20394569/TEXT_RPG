@@ -620,4 +620,25 @@ const lootTx36=id=>(LOOT36[id]||[]).map(k=>V6.EQ[k]?(V6.EQ[k].type==='飾品'?V6
 /* 3.0：每種魔物至少 1 個被動特性（原本普通怪有一半沒有），列表顯示定位與特性 */
 {const _ps=passives6;passives6=function(id,role,rk){const o=_ps.apply(this,arguments);try{if(MOBS[id]&&MOBS[id].w30&&!o.length){const ban={FAST:['P04'],TANK:['P01'],WARD:['P20'],REGEN:['P17'],DRAIN:['P18'],COUNTER:['P19'],BERSERK:['P21']}[role]||[];
   const pool=V6.MPASS.filter(p=>p.min==='普通'&&!ban.includes(p.id));if(pool.length)o.push(pool[hash6('sig'+id)%pool.length].id)}}catch(e){}return o}}
-const trait36=id=>{try{const role=role6Of(id),k=(MOB36.find(m=>m.id===id)||{}).k||'N',rk=k==='B'||k==='S'?'B':k==='E'?'E':'N',ps=passives6(id,role,rk).map(p=>PASS6[p]&&PASS6[p].n).filter(Boolean);return [(ROLE6[role]||{}).n,...ps].filter(Boolean).join('・')}catch(e){return ''}};
+var trait36=id=>{try{const role=role6Of(id),k=(MOB36.find(m=>m.id===id)||{}).k||'N',rk=k==='B'||k==='S'?'B':k==='E'?'E':'N',ps=passives6(id,role,rk).map(p=>PASS6[p]&&PASS6[p].n).filter(Boolean);return [(ROLE6[role]||{}).n,...ps].filter(Boolean).join('・')}catch(e){return ''}};
+
+/* ============================== 3.0：種族系統擴充（11 個種族各自有戰鬥規則；原本 race6 只有記錄、沒有作用） ============================== */
+const RACE36={beast:{n:'野獸',d:'HP 低於 30% 時攻擊 +15%'},flyer:{n:'飛禽',d:'迴避 +10%；怕刺擊（刺傷害 +20%）'},slime:{n:'軟泥',d:'物理傷害 -20%、魔法傷害 +15%'},
+  plant:{n:'植物',d:'每次行動回復 2% HP（灼燒時不回）；怕火（炎傷害 +25%）'},undead:{n:'亡靈',d:'不會中毒、流血；怕神聖（聖傷害 +20%）'},construct:{n:'構造體',d:'不會中毒、流血；物理傷害 -10%；怕雷（雷傷害 +20%）'},
+  humanoid:{n:'人形',d:'HP 低於 40% 時喝藥回復 15%（一場一次）'},dragon:{n:'龍',d:'受到的傷害 -10%；第一次攻擊 +30%'},elemental:{n:'元素',d:'魔法傷害 -15%、物理傷害 +10%'},
+  insect:{n:'蟲',d:'甲殼：物理傷害 -15%；怕火（炎傷害 +15%）'},demon:{n:'惡魔',d:'攻擊吸血 5%；怕神聖（聖傷害 +15%）'}};
+const race36=f=>{try{return raceOf(f.id)}catch(e){return ''}};
+function raceDef36(f,mg,tag){const r=race36(f);let m=1;
+  if(r==='slime')m*=mg?1.15:.8;else if(r==='construct'){if(!mg)m*=.9;if(tag==='THUNDER')m*=1.2}else if(r==='elemental')m*=mg?.85:1.1;else if(r==='dragon')m*=.9;
+  else if(r==='plant'&&tag==='FIRE')m*=1.25;else if(r==='undead'&&tag==='HOLY')m*=1.2;else if(r==='demon'&&tag==='HOLY')m*=1.15;else if(r==='flyer'&&tag==='PIERCE')m*=1.2;else if(r==='insect'){if(!mg)m*=.85;if(tag==='FIRE')m*=1.15}
+  return m}
+function raceAtk36(f){const r=race36(f);if(r==='beast'&&f.hp/f.max<.3)return 1.15;if(r==='dragon'&&!f.r36hit){f.r36hit=1;return 1.3}return 1}
+function raceTick36(f){const r=race36(f);
+  if(r==='plant'&&!(f.st&&f.st.burn>0)&&!has6(f,'BURN'))f.hp=Math.min(f.max,f.hp+Math.max(1,Math.round(f.max*.02)));
+  if(r==='undead'||r==='construct'){try{if(f.st){f.st.poison=0;f.st.bleed=0}const bx=stBox(f);delete bx.POISON;delete bx.BLEED}catch(e){}}
+  if(r==='humanoid'&&!f.r36pot&&f.hp/f.max<.4){f.r36pot=1;f.hp=Math.min(f.max,f.hp+Math.round(f.max*.15));if(B)blog(`${f.name}喝下藥水，回復了 HP`)}
+  if(r==='demon'&&f.r36dr){f.hp=Math.min(f.max,f.hp+f.r36dr);f.r36dr=0}}
+{const _mk=mkFoe6;mkFoe6=function(){const f=_mk.apply(this,arguments);try{if(rule246()&&f&&race36(f)==='flyer')f.eva=(f.eva||0)+10}catch(e){}return f}}
+{const _fh=foeHit6;foeHit6=function(f){const h0=S.hp,r=_fh.apply(this,arguments);try{if(rule246()&&f&&race36(f)==='demon'&&S.hp<h0)f.r36dr=(f.r36dr||0)+Math.round((h0-S.hp)*.05)}catch(e){}return r}}
+{const _t=trait36;trait36=function(id){const t=_t.apply(this,arguments),R=RACE36[(MOB36.find(m=>m.id===id)||{}).race];return R?`${R.n}（${R.d}）・${t}`:t}}
+try{FK.push('r36hit','r36pot','r36dr')}catch(e){}

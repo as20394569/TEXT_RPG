@@ -343,7 +343,7 @@ function foeHit6(f,k,s,o){o=o||{};const mag=k?(k.either?f.mag>=f.atk&&f.role6===
   const acc=clamp6((f.hit6||100)-(has6(f,'BLIND')?15:0),0,100)/100,eva=clamp6((s.EVA||0)+(typeof buffSum==='function'?buffSum('eva'):0),0,95)/100;
   if(!o.sure){if(Math.random()>acc)return{d:0,miss:1};if(Math.random()<eva)return{d:0,miss:1,ev:1}}
   const hpP=S.hp/Math.max(1,s.HP);
-  let am=(f.atkM6||1)*(1+fbSum('atk'))*/* v23.0：狂暴／恐懼／虛弱已由 foeWrap6（foeOutMul6）套用，這裡不再重複乘 */(mag&&has6(f,'HEX')?.85:1)*(f.st&&f.st.weak>0?.75:1)*grudgeM()*(rule246()&&f.trait==='enrage'&&(f===B?(B.turn||0):(f.ac||0))>=8?1.8:1);
+  let am=(typeof raceAtk36==='function'&&rule246()?raceAtk36(f):1)*(f.atkM6||1)*(1+fbSum('atk'))*/* v23.0：狂暴／恐懼／虛弱已由 foeWrap6（foeOutMul6）套用，這裡不再重複乘 */(mag&&has6(f,'HEX')?.85:1)*(f.st&&f.st.weak>0?.75:1)*grudgeM()*(rule246()&&f.trait==='enrage'&&(f===B?(B.turn||0):(f.ac||0))>=8?1.8:1);
   const ps=f.pass6||[];if(ps.includes('P21')&&f.hp/f.max<.3)am*=1.1;if(f.role6==='BERSERK'&&f.hp/f.max<.3)am*=1.1;if(ps.includes('P26')&&!f.fhit6)am*=1.15;if(ps.includes('P27')&&hpP<.3)am*=1.1;if(ps.includes('P28')&&pDebuff6())am*=1.05;
   if(ps.includes('P35')&&(f.acts6||0)%3===2)am*=1.1;
   if(typeof stVal==='function'){try{am*=1-clamp6(+stVal(f,'dmgDown')||0,0,30)/100}catch(e){}}
@@ -447,6 +447,7 @@ function tick6(s){const usedTick=typeof stTick==='function';
   if(B.elHit==='w')dexWeak6()}
 /* 每隻怪自己的被動結算（主目標、副目標共用；在牠自己行動前） */
 function tickFoe7(f){if(!f)return;const ps=f.pass6||[];
+  if(f.hp>0&&typeof raceTick36==='function'&&rule246())raceTick36(f);
   if(f.hp>0){
     if((ps.includes('P17')||f.role6==='REGEN')&&!(has6(f,'BURN')||f.st.burn>0)){const h=Math.max(1,Math.round(f.max*(ps.includes('P17')?.005:0)+f.max*(f.role6==='REGEN'?.01:0)));f.hp=Math.min(f.max,f.hp+h)}
     if(ps.includes('P22')&&!f.p22&&f.hp/f.max<.25){f.p22=1;f.fshield=(f.fshield||0)+Math.round(f.max*.08);blog(`${f.name}【護命】張開護盾`)}

@@ -281,7 +281,8 @@ function hitFoe(stat,pow,o){o=o||{};if(!B)return {d:0,cr:false};const s=rtS6(),f
   {const td=o.tag&&s.TYPED?+s.TYPED[o.tag]||0:0;if(td>0)m*=1+Math.min(20,td)/100}
   let vin=stVal(f,'dmgIn')+(mg?stVal(f,'magIn'):0)+(o.tag==='FIRE'?stVal(f,'fireIn'):0);m*=1+Math.min(25,vin)/100;m*=1+stVal(f,'markIn')/100;
   if(B.opening)m*=1.5;
-  if(typeof honeM==='function'&&rule246())m*=honeM();/* v24.6：營地磨刃本來只顯示、沒算進傷害 */
+  if(typeof honeM==='function'&&rule246())m*=honeM();
+  if(typeof raceDef36==='function'&&rule246())m*=raceDef36(f,mg,o.tag);/* 3.0 種族：受到的傷害（不改亂數次數） *//* v24.6：營地磨刃本來只顯示、沒算進傷害 */
   const crc=cl6((s.CRIT||0)+(o.cr||0),0,100),cr=!!o.crit||Math.random()*100<crc;
   const pen=Math.min(30,(mg?(s.MPEN||0):(s.PEN||0))+(o.pen||0));let df=(mg?(f.mres??f.def):f.def)||0;df*=Math.max(.7,1+stCap(f,mg?'mres':'def')/100);df*=1-pen/100;
   let d=atk*m*100/(100+df)*(.9+Math.random()*.2);if(cr)d*=((s.CD||150)+(o.cd||0))/100;
