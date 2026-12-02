@@ -2583,8 +2583,8 @@ def coop_partner_dmg(aid, snap):
         other = r['guest'] if aid == r['host'] else r['host']
         return int(json.loads(r['dmg']).get(str(other), 0))
 # ---------- v24.6 MMO 野外：全服共用的魔物實體（伺服器只記狀態；怪物種類與等級由遊戲依格位決定） ----------
-FIELD_LAYOUT = {0: 'N' * 10, 1: 'N' * 10, 2: 'N' * 8 + 'EES', 3: 'B'}      # 與 npc8.js FIELDLAY6 相同：每個地點的格位與種類（N 普通、E 精英、S 強敵、B 首領）
-FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 900000, 'B': 900000}   # 打倒後重生時間（毫秒）
+FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j == 4 else 'E') + 'SB' for j in range(5)}   # 3.0：每大地區 5 個區域＝地點；與 npc8.js FIELDLAY6 相同（N 普通、E 精英、S 稀有、B 首領）
+FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 1800000, 'B': 900000}   # 打倒後重生時間（毫秒）：稀有 30 分鐘
 FIELD_LOCK = 10 * 60 * 1000                                          # 鎖定上限：戰鬥卡住或斷線時最多 10 分鐘自動釋放
 def field_key(v):
     """'area|loc|slot' → (area, loc, slot)；格式或範圍不對回傳 None"""
