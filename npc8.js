@@ -716,3 +716,11 @@ ACT.ch36=function(){if(B||RUN||STORY)return;const c=ch36Now();try{if(dgNeed7(c.d
   if(x){const g=mkNamed36(x,'B');if(g.r<3)g.r=3;bagAdd(g);DROPS.push(g);got.push(gearName(g))}give6(zmat6(r,2),10,got);toast(`每週挑戰完成！${got.join('、')}`);try{sys(`${S.name} 完成了本週挑戰「${D.n}」`)}catch(e){}}}}catch(e){}return _fi.apply(this,arguments)}}
 function ch36Panel(){const c=ch36Now(),D=DG[c.d];if(!D)return '';const done=S.ch36w===c.w;return `<div class="panel"><h3>每週挑戰：${c.rule[1]}</h3><div class="gsec"><b>${esc(D.n)}</b><span class="sub">規則：${c.rule[2]}。本週第一次通關：保底史詩以上具名裝備＋魔晶×10。</span>${done?'<span class="tag ok">本週已完成</span>':`<button class="btn pri" data-a="ch36">挑戰</button>`}</div></div>`}
 {const _vb=vBoard6;vBoard6=function(){const h=_vb.apply(this,arguments);return rule246()?h+ch36Panel():h}}
+
+/* ============================== 3.0：終局養成「碎晶共鳴」：滿等後的經驗換成終局印記，印記投資永久屬性（每點 +0.5%，每項最多 50 點） ============================== */
+const PAR36=[['HP','生命'],['ATK','物攻'],['MAG','魔攻'],['DEF','防禦'],['MRES','魔抗']];
+const parCost36=n=>1+Math.floor(n/10);
+ACT.par36=function(v){const k=String(v||'');if(!PAR36.some(x=>x[0]===k))return;S.par36=S.par36||{};const n=S.par36[k]||0;if(n>=50)return;const c=parCost36(n);if((S.items.mark6||0)<c){toast(`要 ${c} 個終局印記`);return}addItem('mark6',-c);S.par36[k]=n+1;toast(`碎晶共鳴：${PAR36.find(x=>x[0]===k)[1]} +0.5%`);save();render()};
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{if(!rule246()||!S||!S.par36)return s;const o=Object.assign({},s);for(const [k] of PAR36){const n=S.par36[k]||0;if(n)o[k]=Math.round((o[k]||0)*(1+n*.005))}return o}catch(e){return s}}}
+function parPanel36(){if(S.lv<LVMAX&&!S.par36)return '';S.par36=S.par36||{};return `<div class="panel"><h3>碎晶共鳴（終局養成）</h3><p class="sub">滿等後的經驗會變成終局印記（目前 ${S.items.mark6||0} 個）。投資永久屬性：每點 +0.5%，每項最多 50 點，越後面越貴。</p><div class="list">${PAR36.map(([k,n])=>{const c=S.par36[k]||0;return `<div class="item"><span class="grow"><b>${n}</b><span class="sub">${c}/50・+${(c*.5).toFixed(1)}%</span></span>${c<50?`<button class="btn sm" data-a="par36" data-v="${k}" ${(S.items.mark6||0)<parCost36(c)?'disabled':''}>投資（${parCost36(c)} 印記）</button>`:'<span class="tag ok">已滿</span>'}</div>`}).join('')}</div></div>`}
+{const _vb=vBoard6;vBoard6=function(){const h=_vb.apply(this,arguments);return rule246()?h+parPanel36():h}}
