@@ -736,3 +736,12 @@ ACT.mapGather6=function(v){if(!mapReady6()||!rule246())return;const [a,l,sl]=Str
   const btns=P.map(X=>{const st=F&&F[X.s]||{st:'alive'},nm=X.g===0?'⛏ 礦脈':'❀ 藥草叢';return st.st==='alive'?`<button class="btn" data-a="mapGather6" data-v="${a}|${j}|${X.s}">${nm}</button>`:`<button class="btn" disabled>${nm}（${st.st==='dead'?mmss6(Math.max(0,st.left-age))+' 後恢復':'有人在採'}）</button>`}).join('');
   h=h.replace(/<button class="btn" data-a="mapDo6" data-v="gather"[^>]*>[^<]*<\/button>/,btns)}catch(e){}return h}}
 {const _md=ACT.mapDo6;ACT.mapDo6=function(v){if(rule246()&&String(v)==='gather')return;return _md.apply(this,arguments)}}   /* 舊的一鍵採集在 3.0 停用 */
+
+/* ============================== 3.0 W5：自動狩獵（地圖上開啟後，自動找這個地點空閒的普通／精英魔物開打，打完自動回地圖；HP 低於 35% 或離開畫面就停） ============================== */
+var AHUNT36=false;
+ACT.ahunt36=function(){AHUNT36=!AHUNT36;toast(AHUNT36?'自動狩獵：開啟':'自動狩獵：關閉');render()};
+setInterval(()=>{try{if(!AHUNT36||(typeof AUTH!=='undefined'&&AUTH.worker)||document.hidden||TAB!=='adv'||!RUN||!RUN.map||STORY)return;const s=stats();if(S.hp<s.HP*.35){AHUNT36=false;toast('HP 偏低，自動狩獵已停止');render();return}
+  if(B)return;if(RUN.view&&RUN.view.type==='res'){ACT.runNext&&ACT.runNext();return}if(!mapReady6())return;
+  const a=RUN.area,l=RUN.map.loc,F=(FIELDST6[a+'|'+l]||{}).slots;if(!F)return;const P=mapSlots6(a,l).filter(X=>(X.k==='N'||X.k==='E')&&X.id&&(F[X.s]||{}).st==='alive'&&X.lv<=S.lv+3).sort((x,y)=>x.lv-y.lv);
+  if(P.length)ACT.mapFight6(`${a}|${l}|${P[0].s}`)}catch(e){}},1600);
+{const _mh=mapHtml6;mapHtml6=function(){const h=_mh.apply(this,arguments);try{if(!rule246())return h;return h.replace('<button class="btn big" data-a="mapHome6">回城</button>',`<div class="row"><button class="btn big ${AHUNT36?'pri':''}" data-a="ahunt36">${AHUNT36?'■ 停止自動狩獵':'▶ 自動狩獵'}</button><button class="btn big" data-a="mapHome6">回城</button></div>`)}catch(e){return h}}}

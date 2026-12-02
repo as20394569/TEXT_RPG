@@ -47,7 +47,7 @@ const AUTH_LEGACY={setTitle(v){S.title=v||null;save();render();drawModal()},
 /* 由伺服器擲骰的城鎮操作（強化、精煉、重鑄、製作、分解等）：客戶端不先算，送出後由伺服器用秘密種子決定結果 */
 const AUTH_SROLL=new Set(['enh','refine','reforge','gemMake','craft6','bcraft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8','advance','advFix']);   /* v24.1 advance／advFix 會生成入門裝備並立即穿上（影響 HP 等屬性），一律由伺服器擲骰結算 */
 /* 不需要對應按鈕的操作（程式內呼叫、提示框、劇情點擊） */
-const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd','helpSel6','coopF6','coopInv6','coopJoin6','coopLeave6','fsay6','fadd6']);
+const AUTH_FREE=new Set(['ahunt36','tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd','helpSel6','coopF6','coopInv6','coopJoin6','coopLeave6','fsay6','fadd6']);
 function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
 /* 掉落待結算時不能動的裝備操作 */
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT|advance|advFix)$/;
