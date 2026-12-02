@@ -18,7 +18,7 @@ GET|POST /api/acct/cos   {owned, sel}            帳號外觀（GET 用標頭 X-
 POST /api/acct/cos/sel {cid|null}                切換外觀（必須已持有）；發放只能用伺服器工具 tools/db_admin.py cos-grant，沒有發放 API
 POST /api/acct/titles (GET 亦可)                 帳號永久稱號收藏 {owned:[tid], show}
 POST /api/acct/title/show {tid|null}              顯示稱號（必須已擁有）；排行榜 /api/top 與聊天訊息帶 ttl
-POST /api/market/search|mine|sell|cancel|buy|pending|claim|log   v24 冒險者交易所（託管＋待領取；search／sell／buy 受 flags.market 控制）
+POST /api/market/search|mine|sell|cancel|buy|pending|claim|log|hist   v24（v24.6：hist 價格歷史、每日上架上限） 冒險者交易所（託管＋待領取；search／sell／buy 受 flags.market 控制）
 所有會改資料的線上 API 支援 rid（冪等鍵）：同一帳號重送同一 rid 只執行一次並回傳原結果。
 """
 import json, os, re, sys, threading, time, sqlite3, hashlib, hmac, base64
@@ -762,7 +762,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == '/api/config':
                 return self.reply(200, {'ok': True, 'ver': VER, 'time': now_ms(), 'day': tw_day(), 'flags': flags(), 'gv': SIM.ver, 'sim': SIM.ok,
                                         'fee': {'guild': GFEE, 'market': MK_TAX, 'list': MK_MAX, 'days': MK_HOURS // 24},
-                                        'market': {'lv': MK_LV, 'max': MK_MAX, 'hours': MK_HOURS, 'listFee': MK_FEE, 'tax': MK_TAX, 'minTotal': MK_MIN_TOTAL, 'maxQty': MK_MAX_QTY,
+                                        'market': {'lv': MK_LV, 'max': MK_MAX, 'day': MK_DAY, 'hours': MK_HOURS, 'listFee': MK_FEE, 'tax': MK_TAX, 'minTotal': MK_MIN_TOTAL, 'maxQty': MK_MAX_QTY,
                                                    'maxUnit': MK_MAX_UNIT, 'maxTotal': MK_MAX_TOTAL, 'page': MK_PAGE, 'bag': MK_BAG},
                                         'gcid': google_cid() or None})
             if u.path == '/api/top':
@@ -1774,6 +1774,8 @@ def gid_of(c, aid, u):
 # ・所有資產操作都在 run_econ 開的同一個 tx() 內，任何失敗整筆回滾（含買家扣款）
 # 舊交易所（market 表＋信箱寄送）已移除程式；market 表保留不刪，殘留的 open 掛單在 init_db 時退回賣家信箱（正式庫為 0 筆）。
 MK_LV, MK_MAX, MK_HOURS = 15, 10, 72
+MK_DAY = 20                                                          # v24.6：每帳號 24 小時內最多上架 20 次（含已下架、已售出）
+MK_HIST_DAYS = 14                                                    # v24.6：價格歷史只看最近 14 天的成交
 MK_FEE, MK_TAX = 0.01, 0.05                                          # 僅供 /api/config 顯示；實際計算用整數（mk_fee／mk_tax）
 MK_MIN_TOTAL, MK_MAX_UNIT, MK_MAX_TOTAL, MK_MAX_QTY = 10, 99_999_999, 999_999_999, 999
 MK_PAGE = 20
@@ -2058,6 +2060,7 @@ def mk_sell(c, me, d):
     total = unit * qty; need(MK_MIN_TOTAL <= total <= MK_MAX_TOTAL, 400, 'bad price')
     fee, tax = mk_fee(total), mk_tax(total)
     need(c.execute("SELECT COUNT(*) n FROM mk_listings WHERE seller=? AND state='open'", (aid,)).fetchone()['n'] < MK_MAX, 409, 'too many listings')
+    need(c.execute('SELECT COUNT(*) n FROM mk_listings WHERE seller=? AND created>?', (aid, now_ms() - 86400000)).fetchone()['n'] < MK_DAY, 409, 'daily listing limit')
     box = {}
     def pay(S):
         g0 = S.get('gold'); need(type(g0) is int and g0 >= fee, 409, 'not enough gold')
@@ -2098,6 +2101,23 @@ def mk_sell(c, me, d):
     m = c.execute('SELECT * FROM mk_listings WHERE id=?', (lid,)).fetchone()
     mk_log_put(c, aid, 'list', m, t=t)
     return 200, dict(st, listing=lid, fee=fee)
+def mk_hist(c, me, d):
+    """v24.6 價格歷史（唯讀）：同一個代碼（道具代碼或裝備模板）最近 14 天的成交，依台灣日期分組。只讀已成交的掛單，不含買賣雙方身分。"""
+    aid = me['id']; mk_rl(aid, 'hist', 60)
+    code = d.get('code'); need(isinstance(code, str) and 0 < len(code) <= 40, 400, 'bad request')
+    t = now_ms()
+    rows = c.execute("SELECT qty, unit, closed FROM mk_listings WHERE state='sold' AND code=? AND closed>? ORDER BY closed DESC LIMIT 500", (code, t - MK_HIST_DAYS * 86400000)).fetchall()
+    days = {}
+    for r in rows:
+        k = (r['closed'] // 1000 + 8 * 3600) // 86400
+        x = days.setdefault(k, {'n': 0, 'qty': 0, 'sum': 0, 'min': None, 'max': None})
+        x['n'] += 1; x['qty'] += r['qty']; x['sum'] += r['unit'] * r['qty']
+        x['min'] = r['unit'] if x['min'] is None else min(x['min'], r['unit']); x['max'] = r['unit'] if x['max'] is None else max(x['max'], r['unit'])
+    out = []
+    for k in sorted(days, reverse=True):
+        x = days[k]
+        out.append({'day': time.strftime('%m-%d', time.gmtime(k * 86400)), 'n': x['n'], 'qty': x['qty'], 'avg': (x['sum'] + x['qty'] // 2) // x['qty'], 'min': x['min'], 'max': x['max']})
+    return 200, {'code': code, 'days': out, 'recent': [{'unit': r['unit'], 'qty': r['qty'], 'ts': r['closed']} for r in rows[:10]], 'span': MK_HIST_DAYS}
 def mk_cancel(c, me, d):
     aid = me['id']; mk_rl(aid, 'cancel', 30)
     mk_gate(c, aid, d.get('base'), lv=False, check_base=d.get('base') is not None)     # 下架不改存檔：base 有帶才比對
@@ -2457,7 +2477,7 @@ def run_econ(key, d):
 ECON = {}
 # 交易所：search／sell／buy 受 market 開關控制；mine／cancel／pending／claim／log 只需 auth——暫停交易所時玩家仍能下架並領回資產
 for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), ('buy', 'market', mk_buy), ('mine', 'auth', mk_mine), ('cancel', 'auth', mk_cancel),
-                 ('pending', 'auth', mk_pending), ('claim', 'auth', mk_claim), ('log', 'auth', mk_log)):
+                 ('pending', 'auth', mk_pending), ('claim', 'auth', mk_claim), ('log', 'auth', mk_log), ('hist', 'auth', mk_hist)):
     ECON['market/' + a] = (fl, f)
 for a in ('list', 'claim'):
     ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))

@@ -346,3 +346,19 @@ for(const [a,f] of [['craft6',()=>{const g=S.gear[S.gear.length-1];return 15+3*z
 function lifePanel6(){if(!rule246())return '';return `<div class="panel"><h3>生活職業</h3>${LIFE6.map(([k,n,ch,how,perk])=>{const o=lifeLvOf6(lifeExp6(k)),pct=o.need?Math.floor(o.x*100/o.need):100;
   return `<div class="gsec"><b><span class="styb" style="--sc:#d9ae4c"><i>${ch}</i></span>${n}　Lv.${o.L}${o.L>=LIFE_MAX6?'（已滿）':''}</b><div class="lifebar"><i style="width:${pct}%"></i></div><span class="sub">${o.need?`${o.x}／${o.need}・`:''}來源：${how}</span><span class="sub">加成：${perk}（目前 ${k==='g'?'+'+lifeGatherB6():k==='a'?'-'+(o.L>1?o.L:0)+'%':k==='s'?'+'+lifeEnhB6():'+'+lifeFoodB6()+'%'}）</span></div>`}).join('')}</div>`}
 (()=>{const st=document.createElement('style');st.textContent='.lifebar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:4px 0 2px;overflow:hidden}.lifebar i{display:block;height:100%;background:var(--gold,#d9ae4c)}';document.head.appendChild(st)})();
+/* v24.6 生活職業專屬配方：只有生活職業做得出來，成品是可交易的既有素材（交易所白名單內，不新增道具）。
+   需要該區已解鎖、生活等級 ≥ 5×(區域+1)；批次 1／5／10；先全部檢查再扣，失敗不扣任何東西。 */
+const LIFEREC6={a:{n:'魔晶萃取',in:[[2,6]],out:[3,1],fee:z=>5*(z+1),exp:z=>4+2*z},s:{n:'強化石精煉',in:[[1,8],[3,2]],out:[5,1],fee:z=>10*(z+1),exp:z=>10+3*z}};
+const lifeRecLv6=z=>5*(z+1);
+function lifeCraft6(k,z,n){const R=LIFEREC6[k];if(!rule246()||!R)return {ok:false,why:'無法製作'};if(busy8())return {ok:false,why:BUSYMSG8};
+  if(![1,5,10].includes(n)||!Number.isInteger(z)||z<0||z>9)return {ok:false,why:'數量不正確'};if(!shopZones8().includes(z))return {ok:false,why:'這個區域還沒解鎖'};
+  if(lifeLv6(k)<lifeRecLv6(z))return {ok:false,why:`需要${(LIFE6.find(x=>x[0]===k)||[])[1]} Lv.${lifeRecLv6(z)}`};
+  const g=R.fee(z)*n;for(const [c,q] of R.in){const m=matId(z,c);if((S.items[m]|0)<q*n)return {ok:false,why:`${inm8(m)}不足`}}if(!(S.gold>=g))return {ok:false,why:`需要 ${g} G`};
+  S.gold-=g;for(const [c,q] of R.in){const m=matId(z,c);S.items[m]-=q*n;if(S.items[m]<=0)delete S.items[m]}const o=matId(z,R.out[0]);S.items[o]=(S.items[o]||0)+R.out[1]*n;lifeGain6(k,R.exp(z)*n);return {ok:true,o,got:R.out[1]*n,g}}
+ACT.life6=function(v){const m=/^([as])\|(\d)\|(\d{1,2})$/.exec(String(v));if(!m){toast('無法製作');return}const r=lifeCraft6(m[1],+m[2],+m[3]);if(!r.ok){toast(r.why);return}toast(`做好了 ${inm8(r.o)}×${r.got}（-${r.g} G）`);save();render()};
+function lifeRecHtml6(){const zs=shopZones8().slice().sort((a,b)=>b-a);const own=m=>S.items[m]|0;let h='';
+  for(const k of ['a','s']){const R=LIFEREC6[k],L=lifeLv6(k),ok=zs.filter(z=>L>=lifeRecLv6(z)).slice(0,3),nx=zs.filter(z=>L<lifeRecLv6(z)).pop();
+    h+=`<div class="gsec"><b>${R.n}</b>${ok.map(z=>{const ins=R.in.map(([c,q])=>`${inm8(matId(z,c))}×${q}（持有 ${own(matId(z,c))}）`).join('＋'),can=n=>!busy8()&&R.in.every(([c,q])=>own(matId(z,c))>=q*n)&&S.gold>=R.fee(z)*n;
+      return `<div class="item"><span class="grow"><b>${inm8(matId(z,R.out[0]))}×${R.out[1]}</b><span class="sub">${ins}＋${R.fee(z)} G</span></span><span class="row">${[1,5,10].map(n=>`<button class="btn sm ${n===1?'pri':''}" data-a="life6" data-v="${k}|${z}|${n}" ${can(n)?'':'disabled'}>×${n}</button>`).join('')}</span></div>`}).join('')||`<span class="sub">需要 Lv.${lifeRecLv6(0)} 才能製作。</span>`}${nx!=null&&ok.length?`<span class="sub">下一區（${zoneN6(nx)}）需要 Lv.${lifeRecLv6(nx)}</span>`:''}</div>`}
+  return `<h3 style="margin-top:8px">專屬配方</h3>${h}<p class="sub">${busy8()?'冒險途中不能製作。':'成品可以自己用，也可以在交易所賣給其他玩家。'}</p>`}
+{const _lp=lifePanel6;lifePanel6=function(){const h=_lp();return h?h.replace(/<\/div>$/,lifeRecHtml6()+'</div>'):h}}

@@ -44,7 +44,7 @@ function mkLock(){if(typeof ACC==='undefined'||!ACC||!ACC.tk)return '尚未登�
 const MKE={'feature off':'交易所暫停中，暫時不能搜尋、購買與上架','login required':'請先登入雲端帳號',level:'等級不足，還不能使用交易所','in run':'冒險途中不能交易，回到城鎮後再試',idle:'背景掛機中不能交易，請先結束掛機',
   stale:'角色資料已在別處更新，已重新同步，請再確認一次','bad price':'價格不正確：單價 1～99,999,999 的整數，總價至少 10 G、最多 999,999,999 G','bad qty':'數量不正確：1～999 的整數，且不能超過持有數量',
   'not tradable':'這個物品不能交易（首領印記、任務道具、外觀、綁定或活動物品都不能上架）',equipped:'穿戴中的裝備不能上架',locked:'鎖定中的裝備不能上架，請先解鎖',bound:'綁定裝備不能交易',
-  'no item':'找不到這個物品（可能已經使用、賣出或數量不足）','too many listings':'上架數量已滿，請先下架或等商品售出','not enough gold':'金幣不足','sold out':'這件商品已經賣出或下架了',expired:'這件商品已經到期',
+  'no item':'找不到這個物品（可能已經使用、賣出或數量不足）','too many listings':'上架數量已滿，請先下架或等商品售出','daily listing limit':'今天上架次數已達上限（每 24 小時 '+(mkCfg().day||20)+' 次），明天再來','not enough gold':'金幣不足','sold out':'這件商品已經賣出或下架了',expired:'這件商品已經到期',
   self:'不能購買自己的商品','price changed':'商品的價格或內容已變動，已重新整理，請再確認一次','bag full':'背包已滿（或物品已達持有上限）：東西仍保留在「待領取」，清出空間後再領',
   rate:'操作太頻繁，請稍等一下再試','too fast':'操作太頻繁，請稍等一下再試','rid reused':'這筆操作伺服器已經處理過，已重新整理資料，請確認結果',offline:'連不上伺服器，稍後再試',session:'這個角色已在其他分頁或裝置接管',conflict:'資料衝突，這筆操作沒有生效，請重新整理後再試','bad request':'請求內容不正確，請重新整理後再試','no character':'需要線上角色',gone:'這個項目已不存在（可能已經領取）','gold cap':'金幣已達上限',empty:'沒有可領取的東西'};
 const mkErr=j=>{const e=(j&&j.error)||'';return MKE[e]||(typeof onlMsg==='function'?onlMsg(j):'失敗'+(e?'：'+e:''))};
@@ -110,9 +110,17 @@ function mkBuyView(){if(mkPaused())return `<div class="gsec"><b>交易所暫停�
   if(!MKT.res){mkLoad('buy');return b+'<p class="sub">讀取中…</p>'}
   const R=MKT.res,pg=`<div class="row"><button class="btn sm" data-a="mkPage" data-v="-1" ${R.page>0&&!MKT.ld.buy?'':'disabled'}>上一頁</button><span class="grow sub" style="text-align:center">第 ${R.page+1}/${R.pages} 頁・共 ${mkN(R.total)} 件</span><button class="btn sm" data-a="mkPage" data-v="1" ${R.page<R.pages-1&&!MKT.ld.buy?'':'disabled'}>下一頁</button></div>`;
   return b+pg+`<div class="list">${R.list.map(l=>mkRow(l,'mkDet')).join('')||'<p class="empty">沒有符合條件的商品</p>'}</div>`+(R.list.length>6?pg:'')+`<p class="sub">${q.lvMin!==''||q.lvMax!==''||(q.r!==''&&+q.r>0)||q.wear||q.set||q.myth?'等級、稀有度、可穿戴、套裝、神話篩選只會列出裝備。':''}價格排序依單價。每件商品整筆購買，不拆單。買到的商品會先放在「待領取」。</p>`}
+/* v24.6 價格歷史：最近 14 天同代碼的成交（唯讀，交易所暫停時也能看） */
+MKT.hist=MKT.hist||{};
+async function mkHist(code){const H=MKT.hist;if(!code||H[code])return;H[code]={ld:1};let r;try{r=await onlApi('market/hist',{code})}catch(e){r={s:0}}H[code]=r&&r.s===200?{j:r.j||{},t:Date.now()}:{err:1};mkDraw()}
+function mkHistHtml(code){if(!code)return '';const h=MKT.hist[code];if(h&&h.t&&Date.now()-h.t>120000)delete MKT.hist[code];const x=MKT.hist[code];if(!x){mkHist(code);return '<div class="gsec"><b>價格歷史</b><span class="sub">讀取中……</span></div>'}
+  if(x.ld)return '<div class="gsec"><b>價格歷史</b><span class="sub">讀取中……</span></div>';if(x.err)return '<div class="gsec"><b>價格歷史</b><span class="sub">暫時讀不到價格歷史</span></div>';
+  const D=x.j.days||[];if(!D.length)return `<div class="gsec"><b>價格歷史</b><span class="sub">最近 ${x.j.span||14} 天沒有成交紀錄</span></div>`;
+  return `<div class="gsec"><b>價格歷史（最近 ${x.j.span||14} 天）</b>${D.slice(0,7).map(d=>`<span class="sub">${d.day}　成交 ${mkN(d.qty)} 個・單價 平均 ${mkN(d.avg)} G（${mkN(d.min)}～${mkN(d.max)}）</span>`).join('')}</div>`}
 function mkDetView(){const l=MKT.det;if(!l)return '';const mine=!!l.mine,after=S.gold-l.total,open=!l.state||l.state==='open',gone=open&&(+l.expires||0)<=mkNow();
   let b=`<button class="btn sm" data-a="mkView" data-v="">← 返回列表</button>`+(l.kind==='gear'?mkGearHtml(l.item):mkItemHtml(l));
   b+=`<div class="gsec"><b>商品資訊</b><div class="cmp"><span>數量 × 單價</span><span>${mkN(l.qty||1)} × ${mkN(l.unit)} G</span><span></span><span>總價</span><span><b>${mkN(l.total)} G</b></span><span></span></div><span class="sub">賣家：${l.seller?esc(l.seller.name):'—'}・${open?mkLeft(l.expires):MK_STATE[l.state]||''}</span></div>`;
+  b+=mkHistHtml(l.code);
   if(MKT.view==='conf'){b+=`<div class="gsec"><b>確認購買</b><div class="cmp"><span>總價</span><span>${mkN(l.total)} G</span><span></span><span>你的金幣</span><span>${mkN(S.gold)} → ${mkN(after)}</span><span class="dn">-${mkN(l.total)}</span></div>
       <span class="sub">整筆購買 ${mkN(l.qty||1)} 個。付款後商品會放進「待領取」，領取時才進背包。購買後不能退貨。</span>${l.kind==='gear'&&mkWear(l.item)?`<span class="why">⚠ 你目前不能穿這件裝備：${esc(mkWear(l.item))}</span>`:''}${mkLockMsg()}
       <div class="row">${mkBtn('mkView','det','取消',{cls:'grow',free:1,off:!!MKT.busy})}${mkBtn('mkBuy',l.id,`確認購買（${mkN(l.total)} G）`,{cls:'pri grow',key:'buy',off:after<0})}</div></div>`}
@@ -156,6 +164,7 @@ function mkPrevHtml(s){const c=mkCalc(s),C=mkCfg();if(!c.total)return c.errs.map
 function mkSellTarget(s){if(s.kind==='gear'){const g=gearBy(+s.u);return g?{kind:'gear',item:g,n:gearName(g),r:g.r,lv:g.lv}:null}return ITEMS[s.code]&&(S.items[s.code]||0)>0?{kind:'item',code:s.code,n:ITEMS[s.code].n,r:0}:null}
 function mkFormView(){const s=MKT.sell,t=s&&mkSellTarget(s);if(!t)return `<button class="btn sm" data-a="mkPickOpen">← 重新選擇</button><p class="empty">這件物品已不在背包</p>`;const c=mkCalc(s),conf=MKT.view==='sconf';
   let b=`<button class="btn sm" data-a="${conf?'mkView':'mkPickOpen'}" data-v="${conf?'form':''}" ${MKT.busy?'disabled':''}>← ${conf?'修改價格':'重新選擇'}</button>`+(t.kind==='gear'?`<div class="list">${`<div class="item">${mkIco(t)}<span class="grow"><b class="c${t.r}">${esc(t.n)}</b><span class="sub">${RAR[t.r].n}・Lv.${t.lv}・裝備一次上架 1 件</span></span></div>`}</div>`:`<div class="list"><div class="item">${mkIco(t)}<span class="grow"><b>${esc(t.n)}</b><span class="sub">持有 ${mkN(S.items[s.code])}・一次最多上架 ${c.maxQ}</span></span></div></div>`);
+  if(!conf)b+=mkHistHtml(t.kind==='gear'?((gearBy(+s.u)||{}).id||''):s.code);
   if(conf)return b+`<div class="gsec"><b>確認上架</b>${mkPrevHtml(s)}<span class="sub">你的金幣：${mkN(S.gold)} → ${mkN(S.gold-c.fee)}（扣上架費）。上架後商品由伺服器保管，${mkCfg().hours} 小時內未售出會退回「待領取」。</span>${mkLockMsg()}
     <div class="row">${mkBtn('mkView','form','取消',{cls:'grow',free:1,off:!!MKT.busy})}${mkBtn('mkSell','','確認上架',{cls:'pri grow',key:'sell',off:!c.ok})}</div></div>`;
   return b+`<div class="gsec"><b>設定價格</b><div class="row"><span class="sub" style="flex:none;width:44px">單價</span><input id="mkUnit" class="grow" inputmode="numeric" maxlength="8" placeholder="每個多少 G" value="${esc(s.unit)}" style="min-width:0"><span class="sub" style="flex:none">G</span></div>
