@@ -202,6 +202,33 @@ def gen_quests(areas, mobs, mats):
     return out
 
 
+NOUN = {'H_HEAVY': '戰盔', 'B_HEAVY': '戰鎧', 'F_HEAVY': '鐵靴', 'H_LIGHT': '獵帽', 'B_LIGHT': '皮甲', 'F_LIGHT': '疾靴', 'H_CLOTH': '法冠', 'B_CLOTH': '法袍',
+        'F_CLOTH': '布靴', 'SWORD': '長劍', 'GREATSWORD': '巨劍', 'AXE': '戰斧', 'DAGGER': '短刃', 'BOW': '長弓', 'STAFF': '法杖', 'WAND': '短杖', 'BOOK': '魔典',
+        'HOLY': '聖杖', 'MACE': '戰錘', 'SHIELD': '盾', 'NECK': '項鍊', 'RING': '指環'}
+ADV = {'AXE', 'DAGGER', 'WAND', 'BOOK', 'MACE'}                      # Lv.30 以上、轉職後才會生成的類型
+SETSLOT = {'H_HEAVY', 'B_HEAVY', 'F_HEAVY', 'H_LIGHT', 'B_LIGHT', 'F_LIGHT', 'H_CLOTH', 'B_CLOTH', 'F_CLOTH', 'NECK', 'RING'}
+
+
+def gen_named(mobs):
+    """具名裝備 1000 件：每大地區 100 件，來源＝該地區的精英、稀有、區域首領（主線首領另外 10 件／區）。
+    防具與飾品帶該地區的套裝（每區 2 套），傳說武器帶神話效果；詞條在遊戲裡用固定種子產生（每件固定、品質 T2 以上）"""
+    out, keys = [], list(NOUN)
+    for r in range(10):
+        src = [m for m in mobs if m['r'] == r and m['k'] in ('E', 'S', 'B')] + [dict(id='MAIN%d' % r, n='', lv=r * 10 + 10, k='M')]
+        types = [k for k in keys if r >= 3 or k not in ADV]
+        n, i = 0, 0
+        while n < 100:
+            m = src[i % len(src)]; k = types[(i * 7 + r * 3 + i // len(src)) % len(types)]; i += 1
+            nm = (m['n'] or '霸主') + '的' + NOUN[k]
+            if any(x['n'] == nm for x in out):
+                continue
+            rr = 4 if m['k'] in ('B', 'M') and n % 3 == 0 else 3 if m['k'] in ('S', 'B', 'M') else 2 + (n % 2)
+            out.append(dict(id='N3%d%02d' % (r, n), n=nm, k=k, lv=min(100, m['lv'] + (1 if m['k'] in ('B', 'M') else 0)), r=rr,
+                            set='SET%02d' % (r * 2 + 1 + n % 2) if k in SETSLOT else '', my=1 if rr == 4 and k not in SETSLOT and k != 'SHIELD' else 0, src=m['id']))
+            n += 1
+    return out
+
+
 if __name__ == '__main__':
     areas, mobs = gen()
     names = [m['n'] for m in mobs]
@@ -209,7 +236,8 @@ if __name__ == '__main__':
     print('areas', len(areas), 'mobs', len(mobs), 'N', sum(m['k'] == 'N' for m in mobs), 'S', sum(m['k'] == 'S' for m in mobs),
           'E', sum(m['k'] == 'E' for m in mobs), 'B', sum(m['k'] == 'B' for m in mobs), 'dup', len(dup), sorted(dup)[:20])
     if '--write' in sys.argv:
-        V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs); V['QUEST3'] = gen_quests(areas, mobs, V['MAT3']); V['FACTION'] = FACTION
+        V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs); V['QUEST3'] = gen_quests(areas, mobs, V['MAT3']); V['FACTION'] = FACTION; V['NAMED3'] = gen_named(mobs)
+        G.DESC['NAMED3'] = '3.0 具名裝備（src 來源魔物；MAIN<n> 為該大地區主線首領；r 2 稀有 3 史詩 4 傳說；set 套裝；my 神話效果）'
         G.DESC['QUEST3'] = '3.0 任務（每區域 4 條；t：km 擊敗指定魔物、it 交出素材）'; G.DESC['FACTION'] = '3.0 勢力（聲望）'
         G.DESC['MAT3'] = '3.0 魔物素材（每種魔物 1 種；cls 精煉成的通用素材：0 礦石 1 草藥 2 魔晶 3 獸材；val 精煉價值）'
         G.DESC['AREA3'] = '3.0 區域（10 大地區 × 5）'; G.DESC['MOB3'] = '3.0 魔物（k：N 普通、S 稀有、E 精英、B 區域首領）'

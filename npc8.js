@@ -590,3 +590,13 @@ function repPanel36(){S.rep36=S.rep36||{};S.repc36=S.repc36||{};return `<div cla
   for(const k in DGX)delete DGX[k]})();
 {const _rn=runNext;runNext=function(){const D=RUN&&RUN.dg?DG[RUN.dg.d]:null;if(!D||!D.pools)return _rn.apply(this,arguments);const a=AREAS[RUN.area],k=Math.min(RUN.dg.k||0,D.pools.length-1),keep={m:a.mobs,b:a.boss};
   a.mobs=D.pools[k];a.boss=D.bosses[k]||keep.b;try{return _rn.apply(this,arguments)}finally{a.mobs=keep.m;a.boss=keep.b}}}
+
+/* ============================== 3.0：具名裝備 1000 件（V6.NAMED3）：特定精英／稀有／首領掉落，詞條固定（T2 以上）、防具飾品帶套裝 ============================== */
+const NM36=(V6.NAMED3||[]),NM36SRC={};for(const x of NM36)(NM36SRC[x.src]=NM36SRC[x.src]||[]).push(x);
+function mkNamed36(x){const g=genGear(x.k,x.lv,x.r),R0=Math.random,rr=rng6('named'+x.id);Math.random=rr;try{const n=g.af.length;g.af=rollAffixes(x.k,x.lv,n).map(a=>{const t=Math.max(a.t,3),A=AFF6[a.id];return {id:a.id,t,v:A?affVal(A,t,x.lv):a.v}});if(x.my)g.my=pickMyth(x.k)}finally{Math.random=R0}
+  if(x.set)g.set=x.set;g.nm=x.id;return g}
+{const _sp=spoil;spoil=function(){let src=null,k=null;try{if(B&&!B.spoiled&&rule246()){const m=MOB36.find(y=>y.id===B.id);if(m&&m.k!=='N'){src=m.id;k=m.k}else if(B.kind==='boss'){const i=AREAS.findIndex(a=>a.boss===B.id);if(i>=0){src='MAIN'+i;k='M'}}}}catch(e){}
+  const r=_sp.apply(this,arguments);
+  try{if(src&&NM36SRC[src]&&!(B&&B.spoiled&&B.fpart>0&&Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0))<B.max*.1)&&Math.random()<({E:.06,S:.3,B:.12,M:.1}[k]||0)){const L=NM36SRC[src],x=L[Math.floor(Math.random()*L.length)];
+    const g=mkNamed36(x);bagAdd(g);DROPS.push(g);dexInit();S.dex.nm=S.dex.nm||{};S.dex.nm[x.id]=1;blog(`★ 掉落具名裝備 ${gearName(g)}！`);try{RUN&&RUN.loot&&RUN.loot.items.push(gearName(g))}catch(e){}if(g.r>=4)sys(`恭喜 ${S.name} 獲得具名裝備${gearName(g)}！`)}}catch(e){}return r}}
+{const _vd=vDex;vDex=function(){const o=_vd.apply(this,arguments);try{if(rule246()&&DEXTAB==='g'){const have=Object.keys((S.dex||{}).nm||{}).length;o.b=`<div class="gsec"><b>具名裝備 ${have}／${NM36.length}</b><span class="sub">打倒各地區的精英、稀有魔物與首領有機會掉落；詞條固定，防具與飾品帶地區套裝。</span><div class="list">${NM36.filter(x=>S.dex.nm[x.id]).slice(-30).map(x=>`<div class="item"><span class="grow"><b>${esc(x.n)}</b><span class="sub">Lv.${x.lv}・${RAR[x.r].n}${x.set?'・'+SETX[x.set].n:''}・${esc((MOBS[x.src]||{}).n||'主線首領')}</span></span></div>`).join('')}</div></div>`+o.b}}catch(e){}return o}}
