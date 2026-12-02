@@ -454,7 +454,7 @@ function mapSlots6(i,j){const ms=MOB36.filter(m=>m.r===i&&m.a===j),N=ms.filter(m
 const hidOk36=i=>{const H=AREA36.find(x=>x.r===i&&x.hidden);try{dexInit()}catch(e){}return !!(H&&S.dex&&S.dex.m&&S.dex.m[H.need])};   /* 隱藏區域：打倒指定區域首領後出現 */
 function mapLocs6(i){return [0,1,2,3,4].concat(hidOk36(i)?[5]:[]).map(j=>{const sl=mapSlots6(i,j),A3=area36(i,j);return {n:A3.n,lv:A3.lo+'–'+A3.hi,feat:A3.feat,j,slots:sl,mobs:sl.filter(x=>x.k!=='B'&&x.k!=='G').map(x=>x.id),boss:j===4?1:0,hid:j===5?1:0}})}
 const mapOn6=()=>!!(RUN&&RUN.map);
-{const _sr=startRun;startRun=function(){const pre=RUN;const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!(pre&&pre.dg)&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'}}}catch(e){}return r}}
+{const _sr=startRun;startRun=function(){const pre=RUN;const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!(pre&&pre.dg)&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'};save();render()}}catch(e){}return r}}   /* 改完畫面要重畫：伺服器模式的畫面會停在上一次 render 的那一格 */
 function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null);RUN.blind.push(null);if(RUN.nodes.length%8===0)try{track('run')}catch(e){}}
 {const _rn=runNext;runNext=function(){if(!mapOn6())return _rn.apply(this,arguments);
   if(RUN.mapq){const t=RUN.mapq;RUN.mapq=null;mapPush6(t);return _rn.apply(this,arguments)}
@@ -762,7 +762,7 @@ ACT.gath36=function(v){if(!mapReady6()||GATH36)return;const [a,l,sl]=String(v||'
 ACT.gathX36=function(){GATH36=null;render()};
 {const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0;const r=_g.apply(this,arguments);try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}
   if(Math.random()<.03+L*.002){const gems=(V6.GEM||[]).map(x=>x.id).filter(id=>ITEMS[id]);const got=[];if(gems.length&&Math.random()<.5)give6(gems[Math.floor(Math.random()*gems.length)],1,got);else give6(zmat6(RUN.area,2),2,got);
-    RUN.loot.items.push(...got);if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　✦ 稀有發現：${got.join('、')}！`;else blog(`✦ 稀有發現：${got.join('、')}！`)}}}catch(e){}return r}}
+    RUN.loot.items.push(...got);if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　✦ 稀有發現：${got.join('、')}！`;else blog(`✦ 稀有發現：${got.join('、')}！`);render()}}}catch(e){}return r}}
 {const _mh=mapHtml6;mapHtml6=function(){let h=_mh.apply(this,arguments);try{if(!rule246()||!mapOn6())return h;const a=RUN.area,j=RUN.map.loc,F=(FIELDST6[a+'|'+j]||{}).slots||[];
   h=h.replace(/data-a="mapGather6" data-v="(\d+\|\d+\|(\d+))">([^<]*)<\/button>/g,(m,v,sl,t)=>`data-a="gath36" data-v="${v}">${t}（剩 ${(F[+sl]||{}).left_uses??3} 次）</button>`);
 }catch(e){}return h}}
@@ -791,13 +791,13 @@ function qTgt36(id){try{for(const q of Q36){const st=(S.q6||{})[q.id];if(!st||!s
 /* 挖礦也能挖到強化石：礦脈每次 25%（採集等級越高越多）得 1～2 個該地區的強化石 */
 {const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0,sl=+String(v||'').split('|')[2],j=+String(v||'').split('|')[1];const r=_g.apply(this,arguments);
   try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const X=(mapSlots6(RUN.area,j)||[])[sl];if(X&&X.k==='G'&&X.g===0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}if(Math.random()<.25+L*.005){const got=[];give6(matId(RUN.area,5),1+(Math.random()<.25+L*.01?1:0),got);RUN.loot.items.push(...got);
-    if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　⛏ 挖到 ${got.join('、')}！`;else blog(`⛏ 挖到 ${got.join('、')}！`)}}}}catch(e){}return r}}
+    if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　⛏ 挖到 ${got.join('、')}！`;else blog(`⛏ 挖到 ${got.join('、')}！`);render()}}}}catch(e){}return r}}
 
 /* ============================== 3.0 道具補齊：藥草叢稀有產物「珍稀草藥」、秘藥與地區料理的製作配方（蜜可的製藥） ============================== */
 for(const m of V6.MAT)if(/7$/.test(m.id)&&ITEMS[m.id])ITEMS[m.id].d='藥草叢裡偶爾採到的珍稀草藥，做秘藥用';
 {const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0,sl=+String(v||'').split('|')[2],j=+String(v||'').split('|')[1];const r=_g.apply(this,arguments);
   try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const X=(mapSlots6(RUN.area,j)||[])[sl];if(X&&X.k==='G'&&X.g===1){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}if(Math.random()<.2+L*.005){const got=[];give6(matId(RUN.area,7),1,got);RUN.loot.items.push(...got);
-    if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　❀ 採到 ${got.join('、')}！`;else blog(`❀ 採到 ${got.join('、')}！`)}}}}catch(e){}return r}}
+    if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　❀ 採到 ${got.join('、')}！`;else blog(`❀ 採到 ${got.join('、')}！`);render()}}}}catch(e){}return r}}
 const REC36={6:{n:'秘藥',mats:[[7,1],[2,4],[3,2]],feeK:2},5:{n:'地區料理',mats:[[4,3],[2,3]],feeK:1}};
 function rec36(id){const m=/^IT(\d\d)([56])$/.exec(String(id||''));if(!m)return null;const z=+m[1]-1,R=REC36[+m[2]],fee=((NPC8CFG.brew.fee[z]||[])[0]||5)*R.feeK;if(!ITEMS[id])return null;return {id,z,mats:R.mats.map(([k,q])=>[matId(z,k),q]),fee}}
 function brew36(id,n){const I=rec36(id);if(!I||![1,5].includes(n))return {ok:false,why:'無法製作'};if(!shopZones8().includes(I.z))return {ok:false,why:'這個區域還沒解鎖'};
@@ -838,5 +838,22 @@ function mobIco36(id,M){const m=MOB36.find(x=>x.id===id);const fb='<b>'+esc(((M|
     const tile=(im,nm,sub,c)=>`<div class="lt36 ${c||''}"><span class="ico">${im}</span><b>${nm}</b>${sub?`<small>${sub}</small>`:''}</div>`;
     const gT=gs.map(g=>tile(gIco(g.id),`<span class="c${g.r}">${esc(gearName(g))}</span>`,`${RAR[g.r].n}・Lv.${g.lv}`,'g'));
     const iT=its.map(([k,n])=>{const m3=MAT36.find(x=>x.id===k);const im=m3?mobIco36(m3.mob,MOBS[m3.mob]):icon('item_'+k,ic('mat'));return tile(im,esc(ITEMS[k].n),'×'+n)});
-    v.small=1;v.loot36=`<div class="lootbox36"><b>掉落</b><div class="lgrid">${gT.concat(iT).join('')||'<span class="sub">這次沒有掉落</span>'}</div></div>`;v.text=String(v.text||'').replace(/<br>戰利品：[^<]*/,'').replace('、0 G。','。')}}catch(e){}return r}}
+    v.small=1;v.loot36=`<div class="lootbox36"><b>掉落</b><div class="lgrid">${gT.concat(iT).join('')||'<span class="sub">這次沒有掉落</span>'}</div></div>`;v.text=String(v.text||'').replace(/<br>戰利品：[^<]*/,'').replace('、0 G。','。');save();render()}}catch(e){}return r}}
 (()=>{try{const st=document.createElement('style');st.textContent='.ressm .duo{transform:scale(.55);transform-origin:50% 0;height:110px;overflow:visible}.ressm h3{margin:4px 0}.ressm p{font-size:13px}.lootbox36{border:1px solid rgba(217,174,76,.45);border-radius:10px;padding:10px;margin:8px 0;background:rgba(217,174,76,.06)}.lootbox36>b{display:block;margin-bottom:6px;color:var(--gold,#d9ae4c)}.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.lt36{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;background:rgba(255,255,255,.05)}.lt36 .ico{width:44px;height:44px;flex:none}.lt36 b{font-size:13px;line-height:1.2}.lt36 small{display:block;color:var(--sub);font-size:11px}.lt36.g{border:1px solid rgba(255,255,255,.12)}';document.head.appendChild(st)}catch(e){}})();
+
+/* ============================== 3.0 野外結算畫面（打怪／挖礦／採藥）全部改用新版，不再出現舊關卡制的路線列、「已獲得」、「繼續前進」 ============================== */
+{const _g=ACT.mapGather6;ACT.mapGather6=function(){try{if(RUN&&RUN.map){RUN.it0=Object.assign({},S.items);RUN.g0=S.gear.map(g=>g.u);RUN.e0=[S.lv,S.exp]}}catch(e){}return _g.apply(this,arguments)}}
+{const _sb=startBattle;startBattle=function(){try{if(RUN&&RUN.map)RUN.e0=[S.lv,S.exp]}catch(e){}return _sb.apply(this,arguments)}}
+function loot36(){const it0=RUN.it0||{},g0=new Set(RUN.g0||[]),gs=S.gear.filter(g=>!g0.has(g.u)),its=Object.keys(S.items).map(k=>[k,(S.items[k]||0)-(it0[k]||0)]).filter(([k,n])=>n>0&&ITEMS[k]);
+  const tile=(im,nm,sub,c)=>`<div class="lt36 ${c||''}"><span class="ico">${im}</span><b>${nm}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  const gT=gs.map(g=>tile(gIco(g.id),`<span class="c${g.r}">${esc(gearName(g))}</span>`,`${RAR[g.r].n}・Lv.${g.lv}`,'g'));
+  const iT=its.map(([k,n])=>{const m3=MAT36.find(x=>x.id===k);const im=m3?mobIco36(m3.mob,MOBS[m3.mob]):icon('item_'+k,ic(/^IT/.test(k)?'potion':'mat'));return tile(im,esc(ITEMS[k].n),'×'+n)});
+  return `<div class="lootbox36"><b>獲得</b><div class="lgrid">${gT.concat(iT).join('')||'<span class="sub">這次沒有掉落</span>'}</div></div>`}
+{const _vr=vRun;vRun=function(){try{if(RUN&&RUN.map&&rule246()&&RUN.view&&RUN.view.type==='res'&&!B){const v=RUN.view,A=area36(RUN.area,RUN.map.loc),gath=/採礦|採藥/.test(v.title||'');
+  const xp=(()=>{const m=/獲得 (\d+) EXP/.exec(v.text||'');return m?+m[1]:0})(),lvUp=RUN.e0&&S.lv>RUN.e0[0];
+  const extra=String(v.text||'').split(/<br>|　/).filter(t=>/稀有發現|挖到|採到 .*！|升到|首領|討伐/.test(t)&&!/^採到 .*。/.test(t)).join('<br>');
+  const head=gath?`<div class="rh36"><span class="rico36">${v.title==='採礦'?'⛏':'🌿'}</span><div><b>${v.title}完成</b><small>${esc(AREAS[RUN.area].n)}・${esc(A.n)}</small></div></div>`
+    :`<div class="rh36"><span class="rico36">${art(HK()+'_win','','r11')}</span><div><b>${esc(v.title||'戰鬥勝利')}</b><small>${esc(AREAS[RUN.area].n)}・${esc(A.n)}</small></div></div>`;
+  const sum=gath?`<p class="sub">每個${v.title==='採礦'?'礦脈':'藥草叢'}可採 3 次，採光後 10 分鐘恢復。</p>`:`<p>${(/擊敗 ([^！]*)！/.exec(v.text||'')||[])[0]||''}${xp?` <b class="c2">+${xp} EXP</b>`:''}${lvUp?` <b class="c4">升到 Lv.${S.lv}！</b>`:''}</p>`;
+  return `<div class="panel res36">${head}${sum}${v.loot36||loot36()}${extra?`<p class="sub">${extra}</p>`:''}<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px"><button class="btn pri big" data-a="runNext">回到地圖</button><button class="btn big" data-a="mapHome6">回城</button></div></div>`}}catch(e){}return _vr.apply(this,arguments)}}
+(()=>{try{const st=document.createElement('style');st.textContent='.res36 .rh36{display:flex;gap:12px;align-items:center;margin-bottom:8px}.res36 .rh36 b{font-size:20px;display:block}.res36 .rh36 small{color:var(--sub)}.rico36{width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:40px;border-radius:12px;background:rgba(217,174,76,.1);overflow:hidden}.rico36 img,.rico36 .art{max-width:64px;max-height:64px}';document.head.appendChild(st)}catch(e){}})();
