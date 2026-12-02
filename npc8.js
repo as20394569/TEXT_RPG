@@ -362,3 +362,35 @@ function lifeRecHtml6(){const zs=shopZones8().slice().sort((a,b)=>b-a);const own
       return `<div class="item"><span class="grow"><b>${inm8(matId(z,R.out[0]))}×${R.out[1]}</b><span class="sub">${ins}＋${R.fee(z)} G</span></span><span class="row">${[1,5,10].map(n=>`<button class="btn sm ${n===1?'pri':''}" data-a="life6" data-v="${k}|${z}|${n}" ${can(n)?'':'disabled'}>×${n}</button>`).join('')}</span></div>`}).join('')||`<span class="sub">需要 Lv.${lifeRecLv6(0)} 才能製作。</span>`}${nx!=null&&ok.length?`<span class="sub">下一區（${zoneN6(nx)}）需要 Lv.${lifeRecLv6(nx)}</span>`:''}</div>`}
   return `<h3 style="margin-top:8px">專屬配方</h3>${h}<p class="sub">${busy8()?'冒險途中不能製作。':'成品可以自己用，也可以在交易所賣給其他玩家。'}</p>`}
 {const _lp=lifePanel6;lifePanel6=function(){const h=_lp();return h?h.replace(/<\/div>$/,lifeRecHtml6()+'</div>'):h}}
+
+/* ============================== v24.6 組隊副本（好友快照） ==============================
+   進副本前可以借 1 位好友或同公會成員的角色（伺服器從對方的正式角色讀出等級與職業，放進 HELP6；客戶端不能自己指定）。
+   有隊友時：不能帶傭兵（露娜／蓋爾）、魔物 HP ×1.5、首領多一次稀有以上裝備判定；隊友依傷害分經驗（同傭兵規則）。只在 24.6 規則生效 */
+var HELP6=null,HELPSEL6=0,HELPC6=null;
+const HELPROLE6={tank:'坦克',heal:'治療',dps:'輸出'},HELPMUL6=1.5;
+const helpOk6=h=>!!h&&typeof h==='object'&&Number.isInteger(h.lv)&&h.lv>=1&&h.lv<=100&&typeof h.n==='string'&&/^(tank|heal|dps)$/.test(h.role)&&/^[a-z]{3,12}$/.test(h.cls||'');
+const helpOn6=()=>!!(RUN&&RUN.help&&RUN.dg&&rule246());
+{const _sd=startDg;startDg=function(){const r=_sd.apply(this,arguments);try{if(RUN&&RUN.dg&&rule246()&&helpOk6(HELP6)&&!RUN.help)RUN.help={n:HELP6.n.slice(0,16),lv:HELP6.lv,cls:HELP6.cls,role:HELP6.role}}catch(e){}return r}}
+{const _mk=mkAlly;mkAlly=function(){if(!helpOn6())return _mk.apply(this,arguments);const h=RUN.help,s=stats(),pw=Math.max(s.ATK,s.MAG),r=Math.max(.6,Math.min(1.2,h.lv/Math.max(1,S.lv)));
+  const pk=['portrait_class_'+h.cls+'_m','class_'+h.cls+'_m'].find(k=>typeof ARTSET!=='undefined'&&ARTSET&&ARTSET.has(k))||'portrait_npc_gale';
+  const o={id:'help',n:h.n,role:h.role,pk,cd:0,merc:1};
+  if(h.role==='tank')return Object.assign(o,{max:Math.round(s.HP*1.2*r),pw:pw*.45*r,def:s.DEF*1.2*r});
+  if(h.role==='heal')return Object.assign(o,{max:Math.round(s.HP*.8*r),pw:pw*.35*r,def:s.DEF*.7*r,heal:.12*r});
+  return Object.assign(o,{max:Math.round(s.HP*.9*r),pw:pw*.7*r,def:s.DEF*.9*r})}}
+{const _aa=allyAct;allyAct=function(){const A=B&&B.ally;if(!A||A.id!=='help')return _aa.apply(this,arguments);if(A.hp<=0||B.allyTurn===B.turn||B.hp<=0)return;B.allyTurn=B.turn;const s=stats();A.cd=Math.max(0,A.cd-1);
+  const hit=(p,nm)=>{let d=A.pw*p*100/(100+B.def*(1+fbSum('def')))*(.9+Math.random()*.2);d=capB(Math.max(1,Math.round(d)));if(B.fshield>0){const ab=Math.min(B.fshield,d);B.fshield-=ab;d-=ab}B.hp=Math.max(0,B.hp-d);dsrc(A.n,d);B.allyDmg=(B.allyDmg||0)+d;bossPhase();B.allyD=d;blog(`${A.n}${nm}，造成 ${d} 傷害`)};
+  if(A.role==='heal'&&S.hp<s.HP*.5&&!A.cd){const h=Math.round(s.HP*A.heal);S.hp=Math.min(s.HP,S.hp+h);A.cd=3;B.allyH=h;blog(`${A.n}為你治療，回復 ${h} HP`);return}
+  if(A.role==='tank'&&!A.cd&&Math.random()<.5){A.cd=3;B.taunt=2;blog(`${A.n}擋在你身前，吸引魔物攻擊`);return}
+  if(B.turn%3===0)hit(A.role==='dps'?1.8:1.4,'施展技能');else hit(1,'發動攻擊')}}
+{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);try{if(B&&helpOn6()&&!B.help6){B.help6=1;for(const f of [B,...(B.adds||[])]){f.max=Math.round(f.max*HELPMUL6);f.hp=Math.round(f.hp*HELPMUL6)}}}catch(e){}return r}}
+{const _sp=spoil;spoil=function(){const bs=!!(B&&!B.spoiled&&!B.summon7&&B.kind==='boss'&&helpOn6());const r=_sp.apply(this,arguments);try{if(bs){const g=rollGear(0,2);if(g)blog(`組隊獎勵：額外獲得【${gearName(g)}】`)}}catch(e){}return r}}
+/* 副本入口：選隊友（候選名單由伺服器提供：好友＋同公會） */
+async function helpLoad6(){if(HELPC6&&HELPC6.ld)return;HELPC6={ld:1};let r;try{r=await onlApi('party/cands',{})}catch(e){r={s:0}}HELPC6=r&&r.s===200?{list:(r.j&&r.j.list)||[],day:r.j&&r.j.day,t:Date.now()}:{err:1,t:Date.now()};try{render()}catch(e){}}
+function helpPick6(){if(!rule246())return '';const C=HELPC6;if(!C||(!C.ld&&Date.now()-C.t>60000)){helpLoad6();return '<div class="gsec"><b>組隊</b><span class="sub">讀取好友名單……</span></div>'}
+  if(C.ld)return '<div class="gsec"><b>組隊</b><span class="sub">讀取好友名單……</span></div>';
+  const L=C.list||[],sel=L.find(x=>x.id===HELPSEL6)?HELPSEL6:0;
+  return `<div class="gsec"><b>組隊（借用好友或公會成員的角色）</b><div class="party">${[{id:0},...L].map(x=>`<button class="btn ${sel===x.id?'on':''}" data-a="helpSel6" data-v="${x.id}">${x.id?`<b>${esc(x.n)}</b><span class="sub">Lv.${x.lv} ${esc((typeof JOBN!=='undefined'&&JOBN[x.cls])||x.cls)}・${HELPROLE6[x.role]}</span>`:'<b>不借人</b><span class="sub">可帶傭兵</span>'}</button>`).join('')}</div>
+    <span class="sub">${C.err?'暫時讀不到好友名單（需要登入線上角色）。':L.length?`有隊友時：不能帶露娜／蓋爾、魔物 HP ×${HELPMUL6}、首領多掉一件稀有以上裝備。被借用的玩家每天最多領 ${C.day||5} 次支援獎勵。`:'還沒有好友或公會成員可以借用。'}</span></div>`}
+ACT.helpSel6=function(v){HELPSEL6=+v||0;render()};
+/* 副本下一段會重建 RUN：隊友沿用到整個副本結束 */
+{const _de=dgEnter;dgEnter=function(){const h=RUN&&RUN.help;const r=_de.apply(this,arguments);try{if(h&&RUN&&RUN.dg)RUN.help=h}catch(e){}return r}}

@@ -128,4 +128,5 @@ vDg=function(){return DG.map((D,d)=>{const nd=dgNeed7(d),ok=!nd.length,wk=(S.wk&
   <div><span>每週首通</span><b>強化石 ${[3,5,8].map((n,i)=>`${DGDN[i]} ${n}${wk[d+':'+i]?'（已領）':''}`).join('、')}</b></div></div>
   ${ok&&(pw<rp||S.lv<rl)?`<p class="sub bad">⚠ ${S.lv<rl?'等級':'戰力'}低於推薦值，仍可進入。建議：換上同等級裝備、到鐵匠鋪強化、補滿藥水再來。</p>`:''}
   <div class="lbl">難度</div><div class="chips">${DGDN.map((n,i)=>`<button class="chip ${df===i?'on':''}" data-a="dgDiff" data-v="${i}" ${i>mx?'disabled':''}>${n}${i>mx?' 🔒':''}</button>`).join('')}</div>${mx<2?`<p class="sub">通關${DGDN[mx]}後解鎖${DGDN[mx+1]}。副本不影響主線進度。</p>`:''}
+  ${ok&&typeof helpPick6==='function'?helpPick6():''}
   ${ok?`<button class="btn pri big" data-a="startDg" data-v="${d}:0">進入副本（${DGDN[df]}）</button>`:`<div class="gsec"><b>解鎖條件</b>${nd.map(x=>`<span class="sub">✗ ${x.t}</span>`).join('')}</div>${nd.some(x=>x.k!=='lv')?`<button class="btn big" data-advt="main">前往主線區域</button>`:''}`}</div>`}).join('')};

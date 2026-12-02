@@ -1664,7 +1664,7 @@ def char_sync(d, raw_len):
         need(nx <= 20, 400, 'too many rolls')
         xseeds = [new_seed() for _ in range(nx)]
         dseed = new_seed()                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
-        res = SIM.call({'op': 'job', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
+        res = SIM.call({'op': 'job', 'S': r['S'], 'ui': {k: v for k, v in json.loads(r['ui'] or '{}').items() if k != 'HELP6'}, 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
                         'tmin': r['lastT'] or 0, 'tmax': t, 'now': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed})   # now：worker 視窗邏輯外 Date 的基準（伺服器時間）   # 掉落用秘密種子
         need(res.get('ok'), 500, 'replay failed')
         if os.environ.get('RANK_KEEPLOG'):                             # 除錯：保存每批重播輸入與客戶端逐筆狀態
@@ -1885,6 +1885,7 @@ CREATE INDEX IF NOT EXISTS ix_mkp_acc ON mk_pending(acc_id, state);
 CREATE TABLE IF NOT EXISTS mk_log(id INTEGER PRIMARY KEY AUTOINCREMENT, acc_id INTEGER NOT NULL, type TEXT NOT NULL, listing INTEGER, pending INTEGER,
   n TEXT, qty INTEGER, unit INTEGER, total INTEGER, fee INTEGER, tax INTEGER, other INTEGER, note TEXT, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_mklog_acc ON mk_log(acc_id, id);
+CREATE TABLE IF NOT EXISTS help_log(day TEXT NOT NULL, helper INTEGER NOT NULL, user INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(day, helper, user));
 CREATE TABLE IF NOT EXISTS mk_admin(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, listing INTEGER, acc_id INTEGER, detail TEXT);
 CREATE TRIGGER IF NOT EXISTS tg_mkl_closed BEFORE UPDATE ON mk_listings WHEN OLD.state<>'open'
   BEGIN SELECT RAISE(ABORT, 'mk listing closed'); END;
@@ -2441,6 +2442,50 @@ def srv_err_log(api, aid, rid, e):
             fp.write(line + '\n')
     except Exception:
         pass
+# ---------- v24.6 組隊副本（好友快照）：只借用好友或同公會成員的「等級與職業」，戰鬥由 AI 操作 ----------
+HELP_DAY = 5                                                         # 每位玩家每天最多領 5 次支援獎勵（不同借用者）
+HELP_ROLE = {'knight': 'tank', 'templar': 'tank', 'swordsman': 'tank', 'cleric': 'heal', 'bishop': 'heal'}
+def help_cands(c, aid):
+    ids = [r['b'] for r in c.execute("SELECT b FROM rel WHERE a=? AND state='ok'", (aid,))]
+    gm = c.execute('SELECT gid FROM gmembers WHERE acc_id=?', (aid,)).fetchone()
+    if gm:
+        ids += [r['acc_id'] for r in c.execute('SELECT acc_id FROM gmembers WHERE gid=?', (gm['gid'],))]
+    out, seen, day = [], set(), tw_day()
+    for h in ids:
+        if h == aid or h in seen or blocked_either(c, aid, h):
+            continue
+        seen.add(h)
+        r = c.execute('SELECT c.S, a.name FROM chars c JOIN accounts a ON a.id=c.acc_id WHERE c.acc_id=?', (h,)).fetchone()
+        if not r:
+            continue
+        try:
+            S = json.loads(r['S']); lv = int(S.get('lv') or 1); job = str(S.get('adv') or S.get('cls') or '')
+        except Exception:
+            continue
+        if not (1 <= lv <= 100) or not re.fullmatch(r'[a-z]{3,12}', job):
+            continue
+        used = c.execute('SELECT COUNT(*) n FROM help_log WHERE day=? AND helper=?', (day, h)).fetchone()['n']
+        out.append({'id': h, 'n': clean(r['name'], 16) or '冒險者', 'lv': lv, 'cls': job, 'role': HELP_ROLE.get(job, 'dps'), 'used': used})
+    return out
+def help_snap(c, aid, hid):
+    need(type(hid) is int and hid > 0, 400, 'bad help')
+    for x in help_cands(c, aid):
+        if x['id'] == hid:
+            return {'id': x['id'], 'n': x['n'], 'lv': x['lv'], 'cls': x['cls'], 'role': x['role']}
+    raise Err(403, 'not friend')
+def help_reward(c, aid, snap, t):
+    """借用成功：被借用者每天最多 5 位不同借用者各領一次支援獎勵（金幣，透過信箱領取）"""
+    day = tw_day()
+    if c.execute('SELECT 1 FROM help_log WHERE day=? AND helper=? AND user=?', (day, snap['id'], aid)).fetchone():
+        return False
+    if c.execute('SELECT COUNT(*) n FROM help_log WHERE day=? AND helper=?', (day, snap['id'])).fetchone()['n'] >= HELP_DAY:
+        return False
+    c.execute('INSERT INTO help_log(day,helper,user,ts) VALUES(?,?,?,?)', (day, snap['id'], aid, t))
+    nm = c.execute('SELECT name FROM accounts WHERE id=?', (aid,)).fetchone()
+    mail_put(c, snap['id'], 'help', 30 * snap['lv'], None, None, '%s 借用你的角色挑戰副本（支援獎勵）' % (clean(nm['name'], 16) if nm else '冒險者'))
+    return True
+def f_help_cands(c, me, d):
+    return 200, {'list': help_cands(c, me['id']), 'day': HELP_DAY}
 def run_econ(key, d):
     flag, fn = ECON[key]
     if not flags().get('auth') or not flags().get(flag):
@@ -2479,6 +2524,7 @@ ECON = {}
 for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), ('buy', 'market', mk_buy), ('mine', 'auth', mk_mine), ('cancel', 'auth', mk_cancel),
                  ('pending', 'auth', mk_pending), ('claim', 'auth', mk_claim), ('log', 'auth', mk_log), ('hist', 'auth', mk_hist)):
     ECON['market/' + a] = (fl, f)
+ECON['party/cands'] = ('auth', f_help_cands)
 for a in ('list', 'claim'):
     ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))
 for a in ('info', 'claim'):
@@ -2700,13 +2746,15 @@ def play_start(d):
             return 409, dict(char_state(r), error='stale')
         if r['tick_ep'] is not None and str(r['tick_ep']) in json.loads(r['seeds'] or '{}'):
             return 409, dict(char_state(r), error='ticket')
+        snap = help_snap(c, aid, d.get('help')) if d.get('help') is not None and act[0] == 'startDg' else None   # v24.6 只有副本能借人；資料由伺服器從好友的正式角色讀出
+        ui = json.loads(r['ui'] or '{}'); ui['HELP6'] = snap                # 一律覆寫：客戶端不能自己塞隊友
         t = now_ms(); run = _sec.token_hex(8)
         t0 = max(t, int(r['lastT'] or 0))   # 探索的虛擬時鐘從伺服器現在時間起算（不是上次城鎮操作時間），每日判定與伺服器同一天
-        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': r['ui'] or '{}', 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': t0, 'started': t, 'rkey': new_seed()}
+        new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': json.dumps(ui, ensure_ascii=False), 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': t0, 'started': t, 'rkey': new_seed()}
         sd0, dd0 = play_seeds(new['rkey'], 0)
         w = play_worker(aid)
         try:
-            o = w.call({'op': 'open', 'S': r['S'], 'ui': json.loads(r['ui'] or '{}'), 'rng': json.loads(r['rng']), 'seed': None, 'tseq': r['tseq'], 'lastT': t0, 'log': []}, 60)
+            o = w.call({'op': 'open', 'S': r['S'], 'ui': ui, 'rng': json.loads(r['rng']), 'seed': None, 'tseq': r['tseq'], 'lastT': t0, 'log': []}, 60)
             need(o.get('ok'), 503, 'play error')
             w.run, w.k = None, -1
             res = w.call({'op': 'step', 'acts': [act], 'want': want, 'seed': sd0, 'dseed': dd0, 'now': t0}, 60)
@@ -2725,6 +2773,13 @@ def play_start(d):
                 c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (aid, r['ver'], json.dumps({'reject': 'play start', 'res': rr}, ensure_ascii=False)[:20000], now_ms()))
             return 409, dict(char_state(r), error='illegal', res=rr)
         out = play_commit(aid, run, 0, ch, res.get('state'), d, new)
+        if snap:
+            try:
+                with tx() as c2:
+                    help_reward(c2, aid, snap, t)
+            except Exception:
+                pass
+            out = dict(out, help=snap)
         if ch['end'] != 'quiet':
             w.run, w.k = run, 0
         return 200, out
