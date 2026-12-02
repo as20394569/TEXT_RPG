@@ -123,7 +123,8 @@ function lootMat6(lv,rank){const z=zoneOf(lv),add=(k,n)=>{if(n>0)addItem(matId(z
   if(rank==='B'){add(6,2);add(3,1+(r()<.5?1:0));add(4,2)}else if(rank==='E'){add(4,1+(r()<.5?1:0));if(r()<.6)add(3,1)}else{if(r()<.3)add(4,1);if(r()<.12)add(3,1)}}
 /* v24.5：保留採集節點與礦石／草藥各半；提高單次產量，不排擠戰鬥或劇情。採集詞條仍是最多20%機率額外1個。 */
 const GATHER_BASE6=9;
-function gatherQty6(){const base=typeof AUTH!=='undefined'&&AUTH.historical?1:GATHER_BASE6;return base+(Math.random()*100<Math.max(0,Math.min(20,stats().MAT||0))?1:0)}
+function gatherQty6(){const base=typeof AUTH!=='undefined'&&AUTH.historical?1:GATHER_BASE6;const n=base+(Math.random()*100<Math.max(0,Math.min(20,stats().MAT||0))?1:0);
+  if(typeof lifeGain6==='function'&&rule246()){const b=lifeGatherB6();lifeGain6('g',6+3*(RUN?zoneOf6():zoneOf(S.lv)));return n+b}return n}   /* v24.6 生活職業：採集經驗與產量加成（加成以採集前的等級計） */
 function gatherMat6(lv){const z=zoneOf(lv||S.lv),k=Math.random()<.5?1:2,n=gatherQty6();addItem(matId(z,k),n);return [matId(z,k),n]}
 /* 舊程式的掉寶入口：保留名字，改用新規則 */
 /* 舊入口；p（%）有給時先判定一次掉落，沒掉回傳 null */
@@ -221,7 +222,7 @@ function dismantle(g){/* v24.1 轉職入門裝備（g.st）：不給強化石、
 const enhNext=g=>V6.ENH[g.p+1];
 const enhCost=g=>g.p>=15?0:Math.round(enhNext(g).g*Math.max(.1,g.lv/100));
 const enhStone=g=>g.p>=15?0:enhNext(g).mat;
-const enhRate=g=>g.p>=15?0:enhNext(g).p;
+const enhRate=g=>g.p>=15?0:Math.min(100,enhNext(g).p+(typeof lifeEnhB6==='function'?lifeEnhB6():0));   /* v24.6 生活職業：鍛造加成（24.5 規則下為 0） */
 const enhMat=g=>matId(zoneOf(g.lv),5);
 const canEnh=g=>!!g&&g.p<15&&S.gold>=enhCost(g)&&(S.items[enhMat(g)]||0)>=enhStone(g);
 const gBase=g=>basePrice(g.lv);

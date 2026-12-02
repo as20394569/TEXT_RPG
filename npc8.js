@@ -200,7 +200,7 @@ NPCTABS.inn=[['旅店',[['rest','休息'],['cook','料理'],['intel','旅人情�
 const FOOD8=()=>{const N=N8();if(!N.food)N.food={pend:null,on:null};return N.food};
 const foodActive8=()=>{const F=S&&S.npc&&S.npc.food;return !!(F&&F.on&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.iso)};
 NPCBODY.inn.cook=function(){const F=FOOD8(),C=NPC8CFG.food,cost=S.lv*C.costPerLv,cur=F.on||F.pend,R=NPC8CFG.recipes.find(x=>x.id===cur);
-  return `<div class="gsec"><b>料理</b><span class="sub">一次只能準備一道，在下一次出發探索（大型副本算一次）時生效，直到回城或戰敗。效果 +${C.pct}%，同時只會有一道料理生效。</span>
+  return `<div class="gsec"><b>料理</b><span class="sub">一次只能準備一道，在下一次出發探索（大型副本算一次）時生效，直到回城或戰敗。效果 +${C.pct+(typeof lifeFoodB6==='function'?lifeFoodB6():0)}%，同時只會有一道料理生效。</span>
     ${R?`<span class="subl">◆ ${F.on?'生效中':'已準備'}：${R.n}（${R.d} +${C.pct}%）</span>`:''}</div>
     <div class="list">${NPC8CFG.recipes.map(r=>{const have=S.items[r.ing]||0,ok=!busy8()&&!cur&&have>=2&&S.gold>=cost;return `<div class="item"><span class="grow"><b>${r.n}</b><span class="sub">${r.d} +${C.pct}%・${inm8(r.ing)}×2（持有 ${have}）＋${cost} G</span></span><button class="btn sm pri" data-a="cook8" data-v="${r.id}" ${ok?'':'disabled'}>料理</button></div>`}).join('')}</div>
     <p class="sub">${busy8()?'冒險途中不能料理。':cur?'已有料理，用掉後才能再做。':'食材會在戰鬥中掉落，也能在蜜可的素材區買到。'}</p>`};
@@ -215,7 +215,7 @@ ACT.cook8=function(id){const r=cook8(id);if(!r.ok){toast(r.why);return}toast(`�
 {const _rt=ACT.retreat;if(typeof _rt==='function')ACT.retreat=function(){const R0=RUN,pre=!!(R0&&R0.step<0&&!R0.tower&&!R0.trial&&!R0.iso);const r=_rt.apply(this,arguments);
   try{if(pre&&!RUN){const F=S&&S.npc&&S.npc.food;if(F&&F.on){if(R0.food8&&!F.pend){F.pend=F.on;F.on=null}else foodEnd8();save()}}}catch(e){}return r}}
 function foodEnd8(){const F=S&&S.npc&&S.npc.food;if(F&&F.on){F.on=null;try{clamp()}catch(e){}const s=stats();S.hp=Math.min(S.hp,s.HP);S.mp=Math.min(S.mp,s.MP)}}
-{const _st=stats;stats=function(){const s=_st.apply(this,arguments);if(!foodActive8())return s;const R=NPC8CFG.recipes.find(x=>x.id===S.npc.food.on);if(!R)return s;const o=Object.assign({},s),p=NPC8CFG.food.pct;
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);if(!foodActive8())return s;const R=NPC8CFG.recipes.find(x=>x.id===S.npc.food.on);if(!R)return s;const o=Object.assign({},s),p=NPC8CFG.food.pct+(typeof lifeFoodB6==='function'?lifeFoodB6():0);
   if(R.k==='EXP')o.EXP=(o.EXP||0)+p;else if(R.k==='DEF'){o.DEF=Math.round(o.DEF*(1+p/100));o.MRES=Math.round(o.MRES*(1+p/100))}else o[R.k]=Math.round(o[R.k]*(1+p/100));return o}}
 NPCBODY.inn.intel=function(){const op=openAreas8();
   return `<p class="sub">瑪莎從旅人那裡聽來的消息（只談已經去過的地方）。</p>${op.map(a=>{const A=AREAS[a],lo=A.base,ev=(V6.EVT||[]).filter(e=>lo>=e.lo&&lo<=e.hi).slice(0,10);let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`本週霧淵首領特性【${t.n}】`}catch(e){}
@@ -322,3 +322,27 @@ ACT.startNm=function(v){toast('惡夢模式已關閉');return;const i=+v;if(!(i>
   if(S&&S.idle){toast('背景掛機中不能出發，請先到冒險頁結束掛機');return}if(S.hp<=1){toast('HP 太低，先到旅店休息');return}startRun(i,true)};
 {const _sr=startRun;startRun=function(i,nm){return _sr.call(this,i,false)   /* v22.7：惡夢模式關閉 */}}
 {const _g=gainExp;gainExp=function(x){if(RUN&&RUN.nm)return;return _g.apply(this,arguments)}}   /* 惡夢中任何來源（戰鬥、事件、完成獎勵）都不給經驗 */
+
+/* ============================== v24.6 生活職業：採集、製藥、鍛造、料理（Lv.1～50） ==============================
+   經驗只來自原本就有的操作（採集點、蜜可製藥、巴爾德製作／首領裝備製作／強化、瑪莎料理），不新增亂數。
+   加成：採集每 10 級單次產量 +1；製藥每級製作費 -1%；鍛造每 10 級強化成功率 +1 百分點；料理每 10 級料理效果 +1%。
+   只在 24.6 規則生效（舊紀錄重播不加經驗、不給加成）。存檔 S.life={g,a,s,c}（累計經驗） */
+const LIFE6=[['g','採集','採','探索中的採集點','單次採集量 +1／每 10 級'],['a','製藥','藥','在蜜可製作藥品','製作費 -1%／每級'],
+  ['s','鍛造','鍛','在巴爾德製作裝備、首領裝備、強化','強化成功率 +1 百分點／每 10 級'],['c','料理','廚','在瑪莎做料理','料理效果 +1%／每 10 級']];
+const LIFE_MAX6=50,lifeNeed6=L=>20*L;
+function lifeExp6(k){return Math.max(0,+(S&&S.life&&S.life[k])||0)}
+function lifeLvOf6(x){let L=1;while(L<LIFE_MAX6&&x>=lifeNeed6(L)){x-=lifeNeed6(L);L++}return {L,x,need:L<LIFE_MAX6?lifeNeed6(L):0}}
+function lifeLv6(k){return rule246()?lifeLvOf6(lifeExp6(k)).L:1}
+function lifeGain6(k,v){if(!S||!rule246()||!(v>0))return;S.life=S.life||{};const a=lifeLvOf6(lifeExp6(k)).L;S.life[k]=lifeExp6(k)+Math.round(v);const b=lifeLvOf6(S.life[k]).L;
+  if(b>a){const n=(LIFE6.find(x=>x[0]===k)||[])[1];try{toast(`生活職業：${n} 升到 Lv.${b}`)}catch(e){}}}
+const lifeGatherB6=()=>Math.floor(lifeLv6('g')/10),lifeEnhB6=()=>Math.floor(lifeLv6('s')/10),lifeFoodB6=()=>Math.floor(lifeLv6('c')/10);
+/* 製藥：製作費依等級打折（介面與扣款都走 brewInfo8） */
+{const _bi=brewInfo8;brewInfo8=function(id){const I=_bi(id);if(I&&rule246()){const L=lifeLv6('a');if(L>1)I.fee=Math.max(0,Math.ceil(I.fee*(100-L)/100))}return I}}
+{const _b=brew8;brew8=function(id,n){const r=_b(id,n);try{if(r&&r.ok){const I=brewInfo8(id);lifeGain6('a',(4+2*I.z)*n)}}catch(e){}return r}}
+{const _c=cook8;cook8=function(id){const r=_c(id);try{if(r&&r.ok)lifeGain6('c',30)}catch(e){}return r}}
+/* 鍛造：成功扣到金幣才算一次（失敗或檢查不過不給經驗） */
+for(const [a,f] of [['craft6',()=>{const g=S.gear[S.gear.length-1];return 15+3*zoneOf(g?g.lv:S.lv)}],['bcraft6',()=>{const g=S.gear[S.gear.length-1];return 50+5*zoneOf(g?g.lv:S.lv)}],['enh',()=>4]]){
+  const o=ACT[a];if(typeof o!=='function')continue;ACT[a]=function(){const g0=S.gold,n0=S.gear.length;const r=o.apply(this,arguments);try{if(S.gold<g0&&(a==='enh'||S.gear.length>n0))lifeGain6('s',f())}catch(e){}return r}}
+function lifePanel6(){if(!rule246())return '';return `<div class="panel"><h3>生活職業</h3>${LIFE6.map(([k,n,ch,how,perk])=>{const o=lifeLvOf6(lifeExp6(k)),pct=o.need?Math.floor(o.x*100/o.need):100;
+  return `<div class="gsec"><b><span class="styb" style="--sc:#d9ae4c"><i>${ch}</i></span>${n}　Lv.${o.L}${o.L>=LIFE_MAX6?'（已滿）':''}</b><div class="lifebar"><i style="width:${pct}%"></i></div><span class="sub">${o.need?`${o.x}／${o.need}・`:''}來源：${how}</span><span class="sub">加成：${perk}（目前 ${k==='g'?'+'+lifeGatherB6():k==='a'?'-'+(o.L>1?o.L:0)+'%':k==='s'?'+'+lifeEnhB6():'+'+lifeFoodB6()+'%'}）</span></div>`}).join('')}</div>`}
+(()=>{const st=document.createElement('style');st.textContent='.lifebar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:4px 0 2px;overflow:hidden}.lifebar i{display:block;height:100%;background:var(--gold,#d9ae4c)}';document.head.appendChild(st)})();
