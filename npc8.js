@@ -732,7 +732,7 @@ function parPanel36(){if(!PAR36ON)return '';if(S.lv<LVMAX&&!S.par36)return '';S.
 /* ============================== 3.0 W2：採集點實體（每區域 1 個礦脈＋1 個藥草叢；全服共用，採完 10 分鐘重生；採集時 20% 被魔物偷襲） ============================== */
 ACT.mapGather6=function(v){if(!mapReady6()||!rule246())return;const [a,l,sl]=String(v||'').split('|').map(Number);if(a!==RUN.area)return;const X=(mapSlots6(a,l)||[])[sl];if(!X||X.k!=='G')return;
   const cid=fokFor6(a,l,sl);if(!cid)return;RUN.map.loc=l;(RUN.fwon=RUN.fwon||[]).push(cid);mapPush6('gather');RUN.step=RUN.nodes.length-1;
-  const z=RUN.area,got=[],n0=gatherQty6()+(l>=4?2:0),n=X.g===0?Math.ceil(n0/2):n0;   /* 礦石減半（強化石另外算） */give6(zmat6(z,X.g===0?0:1),n,got);try{zst6(z).ga++}catch(e){}try{lifeGain6('g',12+3*z)}catch(e){}RUN.loot.items.push(...got);
+  const z=RUN.area,got=[],n0=gatherQty6()+(l>=4?2:0),n=Math.ceil(n0/2);   /* 礦石、草藥都減半（強化石、珍稀草藥另外算） */give6(zmat6(z,X.g===0?0:1),n,got);try{zst6(z).ga++}catch(e){}try{lifeGain6('g',12+3*z)}catch(e){}RUN.loot.items.push(...got);
   if(Math.random()<.2){const N=mapSlots6(a,l).filter(y=>y.k==='N'),m=N[Math.floor(Math.random()*N.length)];RUN.fLv=m.lv;try{startBattle(m.id,'',0)}finally{RUN.fLv=null}if(B){grpDone7(false,`採到 ${got.join('、')}，但 ${B.m.n} 突然撲了過來！`);render();return}}
   RUN.view={type:'res',title:X.g===0?'採礦':'採藥',text:`採到 ${got.join('、')}。每個${X.g===0?'礦脈':'藥草叢'}可採 3 次，採光後 10 分鐘恢復。`};save();render()};
 {const _mh=mapHtml6;mapHtml6=function(){let h=_mh.apply(this,arguments);try{if(!rule246()||!mapOn6())return h;const a=RUN.area,j=RUN.map.loc,P=mapSlots6(a,j).filter(x=>x.k==='G');if(!P.length)return h;const F=(FIELDST6[a+'|'+j]||{}).slots,age=Date.now()-((FIELDST6[a+'|'+j]||{}).t||0);
@@ -787,3 +787,19 @@ function qTgt36(id){try{for(const q of Q36){const st=(S.q6||{})[q.id];if(!st||!s
 {const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0,sl=+String(v||'').split('|')[2],j=+String(v||'').split('|')[1];const r=_g.apply(this,arguments);
   try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const X=(mapSlots6(RUN.area,j)||[])[sl];if(X&&X.k==='G'&&X.g===0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}if(Math.random()<.25+L*.005){const got=[];give6(matId(RUN.area,5),1+(Math.random()<.25+L*.01?1:0),got);RUN.loot.items.push(...got);
     if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　⛏ 挖到 ${got.join('、')}！`;else blog(`⛏ 挖到 ${got.join('、')}！`)}}}}catch(e){}return r}}
+
+/* ============================== 3.0 道具補齊：藥草叢稀有產物「珍稀草藥」、秘藥與地區料理的製作配方（蜜可的製藥） ============================== */
+for(const m of V6.MAT)if(/7$/.test(m.id)&&ITEMS[m.id])ITEMS[m.id].d='藥草叢裡偶爾採到的珍稀草藥，做秘藥用';
+{const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0,sl=+String(v||'').split('|')[2],j=+String(v||'').split('|')[1];const r=_g.apply(this,arguments);
+  try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const X=(mapSlots6(RUN.area,j)||[])[sl];if(X&&X.k==='G'&&X.g===1){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}if(Math.random()<.2+L*.005){const got=[];give6(matId(RUN.area,7),1,got);RUN.loot.items.push(...got);
+    if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　❀ 採到 ${got.join('、')}！`;else blog(`❀ 採到 ${got.join('、')}！`)}}}}catch(e){}return r}}
+const REC36={6:{n:'秘藥',mats:[[7,1],[2,4],[3,2]],feeK:2},5:{n:'地區料理',mats:[[4,3],[2,3]],feeK:1}};
+function rec36(id){const m=/^IT(\d\d)([56])$/.exec(String(id||''));if(!m)return null;const z=+m[1]-1,R=REC36[+m[2]],fee=((NPC8CFG.brew.fee[z]||[])[0]||5)*R.feeK;if(!ITEMS[id])return null;return {id,z,mats:R.mats.map(([k,q])=>[matId(z,k),q]),fee}}
+function brew36(id,n){const I=rec36(id);if(!I||![1,5].includes(n))return {ok:false,why:'無法製作'};if(!shopZones8().includes(I.z))return {ok:false,why:'這個區域還沒解鎖'};
+  for(const [m,q] of I.mats)if((S.items[m]||0)<q*n)return {ok:false,why:`${inm8(m)}不足`};if(S.gold<I.fee*n)return {ok:false,why:`需要 ${I.fee*n} G`};
+  S.gold-=I.fee*n;for(const [m,q] of I.mats)addItem(m,-q*n);addItem(id,n);return {ok:true,got:n}}
+ACT.brew36=function(v){const [id,n]=String(v||'').split('|');const r=brew36(id,+n||1);if(!r.ok){toast(r.why);return}toast(`製作完成：${ITEMS[id].n}×${r.got}`);save();render()};
+{const _b=NPCBODY.shop.brew;NPCBODY.shop.brew=function(){const h=_b.apply(this,arguments);if(!rule246())return h;const z=shopZone8(),own=k=>S.items[k]||0;
+  const rows=[6,5].map(k=>{const I=rec36('IT'+String(z+1).padStart(2,'0')+k);if(!I)return '';const need=I.mats.map(([m,q])=>`${inm8(m)} ${q}（持有 ${own(m)}）`).join('、');const ok=I.mats.every(([m,q])=>own(m)>=q)&&S.gold>=I.fee;
+    return `<div class="item"><span class="grow"><b>${ITEMS[I.id].n}</b><span class="sub">${ITEMS[I.id].d}・持有 ${own(I.id)}　需要：${need}、${I.fee} G</span></span><button class="btn sm" data-a="brew36" data-v="${I.id}|1" ${ok?'':'disabled'}>做 1</button><button class="btn sm" data-a="brew36" data-v="${I.id}|5">做 5</button></div>`}).join('');
+  return h+`<div class="gsec"><b>高級製藥</b><span class="sub">秘藥要用藥草叢偶爾採到的珍稀草藥；地區料理用獸材和草藥。</span><div class="list">${rows}</div></div>`}}

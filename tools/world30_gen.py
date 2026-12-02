@@ -299,6 +299,20 @@ def gen_race_aff():
     return out
 
 
+RAREHERB = ['晨露草', '月光苔', '熔岩花', '雪蓮', '黑霧百合', '灰燼草', '書頁蘚', '龍血草', '深淵菇', '誓約花']
+TONIC = ['晨露秘藥', '月光秘藥', '熔心秘藥', '雪蓮秘藥', '霧百合秘藥', '灰燼秘藥', '書蘚秘藥', '龍血秘藥', '深淵秘藥', '誓約秘藥']
+
+
+def gen_rareherb():
+    """珍稀草藥 10 種（藥草叢稀有產物，做秘藥用）"""
+    return [dict(id='MAT%02d7' % (r + 1), n=RAREHERB[r], lv=r * 10 + 1, src='採集（藥草叢稀有）', sell=(r + 1) * 40) for r in range(10)]
+
+
+def gen_tonic():
+    """地區秘藥 10 種：大量回復 HP（珍稀草藥＋草藥＋魔晶製作）"""
+    return [dict(id='IT%02d6' % (r + 1), n=TONIC[r], lv=r * 10 + 1, fx='恢復最大HP', v=45, cd=20, price=(r * 10 + 1) * 60) for r in range(10)]
+
+
 def gen_dish(V):
     """地區料理 10 種（道具 40 → 50）：同時回復 HP 與 MP；稀有魔物必掉、精英 10%"""
     return [dict(id='IT%02d5' % (r + 1), n=DISH[r], lv=r * 10 + 1, fx='恢復HP與MP', v=30 + r, cd=20, price=(r * 10 + 1) * 30) for r in range(10)]
@@ -312,7 +326,8 @@ if __name__ == '__main__':
           'E', sum(m['k'] == 'E' for m in mobs), 'B', sum(m['k'] == 'B' for m in mobs), 'dup', len(dup), sorted(dup)[:20])
     if '--write' in sys.argv:
         V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs); V['QUEST3'] = gen_quests(areas, mobs, V['MAT3']); V['FACTION'] = FACTION; V['NAMED3'] = gen_named(mobs)
-        V['CONS'] = [c for c in V['CONS'] if c['fx'] != '恢復HP與MP'] + gen_dish(V)
+        V['CONS'] = [c for c in V['CONS'] if c['fx'] != '恢復HP與MP' and not c['id'].endswith('6')] + gen_dish(V) + gen_tonic()
+        V['MAT'] = [m for m in V['MAT'] if not m['id'].endswith('7')] + gen_rareherb()
         V['AFF'] = [a for a in V['AFF'] if a['g'] not in ('VSRACE', 'RSRACE')] + gen_race_aff()
         G.DESC['NAMED3'] = '3.0 具名裝備（src 來源魔物；MAIN<n> 為該大地區主線首領；r 2 稀有 3 史詩 4 傳說；set 套裝；my 神話效果）'
         G.DESC['QUEST3'] = '3.0 任務（每區域 4 條；t：km 擊敗指定魔物、it 交出素材）'; G.DESC['FACTION'] = '3.0 勢力（聲望）'
