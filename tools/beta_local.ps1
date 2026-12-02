@@ -67,5 +67,6 @@ if (Test-Path $cf) {
 $share = Join-Path (Split-Path -Parent $root) 'beta_url.txt'
 if ($pub) { Set-Content -Encoding UTF8 $share ($pub + '/index.html?beta=1'); Write-Host '其他電腦封測網址：' ($pub + '/index.html?beta=1') } else { Write-Host '公開通道未就緒（只能本機遊玩）' }
 $url = 'http://127.0.0.1:8765/index.html?beta=1&t=' + [DateTimeOffset]::Now.ToUnixTimeSeconds()
+if ($env:AO_BETA_RESET -eq '1') { $url = $url + '&reset=1'; $env:AO_BETA_RESET = '' }
 try { Start-Process msedge $url } catch { Start-Process $url }
 Write-Host '封測伺服器 127.0.0.1:8788、遊戲頁 http://127.0.0.1:8765/index.html?beta=1 已啟動（關閉兩個最小化的 python 視窗即可停止）'
