@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e0e10"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>蒼藍誓約 Online</title>
+<title>蒼藍誓約</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -2260,7 +2260,7 @@ const BETA=/[?&]beta=1/.test(location.search)&&/^(localhost|127\.0\.0\.1|[a-z0-9
 const ONLT=BETA||/^as20394569\.github\.io$/.test(location.hostname);   /* 標題畫面顯示線上登入：封測網址與正式網站 */
 async function maintCheck(){try{const r=await fetch('maint.json?'+Date.now(),{cache:'no-store'});const j=await r.json();const on=!!(j&&j.on)&&!GM&&!FXLAB&&!BETA;if(on!==MAINT){MAINT=on;maintDraw(j)}}catch(e){}}
 function maintDraw(j){let el=document.getElementById('maint');if(!MAINT){if(el)el.remove();return}try{if(S)save();if(FA)faStop()}catch(e){}if(!el){el=document.createElement('div');el.id='maint';document.body.appendChild(el)}
-  el.innerHTML=`<div class="mt-box"><div class="mt-ic">🔧</div><h2>停服維修中</h2><p>${esc((j&&j.msg)||'蒼藍誓約 Online 正在進行維修，開服時間另行公告。')}</p><p class="sub">${esc((j&&j.sub)||'你的存檔已安全保存，維修期間不會有任何變動。')}</p><button class="btn" onclick="location.reload()">重新整理</button></div>`}
+  el.innerHTML=`<div class="mt-box"><div class="mt-ic">🔧</div><h2>停服維修中</h2><p>${esc((j&&j.msg)||'蒼藍誓約 正在進行維修，開服時間另行公告。')}</p><p class="sub">${esc((j&&j.sub)||'你的存檔已安全保存，維修期間不會有任何變動。')}</p><button class="btn" onclick="location.reload()">重新整理</button></div>`}
 setInterval(maintCheck,60e3);maintCheck();
 /* 更新廣播 */
 let BCAST=null;
@@ -2281,7 +2281,7 @@ function pcLayout(force){const app=$('#app');if(!app)return;const W=Math.round(d
   for(const id of ['pcL','pcR']){let d=$('#'+id);if(!d){d=document.createElement('aside');d.id=id;d.className='pcside';id==='pcL'?document.body.insertBefore(d,app):document.body.appendChild(d)}d.style.height=''}
   try{dispApply()}catch(e){}pcDraw()}
 function pcDraw(){if(!PCW)return;const L=$('#pcL'),Rr=$('#pcR');if(!L||!Rr)return;
-  if(!S){L.innerHTML='<div class="pcc"><h3>蒼藍誓約 Online</h3><p class="sub">建立角色後，這裡會顯示你的角色資訊。</p></div>';Rr.innerHTML=pcNews();return}
+  if(!S){L.innerHTML='<div class="pcc"><h3>蒼藍誓約</h3><p class="sub">建立角色後，這裡會顯示你的角色資訊。</p></div>';Rr.innerHTML=pcNews();return}
   const s=stats(),mg=CLS[S.cls].basic==='MAG',ft=typeof fortune==='function'?fortune():null;
   const eq=Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return `<div class="pceq"><span class="ico c${g?g.r:0}">${g?gIco(g.id):''}</span><span class="grow"><small>${SLOTS[sl]}</small><b class="c${g?g.r:0}">${g?esc(gearName(g)):'—'}</b></span></div>`}).join('');
   L.innerHTML=`<div class="pcc pchero"><div class="pcav">${art(HKC(),S.name,'r34')}${cosBadge()}</div><div><h3>${esc(S.name)}${ttlTag(ttlCur())}</h3><p class="sub">${clsName()}・Lv.${S.lv}・戰力 <b>${power()}</b></p>${bar('hp',S.hp,s.HP)}${bar('mp',S.mp,s.MP)}
@@ -2364,8 +2364,8 @@ function render(){try{bgmAuto()}catch(e){}try{faDraw()}catch(e){}setTimeout(()=>
 }
 /* 正式站與封測網址：一定要登入才能玩（不提供單機） */
 function loginReq(){return typeof ONLT!=='undefined'&&ONLT&&!(typeof ACC!=='undefined'&&ACC)&&!(typeof AUTH!=='undefined'&&AUTH.on)}
-function vTitle(){const c=CLS[NEWCLS];if(loginReq())return `<div class="title">${art('title_main','標題主視覺')}<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先登入</b><p class="sub">用 Google 或帳號登入後建立角色，進度由伺服器保存。</p></div>${accPanel()}<h1>蒼藍誓約</h1><p class="en">AZURE OATH ONLINE · 晨星 1 服</p></div>`;return `<div class="title">${art('title_main','標題主視覺')}${typeof ONLT!=='undefined'&&ONLT?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>${BETA?'私人封測':'公開測試'}・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳伺服器。</p></div>${accPanel()}`):''}
-  <h1>蒼藍誓約</h1><p class="en">AZURE OATH ONLINE · 晨星 1 服</p>
+function vTitle(){const c=CLS[NEWCLS];if(loginReq())return `<div class="title">${art('title_main','標題主視覺')}<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先登入</b><p class="sub">用 Google 或帳號登入後建立角色，進度由伺服器保存。</p></div>${accPanel()}<h1>蒼藍誓約</h1><p class="en">AZURE OATH · 晨星 1 服</p></div>`;return `<div class="title">${art('title_main','標題主視覺')}${typeof ONLT!=='undefined'&&ONLT?(typeof ACC!=='undefined'&&ACC?`<div class="panel"><b>${BETA?'私人封測':'公開測試'}・線上模式</b><p class="sub">已登入 ${esc(ACC.n)}${typeof AUTH!=='undefined'&&AUTH.mode==='create'?'：請在下方建立線上角色（伺服器保存）':''}</p></div>`:`<div class="panel"><b>${BETA?'私人封測':'公開測試'}：請先註冊或登入</b><p class="sub">未登入時是單機模式，進度不會上傳伺服器。</p></div>${accPanel()}`):''}
+  <h1>蒼藍誓約</h1><p class="en">AZURE OATH · 晨星 1 服</p>
   <div class="panel"><label for="nm">冒險者名稱</label><input id="nm" maxlength="8" value="${esc(NEWNAME)}" placeholder="最多 8 個字" autocomplete="off">
   <div class="lbl">選擇主角</div><div class="seg">${[['m','男主角','栗棕亂髮、直來直往的少年'],['f','女主角','短髮綁辮、倔強愛笑的少女']].map(([k,n,d])=>`<button class="${NEWSEX===k?'on':''}" data-a="pickSex" data-v="${k}">${n}<small>${d}</small></button>`).join('')}</div>
   <div class="lbl">選擇職業</div><div class="cls-grid" style="grid-template-columns:repeat(${CLSV().length},1fr)">${CLSV().map(k=>`<button class="cls ${NEWCLS===k?'on':''}" data-a="pickCls" data-v="${k}">${art(`class_${k}_${NEWSEX}`,CLS[k].n,'r34')}<b>${CLS[k].n}${CLS[k].ex?'<i class="ex">EX</i>':''}</b></button>`).join('')}</div>
