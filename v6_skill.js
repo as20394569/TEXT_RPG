@@ -194,10 +194,37 @@ function talPts6(){return Math.min(20,Math.floor((S?S.lv:0)/5))}
 function talUsed6(){let n=0;for(const id in (S&&S.tal||{}))n+=S.tal[id];return n}
 const talFree6=()=>talPts6()-talUsed6();
 let EFC=null,EFCK='';
-function effs6(){if(!S)return [];const j=job6(),key=j+'|'+S.lv+'|'+JSON.stringify(S.tal||{});if(EFC&&EFCK===key)return EFC;const L=[];
+function effs6(){if(!S)return [];const j=job6(),key=j+'|'+S.lv+'|'+JSON.stringify(S.tal||{})+'|'+JSON.stringify(S.spec||{})+'|'+(rule246()?6:5)+'|'+JSON.stringify(S.skm||{});if(EFC&&EFCK===key)return EFC;const L=[];
   for(const k of jobSk6(j,false))if(skOk6(k.id))(PSV[k.id]||[]).forEach(e=>L.push(Object.assign({from:k.id},e)));
   for(const t of TALS()){const n=(S.tal||{})[t.id]||0;if(!n)continue;const e=parseTal6(j,t.fx,n);e.from=t.id;e.lim=t.lim;L.push(e)}
+  try{for(const e of specEffs6())L.push(e)}catch(e){}
   EFC=L;EFCK=key;return L}
+/* ============ v24.6 技能專精：主動技熟練 Lv.3 解鎖，二選一（A／B），城鎮與探索中可免費切換，戰鬥中不能換 ============
+   效果併入既有的天賦效果清單（skdmg／skcd／skdur／skheal／skmp／skpen／skcrit），只在 24.6 規則生效；舊紀錄不受影響 */
+const SPEC_LV6=3;
+const SPEC6={
+  charge:{A:['蓄滿','傷害 +25%',[['skdmg',25]]],B:['速蓄','冷卻 -1 次行動',[['skcd',1]]],Bx:['省力','MP 消耗 -25%',[['skmp',25]]]},
+  heal:{A:['厚療','治療量 +20%，MP 消耗 +20%',[['skheal',20],['skmp',-20]]],B:['速療','冷卻 -1 次行動',[['skcd',1]]],Bx:['省療','MP 消耗 -25%',[['skmp',25]]]},
+  buff:{A:['延長','持續 +1 次行動',[['skdur',1]]],B:['速發','冷卻 -1 次行動',[['skcd',1]]],Bx:['省力','MP 消耗 -25%',[['skmp',25]]]},
+  status:{A:['纏身','附加狀態持續 +1 次行動',[['skdur',1]]],B:['重創','傷害 +12%',[['skdmg',12]]]},
+  aoe:{A:['擴散','傷害 +15%',[['skdmg',15]]],B:['速掃','冷卻 -1 次行動，傷害 -10%',[['skcd',1],['skdmg',-10]]],Bx:['破陣','穿透 +12',[['skpen',12]]]},
+  multi:{A:['連打','爆擊率 +10 百分點',[['skcrit',10]]],B:['重段','傷害 +15%，MP 消耗 +15%',[['skdmg',15],['skmp',-15]]]},
+  single:{A:['強攻','傷害 +20%，冷卻 +1 次行動',[['skdmg',20],['skcd',-1]]],B:['破甲','穿透 +15',[['skpen',15]]]}};
+function specKind6(k){const x=SK[k];if(!x||!x.act)return null;
+  if(typeof FX7!=='undefined'&&FX7[k]&&FX7[k].charge)return 'charge';
+  if(!x.dmg)return x.heal?'heal':'buff';
+  const v=(V6.SKILL.find(s=>s.id===k)||{}).fx||'';if(/附加|機率/.test(v))return 'status';
+  if((x.mx||1)>1)return 'aoe';if((x.dmg.h||1)>1)return 'multi';return 'single'}
+function specOpts6(k){const t=SPEC6[specKind6(k)];if(!t)return null;const x=SK[k],cdOk=(x.cd||0)>=2,
+  pick=o=>({n:o[0],d:o[1],e:o[2]});let A=t.A,Bo=t.B;
+  if(!cdOk){if(A[2].some(e=>e[0]==='skcd'))A=t.Bx||['強攻','傷害 +15%',[['skdmg',15]]];if(Bo[2].some(e=>e[0]==='skcd'))Bo=t.Bx||['省力','MP 消耗 -25%',[['skmp',25]]]}
+  if(!x.mp&&Bo[2].every(e=>e[0]==='skmp'))Bo=['破甲','穿透 +12',[['skpen',12]]];
+  return {kind:specKind6(k),A:pick(A),B:pick(Bo)}}
+function specOn6(k){return rule246()&&skOk6(k)&&skmLv6(k)>=SPEC_LV6&&!!(S.spec&&(S.spec[k]==='A'||S.spec[k]==='B'))}
+function specEffs6(){const L=[];if(!S||!S.spec||!rule246())return L;for(const k in S.spec){if(!specOn6(k))continue;const o=specOpts6(k);if(!o)continue;for(const [kk,v] of o[S.spec[k]].e)L.push({k:kk,sk:k,v,from:'spec:'+k})}return L}
+function specRow6(k){if(!rule246())return '';const o=specOpts6(k);if(!o)return '';const ml=skmLv6(k);
+  if(ml<SPEC_LV6)return `<span class="sub">熟練 Lv.${SPEC_LV6} 解鎖專精：${esc(o.A.n)}／${esc(o.B.n)}</span>`;
+  const cur=(S.spec||{})[k];return `<span class="spec6" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${['A','B'].map(w=>`<button class="btn sm${cur===w?' pri':''}" data-a="skSpec" data-v="${k}|${w}" title="${esc(o[w].d)}">${cur===w?'✓ ':''}${esc(o[w].n)}<small>　${esc(o[w].d)}</small></button>`).join('')}</span>`}
 const effK=(k)=>effs6().filter(e=>e.k===k);
 const effSum=(k,sk)=>effs6().filter(e=>e.k===k&&(sk===undefined||e.sk===sk)).reduce((a,e)=>a+(e.v||0),0);
 function lowDr6(){if(!S)return 0;const s=rtS6();let v=0;for(const e of effK('lowhp'))if(e.type==='dr'&&S.hp<s.HP*e.th/100)v+=e.v;return v}
@@ -463,7 +490,7 @@ function rtPchips(R){const o=[];if(R.pr>R.t)o.push('<b>格擋</b>');if(B.guard)o
 /* ---------- 角色頁：技能、天賦 ---------- */
 let TALSEL=null;
 function skTab6(){const j=job6(),L=jobSk6(j,null);const row=k=>{const ok=skOk6(k.id),ml=skmLv6(k.id),mc=(S.skm||{})[k.id]||0,nx=MSTH[ml]||null;
-    return `<div class="item cy-sk ${ok?'':'off'}"><span class="ico c2">${icon(skIcK6(k.id),ic('skill'))}</span><span class="grow"><b>${esc(k.n)}${k.act?'':'<small class="tag off">被動</small>'}${ok?(k.act?`　<small>熟練 Lv.${ml}${nx?` ${mc}/${nx}`:''}</small>`:''):`　<small class="tag red">Lv.${k.lv}</small>`}</b><span class="sub">${k.act?`${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}${k.cd?`・冷卻 ${cdOf6(k.id)} 次行動`:''}・`:''}${esc(k.d||k.fx)}</span></span></div>`};
+    return `<div class="item cy-sk ${ok?'':'off'}"><span class="ico c2">${icon(skIcK6(k.id),ic('skill'))}</span><span class="grow"><b>${esc(k.n)}${k.act?'':'<small class="tag off">被動</small>'}${ok?(k.act?`　<small>熟練 Lv.${ml}${nx?` ${mc}/${nx}`:''}</small>`:''):`　<small class="tag red">Lv.${k.lv}</small>`}</b><span class="sub">${k.act?`${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}${k.cd?`・冷卻 ${cdOf6(k.id)} 次行動`:''}・`:''}${esc(k.d||k.fx)}</span>${ok&&k.act?specRow6(k.id):''}</span></div>`};
   const wl=wpnLv6(),wc=(S.wpm||{})[wpKey6()]||0;
   return `<div class="panel"><h3>技能　<small class="sub">${JOBN[j]||''}</small></h3><div class="list">${L.filter(k=>k.act).map(row).join('')}</div><h3 style="margin-top:8px">被動</h3><div class="list">${L.filter(k=>!k.act).map(row).join('')}</div>
    <p class="sub">${esc(wpLbl6())}熟練 Lv.${wl}${WPTH[wl]?`（${wc}/${WPTH[wl]}）`:''}：武器攻擊 +${wl-1}%。技能用越多次越熟練，每級傷害 +1%。</p></div>`}
@@ -483,6 +510,7 @@ Object.assign(ACT,{
   talSel(v){TALSEL=TALSEL===v?null:v;render()},
   talUp(v){const t=TALS().find(x=>x.id===v);if(!t||!talCan6(t))return;S.tal=S.tal||{};S.tal[v]=(S.tal[v]||0)+1;EFC=null;try{SFX.buff()}catch(e){}save();render()},
   talReset(){if(S.lv<10){toast('Lv.10 開放');return}if(RUN||B){toast('探索、副本或戰鬥中不能重置');return}const c=talResetCost6();if(!talUsed6()){toast('還沒投入天賦');return}if(S.gold<c){toast(`需要 ${c} G`);return}if(!confirmTap('talR'))return;S.gold-=c;S.tal={};S.talR=1;EFC=null;toast('天賦已重置');save();render()},
+  skSpec(v){if(!rule246())return;const [k,w]=String(v||'').split('|');if(!SK[k]||!SK[k].act||!skOk6(k)||!['A','B'].includes(w))return;if(B){toast('戰鬥中不能切換專精');return}if(skmLv6(k)<SPEC_LV6){toast(`熟練 Lv.${SPEC_LV6} 才能選專精`);return}S.spec=S.spec||{};if(S.spec[k]===w)delete S.spec[k];else S.spec[k]=w;EFC=null;try{SFX.buff()}catch(e){}save();render()},
   skUp(){},skLoad(){},skOpen(){},
   trial(){if(S.adv||S.trial||S.lv<TRIAL.lv)return;if(!S.cleared||!S.cleared[ADV_ZONE]){toast('要先打倒第 3 區的首領');return}if(S.gold<TRIAL.gold||!Object.keys(TRIAL.items).every(k=>(S.items[k]||0)>=TRIAL.items[k])){toast('試煉材料或金幣不足');return}   /* v24.4：材料與金幣在函式內再檢查一次（原本只靠按鈕停用） */if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const sh=SHADOW[S.cls];MOBS.shadow.ty=sh[0];MOBS.shadow.sk=sh[1];
     closeM();TAB='adv';RUN={area:Math.min(ADV_ZONE,Math.max(0,S.main.ch)),trial:true,nm:false,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};startBattle('shadow','boss');render()},

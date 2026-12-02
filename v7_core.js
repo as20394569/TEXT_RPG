@@ -97,9 +97,10 @@ const pasOn7=k=>{const L=lo7();return !!L&&L.p.includes(k)};
 /* 被動只算配置的 3 個 */
 /* v21.3：明確 ID 映射的天賦（不再依賴文字解析） */
 const TALID7={T0532:n=>({k:'counterCdn',sk:'J05S6',th:[4,3,2][Math.max(1,Math.min(3,n))-1]})};
-effs6=function(){if(!S)return [];const j=job6(),L=lo7(),key=j+'|'+S.lv+'|'+JSON.stringify(S.tal||{})+'|'+(L?L.p.join(','):'');if(EFC&&EFCK===key)return EFC;const out=[];
+effs6=function(){if(!S)return [];const j=job6(),L=lo7(),key=j+'|'+S.lv+'|'+JSON.stringify(S.tal||{})+'|'+(L?L.p.join(','):'')+'|'+JSON.stringify(S.spec||{})+'|'+(rule246()?6:5)+'|'+JSON.stringify(S.skm||{});if(EFC&&EFCK===key)return EFC;const out=[];
   for(const k of jobSk6(j,false))if(skOk6(k.id)&&pasOn7(k.id))(PSV[k.id]||[]).forEach(e=>out.push(Object.assign({from:k.id},e)));
   for(const t of TALS()){const n=(S.tal||{})[t.id]||0;if(!n)continue;const e=TALID7[t.id]?TALID7[t.id](n):parseTal6(j,t.fx,n);e.from=t.id;e.lim=t.lim;out.push(e)}
+  try{if(typeof specEffs6==='function')for(const e of specEffs6())out.push(e)}catch(e){}
   EFC=out;EFCK=key;return out};
 
 /* ---------- 自動條件 ---------- */
