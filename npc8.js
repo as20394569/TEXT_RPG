@@ -454,14 +454,22 @@ function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null)
   if(RUN.mapq){const t=RUN.mapq;RUN.mapq=null;mapPush6(t);return _rn.apply(this,arguments)}
   if(RUN.step<RUN.nodes.length-1)return _rn.apply(this,arguments);   /* 首領前的確認畫面等：交給原流程 */
   RUN.view={type:'map'};save();render();try{$('#main').scrollTop=0}catch(e){}}}
-{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&RUN.fcur){(RUN.fwon=RUN.fwon||[]).push(RUN.fcur);RUN.fcur=0}}catch(e){}return _sp.apply(this,arguments)}}
+{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&RUN.fcur){const own=Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0));(RUN.fwon=RUN.fwon||[]).push(RUN.fcur);RUN.fcur=0;if(B.fpart>0&&own<B.max*.1){B.spoiled=1;blog('你造成的傷害不到 10%，這次沒有獎勵');return}}}catch(e){}return _sp.apply(this,arguments)}}   /* 一起打：自己傷害 ≥10% 才有獎勵 */
 /* 每段回報給伺服器：本次出門打贏的 claim、目前戰鬥中的 claim（沒在戰鬥就釋放） */
-var FIELDV6=null;function fieldView6(){try{if(mapOn6())FIELDV6={won:(RUN.fwon||[]).slice(-50),cur:B&&RUN.fcur?RUN.fcur:null};else if(FIELDV6)FIELDV6={won:FIELDV6.won,cur:null}}catch(e){}return FIELDV6}
+var FIELDV6=null;function fieldView6(){try{if(mapOn6())FIELDV6=Object.assign({won:(RUN.fwon||[]).slice(-50),cur:B&&RUN.fcur?RUN.fcur:null},B&&RUN.fcur?{d:Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0)),max:B.max}:{});else if(FIELDV6)FIELDV6={won:FIELDV6.won,cur:null}}catch(e){}return FIELDV6}
 const mapReady6=()=>mapOn6()&&!B&&!STORY&&RUN.view&&RUN.view.type==='map';
 const mapStoryOk6=()=>mapOn6()&&S.main.acc&&S.main.ch===RUN.area&&!S.main.mid&&CH[RUN.area]&&CH[RUN.area].mid&&!RUN.map.used.story;
 ACT.mapLoc6=function(v){if(!mapReady6())return;const j=+v,L=mapLocs6(RUN.area);if(!(j>=0&&j<L.length))return;RUN.map.loc=j;render()};
-ACT.fieldOk=function(v){if(!mapOn6())return;const p=String(v||'').split('|').map(Number);if(p.length!==4||!p.every(Number.isFinite))return;RUN.fok={a:p[0],l:p[1],s:p[2],cid:p[3]}};   /* 伺服器專用：搶怪成功（客戶端不能送） */
+ACT.fieldOk=function(v){if(!mapOn6())return;const p=String(v||'').split('|').map(Number);if((p.length!==4&&p.length!==5)||!p.every(Number.isFinite))return;RUN.fok={a:p[0],l:p[1],s:p[2],cid:p[3],mx:p[4]||0}};   /* 伺服器專用：搶怪成功（客戶端不能送） */
 const fokFor6=(a,l,sl)=>{const f=RUN.fok;RUN.fok=null;return f&&f.a===a&&f.l===l&&f.s===sl?f.cid:0};
+/* 一起打：加入別人正在打的同一隻魔物（伺服器給 claim 與 HP 上限），伺服器每段用 fieldSync 送來其他人的累計傷害 */
+ACT.mapJoin6=function(v){if(!mapReady6())return;const [a,l,sl]=String(v||'').split('|').map(Number);if(a!==RUN.area)return;const X=(mapSlots6(a,l)||[])[sl];if(!X||X.k==='B')return;
+  const f=RUN.fok;RUN.fok=null;if(!f||f.a!==a||f.l!==l||f.s!==sl||!(f.mx>0))return;RUN.map.loc=l;RUN.fcur=f.cid;
+  mapPush6('battle');RUN.step=RUN.nodes.length-1;try{zst6(zoneOf6()).ex++}catch(e){}
+  RUN.fLv=X.lv;try{startBattle(X.id,X.k==='E'?'elite':X.k==='S'?'boss':'',0)}finally{RUN.fLv=null}if(!B)return;
+  if(X.k==='S'){B.mid7=1;B.name='強敵・'+B.m.n}B.max=B.hp=f.mx;B.fpart=0;B.fjoin=1;grpDone7(false,'你加入了戰鬥！');render()};
+ACT.fieldSync=function(v){if(!B||!RUN||!RUN.map)return;const p=String(v||'').split('|').map(Number);if(p.length!==2||p[0]!==RUN.fcur)return;const sum=Math.max(0,Math.floor(p[1]||0));if(!(sum>(B.fpart||0)))return;
+  const d=sum-(B.fpart||0);B.fpart=sum;B.hp=Math.max(0,B.hp-d);blog(`隊友造成 ${d} 傷害`);try{dsrc('隊友',d)}catch(e){}if(B.hp<=0&&!(B.adds||[]).some(f=>f.hp>0)){try{winSoon(1350)}catch(e){}}};
 {const _fl=foeLv6;foeLv6=function(){if(RUN&&RUN.map&&RUN.fLv)return RUN.fLv;return _fl.apply(this,arguments)}}
 ACT.mapFight6=function(v){if(!mapReady6())return;const [a,l,sl]=String(v||'').split('|').map(Number);if(a!==RUN.area)return;const P=mapSlots6(a,l),X=P&&P[sl];if(!X||X.k==='B')return;
   const cid=fokFor6(a,l,sl);if(!cid)return;RUN.map.loc=l;RUN.fcur=cid;
@@ -474,17 +482,32 @@ ACT.mapDo6=function(v){if(!mapReady6())return;let k=String(v||'');const j=RUN.ma
 ACT.mapHome6=function(){if(!mapOn6()||B||STORY)return;finish(false)};
 {const _vr=vRun;vRun=function(){if(mapOn6()&&RUN.view&&RUN.view.type==='map')return mapHtml6();return _vr.apply(this,arguments)}}
 var FIELDST6={};
-async function fieldPoll6(a,l){const key=a+'|'+l,o=FIELDST6[key];if(o&&(o.ld||Date.now()-o.t<3000))return;FIELDST6[key]=Object.assign({},o||{},{ld:1});let r;try{r=await onlApi('field/loc',{area:a,loc:l})}catch(e){r={s:0}}
-  FIELDST6[key]={slots:r&&r.s===200?r.j.slots:(o&&o.slots)||null,t:Date.now()};try{if(mapReady6()&&RUN.area===a&&RUN.map.loc===l&&TAB==='adv')render()}catch(e){}}
+async function fieldPoll6(a,l){const key=a+'|'+l,o=FIELDST6[key];if(o&&(o.ld||Date.now()-o.t<3000))return;FIELDST6[key]=Object.assign({},o||{},{ld:1});let r;try{r=await onlApi('field/loc',{area:a,loc:l,here:true})}catch(e){r={s:0}}
+  const ok=r&&r.s===200;FIELDST6[key]={slots:ok?r.j.slots:(o&&o.slots)||null,players:ok?r.j.players||[]:(o&&o.players)||[],msgs:ok?r.j.msgs||[]:(o&&o.msgs)||[],t:Date.now()};
+  try{const typing=document.activeElement&&document.activeElement.matches&&document.activeElement.matches('[data-fsay]');if(!typing&&mapReady6()&&RUN.area===a&&RUN.map.loc===l&&TAB==='adv')render()}catch(e){}}
 const mmss6=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 function grp6(slots,F,age,a,j){const G=[];for(const X of slots){const k=X.k==='N'?X.id+'|N':X.id+'|'+X.k+'|'+X.s;let g=G.find(y=>y.key===k);if(!g)G.push(g={key:k,X,list:[]});g.list.push(X)}
   return G.map(g=>{const X=g.X,M=MOBS[X.id]||{},sts=g.list.map(x=>F&&F[x.s]||{st:'alive'}),free=g.list.filter((x,i)=>sts[i].st==='alive'),fight=sts.filter(t=>t.st==='fight'),dead=sts.filter(t=>t.st==='dead');
     const lvs=g.list.map(x=>x.lv).filter(v=>v!=null),lv=lvs.length?(Math.min(...lvs)===Math.max(...lvs)?`Lv.${lvs[0]}`:`Lv.${Math.min(...lvs)}～${Math.max(...lvs)}`):'首領',tag=FKN6[X.k]?`<span class="tag ${X.k==='E'?'':'red'}">${FKN6[X.k]}</span> `:'';
     const nx=dead.length?Math.max(0,Math.min(...dead.map(t=>t.left))-age):0,mine=fight.some(t=>t.mine);
     const info=[g.list.length>1?`在場 ${free.length}／${g.list.length}`:'',fight.length&&!mine?`⚔ ${fight.length} 隻被別人打`:'',dead.length&&g.list.length>1?`下一隻 ${mmss6(nx)} 後重生`:'',X.k!=='N'?`重生 ${FIELDRES6[X.k]/60} 分鐘`:''].filter(Boolean).join('・');
+    const joinable=X.k!=='B'&&!mine?g.list.find((x,i)=>sts[i].st==='fight'&&!sts[i].mine):null;
     const btn=X.k==='B'?(free.length?(bossReady(a)?`<button class="btn sm pri" data-a="mapDo6" data-v="boss|${a}|3|0">挑戰</button>`:'<span class="sub">先推進主線</span>'):''):free.length?`<button class="btn sm pri" data-a="mapFight6" data-v="${a}|${j}|${free[0].s}">挑戰</button>`:'';
-    const act=mine?'<span class="sub">⚔ 你正在打</span>':btn||(fight.length?`<span class="sub">⚔ 戰鬥中${g.list.length===1&&fight[0].by?'・'+esc(fight[0].by):''}</span>`:`<span class="sub">重生 ${mmss6(nx)}</span>`);
+    const jbtn=joinable?`<button class="btn sm" data-a="mapJoin6" data-v="${a}|${j}|${joinable.s}">加入</button>`:'';
+    const act=mine?'<span class="sub">⚔ 你正在打</span>':(btn||jbtn)?`<span class="row">${btn}${jbtn}</span>`:(fight.length?`<span class="sub">⚔ 戰鬥中${g.list.length===1&&fight[0].by?'・'+esc(fight[0].by):''}</span>`:`<span class="sub">重生 ${mmss6(nx)}</span>`);
     return `<div class="item ${free.length||mine?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)}</b><span class="sub">${lv}${info?'・'+info:''}</span></span>${act}</div>`}).join('')}
+var FSAYD6='';
+function fieldSocial6(a,j,P){const st=FIELDST6[a+'|'+j]||{},pl=st.players||[],ms=st.msgs||[],mn=sl=>{const X=P.slots[sl];return X?((MOBS[X.id]||{}).n||X.id):'魔物'};
+  const pls=pl.length?pl.map(p=>`<span class="fpl ${p.me?'me':''}"><b>${esc(p.n)}</b> Lv.${p.lv|0} ${esc((typeof JOBN!=='undefined'&&JOBN[p.cls])||'')}${p.fight!=null?`<small>⚔ ${esc(mn(p.fight))}</small>`:''}${p.me?'':`<button class="btn xs" data-a="fadd6" data-v="${p.id|0}">加好友</button>`}</span>`).join(''):'<span class="sub">這裡現在只有你。</span>';
+  const line=m=>m.k==='kill'?`<span class="fmsg sys">⚔ ${esc(m.who||'')} 打倒了 ${esc(mn(m.slot))}</span>`:`<span class="fmsg"><b>${esc(m.who||'')}</b>：${esc(m.text||'')}</span>`;
+  return `<div class="gsec"><b>在場玩家　<small class="sub">${pl.length} 人</small></b><div class="fpls">${pls}</div></div>
+    <div class="gsec"><b>地點頻道</b><div class="fmsgs">${ms.slice(-8).map(line).join('')||'<span class="sub">還沒有人說話。打倒魔物也會顯示在這裡。</span>'}</div>
+    <div class="row"><input class="grow" data-fsay maxlength="100" placeholder="對這個地點的人說話" value="${esc(FSAYD6)}"><button class="btn sm pri" data-a="fsay6">送出</button></div></div>`}
+ACT.fsay6=async function(){const t=(FSAYD6||'').trim();if(!t||!mapOn6())return;const a=RUN.area,l=RUN.map.loc;let r;try{r=await onlApi('field/say',{area:a,loc:l,text:t})}catch(e){r={s:0,j:{}}}
+  if(r.s===200){FSAYD6='';const k=a+'|'+l;if(FIELDST6[k])FIELDST6[k].t=0;fieldPoll6(a,l);render()}else toast(r.j&&r.j.error==='too fast'?'說太快了，稍等一下':'送出失敗')};
+ACT.fadd6=async function(v){let r;try{r=await onlApi('friend/request',{id:String(+v)})}catch(e){r={s:0,j:{}}}toast(r.s===200?'已送出好友邀請':r.j&&r.j.error==='already friends'?'你們已經是好友':'好友邀請失敗')};
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-fsay]'))FSAYD6=t.value},true);
+document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-fsay]')&&e.key==='Enter'){e.preventDefault();ACT.fsay6()}},true);
 function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P=L[j],u=RUN.map.used,s=stats(),a=RUN.area;
   if(!(typeof AUTH!=='undefined'&&AUTH.worker)&&typeof onlApi==='function')fieldPoll6(a,j);const F=(FIELDST6[a+'|'+j]||{}).slots,age=Date.now()-((FIELDST6[a+'|'+j]||{}).t||0);
   const row=X=>{const M=MOBS[X.id]||{},st=F&&F[X.s]||{st:'alive'},lv=X.lv!=null?`Lv.${X.lv}`:'首領',tag=FKN6[X.k]?`<span class="tag ${X.k==='E'?'':'red'}">${FKN6[X.k]}</span> `:'';
@@ -500,8 +523,9 @@ function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P
   return `<div class="panel"><h3>${esc(A.n)}　<small class="sub">HP ${Math.round(S.hp/s.HP*100)}%・MP ${Math.round(S.mp/Math.max(1,s.MP)*100)}%</small></h3>
     <div class="chips mapc">${L.map(x=>`<button class="chip ${x.j===j?'on':''}" data-a="mapLoc6" data-v="${x.j}">${esc(MAPLOC6[x.j])}${x.boss?' ★':''}</button>`).join('')}</div>
     <div class="gsec"><b>${esc(P.n)}　<small class="sub">${F?`在場魔物 ${alive}／${P.slots.length}`:'讀取中……'}</small></b><div class="list">${grp6(P.slots,F,age,a,j)}</div>${ex.length?`<div class="row wrap">${ex.join('')}</div>`:''}</div>
-    <p class="sub">魔物全伺服器共用：打倒會消失，過一段時間才重生；別人正在打的不能搶。這次出門：金幣 ${RUN.loot.gold} G・經驗 ${RUN.loot.exp}。</p>
+    ${fieldSocial6(a,j,P)}
+    <p class="sub">魔物全伺服器共用：打倒會消失，過一段時間才重生；別人正在打的可以按「加入」一起打（最多 4 人，自己傷害 ≥10% 才有獎勵）。這次出門：金幣 ${RUN.loot.gold} G・經驗 ${RUN.loot.exp}。</p>
     <button class="btn big" data-a="mapHome6">回城</button></div>`}
 /* 每日任務「完成 2 次冒險」在地圖制下改成「野外遭遇 16 次」（每 8 次遭遇記一次） */
 try{const D=DAILY.find(d=>d.k==='run');if(D){const n0=D.n;Object.defineProperty(D,'n',{get:()=>rule246()?'野外遭遇 16 次':n0})}}catch(e){}
-(()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}.list .item.fdead{opacity:.45}';document.head.appendChild(st)})();
+(()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}.list .item.fdead{opacity:.45}.fpls{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fpl{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--line,#444);border-radius:999px;font-size:12px}.fpl.me{border-color:var(--gold,#d9ae4c)}.fpl small{color:#e8794a}.fpl .btn.xs{padding:1px 6px;font-size:11px}.fmsgs{display:flex;flex-direction:column;gap:2px;margin:4px 0;max-height:150px;overflow:auto;font-size:12.5px}.fmsg.sys{color:#9fb7d6}';document.head.appendChild(st)})();

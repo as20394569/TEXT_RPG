@@ -1887,6 +1887,11 @@ CREATE TABLE IF NOT EXISTS mk_log(id INTEGER PRIMARY KEY AUTOINCREMENT, acc_id I
 CREATE INDEX IF NOT EXISTS ix_mklog_acc ON mk_log(acc_id, id);
 CREATE TABLE IF NOT EXISTS coop_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT, host INTEGER NOT NULL, guest INTEGER NOT NULL, area INTEGER NOT NULL, mx INTEGER, state TEXT NOT NULL, dmg TEXT NOT NULL DEFAULT '{}', dead TEXT NOT NULL DEFAULT '{}', created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS field_mobs(area INTEGER NOT NULL, loc INTEGER NOT NULL, slot INTEGER NOT NULL, state TEXT NOT NULL, owner INTEGER, cid INTEGER, until INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(area, loc, slot));
+CREATE TABLE IF NOT EXISTS field_presence(acc_id INTEGER PRIMARY KEY, area INTEGER NOT NULL, loc INTEGER NOT NULL, ts INTEGER NOT NULL, name TEXT, lv INTEGER, cls TEXT);
+CREATE TABLE IF NOT EXISTS field_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, area INTEGER NOT NULL, loc INTEGER NOT NULL, kind TEXT NOT NULL, from_id INTEGER, who TEXT, slot INTEGER, text TEXT, ts INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_field_msgs ON field_msgs(area, loc, id);
+CREATE TABLE IF NOT EXISTS field_parts(cid INTEGER NOT NULL, acc_id INTEGER NOT NULL, area INTEGER, loc INTEGER, slot INTEGER, dmg INTEGER NOT NULL DEFAULT 0, mx INTEGER, done INTEGER NOT NULL DEFAULT 0, ts INTEGER, PRIMARY KEY(cid, acc_id));
+CREATE INDEX IF NOT EXISTS ix_field_parts_acc ON field_parts(acc_id, done);
 CREATE TABLE IF NOT EXISTS help_log(day TEXT NOT NULL, helper INTEGER NOT NULL, user INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(day, helper, user));
 CREATE TABLE IF NOT EXISTS mk_admin(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, listing INTEGER, acc_id INTEGER, detail TEXT);
 CREATE TRIGGER IF NOT EXISTS tg_mkl_closed BEFORE UPDATE ON mk_listings WHEN OLD.state<>'open'
@@ -2599,8 +2604,9 @@ def field_rows(c, area, loc, t):
             st, own = 'alive', None
         out.append({'slot': sl, 'k': kd, 'st': st, 'own': own, 'left': max(0, until - t) if st == 'dead' else 0})
     return out
+FIELD_PARTY = 4                                                      # 同一隻魔物最多 4 人一起打
 def field_claim(aid, key):
-    """搶怪：活著且沒人在打才鎖給這位玩家；回傳 claim id 或 None"""
+    """搶怪：活著且沒人在打才鎖給這位玩家（同時登記為第一位參與者）；回傳 claim id 或 None"""
     a, l, sl = key; t = now_ms()
     with tx() as c:
         st = field_rows(c, a, l, t)[sl]
@@ -2608,20 +2614,81 @@ def field_claim(aid, key):
             return None
         cid = t * 10 + (aid % 10)
         c.execute("INSERT OR REPLACE INTO field_mobs(area,loc,slot,state,owner,cid,until) VALUES(?,?,?,'fight',?,?,?)", (a, l, sl, aid, cid, t + FIELD_LOCK))
+        c.execute('INSERT OR REPLACE INTO field_parts(cid,acc_id,area,loc,slot,dmg,done,ts) VALUES(?,?,?,?,?,0,0,?)', (cid, aid, a, l, sl, t))
         return cid
+def field_join(aid, key):
+    """加入別人正在打的魔物：同一隻、HP 上限已知、人數未滿；回傳 (cid, 上限) 或 None"""
+    a, l, sl = key; t = now_ms()
+    with tx() as c:
+        r = c.execute("SELECT * FROM field_mobs WHERE area=? AND loc=? AND slot=? AND state='fight' AND until>?", (a, l, sl, t)).fetchone()
+        if not r or r['owner'] == aid:
+            return None
+        ps = c.execute('SELECT * FROM field_parts WHERE cid=?', (r['cid'],)).fetchall()
+        mx = next((p['mx'] for p in ps if p['mx']), None)
+        if not mx or len(ps) >= FIELD_PARTY or any(p['acc_id'] == aid for p in ps) or not any(not p['done'] for p in ps):
+            return None
+        c.execute('INSERT INTO field_parts(cid,acc_id,area,loc,slot,dmg,mx,done,ts) VALUES(?,?,?,?,?,0,?,0,?)', (r['cid'], aid, a, l, sl, mx, t))
+        return r['cid'], mx
+def field_sync(aid):
+    """這位玩家目前一起打的魔物：其他人的累計傷害（插在這段最前面，寫進紀錄）"""
+    with tx() as c:
+        p = c.execute('SELECT * FROM field_parts WHERE acc_id=? AND done=0 ORDER BY ts DESC LIMIT 1', (aid,)).fetchone()
+        if not p:
+            return None
+        n = c.execute('SELECT COUNT(*) n, COALESCE(SUM(dmg),0) s FROM field_parts WHERE cid=? AND acc_id<>?', (p['cid'], aid)).fetchone()
+        return (p['cid'], int(n['s'])) if n['n'] else None
 def field_after(aid, view, quiet=False):
-    """每段結束：遊戲回報本次出門打贏的 claim id 與目前鎖定中的 claim；贏的設為死亡（開始重生計時），其餘自己鎖住的釋放"""
+    """每段結束：遊戲回報打贏的 claim、目前在打的 claim、自己造成的累計傷害與 HP 上限。
+    打贏 → 那隻死亡（開始重生計時）；不在打了 → 退出；一隻魔物所有參與者都退出才解除鎖定"""
     fv = (view or {}).get('field') if isinstance(view, dict) else None
     won = set(int(x) for x in (fv or {}).get('won', []) if type(x) is int)
     cur = (fv or {}).get('cur') if not quiet else None
+    dv, mx = (fv or {}).get('d'), (fv or {}).get('max')
     t = now_ms()
     with tx() as c:
-        for r in c.execute("SELECT * FROM field_mobs WHERE owner=? AND state='fight'", (aid,)).fetchall():
-            if r['cid'] in won:
+        for p in c.execute('SELECT * FROM field_parts WHERE acc_id=? AND done=0', (aid,)).fetchall():
+            cid = p['cid']
+            if cid == cur and type(dv) is int and dv >= 0:
+                c.execute('UPDATE field_parts SET dmg=MAX(dmg,?), mx=COALESCE(mx,?) WHERE cid=? AND acc_id=?', (dv, mx if type(mx) is int and mx > 0 else None, cid, aid))
+            if cid in won or cid != cur:
+                c.execute('UPDATE field_parts SET done=? WHERE cid=? AND acc_id=?', (2 if cid in won else 1, cid, aid))
+            r = c.execute("SELECT * FROM field_mobs WHERE cid=? AND state='fight'", (cid,)).fetchone()
+            if not r:
+                continue
+            if cid in won:
                 kd = FIELD_LAYOUT[r['loc']][r['slot']]
                 c.execute("UPDATE field_mobs SET state='dead', owner=NULL, until=? WHERE area=? AND loc=? AND slot=?", (t + FIELD_RESPAWN[kd], r['area'], r['loc'], r['slot']))
-            elif r['cid'] != cur:
+                field_msg(c, r['area'], r['loc'], 'kill', aid, slot=r['slot'])
+            elif cid != cur and not c.execute('SELECT 1 FROM field_parts WHERE cid=? AND done=0', (cid,)).fetchone():
                 c.execute("UPDATE field_mobs SET state='alive', owner=NULL, until=0 WHERE area=? AND loc=? AND slot=?", (r['area'], r['loc'], r['slot']))
+FIELD_HERE = 60000                                                   # 在場判定：60 秒內有回報
+def field_name(c, aid):
+    r = c.execute('SELECT name FROM accounts WHERE id=?', (aid,)).fetchone()
+    return clean(r['name'], 16) if r else '冒險者'
+def field_msg(c, area, loc, kind, aid, slot=None, text=None):
+    c.execute('INSERT INTO field_msgs(area,loc,kind,from_id,who,slot,text,ts) VALUES(?,?,?,?,?,?,?,?)', (area, loc, kind, aid, field_name(c, aid) if aid else None, slot, text, now_ms()))
+def field_here(c, aid, area, loc):
+    """心跳：記下玩家目前所在地點（順便存等級、職業，給別人顯示）"""
+    t = now_ms(); r = c.execute('SELECT * FROM field_presence WHERE acc_id=?', (aid,)).fetchone()
+    if r and r['area'] == area and r['loc'] == loc and t - r['ts'] < 20000:
+        c.execute('UPDATE field_presence SET ts=? WHERE acc_id=?', (t, aid)); return
+    lv, cls = 1, ''
+    ch = c.execute('SELECT S FROM chars WHERE acc_id=?', (aid,)).fetchone()
+    if ch:
+        try:
+            S = json.loads(ch['S']); lv = int(S.get('lv') or 1); cls = str(S.get('adv') or S.get('cls') or '')[:12]
+        except Exception:
+            pass
+    c.execute('INSERT OR REPLACE INTO field_presence(acc_id,area,loc,ts,name,lv,cls) VALUES(?,?,?,?,?,?,?)', (aid, area, loc, t, field_name(c, aid), lv, cls))
+def f_field_say(c, me, d):
+    a, l = d.get('area'), d.get('loc')
+    need(type(a) is int and 0 <= a <= 9 and l in FIELD_LAYOUT, 400, 'bad request')
+    text = text_clean(d.get('text'), 100); need(text, 400, 'empty')
+    need(not limited(('fsay', me['id']), 4, 10), 429, 'too fast')
+    p = c.execute('SELECT * FROM field_presence WHERE acc_id=?', (me['id'],)).fetchone()
+    need(p and p['area'] == a and p['loc'] == l and now_ms() - p['ts'] < FIELD_HERE, 403, 'not here')
+    field_msg(c, a, l, 'say', me['id'], text=text)
+    return 200, {'ok': True}
 def f_field_loc(c, me, d):
     a, l = d.get('area'), d.get('loc')
     need(type(a) is int and 0 <= a <= 9 and l in FIELD_LAYOUT, 400, 'bad request')
@@ -2633,7 +2700,16 @@ def f_field_loc(c, me, d):
                 names[x['own']] = clean(r['name'], 16) if r else '冒險者'
             x['by'] = names[x['own']]; x['mine'] = x['own'] == me['id']
         x.pop('own', None)
-    return 200, {'area': a, 'loc': l, 'slots': rows}
+    if d.get('here'):
+        field_here(c, me['id'], a, l)
+    t = now_ms(); fights = {}                                        # 誰正在打哪一格
+    for r in c.execute("SELECT owner, slot FROM field_mobs WHERE area=? AND loc=? AND state='fight' AND until>?", (a, l, t)):
+        fights[r['owner']] = r['slot']
+    players = [{'id': r['acc_id'], 'n': r['name'], 'lv': r['lv'], 'cls': r['cls'], 'fight': fights.get(r['acc_id']), 'me': r['acc_id'] == me['id']}
+               for r in c.execute('SELECT * FROM field_presence WHERE area=? AND loc=? AND ts>? ORDER BY ts DESC LIMIT 12', (a, l, t - FIELD_HERE))]
+    msgs = [{'id': r['id'], 'k': r['kind'], 'who': r['who'], 'slot': r['slot'], 'text': r['text'], 'ts': r['ts']}
+            for r in c.execute('SELECT * FROM field_msgs WHERE area=? AND loc=? AND ts>? ORDER BY id DESC LIMIT 15', (a, l, t - 30 * 60000))][::-1]
+    return 200, {'area': a, 'loc': l, 'slots': rows, 'players': players, 'msgs': msgs}
 def run_econ(key, d):
     flag, fn = ECON[key]
     if not flags().get('auth') or not flags().get(flag):
@@ -2674,6 +2750,7 @@ for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), (
     ECON['market/' + a] = (fl, f)
 ECON['party/cands'] = ('auth', f_help_cands)
 ECON['field/loc'] = ('auth', f_field_loc)
+ECON['field/say'] = ('auth', f_field_say)
 for a in ('list', 'create', 'join', 'leave'):
     ECON['coop/' + a] = ('auth', (lambda a: lambda c, me, d: f_coop(c, me, d, a))(a))
 for a in ('list', 'claim'):
@@ -2790,7 +2867,7 @@ def play_act(a, start=False):
     cq = a[3] if len(a) == 4 else []
     need(cq is None or _cq_ok(cq), 400, 'bad confirm')
     need(a[0] not in PLAY_SROLL, 400, 'bad action')                 # 伺服器擲骰的城鎮操作不能在探索中執行
-    need(a[0] not in ('coopSync', 'fieldOk'), 400, 'bad action')    # v24.6 共鬥同步、野外搶怪結果只能由伺服器插入
+    need(a[0] not in ('coopSync', 'fieldOk', 'fieldSync'), 400, 'bad action')   # v24.6 共鬥同步、野外搶怪結果、一起打同步只能由伺服器插入
     if start:
         need(a[0] in RUNSTART, 400, 'not run start')
     return [a[0], a[1], a[2], cq or []]
@@ -2986,9 +3063,14 @@ def play_step(d):
         else:
             csnap = None
         fmiss = []                                                      # v24.6 野外搶怪：伺服器先鎖定，成功才把 fieldOk 插在玩家操作前；被搶走的操作丟掉並回報
-        if any(x[0] in ('mapFight6', 'mapDo6') for x in acts):
+        if any(x[0] in ('mapFight6', 'mapDo6', 'mapJoin6') for x in acts):
             na = []
             for x in acts:
+                if x[0] == 'mapJoin6':
+                    key = field_key(x[1]); jn = field_join(aid, key) if key else None
+                    if not jn:
+                        fmiss.append(str(x[1])[:20]); continue
+                    na.append(['fieldOk', '%d|%d|%d|%d|%d' % (key + jn), 0, []]); na.append(x); continue
                 if x[0] == 'mapFight6' or (x[0] == 'mapDo6' and str(x[1]).startswith('boss|')):
                     key = field_key(str(x[1]).split('boss|')[-1] if x[0] == 'mapDo6' else x[1])
                     cid = field_claim(aid, key) if key else None
@@ -2997,6 +3079,9 @@ def play_step(d):
                     na.append(['fieldOk', '%d|%d|%d|%d' % (key + (cid,)), 0, []])
                 na.append(x)
             acts = na[:PLAY_ACTS]
+        fs = field_sync(aid)                                            # 一起打：其他人的累計傷害
+        if fs:
+            acts = [['fieldSync', '%d|%d' % fs, 0, []]] + acts[:PLAY_ACTS - 1]
         w = play_worker(aid)
         try:
             play_open(w, pr)

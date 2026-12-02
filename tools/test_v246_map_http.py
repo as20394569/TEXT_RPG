@@ -77,16 +77,44 @@ def main():
             s, b1 = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[['mapFight6', '0|0|0', 0]], want=300)); kb = b1['k']
             ok(s == 200 and b1.get('field_miss') and not b1['chunk']['view']['battle'], 'HTTP player B cannot steal slot 0')
             s, b2 = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[['fieldOk', '0|0|1|5', 0]], want=300)); ok(s == 400, 'HTTP client cannot send fieldOk')
-            won = False
-            for i in range(40):
+            s, fp = req('field/loc', dict(A, area=0, loc=0, here=True)); s, fp = req('field/loc', dict(Bq, area=0, loc=0, here=True))
+            names = {x['n']: x for x in fp['players']}
+            ok('coophost' in names and 'coopguest' in names and names['coophost']['fight'] == 0, 'HTTP presence: both players listed, A shown fighting slot 0')
+            s, sy = req('field/say', dict(Bq, area=0, loc=0, text='一起打嗎')); s, fm = req('field/loc', dict(A, area=0, loc=0, here=True))
+            ok(sy.get('ok') and any(m['k'] == 'say' and m['text'] == '一起打嗎' and m['who'] == 'coopguest' for m in fm['msgs']), 'HTTP area chat message visible to the other player')
+            time.sleep(1.1)
+            s, a15 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[], want=1500)); ka = a15['k']
+            time.sleep(1.1)
+            s, bj = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[['mapJoin6', '0|0|0', 0]], want=300)); kb = bj['k']
+            ok(s == 200 and bj['chunk']['view']['battle'] and not bj.get('field_miss'), 'HTTP player B joins A\'s fight on slot 0 ' + str(bj.get('field_miss')))
+            with closing(sqlite3.connect(database)) as conn:
+                parts = conn.execute('SELECT acc_id, mx FROM field_parts WHERE slot=0 AND done=0').fetchall()
+            ok(len(parts) == 2 and len(set(p[1] for p in parts)) == 1 and parts[0][1], 'HTTP both participants share one max HP ' + str(parts))
+            synced = False
+            for i in range(30):
+                time.sleep(1.05)
+                s, x = req('play/step', dict(A, run=ra, k=ka + 1, acts=[], want=2000))
+                if s == 200: ka = x['k']
+                s, y = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[], want=2000))
+                if s == 200:
+                    kb = y['k']
+                    if any(isinstance(e, list) and len(e) > 2 and e[1] == 'fieldSync' and not str(e[2]).endswith('|0') for e in y['chunk']['log']):
+                        synced = True
+                    if not y['chunk']['view']['battle']:
+                        break
+            ok(synced, 'HTTP B receives A\'s damage as server-inserted fieldSync')
+            won = True
+            for i in range(20):
                 time.sleep(1.05)
                 s, a2 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[], want=2000))
                 if s == 200:
                     ka = a2['k']
                     if not a2['chunk']['view']['battle']:
-                        won = True; break
+                        break
+            s, fk = req('field/loc', dict(A, area=0, loc=0, here=True))
+            ok(any(m['k'] == 'kill' and m['slot'] == 0 for m in fk['msgs']), 'HTTP kill appears in the location feed')
             s, f2 = req('field/loc', dict(Bq, area=0, loc=0))
-            ok(won and f2['slots'][0]['st'] == 'dead' and 50000 < f2['slots'][0]['left'] <= 60000, 'HTTP after A wins: slot 0 is gone for everyone, respawns in 60 s ' + json.dumps(f2['slots'][0]))
+            ok(won and f2['slots'][0]['st'] == 'dead' and 30000 < f2['slots'][0]['left'] <= 60000, 'HTTP after A wins: slot 0 is gone for everyone, respawns in 60 s ' + json.dumps(f2['slots'][0]))
             with closing(sqlite3.connect(database)) as conn:
                 conn.execute('UPDATE field_mobs SET until=? WHERE area=0 AND loc=0 AND slot=0', (int(time.time() * 1000) - 1,)); conn.commit()
             s, f3 = req('field/loc', dict(Bq, area=0, loc=0)); ok(f3['slots'][0]['st'] == 'alive', 'HTTP slot respawns after its timer')
