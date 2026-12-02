@@ -124,7 +124,7 @@ function skBy6(j,tok){if(!tok)return null;tok=tok.replace(/^[「【]|[」】]$/g
   if(!x&&tok==='護盾')x=L.find(k=>k.act&&/護盾|SHIELD/.test(k.fx))||L.find(k=>/護盾/.test(k.fx));if(!x&&tok==='守勢')x=L.find(k=>k.n.startsWith('守勢'));return x?x.id:null}
 const STN6={破甲:'ARMOR',灼燒:'BURN',減速:SLOWK,中毒:'POISON',聖印:'SEAL',審判印:'JUDGE',腐蝕:'CORRODE',獵印:'MARK',已灼燒:'BURN',已中毒:'POISON',已腐蝕:'CORRODE'};
 const stOf6=w=>STN6[w]?[].concat(STN6[w]):null;
-const STATK={'物防穿透':'pen','爆傷':'cd','連擊率':'double','格擋':'block','最大HP':'hpp','最大MP':'mpp','魔抗':'mresp','行動速度':'spd','受治療':'healin','受到治療':'healin'};
+const STATK={'速度':'spd','物防穿透':'pen','爆傷':'cd','連擊率':'double','格擋':'block','最大HP':'hpp','最大MP':'mpp','魔抗':'mresp','行動速度':'spd','受治療':'healin','受到治療':'healin'};
 function parseTal6(j,t,n){const N=x=>+x*n,m=(re)=>t.match(re);let r;
   if(r=m(/^具有(.+?)標籤的直接技能傷害\+(\d+)%$/))return {k:'tagdmg',tag:r[1],v:N(r[2])};
   if(r=m(/^(.+?)每累計施放(\d+)次該技能，該技能剩餘冷卻減1次；每級門檻減1（最低(\d+)次）$/))return {k:'skcdn',sk:skBy6(j,r[1]),th:Math.max(+r[3],+r[2]-(n-1))};
@@ -163,7 +163,7 @@ function parseTal6(j,t,n){const N=x=>+x*n,m=(re)=>t.match(re);let r;
   if(r=m(/^(.+?)護盾量\+(\d+)%$/))return {k:'skshield',sk:skBy6(j,r[1]),v:N(r[2])};
   if(r=m(/^護盾存在時(魔抗|減傷)\+?(\d+)%$/))return r[1]==='魔抗'?{k:'shmres',v:N(r[2])}:{k:'shdr',v:N(r[2])};
   if(r=m(/^(.+?)(?:治療量|治療)\+(\d+)%$/)){if(/^受/.test(r[1]))return {k:'stat',key:'healin',v:N(r[2])};return {k:'skheal',sk:skBy6(j,r[1]),v:N(r[2])}}
-  if(r=m(/^(最大HP|最大MP|魔抗|行動速度|連擊率|格擋)\+([\d.]+)(?:%|百分點)$/))return {k:'stat',key:STATK[r[1]],v:N(r[2])};
+  if(r=m(/^(最大HP|最大MP|魔抗|行動速度|速度|連擊率|格擋)\+([\d.]+)(?:%|百分點)$/))return {k:'stat',key:STATK[r[1]],v:N(r[2])};
   if(r=m(/^格擋成功傷害額外降低(\d+)百分點$/))return {k:'blockRed',v:N(r[1])};
   if(r=m(/^連擊追加倍率\+(\d+)百分點$/))return {k:'comboAmp',v:N(r[1])};
   if(r=m(/^(.+?)回MP額外([\d.]+)百分點$/))return {k:'zmp',v:N(r[2])};
@@ -462,7 +462,7 @@ function rtPchips(R){const o=[];if(R.pr>R.t)o.push('<b>格擋</b>');if(B.guard)o
 /* ---------- 角色頁：技能、天賦 ---------- */
 let TALSEL=null;
 function skTab6(){const j=job6(),L=jobSk6(j,null);const row=k=>{const ok=skOk6(k.id),ml=skmLv6(k.id),mc=(S.skm||{})[k.id]||0,nx=MSTH[ml]||null;
-    return `<div class="item cy-sk ${ok?'':'off'}"><span class="ico c2">${icon(skIcK6(k.id),ic('skill'))}</span><span class="grow"><b>${esc(k.n)}${k.act?'':'<small class="tag off">被動</small>'}${ok?(k.act?`　<small>熟練 Lv.${ml}${nx?` ${mc}/${nx}`:''}</small>`:''):`　<small class="tag red">Lv.${k.lv}</small>`}</b><span class="sub">${k.act?`${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}${k.cd?`・冷卻 ${cdOf6(k.id)} 秒`:''}・`:''}${esc(k.d||k.fx)}</span></span></div>`};
+    return `<div class="item cy-sk ${ok?'':'off'}"><span class="ico c2">${icon(skIcK6(k.id),ic('skill'))}</span><span class="grow"><b>${esc(k.n)}${k.act?'':'<small class="tag off">被動</small>'}${ok?(k.act?`　<small>熟練 Lv.${ml}${nx?` ${mc}/${nx}`:''}</small>`:''):`　<small class="tag red">Lv.${k.lv}</small>`}</b><span class="sub">${k.act?`${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}${k.cd?`・冷卻 ${cdOf6(k.id)} 次行動`:''}・`:''}${esc(k.d||k.fx)}</span></span></div>`};
   const wl=wpnLv6(),wc=(S.wpm||{})[wpKey6()]||0;
   return `<div class="panel"><h3>技能　<small class="sub">${JOBN[j]||''}</small></h3><div class="list">${L.filter(k=>k.act).map(row).join('')}</div><h3 style="margin-top:8px">被動</h3><div class="list">${L.filter(k=>!k.act).map(row).join('')}</div>
    <p class="sub">${esc(wpLbl6())}熟練 Lv.${wl}${WPTH[wl]?`（${wc}/${WPTH[wl]}）`:''}：武器攻擊 +${wl-1}%。技能用越多次越熟練，每級傷害 +1%。</p></div>`}

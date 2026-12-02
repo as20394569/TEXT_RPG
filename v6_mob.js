@@ -269,7 +269,7 @@ function phaseChk6(fx,f){f=f||B;if(!f)return;if(!f.ph6||!f.ph6.length||f.hp<=0)r
   for(const pid of f.ph6){const P=PHASE6[pid];if(!P||f.phx6[pid]||f.hp/f.max*100>P.at)continue;f.phx6[pid]=1;const fx2=P.fx;let m;
     if(/^攻擊\+10%/.test(fx2)){f.atk=Math.round(f.atk*1.1);f.mag=Math.round(f.mag*1.1)}
     else if(/^速度\+10%/.test(fx2))f.ft6=Math.max(2,f.ft6/1.1);
-    else if(/^防禦\+15%/.test(fx2))f.def=Math.round(f.def*1.15);
+    else if(/^(?:防禦|物防)\+15%/.test(fx2))f.def=Math.round(f.def*1.15);
     else if(/^魔抗\+15%/.test(fx2))f.mres=Math.round(f.mres*1.15);
     else if(/^物防穿透/.test(fx2))f.pen6.p+=5;
     else if(/^魔抗穿透/.test(fx2))f.pen6.m+=5;
@@ -279,7 +279,7 @@ function phaseChk6(fx,f){f=f||B;if(!f)return;if(!f.ph6||!f.ph6.length||f.hp<=0)r
     else if((m=fx2.match(/^下次命中附加([A-Z]+)/)))f.nextInf6=m[1];
     else if(/預告強招M09/.test(fx2))f.next='v6M09';
     else if(/^自身行動條\+20/.test(fx2))f.rtg=Math.min(99,(f.rtg||0)+20);
-    else if(/^自身防禦-15%、攻擊\+15%/.test(fx2)){f.def=Math.round(f.def*.85);f.atk=Math.round(f.atk*1.15);f.mag=Math.round(f.mag*1.15)}
+    else if(/^自身(?:防禦|物防)-15%、攻擊\+15%/.test(fx2)){f.def=Math.round(f.def*.85);f.atk=Math.round(f.atk*1.15);f.mag=Math.round(f.mag*1.15)}
     else if(/^爆擊\+10/.test(fx2))f.crit+=10;
     else if(/^解鎖/.test(fx2)){const last=V6.MSK.filter(t=>t.cat==='首領').slice(-1)[0];if(last&&!f.sk6.includes('v6'+last.id))f.sk6.push('v6'+last.id)}
     blog(`${f.name}【${P.n}】${fx2}`);if(fx){fx.cut=P.n;fx.fsk='m_rage'}}}

@@ -243,7 +243,7 @@ function loPicker7(){const L=lo7(),j=job6(),u=LOUI;if(!u)return '';
   if(u.k==='c'){const k=L.a[u.i];return `<div class="lbl">【${esc(SK[k].n)}】條件 ${u.ci+1}</div><div class="chips">${CONDOPT7.map(([t,v])=>`<button class="chip" data-a="lo7cond" data-v="${t}|${v==null?'':v}">${esc(condTx7({t,v}))}</button>`).join('')}<button class="chip" data-a="lo7cond" data-v="">清除</button></div>`}
   const act=u.k==='a',b=baseSk7(),own=act?L.a:L.p;
   const list=jobSk6(j,act).filter(k=>(!act||k.id!==b.id));
-  return `<div class="lbl">選擇${act?'主動':'被動'}（第 ${u.i+1} 格）</div><div class="list">${list.map(k=>{const ok=skOk6(k.id),on=own.includes(k.id);return `<button class="item ${ok?'':'off'}" data-a="lo7put" data-v="${k.id}" ${ok?'':'disabled'}>${skIco7(k.id)}<span class="grow"><b>${esc(k.n)}${on?'<small class="sktag eq">配置中</small>':ok?'<small class="sktag ok">可配置</small>':`<small class="sktag lk">Lv.${k.lv} 解鎖（目前 Lv.${S.lv}）</small>`}</b><span class="sub">${esc(k.d||k.fx||'')}</span>${act?`<span class="sub">${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}・${k.cd?'冷卻 '+k.cd+' 回合':'無冷卻'}・對象：${esc(k.tg||'單體')}</span>`:'<span class="sub">被動：配置後常駐生效</span>'}</span></button>`}).join('')}</div>`}
+  return `<div class="lbl">選擇${act?'主動':'被動'}（第 ${u.i+1} 格）</div><div class="list">${list.map(k=>{const ok=skOk6(k.id),on=own.includes(k.id);return `<button class="item ${ok?'':'off'}" data-a="lo7put" data-v="${k.id}" ${ok?'':'disabled'}>${skIco7(k.id)}<span class="grow"><b>${esc(k.n)}${on?'<small class="sktag eq">配置中</small>':ok?'<small class="sktag ok">可配置</small>':`<small class="sktag lk">Lv.${k.lv} 解鎖（目前 Lv.${S.lv}）</small>`}</b><span class="sub">${esc(k.d||k.fx||'')}</span>${act?`<span class="sub">${k.mp?'MP '+(ok?mpCost6(k.id):k.mp):'不耗 MP'}・${k.cd?'冷卻 '+k.cd+' 次行動':'無冷卻'}・對象：${esc(k.tg||'單體')}</span>`:'<span class="sub">被動：配置後常駐生效</span>'}</span></button>`}).join('')}</div>`}
 MV.lo7=()=>({t:'技能配置',b:B?'<p class="sub">戰鬥中不能更換。</p>'+loPanel7(1):loPanel7(1)+loPicker7()});
 Object.assign(ACT,{
   lo7set(v){if(B)return;lo7();S.lo7.cur=+v;LOUI=null;EFC=null;save();drawModal();render()},
@@ -325,7 +325,7 @@ function post216(k,s,H){if(!B||!H)return;const ok=H.hits.filter(h=>!h.miss);
   }}
 {const _fh=foeHit6;foeHit6=function(f,k,s,o){const r=_fh.apply(this,arguments);try{if(B&&B.ward216&&!(o&&o.sure)&&r&&!r.miss&&r.d>0){r.d=Math.max(1,Math.round(r.d*.85));B.ward216=0}}catch(e){}return r}}
 /* 說明文字與實際效果同步 */
-{const T={J02S3:'敵行動速度降低15%，2次行動；命中後自身獲得最大HP 5%護盾，2次行動',J04S7:'附加WEAK，機率50%；每命中一個敵人回復自身最大HP 1%，最多4%',
+{const T={J02S3:'敵速度降低15%，2次行動；命中後自身獲得最大HP 5%護盾，2次行動',J04S7:'附加WEAK，機率50%；每命中一個敵人回復自身最大HP 1%，最多4%',
   J10S3:'自身迴避+12百分點，2次行動；首次未迴避的直接傷害減少15%',J10S6:'成功迴避後下次直接攻擊增傷20%並回復最大HP 2%，不疊加'};
   for(const k in T)if(SK[k]){const x=SK[k];x.fx=T[k];x.d=x.act&&x.pow?`${x.dt==='物'?'物理':'魔法'} ${Math.round(x.pow*100)}%，${T[k]}`:T[k];if(x.tg==='雙體'||x.tg==='全體')x.d+=`・${x.tg==='全體'?'全體':'兩個目標'}`}}
 

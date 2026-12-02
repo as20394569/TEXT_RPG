@@ -976,7 +976,7 @@ const ptsAt=lv=>lv-1+2*Math.floor(lv/10);
 const CLS={
   swordsman:{n:'劍士',d:'血多防高的前排，四個職業裡最耐打。',f:'攻擊會讓敵人累積「破綻」，再用清算招式一次打出去。',base:{STR:5,DEX:5,INT:5,VIT:5,LUK:5},grow:{},atk:'STR',basic:'ATK',adv:['knight','berserker']},
   mage:{n:'法師',d:'魔法傷害最高，但血少、不耐打。',f:'技能會在敵人身上留下印記，再用引爆招式一起炸開。',base:{STR:5,DEX:5,INT:5,VIT:5,LUK:5},grow:{},atk:'STR',basic:'MAG',adv:['archmage','warlock']},
-  ranger:{n:'遊俠',d:'閃避和爆擊都高，出手快。',f:'攻擊和閃避會累積「專注」，專注越高，下一招越痛。',base:{STR:5,DEX:5,INT:5,VIT:5,LUK:5},grow:{},atk:'DEX',basic:'ATK',adv:['sniper','assassin']},
+  ranger:{n:'遊俠',d:'迴避和爆擊都高，出手快。',f:'攻擊和迴避會累積「專注」，專注越高，下一招越痛。',base:{STR:5,DEX:5,INT:5,VIT:5,LUK:5},grow:{},atk:'DEX',basic:'ATK',adv:['sniper','assassin']},
   cleric:{n:'神官',d:'能補血又耐打，傷害比較低。',f:'補血和攻擊會累積「信仰」，集滿後自動發動一次。',base:{STR:5,DEX:5,INT:5,VIT:5,LUK:5},grow:{},atk:'STR',basic:'MAG',adv:['bishop','templar']},
   dual:{n:'雙劍士',ex:1,hide:1,d:'雙手各拿一把單手劍，一招砍很多下。血不厚。',f:'每砍中一下累積「連段」，連段越高越痛；被打中會掉 3 層。',base:{STR:5,DEX:5,INT:5,VIT:5,LUK:5},grow:{},atk:'STR',basic:'ATK',adv:[]}
 };
@@ -1001,7 +1001,7 @@ const SKA={db_twin:['slash','#bff4ff'],db_flurry:['slash','#bff4ff'],db_step:['b
   aegis:['shield','#ffd34a'],smite:['holy','#fff1a8'],miracle:['heal','#fff1a8'],hold:['buff','#9fd0ff'],holycharge:['slash','#ffd34a'],berserk:['buff','#ff4a4a'],feast:['slash','#ff4a4a'],missiles:['fire','#e0b8ff'],field:['buff','#e0b8ff'],
   curse:['dark','#b06cff'],reap:['slash','#b06cff'],explo:['fire','#ff8a2a'],deadshot:['arrow','#ff6a6a'],smoke:['buff','#b8b8c0'],thousand:['slash','#b06cff'],revive:['heal','#ffd34a'],wrath:['thunder','#ffd34a'],hammer:['holy','#ffd34a'],doom:['meteor','#ffd34a'],slash:['slash','#ffffff'],whirl:['spin','#ffffff'],bash:['slash','#9fd0ff'],rage:['slash','#ff5a4a'],stab:['slash','#c58cff'],judge:['holy','#fff1a8'],fire:['fire','#ff8a3a'],meteor:['meteor','#ff7a2a'],ice:['ice','#8fdcff'],thunder:['thunder','#ffe14a'],drain:['dark','#b06cff'],holy:['holy','#fff1a8'],heal:['heal','#7dff9a'],sanct:['heal','#9dffb0'],purify:['heal','#b8ffcf'],bless:['buff','#ffd34a'],warcry:['buff','#ff9a4a'],guard:['buff','#9fd0ff'],dodge:['buff','#b8ff8a'],barrier:['shield','#8fdcff'],dshot:['arrow','#cfff9a'],pshot:['arrow','#9ae05a'],snipe:['arrow','#ffffff'],rain:['arrow','#cfff9a']};
 const SKEL={fire:'fire',meteor:'fire',ice:'ice',thunder:'thunder',drain:'dark',holy:'holy',judge:'holy',sanct:'holy',heal:'holy',pshot:'poison'};
-const FOE={stun:'暈眩',burn:'灼燒',weak:'弱化',poison:'中毒'};
+const FOE={stun:'暈眩',burn:'灼燒',weak:'虛弱',poison:'中毒'};
 const ICON={town:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   adv:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   char:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
@@ -1088,8 +1088,8 @@ const SKM={
   m_goo:{n:'黏液噴射',mag:1,pow:.9,hst:{weak:2},fx:'orb',c:'#7fd3ff',d:'噴出黏液，主角攻擊下降 6 秒'},
   m_split:{n:'分裂再生',heal:.2,fx:'heal',c:'#7fd3ff',d:'分出一小塊身體，回復 20% HP'},
   m_horn:{n:'尖角衝撞',pow:1.6,cr:25,fx:'slam',c:'#ffffff',d:'低頭猛衝，爆擊率高'},
-  m_hop:{n:'蹦跳閃避',self:{eva:30,t:2},fx:'aura',c:'#cfff9a',d:'迴避 +30%，持續 6 秒'},
-  m_sneak:{n:'偷襲',pow:1.4,pierce:.4,fx:'claw',c:'#ffd27a',d:'無視 40% 防禦'},
+  m_hop:{n:'蹦跳迴避',self:{eva:30,t:2},fx:'aura',c:'#cfff9a',d:'迴避 +30%，持續 6 秒'},
+  m_sneak:{n:'偷襲',pow:1.4,pierce:.4,fx:'claw',c:'#ffd27a',d:'無視 40% 物防'},
   m_rock:{n:'投石',pow:.55,h:3,fx:'orb',c:'#c9b08a',d:'連丟三顆石頭'},
   m_cleave:{n:'黑晶重擊',pow:1.8,hst:{stun:1},p:.3,fx:'slam',c:'#b06cff',d:'重擊，30% 機率使主角暈眩'},
   m_rally:{n:'戰吼號令',self:{atk:.4,t:3},fx:'roar',c:'#ff9a4a',d:'攻擊 +40%，持續 9 秒'},
@@ -1107,7 +1107,7 @@ const SKM={
   m_bone:{n:'骨刃斬',pow:1.6,fx:'claw',c:'#ffffff',d:'鋒利的骨頭斬擊'},
   m_rebuild:{n:'骸骨重組',heal:.25,fx:'heal',c:'#e8e0c8',d:'把散掉的骨頭裝回去，回復 25% HP'},
   m_boulder:{n:'落石',pow:1.7,fx:'slam',c:'#c9b08a',d:'舉起巨石砸下'},
-  m_petrify:{n:'岩石硬化',self:{def:.7,t:3},fx:'aura',c:'#c9b08a',d:'防禦 +70%，持續 9 秒'},
+  m_petrify:{n:'岩石硬化',self:{def:.7,t:3},fx:'aura',c:'#c9b08a',d:'物防 +70%，持續 9 秒'},
   m_quake:{n:'震地衝撞',pow:1.9,hst:{stun:1},p:.25,fx:'slam',c:'#d6b25a',d:'25% 機率使主角暈眩'},
   m_devour:{n:'吞噬',pow:1.4,drain:.5,fx:'drain',c:'#7fd3ff',d:'吞下光芒，吸取 50% 傷害'},
   m_burrow:{n:'遁地',self:{eva:40,t:2},fx:'aura',c:'#d6b25a',d:'迴避 +40%，持續 6 秒'},
@@ -1118,8 +1118,8 @@ const SKM={
   m_icebody:{n:'寒冰之軀',shield:.18,fx:'aura',c:'#8fdcff',d:'獲得 18% 最大 HP 的冰盾'},
   m_zero:{n:'絕對零度',mag:1,pow:2,hst:{stun:1},p:.3,fx:'beam',c:'#8fdcff',d:'冰之吐息，30% 機率凍住主角'},
   m_wingshard:{n:'冰翼亂舞',mag:1,pow:.6,h:3,fx:'orb',c:'#d8f2ff',d:'振翅射出三片冰刃'},
-  m_scale:{n:'冰鱗護體',self:{def:.5,t:3},fx:'aura',c:'#8fdcff',d:'防禦 +50%，持續 9 秒'},
-  m_darkblade:{n:'暗影劍擊',pow:1.7,pierce:.5,fx:'claw',c:'#b06cff',d:'無視 50% 防禦的斬擊'},
+  m_scale:{n:'冰鱗護體',self:{def:.5,t:3},fx:'aura',c:'#8fdcff',d:'物防 +50%，持續 9 秒'},
+  m_darkblade:{n:'暗影劍擊',pow:1.7,pierce:.5,fx:'claw',c:'#b06cff',d:'無視 50% 物防的斬擊'},
   m_blackshield:{n:'暗黑之盾',shield:.15,fx:'aura',c:'#6a3a9a',d:'獲得 15% 最大 HP 的護盾'},
   m_soul:{n:'噬魂',mag:1,pow:1.3,drain:.5,hst:{poison:2},fx:'drain',c:'#b06cff',d:'吸取靈魂並使主角中毒'},
   m_vanish:{n:'隱身',self:{eva:50,t:2},fx:'aura',c:'#d6a8ff',d:'迴避 +50%，持續 6 秒'},
@@ -1130,14 +1130,14 @@ const SKM={
   m_dread:{n:'煉獄威壓',hst:{stun:1},p:.6,self:{atk:.3,t:3},fx:'roar',c:'#ff4a4a',d:'60% 機率震懾主角，自身攻擊 +30%'}};
 /* 高難度詞綴：異變種與惡夢模式的怪物會帶上 */
 MOBS.shadow={n:'試煉之影',lv:24,ty:'brute',boss:1,sk:['s_cut','m_dread','s_mirror']};
-Object.assign(SKM,{s_cut:{n:'影斬',pow:1.7,pierce:.3,fx:'claw',c:'#9a7aff',d:'模仿你的劍技，無視 30% 防禦'},
+Object.assign(SKM,{s_cut:{n:'影斬',pow:1.7,pierce:.3,fx:'claw',c:'#9a7aff',d:'模仿你的劍技，無視 30% 物防'},
   s_bolt:{n:'暗影彈',mag:1,pow:.8,h:2,fx:'orb',c:'#9a7aff',d:'模仿你的魔法，連射兩發'},
   s_arrow:{n:'暗影箭雨',pow:.6,h:3,fx:'orb',c:'#9a7aff',d:'模仿你的箭術，連射三箭'},
   s_light:{n:'偽聖光',mag:1,pow:1.6,fx:'beam',c:'#9a7aff',d:'扭曲的聖光'},
-  s_mirror:{n:'鏡像分身',self:{atk:.3,def:.3,t:3},fx:'aura',c:'#9a7aff',d:'攻防 +30%，持續 9 秒'}});
+  s_mirror:{n:'鏡像分身',self:{atk:.3,def:.3,t:3},fx:'aura',c:'#9a7aff',d:'攻擊、物防 +30%，持續 9 秒'}});
 const SHADOW={swordsman:['brute',['s_cut','m_dread','s_mirror']],mage:['caster',['s_bolt','m_engulf','s_mirror']],ranger:['swift',['s_arrow','s_cut','s_mirror']],dual:['swift',['s_cut','s_cut','s_mirror']],cleric:['tank',['s_light','m_sap','s_mirror']]};
 const TRIAL={lv:30,gold:3000,items:{MAT031:5,MAT033:3}};/* v22：舊素材（魔像礦石、永凍冰晶）已無來源，改用岩石峽谷（Lv21～30）礦石（採集）與魔晶（魔物） */
-const AFF={rage:{n:'狂暴',d:'攻擊 +40%'},shell:{n:'堅殼',d:'防禦 +80%'},regen:{n:'再生',d:'每 3 秒回復 6% HP'},leech:{n:'吸血',d:'攻擊吸取 30% 傷害'},
+const AFF={rage:{n:'狂暴',d:'攻擊 +40%'},shell:{n:'堅殼',d:'物防 +80%'},regen:{n:'再生',d:'每 3 秒回復 6% HP'},leech:{n:'吸血',d:'攻擊吸取 30% 傷害'},
   reflect:{n:'反射',d:'反彈 15% 受到的傷害'},swift:{n:'迅捷',d:'迴避 +15%、爆擊 +15%'},venom:{n:'劇毒',d:'攻擊附帶中毒'}};
 const HST={poison:'中毒',burn:'灼燒',bleed:'流血',weak:'虛弱',stun:'暈眩'};
 function mobBuild(m,lv,mult,kindHP){const w=MTY[m.ty].w,pts=20+lv*5,a={};for(const k in w)a[k]=Math.max(1,Math.round(pts*w[k]*mult));
@@ -1467,7 +1467,7 @@ if(P2){
     m_galewing:{n:'疾風振翼',self:{eva:30,crit:15,t:3},fx:'aura',c:'#cfe8ff',d:'迴避 +30%、爆擊 +15%'},
     m_storm:{n:'狂風三連',mag:1,pow:.7,h:3,hst:{weak:2},fx:'orb',c:'#8fdcff',d:'三道暴風，主角攻擊下降'},
     m_lightning:{n:'雷霆落擊',mag:1,pow:2.2,hst:{stun:1},p:.3,fx:'beam',c:'#ffe45a',d:'巨大落雷，30% 機率暈眩'},
-    m_recalib:{n:'雷電護壁',shield:.2,self:{def:.4,t:3},fx:'aura',c:'#ffe45a',d:'護盾 20%，防禦 +40%'}});
+    m_recalib:{n:'雷電護壁',shield:.2,self:{def:.4,t:3},fx:'aura',c:'#ffe45a',d:'護盾 20%，物防 +40%'}});
   AREAS.push({id:'road',n:'灰石街道',lv:'26–30',base:26,d:'通往王都的古老石板路。二十年沒人走，盜賊和逃兵占了驛站。',mobs:['bandit','deserter','stormhawk'],boss:'weathergolem'});
   Object.assign(NPC,{'希瑟':'npc_heather','失控的氣象機兵':'mob_weathergolem','逃兵騎士':'mob_deserter'});
   CH[4].outro[CH[4].outro.length-1]=['旁白','【第一部「北方大道」完】幾天後，一封蓋著王家封蠟的信送到了公會。——第二部「霧之彼岸」開始。'];
@@ -1533,7 +1533,7 @@ if(P2&&P3){
     m_drown:{n:'沉溺之手',mag:1,pow:1.6,hst:{stun:1},p:.25,fx:'beam',c:'#4aa8c8',d:'積水化成手臂把人往下拖，25% 機率暈眩'},
     m_mistveil:{n:'水霧帷幕',self:{eva:25,t:3},heal:.08,fx:'aura',c:'#9fd8e8',d:'迴避 +25%，回復 8% HP'},
     m_rustblade:{n:'鏽刃劈砍',pow:1.5,pierce:.25,hst:{weak:2},fx:'claw',c:'#a86a3a',d:'生鏽的劍刃，無視 25% 防禦'},
-    m_seal:{n:'封存印',shield:.18,self:{def:.35,t:3},fx:'aura',c:'#d8c070',d:'護盾 18%，防禦 +35%'},
+    m_seal:{n:'封存印',shield:.18,self:{def:.35,t:3},fx:'aura',c:'#d8c070',d:'護盾 18%，物防 +35%'},
     m_redact:{n:'塗銷',mag:1,pow:1.3,h:2,hst:{weak:2},fx:'orb',c:'#1a1a1a',d:'把名字塗黑的墨刃，連擊兩次'},
     m_sentence:{n:'機密判決',mag:1,pow:2.4,hst:{stun:1},p:.3,fx:'beam',c:'#e8d27a',d:'宣讀判決的金色光柱，30% 機率暈眩'}});
   AREAS.push({id:'archive',n:'王都地下書庫',lv:'30–33',base:30,d:'大教堂底下的舊書庫。地下水滲進來，三百年的紀錄泡在黑水裡。',mobs:['bookworm','waterwraith','rustguard'],boss:'archivist'});
@@ -1830,7 +1830,7 @@ const LUNASK={
 /* 同行夥伴 */
 const ALLY={
   luna:{n:'露娜',img:'npc_luna',d:'研究黑霧的燈術士。會放火球、幫你補血、開護盾、驅散霧。',role:'燈術士',open:()=>S.main.ch>=1},
-  gale:{n:'蓋爾',img:'npc_gale',d:'以前是王國騎士。攻擊力高，會幫你擋傷害。',role:'坦克・物理',open:()=>!!S.flags.galeBack}};
+  gale:{n:'蓋爾',img:'npc_gale',d:'以前是王國騎士。物攻高，會幫你擋傷害。',role:'坦克・物理',open:()=>!!S.flags.galeBack}};
 
 /* 占星師：每日星象，整天有效的小祝福 */
 const FORT={exp:{n:'智者之星',d:'戰鬥經驗 +15%',say:'學到的東西會比平常多。'},gold:{n:'商人之星',d:'金幣 +25%',say:'錢包會變重的。'},drop:{n:'獵人之星',d:'稀有裝備掉落率提高',say:'好東西在等你。'},crit:{n:'戰士之星',d:'爆擊率 +8%',say:'你的刀會找到縫隙。'}};
@@ -2057,7 +2057,7 @@ const SKX={
   guard:{d:'強化類招式多維持 3 秒',ok:k=>k.buff,f:k=>{k.buff=Object.assign({},k.buff,{t:k.buff.t+1})}},
   shield:{d:'治療、強化、護盾招式額外獲得 8% HP 護盾',ok:k=>k.heal||k.buff||k.shield,f:k=>{k.shp=.08}},
   back:{d:'HP 低於一半時，單發招式威力 +25%',ok:k=>k.dmg&&!k.dmg.h,f:k=>{k.backp=.25}},
-  thorn:{d:'招架類招式同時防禦 +30%（6 秒）',ok:k=>k.counter&&!k.buff,f:k=>{k.buff={def:.3,t:2}}},
+  thorn:{d:'招架類招式同時物防 +30%（6 秒）',ok:k=>k.counter&&!k.buff,f:k=>{k.buff={def:.3,t:2}}},
   gale:{d:'單發招式爆擊率 +15%',ok:k=>k.dmg&&!k.dmg.h,f:k=>{k.dmg=Object.assign({},k.dmg,{cr:(k.dmg.cr||0)+15})}},
   reap:{d:'招式造成的異常狀態多 3 秒',ok:k=>k.foe&&Object.keys(k.foe).some(f=>f!=='stun'),f:k=>{const o={};for(const f in k.foe)o[f]=k.foe[f]+(f==='stun'?0:1);k.foe=o}}
 };
@@ -2285,7 +2285,7 @@ function pcDraw(){if(!PCW)return;const L=$('#pcL'),Rr=$('#pcR');if(!L||!Rr)retur
   const s=stats(),mg=CLS[S.cls].basic==='MAG',ft=typeof fortune==='function'?fortune():null;
   const eq=Object.keys(SLOTS).map(sl=>{const g=gearBy(S.eq[sl]);return `<div class="pceq"><span class="ico c${g?g.r:0}">${g?gIco(g.id):''}</span><span class="grow"><small>${SLOTS[sl]}</small><b class="c${g?g.r:0}">${g?esc(gearName(g)):'—'}</b></span></div>`}).join('');
   L.innerHTML=`<div class="pcc pchero"><div class="pcav">${art(HKC(),S.name,'r34')}${cosBadge()}</div><div><h3>${esc(S.name)}${ttlTag(ttlCur())}</h3><p class="sub">${clsName()}・Lv.${S.lv}・戰力 <b>${power()}</b></p>${bar('hp',S.hp,s.HP)}${bar('mp',S.mp,s.MP)}
-     <div class="pcst"><span>${mg?'魔法攻擊':'物理攻擊'}<b>${mg?s.MAG:s.ATK}</b></span><span>防禦<b>${s.DEF}</b></span><span>魔抗<b>${s.MRES}</b></span><span>爆擊<b>${s.CRIT}%</b></span><span>金幣<b>${S.gold}</b></span><span>強化石<b>${S.items.stone||0}</b></span></div></div></div>
+     <div class="pcst"><span>${mg?'魔攻':'物攻'}<b>${mg?s.MAG:s.ATK}</b></span><span>物防<b>${s.DEF}</b></span><span>魔抗<b>${s.MRES}</b></span><span>爆擊<b>${s.CRIT}%</b></span><span>金幣<b>${S.gold}</b></span><span>強化石<b>${S.items.stone||0}</b></span></div></div></div>
     <div class="pcc"><h4>裝備 <button class="btn sm" data-a="pcTab" data-v="char">角色</button></h4>${eq}</div>
     <div class="pcc"><h4>今日</h4><p class="sub">✦ 星象：${ft?`<b>${FORT[ft.k]?FORT[ft.k].n:'舊星象（已停用）'}</b>（${FORT[ft.k]?FORT[ft.k].d:'本日占卜已使用'}）`:'尚未占卜（星象台）'}</p>${DAILY.map(d=>`<p class="sub">${S.daily.got[d.k]?'✅':'▫'} ${d.n}　${Math.min(d.c,S.daily[d.k]||0)}/${d.c}</p>`).join('')}</div>`;
   const top0=pcRun();
@@ -2589,7 +2589,7 @@ let CTAB='main',SKOPEN=null;
 function vChar(){const s=stats();
   const setHtml='';
   const eq=dollHtml();
-  const mg=CLS[S.cls].basic==='MAG',L=S.lv,rv=[['生命',s.HP/(L*55+260)],[mg?'魔攻':'物攻',(mg?s.MAG:s.ATK)/(L*7+40)],['防禦',s.DEF/(L*5+40)],['魔抗',s.MRES/(L*4+30)],['爆擊',s.CRIT/60],['迴避',s.EVA/40]].map(([n,v])=>[n,Math.max(.14,Math.min(1,v))]);
+  const mg=CLS[S.cls].basic==='MAG',L=S.lv,rv=[['HP',s.HP/(L*55+260)],[mg?'魔攻':'物攻',(mg?s.MAG:s.ATK)/(L*7+40)],['物防',s.DEF/(L*5+40)],['魔抗',s.MRES/(L*4+30)],['爆擊',s.CRIT/60],['迴避',s.EVA/40]].map(([n,v])=>[n,Math.max(.14,Math.min(1,v))]);
   const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/3;return [(60+Math.cos(a)*r).toFixed(1),(60+Math.sin(a)*r).toFixed(1)]},hexP=r=>rv.map((_,i)=>pt(i,r).join(',')).join(' ');
   const radar=`<svg class="cy-radar" viewBox="-14 -6 148 132" aria-hidden="true">${[46,31,16].map(r=>`<polygon points="${hexP(r)}" class="g"/>`).join('')}${rv.map((_,i)=>`<line x1="60" y1="60" x2="${pt(i,46)[0]}" y2="${pt(i,46)[1]}" class="g"/>`).join('')}<polygon points="${rv.map(([n,v],i)=>pt(i,46*v).join(',')).join(' ')}" class="v"/>${rv.map(([n,v],i)=>`<circle cx="${pt(i,46*v)[0]}" cy="${pt(i,46*v)[1]}" r="2" class="d"/><text x="${pt(i,57)[0]}" y="${(+pt(i,57)[1]+3).toFixed(1)}">${n}</text>`).join('')}</svg>`;
   const cell=(n,v,c)=>`<div class="cy-c ${c||''}"><span>${n}</span><b>${v}</b></div>`,gauge=(k,v,m)=>`<div class="cy-g ${k}"><span>${k.toUpperCase()}</span><i><u style="width:${Math.max(0,Math.min(100,v/m*100))}%"></u></i><b>${v}<small>/${m}</small></b></div>`;
@@ -2599,7 +2599,7 @@ function vChar(){const s=stats();
    <div class="cy-id"><h3>${esc(S.name)}${ttlTag(ttlCur())}</h3><div class="cy-cls"><b>${clsName()}</b><span>LV <b>${S.lv}</b></span></div>
    <div class="cy-pw"><span>戰力</span><b>${power()}</b></div>${radar}</div>
    <div class="cy-bars">${gauge('hp',S.hp,s.HP)}${gauge('mp',S.mp,s.MP)}${gauge('exp',S.exp,need(S.lv))}</div>
-   <div class="cy-grid">${mg?cell('魔法攻擊',s.MAG,'main')+cell('物理攻擊',s.ATK):cell('物理攻擊',s.ATK,'main')+cell('魔法攻擊',s.MAG)}${cell('防禦',s.DEF)}${cell('魔抗',s.MRES)}${cell('爆擊',s.CRIT+'%')}${cell('爆傷',s.CD+'%')}${cell('迴避',s.EVA+'%')}${cell('吸血',s.LS+'%')}</div>
+   <div class="cy-grid">${mg?cell('魔攻',s.MAG,'main')+cell('物攻',s.ATK):cell('物攻',s.ATK,'main')+cell('魔攻',s.MAG)}${cell('物防',s.DEF)}${cell('魔抗',s.MRES)}${cell('爆擊',s.CRIT+'%')}${cell('爆傷',s.CD+'%')}${cell('迴避',s.EVA+'%')}${cell('吸血',s.LS+'%')}</div>
    ${s.RF||s.RI||s.RT||s.RD?`<div class="cy-res"><span>火 ${s.RF}%</span><span>冰 ${s.RI}%</span><span>雷 ${s.RT}%</span><span>暗 ${s.RD}%</span></div>`:''}</div>${cosPanel()}`:CTAB==='build'?`${buildPanel()}${jobPanel6()}`:CTAB==='attr'?`<div class="panel"><h3>屬性　<span class="tag ${S.pts?'red':'off'}">可用 ${S.pts} 點</span><button class="btn sm" style="float:right" data-a="respec">重置（${respecCost()} G）</button></h3>${Object.keys(ATTR).map(k=>`<div class="attr"><span><b class="cy-k">${k}</b> ${ATTR[k]}<span class="sub">　${{STR:'物理攻擊・物防穿透',DEX:'行動速度・迴避',INT:'魔力・MP・技能省 MP',VIT:'HP・防禦・每 3 秒回血',LUK:'爆擊・爆傷・連擊・稀有裝備機率'}[k]}</span></span><b>${S.attr[k]}${s.A[k]>S.attr[k]?`<small class="up">+${s.A[k]-S.attr[k]}</small>`:''}</b><button class="btn sm" data-a="addPt" data-v="${k}" ${S.pts&&S.attr[k]<ATTRMAX?'':'disabled'}>＋</button></div><div class="cy-ab"><u style="width:${Math.min(100,s.A[k]/60*100)}%"></u></div>`).join('')}</div>${buildPanel()}${jobPanel6()}`:CTAB==='gear'?`<div class="panel"><h3>裝備</h3>${eq}<div class="row" style="justify-content:center;gap:8px"><button class="btn sm pri" data-a="autoEq">一鍵換上最強</button><span class="sub">點部位看詳細</span></div>${setHtml}</div>`:CTAB==='ally'?`${Object.keys(ALLY).some(k=>ALLY[k].open())?`<div class="panel"><h3>同行夥伴</h3><div class="party">${[...Object.keys(ALLY).filter(k=>ALLY[k].open()),'none'].map(k=>`<button class="btn ${(S.party||'none')===k?'on':''}" data-a="setParty" data-v="${k}">${k==='none'?'<b>獨自冒險</b><span class="sub">不帶夥伴</span>':`${art(ALLY[k].img,ALLY[k].n,'r11','mini')}<b>${ALLY[k].n}</b><span class="sub">${ALLY[k].role}</span>`}</button>`).join('')}</div><p class="sub">${S.party&&S.party!=='none'?ALLY[S.party].d+(S.party==='luna'?'　羈絆越高，露娜越強。':''):'沒有夥伴同行。'}</p>${S.party==='luna'?`<div class="gsec"><b>露娜・燈術士　羈絆 ${Math.floor(S.bond||0)}</b><span class="sub">下一級進度 ${Math.round(((S.bond||0)%1)*100)}%・今日已累積 ${(S.daily&&S.daily.bond||0).toFixed(2)}／1.5（一起冒險、打首領、營火閒聊）</span>${Object.values(LUNASK).map(k=>`<span class="sub ${k.ok()?'son':''}">${k.ok()?'◆':'◇'} 【${k.n}】${k.d}${k.ok()?'':`（解鎖：${k.need}）`}</span>`).join('')}</div>`:''}</div>`:''}`:CTAB==='tal'?talTab6():skTab6();
   return `<div class="cyb">${tabs}${sec}</div>`}
 const sellPrice=k=>ITEMS[k].sell||Math.round(ITEMS[k].price*.4);
@@ -2651,14 +2651,14 @@ const MV={
     const ks=Object.keys(SLOTS),pos=k=>ks.indexOf(k),hk=/^class_[a-z]+_[mf]$/.test(x.hk||'')?x.hk:null;
     return{t:esc(x.name),b:`${x.ttl&&ttlName(x.ttl)?`<p>${ttlTag(x.ttl)}</p>`:''}<div class="row"><span class="tag">${esc(x.cls||'')}</span><span class="sub">Lv.${x.lv}　戰力 <b>${x.power}</b></span></div>
       ${x.eq?`<div class="doll" style="margin-top:8px"><div class="dcol">${sl('head',pos('head'))}${sl('body',pos('body'))}${sl('feet',pos('feet'))}</div><div class="dmid">${cosRowKey(x)?art(cosRowKey(x),x.cls,'r34'):hk?art(hasArt(hk+'_stand')?hk+'_stand':hk,x.cls,'r34'):''}</div><div class="dcol">${sl('main',pos('main'))}${sl('off',pos('off'))}${sl('neck',pos('neck'))}${sl('ring',pos('ring'))}</div></div>`:'<p class="sub">這位玩家還沒更新到新版本，暫時看不到裝備。</p>'}
-      ${x.st?`<div class="stat-g" style="margin-top:8px">${['HP','MP','攻擊','魔力','防禦','爆擊'].map((n,i)=>`<div><span>${n}</span><b>${x.st[i]}${i===5?'%':''}</b></div>`).join('')}</div>`:''}<button class="btn big" data-a="openM" data-v="rank">返回排行榜</button>`}},
+      ${x.st?`<div class="stat-g" style="margin-top:8px">${['HP','MP','物攻','魔攻','物防','爆擊'].map((n,i)=>`<div><span>${n}</span><b>${x.st[i]}${i===5?'%':''}</b></div>`).join('')}</div>`:''}<button class="btn big" data-a="openM" data-v="rank">返回排行榜</button>`}},
   idleRes(){const R=IDLERES;if(!R)return{t:'結算',b:''};const c=R.c,best=[...R.gs].sort((a,b)=>b.r-a.r).slice(0,12);
     return{t:'掛機結算',b:`<div class="idle-res"><div class="ir-h">${c.a.n}・${hms(c.ms)}</div><div class="stat-g"><div><span>擊倒</span><b>${c.kills}</b></div><div><span>經驗</span><b>+${c.exp}</b></div><div><span>金幣</span><b>+${c.gold}</b></div><div><span>強化石</span><b>+${c.stone}</b></div><div><span>藥水</span><b>+${c.pot}</b></div><div><span>等級</span><b>${R.lv0===R.lv1?'Lv.'+R.lv1:`${R.lv0}→<span class="up">${R.lv1}</span>`}</b></div></div>
       <h3>取得裝備 ${R.gs.length} 件</h3><div class="list">${best.map(g=>`<button class="item" data-a="openGear" data-v="${g.u}"><span class="ico c${g.r}">${gIco(g.id)}</span><span class="grow"><b class="c${g.r}">${gearName(g)}</b><span class="sub">${RAR[g.r].n}・${SLOTS[GEAR[g.id].slot]}</span></span></button>`).join('')||'<p class="empty">這次沒有撿到裝備</p>'}${R.gs.length>12?`<p class="sub">其餘 ${R.gs.length-12} 件已放進背包</p>`:''}</div></div><button class="btn pri big" data-a="closeM">收下</button>`}},
   foe(){if(!B)return{t:'怪物情報',b:'<p class="empty">目前不在戰鬥中</p>'};const m=B.m,e=MEL[B.id];
     const C=B.cls,stc=[...B.aff.map(x=>`<span class="chip" style="color:#fff;background:#7a2a4a">${AFF[x].n}</span>`),...B.fb.map(b=>`<span class="chip">${b.n} ${b.t}</span>`),B.fshield>0?`<span class="chip">盾 ${B.fshield}</span>`:'',C.brk?`<span class="chip" style="color:var(--hp)">破綻 ${C.brk}</span>`:'',C.marks.length?`<span class="chip">印記 ${C.marks.map(m=>`<span class="mkc m${m}">${m}</span>`).join('')}</span>`:'',`<span class="chip">韌性 ${B.tough||0}・爆抗 ${Math.round((B.cdr||0)*100)}%</span>`,...Object.keys(B.st).filter(k=>B.st[k]>0).map(k=>`<span class="chip">${FOE[k]} ${B.st[k]}</span>`)].join('');
     return{t:B.name+'（暫停中）',b:`<p class="sub" style="text-align:center">戰鬥已暫停，關閉後繼續</p>${B.kind==='boss'?`<div class="gsec"><b class="c3">寶石掉落：五種寶石隨機</b></div>`:''}<div class="chips">${stc}</div><div class="panel"><div class="row"><div style="width:96px;flex:none">${art('mob_'+B.id,m.n,'r11')}</div><div class="grow"><b>Lv${B.L}　${MTY[m.ty].n}${B.kind==='boss'?'　<span class="tag red">首領</span>':''}</b>
-      <div class="sub">HP ${B.hp}/${B.max}　攻擊 ${B.atk}　魔力 ${B.mag}　防禦 ${B.def}　魔抗 ${B.mres??B.def}</div>
+      <div class="sub">HP ${B.hp}/${B.max}　物攻 ${B.atk}　魔攻 ${B.mag}　物防 ${B.def}　魔抗 ${B.mres??B.def}</div>
       ${typeof mobAtkLbl6==='function'?`<div class="sub">攻擊類型：<b>${mobAtkLbl6(B.id)}</b></div>`:''}
       ${e?`<div class="sub">弱點：<b style="color:#ffd34a">${ELN[e[0]]}</b>（傷害 ×1.5）${e[1]?`　抗性：<b>${ELN[e[1]]}</b>（傷害 ×0.6）`:''}</div>`:''}
       <div class="sub">${{tank:'重甲：出手最慢，防禦高、魔抗低',caster:'施法：詠唱久，招式多半是魔法，魔法無法格擋',brute:'蠻力：出手慢，一擊很重',swift:'迅捷：出手快，普攻後會追擊，迴避高'}[m.ty]}</div></div></div></div>
@@ -3275,7 +3275,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
-{v:'24.6',d:'2026-12-01',t:'暈眩修正、隊友分經驗',b:'①修正：主要敵人被暈眩後（例如遊俠的技能），暈眩結束時間沒有被計算，敵人會一直停住、不再行動。現在暈眩回合用完後就會恢復行動，蓄力中被暈眩也一樣。②隊友分經驗：露娜、蓋爾同行時，會依本場造成的傷害比例分走擊殺經驗（最多一半），戰鬥紀錄會顯示分走多少；金幣與掉落不變。打怪更快、每隻經驗較少，整體練等速度與獨自戰鬥接近。更新前已開始的探索照原規則結算。'},
+{v:'24.6',d:'2026-12-01',t:'暈眩修正、隊友分經驗、名詞統一',b:'①修正：主要敵人被暈眩後（例如遊俠的技能），暈眩結束時間沒有被計算，敵人會一直停住、不再行動。現在暈眩回合用完後就會恢復行動，蓄力中被暈眩也一樣。②隊友分經驗：露娜、蓋爾同行時，會依本場造成的傷害比例分走擊殺經驗（最多一半），戰鬥紀錄會顯示分走多少；金幣與掉落不變。打怪更快、每隻經驗較少，整體練等速度與獨自戰鬥接近。更新前已開始的探索照原規則結算。③名詞統一：能力一律稱物攻、魔攻、物防、魔抗、速度、迴避；「閃避」改稱迴避、「遲緩」改稱減速、「弱化」狀態改稱虛弱、「受治療」改稱受到治療；技能冷卻以「次行動」顯示。只改文字，效果不變。'},
 {v:'24.5',d:'2026-11-30',t:'素材經濟與每日名額修正',b:'採集單次收益提高，探索路線權重不變。首領裝備改需印記30、同區礦石8與獸材4，金幣與品質機率維持。取消一般商店不限量強化石，每日特殊商品仍3個。怪物懸賞每角色每區每類每日最多3次，依伺服器台灣時間判定；名額不跨日週累積。流浪商人依探索區域販售藥品，清理舊操作及停用星象，保留玩家資產。'},
 {v:'24.4',d:'2026-11-30',t:'製藥、首領裝備與商店改版',b:'①蜜可新增「製藥」：用草藥等素材製作各區藥品，可一次做 1、5、10 次。②巴爾德新增「首領裝備」：用首領印記 10、礦石 8、獸材 4 與金幣製作，成品至少稀有品質。③蜜可的素材、藥品、裝備改為所有已解鎖區域都能選，未解鎖區域不能購買；每日特殊寶石改為固定 100 G。④修正：多條支線與人物故事要求拿不到的素材或找不到的魔物、本週訂單要求未解鎖區域素材、撤退後料理卡住、終局印記可能被 0 G 賣掉、每日占卜抽到沒有效果的星象。⑤移除已停用的舊合成工坊；成就「巧手」改為製作裝備 10 次。'},
 {v:'24.3',d:'2026-11-30',t:'裝備製作可以選等級',b:'①鐵匠「製作」新增裝備等級選擇：可以做該類裝備最低等級到自己目前等級之間的任何等級，需要的礦石、獸材和金幣會跟著選擇的等級改變，等級超前但還沒到下一區時，可以用手上的素材做低等裝備；介面會顯示需要、持有、缺少的數量和素材來源。②製作寶石可以選擇已解鎖區域的素材（魔晶×3、礦石×2 不變），並顯示各區持有數量。③每週製作訂單不會再要求尚未解鎖區域的素材和裝備（下週的訂單起生效）。'},
@@ -3766,11 +3766,11 @@ function rtReact(fx,nm,f,k,big){const R=B.rt,who=f?f.name:B.name;
     B.opening=1;R.pg=Math.min(100,R.pg+50);fx.ctr=d;fx.ctrF=f||null;
     const at=f||B,hv=!!(big||(k&&isDng(k)));if(hv&&at.hp>0){at.stg6=1;fx.stag=1}/* 踉蹌：被擋下重招的那隻怪（主目標或副目標）行動條 −10，這次出手結算完才扣（rtStag），不再設暈眩 */
     blog(`【格擋】擋下 ${who} 的${nm}，反擊 ${d}${hv?'，牠踉蹌了':''}`);try{SFX.crit(0)}catch(e){}return true}}
-  if(R.ev>R.t){R.ev=-9;if(big){fx.nop='躲不掉';blog('這一擊躲不掉')}else{R.nf++;fx.evade=1;fx.miss=1;R.pg=Math.min(100,R.pg+40);blog(`【閃避】躲開 ${who} 的${nm}`);try{SFX.miss(0)}catch(e){}return true}}
+  if(R.ev>R.t){R.ev=-9;if(big){fx.nop='躲不掉';blog('這一擊躲不掉')}else{R.nf++;fx.evade=1;fx.miss=1;R.pg=Math.min(100,R.pg+40);blog(`【迴避】躲開 ${who} 的${nm}`);try{SFX.miss(0)}catch(e){}return true}}
   return false}
 /* ---- 玩家出手 ---- */
 function rtDo(c){const R=B&&B.rt;if(!R||R.done)return;R.vh0=B.hp;R.q=null;
-  if(c==='@parry'||c==='@evade'){if(c==='@parry')R.pr=R.t+1;else R.ev=R.t+1.6;R.pg=0;try{SFX.ui()}catch(e){}rtPop($('#rtb .bhc'),c==='@parry'?'格擋':'閃避','t');return}
+  if(c==='@parry'||c==='@evade'){if(c==='@parry')R.pr=R.t+1;else R.ev=R.t+1.6;R.pg=0;try{SFX.ui()}catch(e){}rtPop($('#rtb .bhc'),c==='@parry'?'格擋':'迴避','t');return}
   if(c==='@atk')pAct('atk');else if(c==='@guard')pAct('guard');else if(c==='@flee')pAct('flee');else if(String(c).startsWith('item:'))pAct('item',c.slice(5));else if(SK[c])pAct('skill',c)}
 function rtAfterP(type){const R=B.rt;R.pg=0;R.q=null;if(type==='guard')R.gu=R.t+6;if(B.opn2){B.opening=0;B.opn2=0}render();if(B&&B.rt&&B.hp<=0)winSoon(type==='skill'?2300:1100)}
 /* 顯示用：線上模式按下自動／加速後，伺服器生效前先顯示玩家剛選的狀態（PROPT 由 play12.js 維護，只影響畫面） */
@@ -3862,7 +3862,7 @@ function rtFrame(){const R=B.rt,now=performance.now(),s=rtS(),slow=now-RTK.stT>2
     b.classList.toggle('na',!!na);b.classList.toggle('qd',R.q===k)}}}
 function rtSync(){if(!B||!B.rt)return;rtCards();const dl=rtFx(),R=B.rt;if(dl>0){R.logAt=Math.max(R.logAt,performance.now()+dl);setTimeout(()=>{if(B&&B.rt)rtLog()},dl+20)}rtLog()}
 /* ---- 戰鬥紀錄 ---- */
-function rtLT(t){if(/【格擋】|招架/.test(t))return 'parry';if(/閃開|【閃避】|躲開/.test(t))return 'evade';if(/倒下了|衝了上來|擊破/.test(t))return 'kill';if(/^(露娜|蓋爾)/.test(t))return 'ally';
+function rtLT(t){if(/【格擋】|招架/.test(t))return 'parry';if(/閃開|【閃避】|【迴避】|躲開/.test(t))return 'evade';if(/倒下了|衝了上來|擊破/.test(t))return 'kill';if(/^(露娜|蓋爾)/.test(t))return 'ally';
   const me=/^(你|妳)/.test(t);if(me){if(/爆擊/.test(t))return 'crit';if(/造成/.test(t))return 'atk';if(/回復/.test(t))return 'heal';return 'buff'}
   if(/^(毒素發作|灼燒|流血)，損失/.test(t)||/的.{0,12}造成 \d+ 傷害/.test(t)&&!/(受到|露娜)/.test(t))return 'foe';
   if(/^(裝備效果|再生效果|神回應)/.test(t))return 'heal';return 'sys'}
@@ -3897,7 +3897,7 @@ function rtFx(){const R=B.rt,now=performance.now(),fx=B.fx,s=rtS();B.fx=null;con
       if(fx.nop)rtPop(hero,fx.nop,'t');
       if(fx.parry){rtPop(hero,'格擋','p');rtStamp('格擋','cy',fx.stag?'踉蹌':'反擊');RTK.sl=(RTK.now||n2)+380;rtFlash('rgba(255,250,230,.7)');if(hero){const r=document.createElement('div');r.className='pburst';hero.appendChild(r);setTimeout(()=>r.remove(),600)}
         const cc=fx.ctrF?rtCardOf(fx.ctrF):mc;if(cc){rtCls(cc.el,'parried');if(fx.ctr)rtPop(cc.el,fx.ctr,'c',140,'反擊')}if(!fx.ctrF)R.hurt=n2+450}
-      else if(fx.evade){rtPop(hero,'閃避','m');rtCls(hero,'evd')}
+      else if(fx.evade){rtPop(hero,'迴避','m');rtCls(hero,'evd')}
       else if(fx.miss&&!fx.d)rtPop(hero,'閃開','m');
       if(fx.d>0){rtPop(hero,'-'+fx.d,'k');rtCls(hero,'shake');try{PFX.impact('me',fx.d/s.HP*4,fx.cr,S.hp<=0,PFX.foeFxn(fx))}catch(e){}
         if(dg||fx.d>=s.HP*.2){rtCls($('#rtb'),'shake');const rb=$('#rtb');if(rb){const v=document.createElement('div');v.className='vig';rb.appendChild(v);setTimeout(()=>v.remove(),520)}RTK.hs=Math.max(RTK.hs,80)}

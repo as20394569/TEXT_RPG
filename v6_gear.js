@@ -31,14 +31,14 @@ const tierCap=()=>99;
 const CONSD={'恢復最大HP':v=>`回復 ${v}% HP`,'恢復最大MP':v=>`回復 ${v}% MP`,'清除負面狀態數':v=>`清除 ${v} 個負面狀態`,'護盾占最大HP':v=>`獲得 ${v}% HP 的護盾`};
 for(const m of V6.MAT)ITEMS[m.id]={n:m.n,d:{'採集':'採集取得的素材','怪物':'魔物身上取得的素材','分解':'分解裝備取得，強化用','首領':'區域首領掉落'}[m.src]||m.src,sell:m.sell,mat:1,v6:1,z:Math.floor((m.lv-1)/10)};
 for(const c of V6.CONS)ITEMS[c.id]={n:c.n,d:CONSD[c.fx](c.v),price:c.price,use:{v6:c.fx,v:c.v},cd:c.cd,lv:c.lv,v6:1};
-const GEMST={'力量':'STR','體力':'VIT','智力':'INT','敏捷':'DEX','幸運':'LUK','物攻':'atk','魔攻':'mag','防禦':'def','魔抗':'mres','HP':'hp'};
+const GEMST={'力量':'STR','體力':'VIT','智力':'INT','敏捷':'DEX','幸運':'LUK','物攻':'atk','魔攻':'mag','防禦':'def','物防':'def','魔抗':'mres','HP':'hp'};
 for(const g of V6.GEM){const m=/^(.+?)\+(\d+)$/.exec(g.fx);ITEMS[g.id]={n:g.n,d:'鑲嵌：'+g.fx,gem6:{[GEMST[m[1]]]:+m[2]},sell:40,mat:1,v6:1}}
 /* ---------- 詞條 ---------- */
 const AFK6={STR:'STR',VIT:'VIT',INT:'INT',AGI:'DEX',LUK:'LUK',PATK:'atk',MATK:'mag',PATKP:'atkp',MATKP:'magp',CRIT:'crit',CDMG:'cd',COMBO:'double',HP:'hp',HPP:'hpp',DEF:'def',RES:'mres',EVA:'eva',SPD:'spd',MP:'mp',SAVE:'mpcut',REGEN:'regen',MREGEN:'mregen',SKILL:'skill',BOSS:'boss',PEN:'pen',MPEN:'mpen',BLOCK:'block',HEAL:'healp',GOLD:'gold',DROP:'drop',EXP:'exp',HIT:'hit',PDEF:'defp',PRES:'mresp',PMP:'mpp',LIFE:'ls',HEALIN:'healin',PRED:'pred',MRED:'mred',DOT:'dot',TEN:'ten',SHD:'shd',ELITE:'elite',MAT:'mat'};
 for(const t of ['SLASH','BLUNT','PIERCE','FIRE','ICE','THUNDER','HOLY','DARK']){AFK6[t+'D']='td_'+t;AFK6[t+'R']='tr_'+t}
 const AFF6={};for(const a of V6.AFF)AFF6[a.id]=a;
 const AINT=new Set(['STR','VIT','INT','AGI','LUK','PATK','MATK','HP','MP','DEF','RES']);
-const STATN={atk:'物攻',mag:'魔攻',def:'防禦',mres:'魔抗',hp:'HP',mp:'MP'};
+const STATN={atk:'物攻',mag:'魔攻',def:'物防',mres:'魔抗',hp:'HP',mp:'MP'};
 for(const a of V6.AFF)STATN[AFK6[a.id]]=a.n.replace(/加成$/,'');
 Object.assign(STATN,{STR:'力量',DEX:'敏捷',INT:'智力',VIT:'體力',LUK:'幸運',atkp:'物攻',magp:'魔攻',hpp:'HP',defp:'防禦',mresp:'魔抗',mpp:'MP'});
 const PCT=new Set(Object.values(AFK6).filter(k=>!['STR','VIT','INT','DEX','LUK','atk','mag','hp','mp','def','mres'].includes(k)));
@@ -58,7 +58,7 @@ const MYFOR={'劍/巨劍':['SWORD','GREATSWORD'],'雙持':['SWORD','DAGGER'],'�
 function pickMyth(k){const c=V6.MYTH.filter(m=>(MYFOR[m.for]||[]).includes(k));return pick(c.length?c:V6.MYTH).id}
 const MYX={};for(const m of V6.MYTH)MYX[m.id]=m;
 const SETX={};for(const s of V6.SET)SETX[s.id]=s;
-const SETP={'物攻':'atkp','魔攻':'magp','爆傷':'cd','省魔':'mpcut','敏捷':'DEX','速度':'spd','HP':'hpp','防禦':'defp','智力':'INT','魔抗穿透':'mpen','狀態傷害':'dot','爆擊':'crit','連擊':'double','幸運':'LUK','迴避':'eva','治療':'healp','MP':'mpp','力量':'STR','物防穿透':'pen'};
+const SETP={'物攻':'atkp','魔攻':'magp','爆傷':'cd','省魔':'mpcut','敏捷':'DEX','速度':'spd','HP':'hpp','防禦':'defp','物防':'defp','智力':'INT','魔抗穿透':'mpen','狀態傷害':'dot','爆擊':'crit','連擊':'double','幸運':'LUK','迴避':'eva','治療':'healp','MP':'mpp','力量':'STR','物防穿透':'pen'};
 function setStat(txt){const m=/^(.+?)\+(\d+(?:\.\d+)?)/.exec(txt||'');return m&&SETP[m[1]]?{[SETP[m[1]]]:+m[2]}:{}}
 const SETSL=new Set(['head','body','feet','neck','ring']);
 const zoneSets=z=>[V6.SET[2*z],V6.SET[2*z+1]].filter(Boolean).map(s=>s.id);
@@ -341,7 +341,7 @@ function eqInfo6(g,mk){try{const e=V6.EQ[g.k];if(!e)return '';const js=eqJobs6(g
   return `<div class="gsec"><b>裝備資訊</b>${L.map(x=>`<span class="subl">${x}</span>`).join('')}</div>`}catch(e){return ''}}
 function eqWhy6(g,sl){const J=jobEq(),e=V6.EQ[g.k];if(!canUseType(g.k,sl)){return `${J.job||'目前職業'}不能使用「${e.type}」`}if(g.lv>S.lv)return `需要 Lv.${g.lv}（目前 Lv.${S.lv}）`;if(sl==='off'&&offBlocked()){return offTypes6(J).length?'主手是雙手武器，副手被占用（先換成單手武器）':'這個職業沒有副手欄'}return ''}
 function eqDiff6(g,sl){const eq0=Object.assign({},S.eq),hp0=S.hp,mp0=S.mp;let a,b,p0,p1;try{a=stats();p0=power();if(sl==='main'&&V6.EQ[g.k].occ===2)S.eq.off=null;for(const s of SL6)if(S.eq[s]===g.u)S.eq[s]=null;S.eq[sl]=g.u;EFC=null;b=stats();p1=power()}catch(e){b=null}finally{S.eq=eq0;S.hp=hp0;S.mp=mp0;try{EFC=null}catch(e){}}
-  if(!a||!b)return '';const N={HP:'HP',MP:'MP',ATK:'攻擊',MAG:'魔力',DEF:'防禦',MRES:'魔抗',CRIT:'爆擊%',CD:'爆傷%',EVA:'閃避%',SPD:'速度',PEN:'物穿',MPEN:'魔穿',DOUBLE:'連擊%',BLOCK:'格擋%',SKILL:'技能傷害%',LS:'吸血%'};
+  if(!a||!b)return '';const N={HP:'HP',MP:'MP',ATK:'物攻',MAG:'魔攻',DEF:'物防',MRES:'魔抗',CRIT:'爆擊%',CD:'爆傷%',EVA:'迴避%',SPD:'速度',PEN:'物穿',MPEN:'魔穿',DOUBLE:'連擊%',BLOCK:'格擋%',SKILL:'技能傷害%',LS:'吸血%'};
   const rows=Object.keys(N).map(k=>[k,+(a[k]||0),+(b[k]||0)]).filter(x=>Math.abs(x[2]-x[1])>1e-9).map(([k,x,y])=>{const d=Math.round((y-x)*10)/10;return `<span>${N[k]}</span><span>${Math.round(x*10)/10} → ${Math.round(y*10)/10}</span><span class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</span>`});
   const cur=gearBy(eq0[sl]),off=sl==='main'&&V6.EQ[g.k].occ===2&&gearBy(eq0.off);
   return `<div class="gsec"><b>換上後的變化（${SLOTS[sl]}${cur?`：取代 ${gearName(cur)}`:'：目前空著'}）</b>${off?`<span class="why">⚠ 這是雙手武器，副手的「${gearName(off)}」會被卸下（已算進下面的變化）</span>`:''}${rows.length?`<div class="cmp">${rows.join('')}<span>戰力</span><span>${p0} → ${p1}</span><span class="${p1>=p0?'up':'dn'}">${p1>=p0?'+':''}${p1-p0}</span></div><span class="sub">戰力只是參考：請看你的職業主要用的能力（物理職業看攻擊，法系看魔力）有沒有變強。</span>`:'<span class="sub">能力沒有變化。</span>'}</div>`}
