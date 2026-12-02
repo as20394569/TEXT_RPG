@@ -2583,8 +2583,19 @@ def coop_partner_dmg(aid, snap):
         other = r['guest'] if aid == r['host'] else r['host']
         return int(json.loads(r['dmg']).get(str(other), 0))
 # ---------- v24.6 MMO 野外：全服共用的魔物實體（伺服器只記狀態；怪物種類與等級由遊戲依格位決定） ----------
-FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' for j in range(6)}   # 地點 5＝隱藏區域   # 3.0：每大地區 5 個區域＝地點；與 npc8.js FIELDLAY6 相同（N 普通、E 精英、S 稀有、B 首領）
-FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 1800000, 'B': 900000}   # 打倒後重生時間（毫秒）：稀有 30 分鐘
+FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' for j in range(6)}
+FIELD_LAYOUT[6] = 'W'                                                # 地點 6＝世界首領（每 2 小時輪到一個大地區，出現 30 分鐘，全服一起打）
+WB_PERIOD, WB_OPEN, WB_PARTY = 7200000, 1800000, 20
+def wb_state(area, t):
+    """世界首領排程：回傳 (現在開放中?, 本次結束時間, 下次開放時間)"""
+    w = t // WB_PERIOD; ws = w * WB_PERIOD
+    if w % 10 == area and t - ws < WB_OPEN:
+        return True, ws + WB_OPEN, ws
+    k = 1
+    while (w + k) % 10 != area:
+        k += 1
+    return False, 0, (w + k) * WB_PERIOD   # 地點 5＝隱藏區域   # 3.0：每大地區 5 個區域＝地點；與 npc8.js FIELDLAY6 相同（N 普通、E 精英、S 稀有、B 首領）
+FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 1800000, 'B': 900000, 'W': WB_PERIOD}   # 打倒後重生時間（毫秒）：稀有 30 分鐘
 FIELD_LOCK = 10 * 60 * 1000                                          # 鎖定上限：戰鬥卡住或斷線時最多 10 分鐘自動釋放
 def field_key(v):
     """'area|loc|slot' → (area, loc, slot)；格式或範圍不對回傳 None"""
@@ -2602,6 +2613,12 @@ def field_rows(c, area, loc, t):
         st, own, until = (r['state'], r['owner'], r['until']) if r else ('alive', None, 0)
         if st in ('fight', 'dead') and until <= t:
             st, own = 'alive', None
+        if kd == 'W':
+            op, end, nxt = wb_state(area, t)
+            if not op:
+                st, own, until = 'dead', None, nxt
+            elif st == 'dead' and until > end:
+                until = end
         out.append({'slot': sl, 'k': kd, 'st': st, 'own': own, 'left': max(0, until - t) if st == 'dead' else 0})
     return out
 FIELD_PARTY = 4                                                      # 同一隻魔物最多 4 人一起打
@@ -2625,7 +2642,7 @@ def field_join(aid, key):
             return None
         ps = c.execute('SELECT * FROM field_parts WHERE cid=?', (r['cid'],)).fetchall()
         mx = next((p['mx'] for p in ps if p['mx']), None)
-        if not mx or len(ps) >= FIELD_PARTY or any(p['acc_id'] == aid for p in ps) or not any(not p['done'] for p in ps):
+        if not mx or len(ps) >= (WB_PARTY if FIELD_LAYOUT[l][sl] == 'W' else FIELD_PARTY) or any(p['acc_id'] == aid for p in ps) or not any(not p['done'] for p in ps):
             return None
         c.execute('INSERT INTO field_parts(cid,acc_id,area,loc,slot,dmg,mx,done,ts) VALUES(?,?,?,?,?,0,?,0,?)', (r['cid'], aid, a, l, sl, mx, t))
         return r['cid'], mx

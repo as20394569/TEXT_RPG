@@ -464,7 +464,7 @@ function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null)
 var FIELDV6=null;function fieldView6(){try{if(mapOn6())FIELDV6=Object.assign({won:(RUN.fwon||[]).slice(-50),cur:B&&RUN.fcur?RUN.fcur:null},B&&RUN.fcur?{d:Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0)),max:B.max}:{});else if(FIELDV6)FIELDV6={won:FIELDV6.won,cur:null}}catch(e){}return FIELDV6}
 const mapReady6=()=>mapOn6()&&!B&&!STORY&&RUN.view&&RUN.view.type==='map';
 const mapStoryOk6=()=>mapOn6()&&S.main.acc&&S.main.ch===RUN.area&&!S.main.mid&&CH[RUN.area]&&CH[RUN.area].mid&&!RUN.map.used.story;
-ACT.mapLoc6=function(v){if(!mapReady6())return;const j=+v,L=mapLocs6(RUN.area);if(!(j>=0&&j<L.length))return;RUN.map.loc=j;render()};
+ACT.mapLoc6=function(v){if(!mapReady6())return;const j=+v,L=mapLocs6(RUN.area);if(!L.some(x=>x.j===j))return;RUN.map.loc=j;render()};
 ACT.fieldOk=function(v){if(!mapOn6())return;const p=String(v||'').split('|').map(Number);if((p.length!==4&&p.length!==5)||!p.every(Number.isFinite))return;RUN.fok={a:p[0],l:p[1],s:p[2],cid:p[3],mx:p[4]||0}};   /* 伺服器專用：搶怪成功（客戶端不能送） */
 const fokFor6=(a,l,sl)=>{const f=RUN.fok;RUN.fok=null;return f&&f.a===a&&f.l===l&&f.s===sl?f.cid:0};
 /* 一起打：加入別人正在打的同一隻魔物（伺服器給 claim 與 HP 上限），伺服器每段用 fieldSync 送來其他人的累計傷害 */
@@ -519,7 +519,7 @@ ACT.fsay6=async function(){const t=(FSAYD6||'').trim();if(!t||!mapOn6())return;c
 ACT.fadd6=async function(v){let r;try{r=await onlApi('friend/request',{id:String(+v)})}catch(e){r={s:0,j:{}}}toast(r.s===200?'已送出好友邀請':r.j&&r.j.error==='already friends'?'你們已經是好友':'好友邀請失敗')};
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-fsay]'))FSAYD6=t.value},true);
 document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-fsay]')&&e.key==='Enter'){e.preventDefault();ACT.fsay6()}},true);
-function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P=L[j],u=RUN.map.used,s=stats(),a=RUN.area;
+function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area);if(!L.some(x=>x.j===RUN.map.loc))RUN.map.loc=0;const j=RUN.map.loc,P=L.find(x=>x.j===j)||L[0],u=RUN.map.used,s=stats(),a=RUN.area;
   if(!(typeof AUTH!=='undefined'&&AUTH.worker)&&typeof onlApi==='function')fieldPoll6(a,j);const F=(FIELDST6[a+'|'+j]||{}).slots,age=Date.now()-((FIELDST6[a+'|'+j]||{}).t||0);
   const row=X=>{const M=MOBS[X.id]||{},st=F&&F[X.s]||{st:'alive'},lv=X.lv!=null?`Lv.${X.lv}`:'首領',tag=FKN6[X.k]?`<span class="tag ${X.k==='E'?'':'red'}">${FKN6[X.k]}</span> `:'';
     const btn=X.k==='B'?(bossReady(a)?`<button class="btn sm pri" data-a="mapDo6" data-v="boss|${a}|4|30">挑戰</button>`:'<span class="sub">先推進主線</span>'):`<button class="btn sm pri" data-a="mapFight6" data-v="${a}|${j}|${X.s}">挑戰</button>`;
@@ -668,3 +668,21 @@ function bossTick36(f){const L=BM36[f.id];if(!L)return;const s=stats();f.b36t=(f
 {const _t=trait36;trait36=function(id){const t=_t.apply(this,arguments);return BM36[id]?t+'・'+bmTx36(id):t}}
 try{FK.push('b36t','b36c','b36h','b36hl','b36ar')}catch(e){}
 {const seen=new Set();for(const id in BM36){let k=JSON.stringify(BM36[id]);while(seen.has(k)){const p=BM36[id][1][1];if(p.n)p.n++;else p.v++;k=JSON.stringify(BM36[id])}seen.add(k)}}   /* 50 個首領的機制組合互不相同 */
+
+/* ============================== 3.0：世界首領（地點 6；每 2 小時輪到一個大地區，出現 30 分鐘，最多 20 人共享 HP；伺服器決定開放時間） ============================== */
+const WB36=[['原野霸主',0],['千年樹王',1],['熔心巨像',2],['極光冰龍',3],['黑霧巨魔',4],['灰燼騎士王',5],['禁書之主',6],['天災古龍',7],['深淵領主',8],['霧之門神',9]];
+(function(){for(const [n,r] of WB36){const id='zwwb'+'abcdefghij'[r],base=AREAS[r]&&AREAS[r].boss,mv=(typeof MVAR!=='undefined'&&MVAR[base])||{};if(MOBS[id])continue;
+  MOBS[id]={n,lv:Math.min(100,r*10+15),ty:'brute',sk:[],boss:1,v6new:1,mech:['enrage','summon','iron','rebound','undying','plate','ward','spike','grudge','cleanse'][r],w30:1,wb:1};
+  try{MVAR[id]={n,lv:MOBS[id].lv,ty:'brute',base:mv.base||base,f:'saturate(1.6) brightness(1.1) drop-shadow(0 0 6px red)',sk:[],el:MEL[base]||['holy'],boss:1}}catch(e){}try{MEL[id]=MEL[base]||['holy'];RACEOF[id]=RACEOF[base]||'demon'}catch(e){}
+  BM36[id]=[['nuke',{n:5,v:45,t:6}],['enrage',{n:12,v:50}]]}})();
+FIELDLAY6[6]='W';FIELDRES6.W=7200;FKN6.W='世界首領';
+const wbNow36=t=>{const P=7200000,w=Math.floor(t/P),ws=w*P;return {r:w%10,open:t-ws<1800000,end:ws+1800000,next:(w+1)*P}};
+{const _ms=mapSlots6;mapSlots6=function(i,j){if(j===6)return [{s:0,k:'W',id:'zwwb'+'abcdefghij'[i],lv:Math.min(100,i*10+15)}];return _ms.apply(this,arguments)}}
+{const _ml=mapLocs6;mapLocs6=function(i){const L=_ml.apply(this,arguments);try{const w=wbNow36(Date.now());if(w.r===i&&w.open)L.push({n:'⚔ 世界首領',lv:String(Math.min(100,i*10+15)),feat:'全服一起打（最多 20 人共享 HP），出現 30 分鐘',j:6,slots:mapSlots6(i,6),mobs:[],boss:1,wb:1})}catch(e){}return L}}
+{const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const r=_mf.apply(this,arguments);try{if(B&&MOBS[B.id]&&MOBS[B.id].wb&&!B.wb36){B.wb36=1;B.max=B.hp=B.max*25;B.name='世界首領・'+B.m.n}}catch(e){}return r}}
+{const _sp=spoil;spoil=function(){const wb=B&&B.wb36&&!B.spoiled,r0=wb?WB36.find(x=>'zwwb'+'abcdefghij'[x[1]]===B.id):null;const r=_sp.apply(this,arguments);
+  try{if(wb&&r0&&!(B&&B.spoiled)){const L=NM36.filter(x=>+x.id[2]===r0[1]),x=L[Math.floor(Math.random()*L.length)];if(x){const g=mkNamed36(x,'B');bagAdd(g);DROPS.push(g);dexInit();S.dex.nm=S.dex.nm||{};S.dex.nm[x.id]=1;blog(`★ 世界首領掉落 ${gearName(g)}！`)}}}catch(e){}return r}}
+try{FK.push('wb36')}catch(e){}
+/* 地圖上方提示目前的世界首領 */
+{const _mh=mapHtml6;mapHtml6=function(){const h=_mh.apply(this,arguments);try{const t=Date.now(),w=wbNow36(t),n=(WB36.find(x=>x[1]===w.r)||[])[0];const tx=w.open?`⚔ 世界首領「${n}」出現在 ${AREAS[w.r].n}（剩 ${mmss6(w.end-t)}）`:`下一隻世界首領：${(WB36.find(x=>x[1]===(w.r+1)%10)||[])[0]}（${AREAS[(w.r+1)%10].n}，${mmss6(w.next-t)} 後）`;
+  return h.replace('<div class="chips mapc">',`<p class="sub wbline">${tx}</p><div class="chips mapc">`)}catch(e){return h}}}
