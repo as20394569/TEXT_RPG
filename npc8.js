@@ -746,3 +746,17 @@ setInterval(()=>{try{if(!AHUNT36||(typeof AUTH!=='undefined'&&AUTH.worker)||docu
   const a=RUN.area,l=RUN.map.loc,F=(FIELDST6[a+'|'+l]||{}).slots;if(!F)return;const P=mapSlots6(a,l).filter(X=>(X.k==='N'||X.k==='E')&&X.id&&(F[X.s]||{}).st==='alive'&&X.lv<=S.lv+3).sort((x,y)=>x.lv-y.lv);
   if(P.length)ACT.mapFight6(`${a}|${l}|${P[0].s}`)}catch(e){}},1600);
 {const _mh=mapHtml6;mapHtml6=function(){const h=_mh.apply(this,arguments);try{if(!rule246())return h;return h.replace('<button class="btn big" data-a="mapHome6">回城</button>',`<div class="row"><button class="btn big ${AHUNT36?'pri':''}" data-a="ahunt36">${AHUNT36?'■ 停止自動狩獵':'▶ 自動狩獵'}</button><button class="btn big" data-a="mapHome6">回城</button></div>`)}catch(e){return h}}}
+
+/* ============================== 3.0 採集加深：讀條（3～5 秒，採集等級越高越快）、每個點可採 3 次、稀有發現（寶石、魔晶，採集等級越高機率越高） ============================== */
+var GATH36=null;
+const gathMs36=()=>{let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}return Math.max(2000,5000-L*60)};
+ACT.gath36=function(v){if(!mapReady6()||GATH36)return;const ms=gathMs36();GATH36={v,t0:Date.now(),ms};render();
+  const tick=()=>{if(!GATH36)return;if(!mapReady6()){GATH36=null;return}if(Date.now()-GATH36.t0>=GATH36.ms){const vv=GATH36.v;GATH36=null;ACT.mapGather6(vv);return}try{const el=document.querySelector('.gbar i');if(el)el.style.width=Math.min(100,(Date.now()-GATH36.t0)/GATH36.ms*100)+'%'}catch(e){}setTimeout(tick,120)};setTimeout(tick,120)};
+ACT.gathX36=function(){GATH36=null;render()};
+{const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0;const r=_g.apply(this,arguments);try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}
+  if(Math.random()<.03+L*.002){const gems=(V6.GEM||[]).map(x=>x.id).filter(id=>ITEMS[id]);const got=[];if(gems.length&&Math.random()<.5)give6(gems[Math.floor(Math.random()*gems.length)],1,got);else give6(zmat6(RUN.area,2),2,got);
+    RUN.loot.items.push(...got);if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　✦ 稀有發現：${got.join('、')}！`;else blog(`✦ 稀有發現：${got.join('、')}！`)}}}catch(e){}return r}}
+{const _mh=mapHtml6;mapHtml6=function(){let h=_mh.apply(this,arguments);try{if(!rule246()||!mapOn6())return h;const a=RUN.area,j=RUN.map.loc,F=(FIELDST6[a+'|'+j]||{}).slots||[];
+  h=h.replace(/data-a="mapGather6" data-v="(\d+\|\d+\|(\d+))">([^<]*)<\/button>/g,(m,v,sl,t)=>`data-a="gath36" data-v="${v}">${t}（剩 ${(F[+sl]||{}).left_uses??3} 次）</button>`);
+  if(GATH36)h=h.replace('<div class="chips mapc">',`<div class="gsec"><b>採集中……</b><div class="gbar"><i style="width:${Math.min(100,(Date.now()-GATH36.t0)/GATH36.ms*100)}%"></i></div><button class="btn sm" data-a="gathX36">取消</button></div><div class="chips mapc">`)}catch(e){}return h}}
+(()=>{try{const st=document.createElement('style');st.textContent='.gbar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.gbar i{display:block;height:100%;background:var(--gold,#d9ae4c);transition:width .12s linear}';document.head.appendChild(st)}catch(e){}})();

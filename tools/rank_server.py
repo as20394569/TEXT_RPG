@@ -1890,6 +1890,7 @@ CREATE TABLE IF NOT EXISTS field_mobs(area INTEGER NOT NULL, loc INTEGER NOT NUL
 CREATE TABLE IF NOT EXISTS field_presence(acc_id INTEGER PRIMARY KEY, area INTEGER NOT NULL, loc INTEGER NOT NULL, ts INTEGER NOT NULL, name TEXT, lv INTEGER, cls TEXT);
 CREATE TABLE IF NOT EXISTS field_msgs(id INTEGER PRIMARY KEY AUTOINCREMENT, area INTEGER NOT NULL, loc INTEGER NOT NULL, kind TEXT NOT NULL, from_id INTEGER, who TEXT, slot INTEGER, text TEXT, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_field_msgs ON field_msgs(area, loc, id);
+CREATE TABLE IF NOT EXISTS field_gather(area INTEGER, loc INTEGER, slot INTEGER, uses INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(area, loc, slot));
 CREATE TABLE IF NOT EXISTS field_parts(cid INTEGER NOT NULL, acc_id INTEGER NOT NULL, area INTEGER, loc INTEGER, slot INTEGER, dmg INTEGER NOT NULL DEFAULT 0, mx INTEGER, done INTEGER NOT NULL DEFAULT 0, ts INTEGER, PRIMARY KEY(cid, acc_id));
 CREATE INDEX IF NOT EXISTS ix_field_parts_acc ON field_parts(acc_id, done);
 CREATE TABLE IF NOT EXISTS help_log(day TEXT NOT NULL, helper INTEGER NOT NULL, user INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(day, helper, user));
@@ -2586,6 +2587,7 @@ def coop_partner_dmg(aid, snap):
 FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' + 'GG' for j in range(6)}   # GG＝礦脈、藥草叢（全服共用，採完 10 分鐘重生）
 FIELD_LAYOUT[6] = 'W'                                                # 地點 6＝世界首領（每 2 小時輪到一個大地區，出現 30 分鐘，全服一起打）
 WB_PERIOD, WB_OPEN, WB_PARTY = 7200000, 1800000, 20
+FIELD_GATHER_USES = 3
 def wb_state(area, t):
     """世界首領排程：回傳 (現在開放中?, 本次結束時間, 下次開放時間)"""
     w = t // WB_PERIOD; ws = w * WB_PERIOD
@@ -2619,7 +2621,11 @@ def field_rows(c, area, loc, t):
                 st, own, until = 'dead', None, nxt
             elif st == 'dead' and until > end:
                 until = end
-        out.append({'slot': sl, 'k': kd, 'st': st, 'own': own, 'left': max(0, until - t) if st == 'dead' else 0})
+        row = {'slot': sl, 'k': kd, 'st': st, 'own': own, 'left': max(0, until - t) if st == 'dead' else 0}
+        if kd == 'G':                                                # 採集點：可採 3 次才枯竭
+            g = c.execute('SELECT uses FROM field_gather WHERE area=? AND loc=? AND slot=?', (area, loc, sl)).fetchone()
+            row['left_uses'] = FIELD_GATHER_USES - (g['uses'] if g and st != 'dead' else 0)
+        out.append(row)
     return out
 FIELD_PARTY = 4                                                      # 同一隻魔物最多 4 人一起打
 def field_claim(aid, key):
@@ -2674,8 +2680,17 @@ def field_after(aid, view, quiet=False):
                 continue
             if cid in won:
                 kd = FIELD_LAYOUT[r['loc']][r['slot']]
+                if kd == 'G':                                        # 採一次扣一次，3 次才枯竭
+                    key3 = (r['area'], r['loc'], r['slot'])
+                    c.execute('INSERT INTO field_gather(area,loc,slot,uses) VALUES(?,?,?,1) ON CONFLICT(area,loc,slot) DO UPDATE SET uses=uses+1', key3)
+                    u = c.execute('SELECT uses FROM field_gather WHERE area=? AND loc=? AND slot=?', key3).fetchone()['uses']
+                    if u < FIELD_GATHER_USES:
+                        c.execute("UPDATE field_mobs SET state='alive', owner=NULL, until=0 WHERE area=? AND loc=? AND slot=?", key3)
+                        continue
+                    c.execute('UPDATE field_gather SET uses=0 WHERE area=? AND loc=? AND slot=?', key3)
                 c.execute("UPDATE field_mobs SET state='dead', owner=NULL, until=? WHERE area=? AND loc=? AND slot=?", (t + FIELD_RESPAWN[kd], r['area'], r['loc'], r['slot']))
-                field_msg(c, r['area'], r['loc'], 'kill', aid, slot=r['slot'])
+                if kd != 'G':
+                    field_msg(c, r['area'], r['loc'], 'kill', aid, slot=r['slot'])
             elif cid != cur and not c.execute('SELECT 1 FROM field_parts WHERE cid=? AND done=0', (cid,)).fetchone():
                 c.execute("UPDATE field_mobs SET state='alive', owner=NULL, until=0 WHERE area=? AND loc=? AND slot=?", (r['area'], r['loc'], r['slot']))
 FIELD_HERE = 60000                                                   # 在場判定：60 秒內有回報
