@@ -760,3 +760,5 @@ ACT.gathX36=function(){GATH36=null;render()};
   h=h.replace(/data-a="mapGather6" data-v="(\d+\|\d+\|(\d+))">([^<]*)<\/button>/g,(m,v,sl,t)=>`data-a="gath36" data-v="${v}">${t}（剩 ${(F[+sl]||{}).left_uses??3} 次）</button>`);
   if(GATH36)h=h.replace('<div class="chips mapc">',`<div class="gsec"><b>採集中……</b><div class="gbar"><i style="width:${Math.min(100,(Date.now()-GATH36.t0)/GATH36.ms*100)}%"></i></div><button class="btn sm" data-a="gathX36">取消</button></div><div class="chips mapc">`)}catch(e){}return h}}
 (()=>{try{const st=document.createElement('style');st.textContent='.gbar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.gbar i{display:block;height:100%;background:var(--gold,#d9ae4c);transition:width .12s linear}';document.head.appendChild(st)}catch(e){}})();
+/* 3.0 金錢控管：打怪（含背景掛機的擊倒）不掉金幣；金幣只從賣東西、委託、交易等來源取得 */
+{const _ic=idleCalc;idleCalc=function(){const c=_ic.apply(this,arguments);if(c&&rule246())c.gold=0;return c}}
