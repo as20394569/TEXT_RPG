@@ -407,7 +407,8 @@ ACT.coopStart=function(v){const a=+v;if(!rule246()||!coopOk6(COOP6)||COOP6.area!
 ACT.coopSync=function(v){if(!B||!B.coop)return;const p=Math.max(0,Math.floor(+v||0));if(!(p>B.coopPart))return;const d=p-B.coopPart;B.coopPart=p;B.hp=Math.max(0,B.hp-d);blog(`${B.coopN} 造成 ${d} 傷害`);try{dsrc(B.coopN,d)}catch(e){}
   if(B.hp<=0&&!(B.adds||[]).some(f=>f.hp>0)){try{winSoon(1350)}catch(e){}}};
 function coopView6(){try{if(B&&B.coop)COOPV6={d:Math.max(0,B.max-B.hp-(B.coopPart||0)),max:B.max,dead:S.hp<=0?1:0}}catch(e){}return COOPV6}
-{const _sp=spoil;spoil=function(){try{if(B&&B.coop&&!B.spoiled)COOPV6={d:Math.max(0,B.max-Math.max(0,B.hp)-(B.coopPart||0)),max:B.max,dead:0,win:1}}catch(e){}return _sp.apply(this,arguments)}}
+const COOPMIN6=.1;   /* 共鬥參與門檻：自己造成的傷害至少占首領 HP 10% 才有獎勵（防止掛機蹭寶） */
+{const _sp=spoil;spoil=function(){try{if(B&&B.coop&&!B.spoiled){const d=Math.max(0,B.max-Math.max(0,B.hp)-(B.coopPart||0));COOPV6={d,max:B.max,dead:0,win:1};if(d<B.max*COOPMIN6){B.spoiled=1;blog(`你造成的傷害不到首領 HP 的 ${Math.round(COOPMIN6*100)}%，這次沒有獎勵`);return}}}catch(e){}return _sp.apply(this,arguments)}}
 {const _lo=lose;lose=function(){try{if(RUN&&RUN.coop){coopView6();COOPV6=Object.assign({},COOPV6||{},{dead:1})}}catch(e){}return _lo.apply(this,arguments)}}
 /* 冒險頁：共鬥房間卡片（線上 API，不進遊戲紀錄） */
 async function coopApi6(path,body){let r;try{r=await onlApi(path,body||{})}catch(e){r={s:0,j:{}}}return r}
@@ -426,7 +427,7 @@ function coopCard6(){if(!rule246())return '';if(coopOk6(COOP6)&&!RUN&&!B&&typeof
     else if(rm.state==='ready')b=rm.host?`<span class="sub">${P} 已準備好。你開打後，對方就能進場。</span><div class="row"><button class="btn pri grow" data-a="coopStart" data-v="${rm.area}">開打【${A}】</button><button class="btn grow" data-a="coopLeave6" data-v="${rm.id}">解散</button></div>`:`<span class="sub">等待 ${P} 開打【${A}】……</span><button class="btn" data-a="coopLeave6" data-v="${rm.id}">離開</button>`;
     else if(rm.state==='fight')b=`<span class="sub">戰鬥中：首領剩 ${rm.hp!=null?rm.hp:'?'}／${rm.max||'?'}，你造成 ${rm.mine}</span>${!rm.host&&!rm.mine&&!Object.keys(rm.dead||{}).length?`<button class="btn pri" data-a="coopStart" data-v="${rm.area}">進場【${A}】</button>`:''}`}
   if(rm)COOPSEL6=rm.id;
-  return `<div class="panel"><h3>兩人共鬥首領</h3><div class="gsec">${b}<span class="sub">兩人同時在線，一起打首領（HP ×${COOPMUL6}）；各自結算掉落。打倒首領前，兩人至少要各打倒過一次。</span></div></div>`}
+  return `<div class="panel"><h3>兩人共鬥首領</h3><div class="gsec">${b}<span class="sub">兩人同時在線，一起打首領（HP ×${COOPMUL6}）；各自結算掉落（自己造成的傷害要占 10% 以上）；共鬥中固定 1 倍速。兩人都要先打倒過這一區的首領。</span></div></div>`}
 ACT.coopF6=function(v){const s=String(v||'');COOPF6=COOPF6||{};if(s[0]==='f')COOPF6.f=+s.slice(1);else if(s[0]==='a')COOPF6.a=+s.slice(1);render()};
 ACT.coopInv6=function(){if(!COOPF6||!COOPF6.f||!(COOPF6.a>=0))return;coopDo6('coop/create',{friend:COOPF6.f,area:COOPF6.a})};
 ACT.coopJoin6=function(v){coopDo6('coop/join',{id:+v})};ACT.coopLeave6=function(v){coopDo6('coop/leave',{id:+v})};

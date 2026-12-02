@@ -79,7 +79,7 @@ function authWrapCore(){
   const _rl=rtLoop;rtLoop=function(ts){if(!AUTH.on||AUTH.replay)return _rl.apply(this,arguments);
     RTK.raf=requestAnimationFrame(rtLoop);RTK.now=ts;const dt=Math.min(.1,Math.max(0,(ts-RTK.lt)/1000));RTK.lt=ts;if(!B||!B.rt){cancelAnimationFrame(RTK.raf);RTK.raf=0;RTK.acc=0;return}
     const R=B.rt,el=document.getElementById('rtb'),tip=$('#tip');
-    if(el&&!MODAL&&!STORY&&!(tip&&!tip.hidden)&&!R.paused&&!R.done){let sc=(S.rtSpd||1)*(ts<RTK.sl?.18:1);if(RTK.hs>0){RTK.hs-=dt*1000;sc=0}RTK.acc=(RTK.acc||0)+dt*sc;
+    if(el&&!MODAL&&!STORY&&!(tip&&!tip.hidden)&&!R.paused&&!R.done){let sc=(typeof spdEff==='function'?spdEff():(S.rtSpd||1))*(ts<RTK.sl?.18:1);if(RTK.hs>0){RTK.hs-=dt*1000;sc=0}RTK.acc=(RTK.acc||0)+dt*sc;
       while(RTK.acc>=.05&&B&&B.rt&&!B.rt.done){RTK.acc-=.05;rtStep(.05)}}
     if(el&&B&&B.rt)rtFrame()};
   for(const n of ['gearDrop6','dropGear6','genGear','rollGear','dgChest7'])try{if(eval('typeof '+n)==='function')eval(n+'=authDrop('+n+')')}catch(e){}

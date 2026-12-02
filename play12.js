@@ -14,7 +14,7 @@ const PROPT=window.PROPT={auto:null,spd:0,na:0,ns:0};
 function prOptReset(){PROPT.auto=null;PROPT.spd=0;PROPT.na=0;PROPT.ns=0}
 function prOptClick(k){try{if(!B||!B.rt)return;
   if(k==='rtAuto'){PROPT.auto=!(PROPT.auto!=null?PROPT.auto:!!B.auto);PROPT.na++;const x=document.getElementById('xauto');if(x)x.classList.toggle('on',PROPT.auto)}
-  else if(k==='rtSpd'){PROPT.spd=((PROPT.spd||(S&&S.rtSpd)||1)%3)+1;PROPT.ns++;const x=document.getElementById('xspd');if(x)x.textContent='×'+PROPT.spd}}catch(e){}}
+  else if(k==='rtSpd'){if(RUN&&RUN.coop)return;PROPT.spd=((PROPT.spd||(S&&S.rtSpd)||1)%3)+1;PROPT.ns++;const x=document.getElementById('xspd');if(x)x.textContent='×'+PROPT.spd}}catch(e){}}
 function prOptSeen(L){for(const e of L){if(!Array.isArray(e)||e[0]!=='a')continue;
   if(e[1]==='rtAuto'&&PROPT.na>0&&--PROPT.na===0)PROPT.auto=null;
   if(e[1]==='rtSpd'&&PROPT.ns>0&&--PROPT.ns===0)PROPT.spd=0}}   /* 封測實測：經 Cloudflare 通道每段往返約數百毫秒，緩衝不足 600ms 會停格；提早預取（只取已提交的段，不洩漏未來） */
@@ -51,7 +51,7 @@ function prAdvance(pr,dt){let rem=dt,g=0;
     if(c.i>=L.length){const left=c.vt-c.t;if(left>0){if(rem<=0)break;const u=Math.min(rem,left);c.t+=u;rem-=u;if(c.t<c.vt)break}pr.q.shift();prChunkDone(pr,c);continue}
     const e=L[c.i],t0=+T[c.i]||0;
     if(c.t<t0){if(rem<=0)break;const u=Math.min(rem,t0-c.t);c.t+=u;rem-=u;if(c.t<t0)break}
-    if(Array.isArray(e)&&e[0]==='s'){const n=e[1]|0,d=50/((S&&S.rtSpd)||1);
+    if(Array.isArray(e)&&e[0]==='s'){const n=e[1]|0,d=50/(typeof spdEff==='function'?spdEff():((S&&S.rtSpd)||1));
       const target=rem===Infinity?n:Math.min(n,Math.floor((c.t+rem-t0)/d+1e-6));
       if(target>c.sd){prAp([['s',target-c.sd]]);c.sd=target}
       if(c.sd>=n){const end=t0+n*d;rem-=Math.max(0,end-c.t);c.t=Math.max(c.t,end);c.i++;c.sd=0;continue}
@@ -69,7 +69,7 @@ function prFrame(ts){const pr=AUTH.pr;if(!pr){PR.raf=0;return}PR.raf=prRAF(prFra
     const localPause=(MODAL&&MODAL!==pr.srvModal)||(document.hidden);   /* 自己打開的視窗：比照單機暫停播放（伺服器只會等，不會超前） */
     if(!B||!B.rt){if(PROPT.na||PROPT.ns||PROPT.auto!=null||PROPT.spd)prOptReset()}
     if(B&&B.rt&&!localPause){if(ts<RTK.sl)dt*=.18;if(RTK.hs>0){RTK.hs-=dt;dt=0}
-      if(PROPT.spd)dt*=PROPT.spd/((S&&S.rtSpd)||1)}   /* 加速立即有感：已預取的內容先用新速度播放，伺服器生效後比值回到 1 */
+      if(PROPT.spd&&!(RUN&&RUN.coop))dt*=PROPT.spd/((S&&S.rtSpd)||1)}   /* 加速立即有感：已預取的內容先用新速度播放，伺服器生效後比值回到 1 */
     if(!localPause&&!pr.rec)prAdvance(pr,dt)}catch(e){PR.lastErr=[String(e&&e.message||e).slice(0,160)]}
   void 0}
 function prPump(){if(!PR.raf){PR.lt=0;PR.raf=prRAF(prFrame)}if(!PR.tick)PR.tick=setInterval(prTick,100)}

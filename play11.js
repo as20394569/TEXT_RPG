@@ -6,7 +6,7 @@
 const P=AUTH.play={};let V=0,lastW=-1e15,trk=0,used=0,short=null;
 const tipVis=()=>{try{const t=document.getElementById('tip');return !!(t&&!t.hidden)}catch(e){return false}};
 const canStep=()=>!!(B&&B.rt&&!B.rt.done&&!MODAL&&!STORY&&!tipVis()&&!B.rt.paused);
-const dtMs=()=>50/((S&&S.rtSpd)||1);
+const dtMs=()=>50/(typeof spdEff==='function'?spdEff():((S&&S.rtSpd)||1));   /* v24.6 共鬥固定 1 倍速 */
 /* 首領預告／蓄力（只看遊戲狀態，決定段的切分；不改戰鬥邏輯）：
    B.rtw 為敵人出招前搖：dg（危險技／毀滅一擊，畫面出現 ⚠ 預告）或 k==='chg'（首領開始蓄力）；B.chg＝蓄力中 */
 const TELE_MS=250;
