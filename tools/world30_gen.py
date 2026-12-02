@@ -170,6 +170,38 @@ def gen_mats(mobs):
     return out
 
 
+FACTION = [dict(id='knight', n='王都騎士團', d='守護王都與秩序的騎士。'), dict(id='guild', n='自由商會', d='重利的中立商人聯盟。'),
+           dict(id='grove', n='森語者', d='守護森林與古老魔法的隱者。'), dict(id='forge', n='鐵爐工會', d='礦工與鐵匠的工會。'),
+           dict(id='ash', n='灰冠教團', d='行事神祕的教團，據說知道霧的真相。')]
+REGF = ['knight', 'grove', 'forge', 'knight', 'guild', 'ash', 'knight', 'grove', 'ash', None]   # 古城：五個勢力輪流
+
+
+def gen_quests(areas, mobs, mats):
+    """每區域 4 條（共 200）：討伐指定魔物、收集指定素材、精英／稀有、區域首領（一次性）；回報給該大地區勢力的聲望"""
+    out = []
+    by = lambda r, a, k: [m for m in mobs if m['r'] == r and m['a'] == a and m['k'] == k]
+    mat = {x['mob']: x for x in mats}
+    for A in areas:
+        r, a = A['r'], A['a']
+        fid = REGF[r] or FACTION[a % 5]['id']
+        N, E, Sx, Bx = by(r, a, 'N'), by(r, a, 'E'), by(r, a, 'S'), by(r, a, 'B')
+        z = 'Z%02d' % (r + 1)
+        qid = lambda i: 'Q3%d%d%d' % (r, a, i)
+        t1 = N[a % len(N)]; n1 = 8 + a
+        out.append(dict(id=qid(0), z=z, r=r, a=a, n=f"{A['n']}：清剿{t1['n']}", t='km', tgt=t1['id'], c=n1, cond=f"擊敗 {t1['n']}×{n1}", rw=f"EXP基準×6、金幣×6、聲望{fid}+10", rep='可重接；無每日限制', f=fid))
+        t2 = N[(a + 4) % len(N)]; n2 = 5 + a // 2
+        out.append(dict(id=qid(1), z=z, r=r, a=a, n=f"{A['n']}：收集{mat[t2['id']]['n']}", t='it', tgt=mat[t2['id']]['id'], c=n2, cond=f"交出 {mat[t2['id']]['n']}×{n2}", rw=f"EXP基準×5、金幣×10、聲望{fid}+12", rep='可重接；無每日限制', f=fid))
+        e = E[0]
+        out.append(dict(id=qid(2), z=z, r=r, a=a, n=f"{A['n']}：討伐{e['n']}", t='km', tgt=e['id'], c=1, cond=f"擊敗 精英 {e['n']}×1", rw=f"EXP基準×10、金幣×12、魔晶2、聲望{fid}+20、稀有裝備1", rep='可重接；無每日限制', f=fid))
+        if Bx:
+            b = Bx[0]
+            out.append(dict(id=qid(3), z=z, r=r, a=a, n=f"{A['n']}：{b['n']}", t='km', tgt=b['id'], c=1, cond=f"擊敗 區域首領 {b['n']}", rw=f"EXP基準×30、金幣×30、首領印記2、聲望{fid}+60", rep='一次性', f=fid))
+        else:
+            x = Sx[0]
+            out.append(dict(id=qid(3), z=z, r=r, a=a, n=f"{A['n']}：傳說中的{x['n']}", t='km', tgt=x['id'], c=1, cond=f"擊敗 稀有 {x['n']}", rw=f"EXP基準×25、金幣×40、魔晶4、聲望{fid}+50", rep='一次性', f=fid))
+    return out
+
+
 if __name__ == '__main__':
     areas, mobs = gen()
     names = [m['n'] for m in mobs]
@@ -177,7 +209,8 @@ if __name__ == '__main__':
     print('areas', len(areas), 'mobs', len(mobs), 'N', sum(m['k'] == 'N' for m in mobs), 'S', sum(m['k'] == 'S' for m in mobs),
           'E', sum(m['k'] == 'E' for m in mobs), 'B', sum(m['k'] == 'B' for m in mobs), 'dup', len(dup), sorted(dup)[:20])
     if '--write' in sys.argv:
-        V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs)
+        V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs); V['QUEST3'] = gen_quests(areas, mobs, V['MAT3']); V['FACTION'] = FACTION
+        G.DESC['QUEST3'] = '3.0 任務（每區域 4 條；t：km 擊敗指定魔物、it 交出素材）'; G.DESC['FACTION'] = '3.0 勢力（聲望）'
         G.DESC['MAT3'] = '3.0 魔物素材（每種魔物 1 種；cls 精煉成的通用素材：0 礦石 1 草藥 2 魔晶 3 獸材；val 精煉價值）'
         G.DESC['AREA3'] = '3.0 區域（10 大地區 × 5）'; G.DESC['MOB3'] = '3.0 魔物（k：N 普通、S 稀有、E 精英、B 區域首領）'
         open(G.JS, 'w', encoding='utf8').write(G.js_text(V)); G.export(V); print('written')

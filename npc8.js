@@ -558,3 +558,25 @@ ACT.refine36=function(v){const r=refine36(String(v||''));if(!r.ok){toast(r.why);
 {const _dm=dexMobs;dexMobs=function(){const all=_dm.apply(this,arguments);if(!rule246())return all;const main=new Set(AREAS.map(a=>a.boss));return all.filter(k=>MOBS[k].w30||main.has(k))}}
 {const _vd=vDex;vDex=function(){if(!rule246()||DEXAR8==='all')return _vd.apply(this,arguments);const i=+DEXAR8,A=AREAS[i],keep=A?{mobs:A.mobs,boss:A.boss}:null;
   if(A){A.mobs=MOB36.filter(m=>m.r===i).map(m=>m.id)}try{return _vd.apply(this,arguments)}finally{if(A&&keep){A.mobs=keep.mobs}}}}
+
+/* ============================== 3.0：任務（V6.QUEST3，每區域 4 條共 200 條）與勢力聲望（V6.FACTION） ============================== */
+const Q36=(V6.QUEST3||[]),FAC36=(V6.FACTION||[]);for(const q of Q36)if(!V6.QUEST.some(x=>x.id===q.id))V6.QUEST.push(q);
+const q36=q=>q&&q.t&&q.tgt;
+{const _qn=q6Need;q6Need=function(q){if(q36(q))return['t:'+q.t,q.c];return _qn.apply(this,arguments)}}
+{const _qp=q6Prog;q6Prog=function(q){if(!q36(q))return _qp.apply(this,arguments);const st=(S.q6||{})[q.id];if(!st||!st.acc)return 0;
+  if(q.t==='it')return Math.min(q.c,S.items[q.tgt]||0);dexInit();return Math.max(0,Math.min(q.c,(S.dex.m[q.tgt]||0)-(st.b||0)))}}
+{const _qa=ACT.q6acc;ACT.q6acc=function(id){const q=V6.QUEST.find(x=>x.id===id);const r=_qa.apply(this,arguments);try{if(q36(q)&&S.q6[id]&&S.q6[id].acc){dexInit();S.q6[id].b=q.t==='km'?(S.dex.m[q.tgt]||0):0;save()}}catch(e){}return r}}
+{const _qd=ACT.q6done;ACT.q6done=function(id){const q=V6.QUEST.find(x=>x.id===id);const ok=q36(q)&&q6Prog(q)>=q.c;const r=_qd.apply(this,arguments);
+  try{if(ok&&S.q6[id]&&!S.q6[id].acc&&q.t==='it'){addItem(q.tgt,-q.c);save();render()}}catch(e){}return r}}
+/* 聲望：獎勵字串「聲望<勢力>+n」 */
+const REPLV36=[0,100,300,700,1500],REPN36=['陌生','友善','尊敬','崇敬','崇拜'];
+const repOf36=f=>((S.rep36||{})[f]||0),repLv36=p=>REPLV36.filter(x=>p>=x).length-1;
+{const _rw=q6Rw;q6Rw=function(q,doit){let t=_rw.apply(this,arguments);try{const m=/聲望(\w+)\+(\d+)/.exec(q.rw||'');if(m){const F=FAC36.find(f=>f.id===m[1]);if(F){t+=`、${F.n}聲望 +${m[2]}`;if(doit){S.rep36=S.rep36||{};const b=repLv36(repOf36(F.id));S.rep36[F.id]=repOf36(F.id)+(+m[2]);const a=repLv36(repOf36(F.id));if(a>b)toast(`${F.n}聲望提升為「${REPN36[a]}」`)}}}}catch(e){}return t}}
+function repRw36(lv){return {gold:300*lv*lv,mat:2*lv,gear:lv>=3?(lv>=4?'E':'R'):''}}
+ACT.rep36=function(v){const [f,l]=String(v||'').split('|'),lv=+l,F=FAC36.find(x=>x.id===f);if(!F||!(lv>=1&&lv<=4))return;S.repc36=S.repc36||{};if((S.repc36[f]||0)!==lv-1||repLv36(repOf36(f))<lv)return;
+  const R=repRw36(lv),z=Math.max(0,...AREAS.map((_,i)=>i).filter(i=>i<ZN6.length&&areaOpen6(i))),got=[];S.gold+=R.gold;give6(zmat6(z,2),R.mat,got);
+  if(R.gear)gearDrop6(Math.max(1,S.lv),'B',got,{p:100,nomul:1,rar:R.gear,zone:z});S.repc36[f]=lv;toast(`${F.n}「${REPN36[lv]}」獎勵：${R.gold} G、${got.join('、')}`);save();render()};
+function repPanel36(){S.rep36=S.rep36||{};S.repc36=S.repc36||{};return `<div class="panel"><h3>勢力聲望</h3><p class="sub">完成各地區的委託會提升當地勢力的聲望。每提升一階可以領一次獎勵（第 3、4 階必得稀有／史詩以上裝備）。</p><div class="list">${FAC36.map(F=>{const p=repOf36(F.id),lv=repLv36(p),nx=REPLV36[lv+1],c=S.repc36[F.id]||0;
+  const btn=c<lv?`<button class="btn sm pri" data-a="rep36" data-v="${F.id}|${c+1}">領「${REPN36[c+1]}」獎勵</button>`:'';
+  return `<div class="item"><span class="grow"><b>${esc(F.n)}</b> <span class="tag">${REPN36[lv]}</span><span class="sub">${esc(F.d)}　聲望 ${p}${nx?` / ${nx}`:'（最高）'}</span></span>${btn}</div>`}).join('')}</div></div>`}
+{const _vb=vBoard6;vBoard6=function(){if(!rule246())return _vb.apply(this,arguments);const all=V6.QUEST;V6.QUEST=Q36;try{return _vb.apply(this,arguments)+repPanel36()}finally{V6.QUEST=all}}}
