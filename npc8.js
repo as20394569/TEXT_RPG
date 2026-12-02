@@ -642,3 +642,29 @@ function raceTick36(f){const r=race36(f);
 {const _fh=foeHit6;foeHit6=function(f){const h0=S.hp,r=_fh.apply(this,arguments);try{if(rule246()&&f&&race36(f)==='demon'&&S.hp<h0)f.r36dr=(f.r36dr||0)+Math.round((h0-S.hp)*.05)}catch(e){}return r}}
 {const _t=trait36;trait36=function(id){const t=_t.apply(this,arguments),R=RACE36[(MOB36.find(m=>m.id===id)||{}).race];return R?`${R.n}（${R.d}）・${t}`:t}}
 try{FK.push('r36hit','r36pot','r36dr')}catch(e){}
+
+/* ============================== 3.0：首領獨特機制（50 個區域／隱藏首領各有 2 種機制與自己的數值；原本的 mech 與階段照舊） ============================== */
+const BM36K=['nuke','field','heal','shield','enrage','drain','cleanse','armor','execute'];
+const BM36N={nuke:(p)=>`蓄力大招：每 ${p.n} 次行動蓄力一次，下一次釋放（造成你最大 HP ${p.v}% 傷害）；蓄力期間打掉它 ${p.t}% HP 可以打斷`,field:p=>`領域：每次行動讓你失去最大 HP ${p.v}%`,
+  heal:p=>`HP 低於 50% 時回復 ${p.v}%（一場一次）`,shield:p=>`每 ${p.n} 次行動張開最大 HP ${p.v}% 的護盾`,enrage:p=>`${p.n} 次行動後狂怒，攻擊 +${p.v}%`,drain:p=>`每次行動吸走你 ${p.v}% MP`,
+  cleanse:p=>`每 ${p.n} 次行動清除自身負面狀態`,armor:p=>`甲殼：前 ${p.n} 次受擊傷害減半`,execute:p=>`你的 HP 低於 30% 時，它的攻擊 +${p.v}%`};
+const BM36={};for(const m of MOB36)if(m.k==='B'){const h=hash6('bm'+m.id),a=BM36K[h%9],b=BM36K[(Math.floor(h/9)%8+1+h%9)%9],r=rng6('bmp'+m.id),lv=m.lv/100;
+  const par=k=>({nuke:{n:4+Math.floor(r()*3),v:Math.round(30+r()*20),t:Math.round(8+r()*7)},field:{v:Math.round(2+r()*3)},heal:{v:Math.round(15+r()*15)},shield:{n:3+Math.floor(r()*3),v:Math.round(8+r()*10)},
+    enrage:{n:6+Math.floor(r()*5),v:Math.round(25+r()*25)},drain:{v:Math.round(4+r()*6)},cleanse:{n:2+Math.floor(r()*3)},armor:{n:4+Math.floor(r()*5)},execute:{v:Math.round(25+r()*25)}}[k]);
+  BM36[m.id]=[[a,par(a)],[b,par(b)]]}
+const bmTx36=id=>(BM36[id]||[]).map(([k,p])=>BM36N[k](p)).join('；');
+function bossTick36(f){const L=BM36[f.id];if(!L)return;const s=stats();f.b36t=(f.b36t||0)+1;
+  for(const [k,p] of L){
+    if(k==='nuke'){if(f.b36c){const lost=(f.b36h-f.hp)/f.max*100;f.b36c=0;if(lost>=p.t)blog(`${f.name}的蓄力被打斷了！`);else{const d=Math.round(s.HP*p.v/100);S.hp=Math.max(1,S.hp-d);blog(`${f.name}釋放蓄力大招！你受到 ${d} 傷害`)}}else if(f.b36t%p.n===0){f.b36c=1;f.b36h=f.hp;blog(`⚠ ${f.name}開始蓄力（打掉它 ${p.t}% HP 可以打斷）`)}}
+    else if(k==='field'){const d=Math.max(1,Math.round(s.HP*p.v/100));S.hp=Math.max(1,S.hp-d)}
+    else if(k==='heal'){if(!f.b36hl&&f.hp/f.max<.5){f.b36hl=1;f.hp=Math.min(f.max,f.hp+Math.round(f.max*p.v/100));blog(`${f.name}回復了生命！`)}}
+    else if(k==='shield'){if(f.b36t%p.n===0){f.fshield=(f.fshield||0)+Math.round(f.max*p.v/100);blog(`${f.name}張開護盾`)}}
+    else if(k==='enrage'){if(f.b36t===p.n){f.atkM6=(f.atkM6||1)*(1+p.v/100);blog(`${f.name}狂怒了！`)}}
+    else if(k==='drain'){S.mp=Math.max(0,S.mp-Math.round(s.MP*p.v/100))}
+    else if(k==='cleanse'){if(f.b36t%p.n===0){try{if(f.st)for(const x in f.st)if(['poison','burn','bleed','weak','slow','stun'].includes(x))f.st[x]=0;const bx=stBox(f);for(const x of ['POISON','BURN','BLEED','WEAK','SLOW','ARMOR','HEX'])delete bx[x]}catch(e){}}}}}
+{const _rt=raceTick36;raceTick36=function(f){_rt.apply(this,arguments);try{if(BM36[f.id])bossTick36(f)}catch(e){}}}
+{const _rd=raceDef36;raceDef36=function(f){let m=_rd.apply(this,arguments);try{const L=BM36[f.id];const A=L&&L.find(x=>x[0]==='armor');if(A&&(f.b36ar||0)<A[1].n){f.b36ar=(f.b36ar||0)+1;m*=.5}}catch(e){}return m}}
+{const _ra=raceAtk36;raceAtk36=function(f){let m=_ra.apply(this,arguments);try{const L=BM36[f.id];const E=L&&L.find(x=>x[0]==='execute');if(E&&S.hp/stats().HP<.3)m*=1+E[1].v/100}catch(e){}return m}}
+{const _t=trait36;trait36=function(id){const t=_t.apply(this,arguments);return BM36[id]?t+'・'+bmTx36(id):t}}
+try{FK.push('b36t','b36c','b36h','b36hl','b36ar')}catch(e){}
+{const seen=new Set();for(const id in BM36){let k=JSON.stringify(BM36[id]);while(seen.has(k)){const p=BM36[id][1][1];if(p.n)p.n++;else p.v++;k=JSON.stringify(BM36[id])}seen.add(k)}}   /* 50 個首領的機制組合互不相同 */
