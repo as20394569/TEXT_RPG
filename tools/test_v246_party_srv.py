@@ -45,5 +45,5 @@ with tempfile.TemporaryDirectory(prefix='ao-v246-party-') as tmp:
     ok(c.execute("SELECT COUNT(*) n FROM mail WHERE acc_id=2 AND kind='help'").fetchone()['n'] == rs.HELP_DAY, 'daily cap: 5 rewards per helper')
     src = (ROOT / 'tools/rank_server.py').read_text(encoding='utf8')
     ok("ui['HELP6'] = snap" in src and "act[0] == 'startDg'" in src, 'play_start always overwrites HELP6; only dungeons can borrow')
-    ok("if k != 'HELP6'" in src, 'ticket-mode batch replay strips HELP6')
+    ok("if k not in ('HELP6', 'COOP6')" in src, 'ticket-mode batch replay strips HELP6')
 print(json.dumps({'status': 'PASS', 'checks': len(checks), 'assertions': checks}, ensure_ascii=False))

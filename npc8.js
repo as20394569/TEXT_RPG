@@ -394,3 +394,40 @@ function helpPick6(){if(!rule246())return '';const C=HELPC6;if(!C||(!C.ld&&Date.
 ACT.helpSel6=function(v){HELPSEL6=+v||0;render()};
 /* 副本下一段會重建 RUN：隊友沿用到整個副本結束 */
 {const _de=dgEnter;dgEnter=function(){const h=RUN&&RUN.help;const r=_de.apply(this,arguments);try{if(h&&RUN&&RUN.dg)RUN.help=h}catch(e){}return r}}
+
+/* ============================== v24.6 兩人即時共鬥首領 ==============================
+   兩位玩家同時打同一區的首領（HP ×2.2）。各自用單機版引擎戰鬥；伺服器每段把隊友的累計傷害以 coopSync 寫進紀錄（客戶端不能送），
+   首領 HP 扣掉兩人合計傷害。房主先開打決定首領 HP，隊員隨後進場。只在 24.6 規則、伺服器權威探索（play）下有效 */
+var COOP6=null,COOPV6=null,COOPR6=null,COOPSEL6=0,COOPF6=null;
+const COOPMUL6=2.2;
+const coopOk6=c=>!!c&&typeof c==='object'&&Number.isInteger(c.room)&&c.room>0&&Number.isInteger(c.area)&&c.area>=0&&c.area<AREAS.length&&typeof c.n==='string';
+ACT.coopStart=function(v){const a=+v;if(!rule246()||!coopOk6(COOP6)||COOP6.area!==a||RUN||B)return;if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const A=AREAS[a];if(!A||!A.boss)return;
+  try{closeM()}catch(e){}TAB='adv';COOPV6=null;RUN={area:a,coop:COOP6.room,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};startBattle(A.boss,'boss');
+  if(B){B.ally=null;B.coop=COOP6.room;B.coopN=COOP6.n.slice(0,16);B.coopPart=0;const mx=COOP6.max>0?COOP6.max:Math.round(B.max*COOPMUL6);B.max=mx;B.hp=mx;COOPV6={d:0,max:mx,dead:0};blog(`與 ${B.coopN} 一起挑戰【${B.name}】！首領 HP 由兩人共同削減`)}save();render()};
+ACT.coopSync=function(v){if(!B||!B.coop)return;const p=Math.max(0,Math.floor(+v||0));if(!(p>B.coopPart))return;const d=p-B.coopPart;B.coopPart=p;B.hp=Math.max(0,B.hp-d);blog(`${B.coopN} 造成 ${d} 傷害`);try{dsrc(B.coopN,d)}catch(e){}
+  if(B.hp<=0&&!(B.adds||[]).some(f=>f.hp>0)){try{winSoon(1350)}catch(e){}}};
+function coopView6(){try{if(B&&B.coop)COOPV6={d:Math.max(0,B.max-B.hp-(B.coopPart||0)),max:B.max,dead:S.hp<=0?1:0}}catch(e){}return COOPV6}
+{const _sp=spoil;spoil=function(){try{if(B&&B.coop&&!B.spoiled)COOPV6={d:Math.max(0,B.max-Math.max(0,B.hp)-(B.coopPart||0)),max:B.max,dead:0,win:1}}catch(e){}return _sp.apply(this,arguments)}}
+{const _lo=lose;lose=function(){try{if(RUN&&RUN.coop){coopView6();COOPV6=Object.assign({},COOPV6||{},{dead:1})}}catch(e){}return _lo.apply(this,arguments)}}
+/* 冒險頁：共鬥房間卡片（線上 API，不進遊戲紀錄） */
+async function coopApi6(path,body){let r;try{r=await onlApi(path,body||{})}catch(e){r={s:0,j:{}}}return r}
+async function coopLoad6(){if(COOPR6&&COOPR6.ld)return;const old=COOPR6;COOPR6=Object.assign({},old||{},{ld:1});const r=await coopApi6('coop/list');COOPR6=r.s===200?{room:r.j.room,t:Date.now()}:{err:1,t:Date.now()};try{if(TAB==='adv'&&!B)render()}catch(e){}}
+const COOPERR6={'not friend':'只能邀請好友或同公會成員','in room':'你已經有一個共鬥房間','partner busy':'對方正在別的共鬥房間','not cleared':'兩人都要先打倒這一區的首領','wait host':'請等房主先開打','bad state':'房間狀態已改變，請重新整理','expired':'房間已過期'};
+async function coopDo6(path,body){const r=await coopApi6(path,body);if(r.s!==200){toast(COOPERR6[(r.j||{}).error]||('共鬥：'+((r.j||{}).error||'連線失敗')));}COOPR6=null;coopLoad6()}
+function coopCard6(){if(!rule246())return '';if(coopOk6(COOP6)&&!RUN&&!B&&typeof AUTH!=='undefined'&&AUTH.worker)return `<div class="panel"><button class="btn pri" data-a="coopStart" data-v="${COOP6.area}">共鬥開打</button></div>`;   /* 伺服器重播：開打按鈕依伺服器給的房間資料出現（畫面檢查用） */
+  if(typeof onlApi!=='function'||!(typeof AUTH!=='undefined'&&AUTH.on))return '';const R=COOPR6;if(!R||(!R.ld&&Date.now()-R.t>4000))coopLoad6();
+  const rm=R&&R.room,bossN=a=>{try{return (MOBS[AREAS[a].boss]||{}).n||AREAS[a].n+'首領'}catch(e){return '首領'}};let b='';
+  if(!rm){const C=HELPC6;if(!C||(!C.ld&&Date.now()-C.t>60000))helpLoad6();const L=(C&&C.list)||[],areas=AREAS.map((a,i)=>i).filter(i=>S.cleared&&S.cleared[i]);
+    if(!COOPF6||!L.some(x=>x.id===COOPF6.f))COOPF6={f:L[0]?L[0].id:0,a:areas.length?areas[areas.length-1]:-1};
+    b=L.length&&areas.length?`<div class="chips">${L.map(x=>`<button class="chip ${COOPF6.f===x.id?'on':''}" data-a="coopF6" data-v="f${x.id}">${esc(x.n)} Lv.${x.lv}</button>`).join('')}</div><div class="chips">${areas.map(i=>`<button class="chip ${COOPF6.a===i?'on':''}" data-a="coopF6" data-v="a${i}">${esc(AREAS[i].n)}</button>`).join('')}</div><button class="btn pri" data-a="coopInv6">邀請一起打【${esc(bossN(COOPF6.a))}】</button>`
+      :`<span class="sub">${L.length?'要先打倒至少一區的首領。':'加好友或加入公會後，就能邀請對方一起打。'}</span>`}
+  else{const P=esc(rm.partner.n),A=esc(bossN(rm.area));
+    if(rm.state==='wait')b=rm.host?`<span class="sub">已邀請 ${P} 一起打【${A}】，等待對方接受……</span><button class="btn" data-a="coopLeave6" data-v="${rm.id}">取消</button>`:`<span class="sub">${P} 邀請你一起打【${A}】</span><div class="row"><button class="btn pri grow" data-a="coopJoin6" data-v="${rm.id}">接受</button><button class="btn grow" data-a="coopLeave6" data-v="${rm.id}">拒絕</button></div>`;
+    else if(rm.state==='ready')b=rm.host?`<span class="sub">${P} 已準備好。你開打後，對方就能進場。</span><div class="row"><button class="btn pri grow" data-a="coopStart" data-v="${rm.area}">開打【${A}】</button><button class="btn grow" data-a="coopLeave6" data-v="${rm.id}">解散</button></div>`:`<span class="sub">等待 ${P} 開打【${A}】……</span><button class="btn" data-a="coopLeave6" data-v="${rm.id}">離開</button>`;
+    else if(rm.state==='fight')b=`<span class="sub">戰鬥中：首領剩 ${rm.hp!=null?rm.hp:'?'}／${rm.max||'?'}，你造成 ${rm.mine}</span>${!rm.host&&!rm.mine&&!Object.keys(rm.dead||{}).length?`<button class="btn pri" data-a="coopStart" data-v="${rm.area}">進場【${A}】</button>`:''}`}
+  if(rm)COOPSEL6=rm.id;
+  return `<div class="panel"><h3>兩人共鬥首領</h3><div class="gsec">${b}<span class="sub">兩人同時在線，一起打首領（HP ×${COOPMUL6}）；各自結算掉落。打倒首領前，兩人至少要各打倒過一次。</span></div></div>`}
+ACT.coopF6=function(v){const s=String(v||'');COOPF6=COOPF6||{};if(s[0]==='f')COOPF6.f=+s.slice(1);else if(s[0]==='a')COOPF6.a=+s.slice(1);render()};
+ACT.coopInv6=function(){if(!COOPF6||!COOPF6.f||!(COOPF6.a>=0))return;coopDo6('coop/create',{friend:COOPF6.f,area:COOPF6.a})};
+ACT.coopJoin6=function(v){coopDo6('coop/join',{id:+v})};ACT.coopLeave6=function(v){coopDo6('coop/leave',{id:+v})};
+{const _va=vAreas;vAreas=function(){return coopCard6()+_va.apply(this,arguments)}}

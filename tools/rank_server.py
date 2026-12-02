@@ -1486,7 +1486,7 @@ def tb_cost(steps):
 def need_auth_flag():
     need(flags().get('auth'), 403, 'feature off')
 # ---------- 探索票券：開始探索／副本／試煉前才發種子；票券存在伺服器，重新整理或換裝置都拿回同一張 ----------
-RUNSTART = {'startRun', 'startNm', 'startDg', 'startTower', 'trial', 'nstStart'}
+RUNSTART = {'startRun', 'startNm', 'startDg', 'startTower', 'trial', 'nstStart', 'coopStart'}
 def char_ticket(d):
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
     with acc_lock(me['id']):
@@ -1664,7 +1664,7 @@ def char_sync(d, raw_len):
         need(nx <= 20, 400, 'too many rolls')
         xseeds = [new_seed() for _ in range(nx)]
         dseed = new_seed()                       # 伺服器擲骰：每筆用新的秘密種子，客戶端事先無法得知
-        res = SIM.call({'op': 'job', 'S': r['S'], 'ui': {k: v for k, v in json.loads(r['ui'] or '{}').items() if k != 'HELP6'}, 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
+        res = SIM.call({'op': 'job', 'S': r['S'], 'ui': {k: v for k, v in json.loads(r['ui'] or '{}').items() if k not in ('HELP6', 'COOP6')}, 'rng': rng, 'seed': seed, 'tseq': r['tseq'], 'log': log,
                         'tmin': r['lastT'] or 0, 'tmax': t, 'now': t, 'info': 1, 'gate': 'enforce', 'xseeds': xseeds, 'dseed': dseed})   # now：worker 視窗邏輯外 Date 的基準（伺服器時間）   # 掉落用秘密種子
         need(res.get('ok'), 500, 'replay failed')
         if os.environ.get('RANK_KEEPLOG'):                             # 除錯：保存每批重播輸入與客戶端逐筆狀態
@@ -1885,6 +1885,7 @@ CREATE INDEX IF NOT EXISTS ix_mkp_acc ON mk_pending(acc_id, state);
 CREATE TABLE IF NOT EXISTS mk_log(id INTEGER PRIMARY KEY AUTOINCREMENT, acc_id INTEGER NOT NULL, type TEXT NOT NULL, listing INTEGER, pending INTEGER,
   n TEXT, qty INTEGER, unit INTEGER, total INTEGER, fee INTEGER, tax INTEGER, other INTEGER, note TEXT, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_mklog_acc ON mk_log(acc_id, id);
+CREATE TABLE IF NOT EXISTS coop_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT, host INTEGER NOT NULL, guest INTEGER NOT NULL, area INTEGER NOT NULL, mx INTEGER, state TEXT NOT NULL, dmg TEXT NOT NULL DEFAULT '{}', dead TEXT NOT NULL DEFAULT '{}', created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS help_log(day TEXT NOT NULL, helper INTEGER NOT NULL, user INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(day, helper, user));
 CREATE TABLE IF NOT EXISTS mk_admin(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, listing INTEGER, acc_id INTEGER, detail TEXT);
 CREATE TRIGGER IF NOT EXISTS tg_mkl_closed BEFORE UPDATE ON mk_listings WHEN OLD.state<>'open'
@@ -2486,6 +2487,95 @@ def help_reward(c, aid, snap, t):
     return True
 def f_help_cands(c, me, d):
     return 200, {'list': help_cands(c, me['id']), 'day': HELP_DAY}
+# ---------- v24.6 兩人即時共鬥首領：首領 HP 由伺服器合計，兩人各自用單機版引擎戰鬥 ----------
+COOP_TTL = 30 * 60 * 1000                                            # 房間 30 分鐘沒更新就失效
+COOP_MUL = 2.2                                                       # 共鬥首領 HP ＝ 一般首領 ×2.2（遊戲端套用；伺服器只記錄房主開打時的實際值）
+def coop_room(c, rid, aid):
+    r = c.execute('SELECT * FROM coop_rooms WHERE id=?', (rid,)).fetchone()
+    need(r and aid in (r['host'], r['guest']), 404, 'no room')
+    return r
+def coop_active(c, aid):
+    return c.execute("SELECT * FROM coop_rooms WHERE (host=? OR guest=?) AND state IN ('wait','ready','fight') AND updated>? ORDER BY id DESC LIMIT 1", (aid, aid, now_ms() - COOP_TTL)).fetchone()
+def coop_pub(c, r, aid):
+    other = r['guest'] if aid == r['host'] else r['host']
+    nm = c.execute('SELECT name FROM accounts WHERE id=?', (other,)).fetchone()
+    dmg = json.loads(r['dmg']); tot = sum(int(v) for v in dmg.values())
+    return {'id': r['id'], 'host': aid == r['host'], 'partner': {'id': other, 'n': clean(nm['name'], 16) if nm else '冒險者'}, 'area': r['area'], 'state': r['state'],
+            'max': r['mx'], 'hp': max(0, (r['mx'] or 0) - tot) if r['mx'] else None, 'mine': int(dmg.get(str(aid), 0)), 'dead': json.loads(r['dead']), 'updated': r['updated']}
+def coop_cleared(c, aid, area):
+    r = c.execute('SELECT S FROM chars WHERE acc_id=?', (aid,)).fetchone()
+    try:
+        cl = json.loads(r['S']).get('cleared') or {}
+    except Exception:
+        return False
+    return bool(cl.get(str(area)) or (isinstance(cl, list) and area < len(cl) and cl[area]))
+def f_coop(c, me, d, act):
+    aid = me['id']; t = now_ms()
+    if act == 'list':
+        r = coop_active(c, aid)
+        return 200, {'room': coop_pub(c, r, aid) if r else None}
+    if act == 'create':
+        fid = d.get('friend'); area = d.get('area')
+        need(type(area) is int and 0 <= area <= 9, 400, 'bad area')
+        need(type(fid) is int and any(x['id'] == fid for x in help_cands(c, aid)), 403, 'not friend')
+        need(not coop_active(c, aid), 409, 'in room'); need(not coop_active(c, fid), 409, 'partner busy')
+        need(coop_cleared(c, aid, area) and coop_cleared(c, fid, area), 409, 'not cleared')
+        cur = c.execute("INSERT INTO coop_rooms(host,guest,area,state,created,updated) VALUES(?,?,?,'wait',?,?)", (aid, fid, area, t, t))
+        emit(c, 'a:%d' % fid, 'coop', {'room': cur.lastrowid, 'from': pub(acc_by_id(c, aid))}, aid)   # 對方的線上通知（online9 收到後提示）
+        return 200, {'room': coop_pub(c, c.execute('SELECT * FROM coop_rooms WHERE id=?', (cur.lastrowid,)).fetchone(), aid)}
+    rid = d.get('id'); need(type(rid) is int, 400, 'bad request'); r = coop_room(c, rid, aid)
+    need(r['updated'] > t - COOP_TTL, 409, 'expired')
+    if act == 'join':
+        need(aid == r['guest'] and r['state'] == 'wait', 409, 'bad state')
+        c.execute("UPDATE coop_rooms SET state='ready', updated=? WHERE id=?", (t, rid))
+    elif act == 'leave':
+        need(r['state'] in ('wait', 'ready'), 409, 'in fight')
+        c.execute("UPDATE coop_rooms SET state='cancel', updated=? WHERE id=?", (t, rid))
+    else:
+        raise Err(404, 'not found')
+    return 200, {'room': coop_pub(c, c.execute('SELECT * FROM coop_rooms WHERE id=?', (rid,)).fetchone(), aid)}
+def coop_start_snap(c, aid, rid):
+    """play_start(coopStart)：房主先開打（確定首領 HP），隊員在房主開打後才能進場"""
+    need(type(rid) is int, 400, 'bad coop'); r = coop_room(c, rid, aid)
+    need(r['state'] in ('ready', 'fight') and r['updated'] > now_ms() - COOP_TTL, 409, 'bad state')
+    if aid == r['host']:
+        need(r['state'] == 'ready', 409, 'bad state')
+    else:
+        need(r['state'] == 'fight' and r['mx'], 409, 'wait host')
+        need(str(aid) not in json.loads(r['dmg']) and str(aid) not in json.loads(r['dead']), 409, 'bad state')   # 每人只能進場一次
+    other = r['guest'] if aid == r['host'] else r['host']
+    nm = c.execute('SELECT name FROM accounts WHERE id=?', (other,)).fetchone()
+    return {'room': r['id'], 'area': r['area'], 'max': r['mx'], 'n': clean(nm['name'], 16) if nm else '冒險者', 'host': aid == r['host']}
+def coop_after_step(aid, snap, view):
+    """每段結束：記下自己對首領的累計傷害；房主第一段記下首領 HP 上限；勝利或兩人都倒下就結束房間"""
+    cv = (view or {}).get('coop') if isinstance(view, dict) else None
+    if not isinstance(cv, dict):
+        return
+    with tx() as c:
+        r = c.execute('SELECT * FROM coop_rooms WHERE id=?', (snap['room'],)).fetchone()
+        if not r or r['state'] not in ('ready', 'fight'):
+            return
+        dmg = json.loads(r['dmg']); dead = json.loads(r['dead'])
+        dv = cv.get('d'); mx = cv.get('max')
+        if type(dv) is int and 0 <= dv:
+            dmg[str(aid)] = max(int(dmg.get(str(aid), 0)), dv)
+        if cv.get('dead'):
+            dead[str(aid)] = 1
+        st = 'fight'; mxv = r['mx']
+        if aid == r['host'] and not mxv and type(mx) is int and mx > 0:
+            mxv = mx
+        if mxv and sum(int(v) for v in dmg.values()) >= mxv:
+            st = 'win'
+        elif len(dead) >= 2:
+            st = 'fail'
+        c.execute('UPDATE coop_rooms SET mx=?, state=?, dmg=?, dead=?, updated=? WHERE id=?', (mxv, st, json.dumps(dmg), json.dumps(dead), now_ms(), r['id']))
+def coop_partner_dmg(aid, snap):
+    with tx() as c:
+        r = c.execute('SELECT * FROM coop_rooms WHERE id=?', (snap['room'],)).fetchone()
+        if not r:
+            return None
+        other = r['guest'] if aid == r['host'] else r['host']
+        return int(json.loads(r['dmg']).get(str(other), 0))
 def run_econ(key, d):
     flag, fn = ECON[key]
     if not flags().get('auth') or not flags().get(flag):
@@ -2525,6 +2615,8 @@ for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), (
                  ('pending', 'auth', mk_pending), ('claim', 'auth', mk_claim), ('log', 'auth', mk_log), ('hist', 'auth', mk_hist)):
     ECON['market/' + a] = (fl, f)
 ECON['party/cands'] = ('auth', f_help_cands)
+for a in ('list', 'create', 'join', 'leave'):
+    ECON['coop/' + a] = ('auth', (lambda a: lambda c, me, d: f_coop(c, me, d, a))(a))
 for a in ('list', 'claim'):
     ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))
 for a in ('info', 'claim'):
@@ -2639,6 +2731,7 @@ def play_act(a, start=False):
     cq = a[3] if len(a) == 4 else []
     need(cq is None or _cq_ok(cq), 400, 'bad confirm')
     need(a[0] not in PLAY_SROLL, 400, 'bad action')                 # 伺服器擲骰的城鎮操作不能在探索中執行
+    need(a[0] != 'coopSync', 400, 'bad action')                     # v24.6 共鬥同步只能由伺服器插入
     if start:
         need(a[0] in RUNSTART, 400, 'not run start')
     return [a[0], a[1], a[2], cq or []]
@@ -2748,6 +2841,8 @@ def play_start(d):
             return 409, dict(char_state(r), error='ticket')
         snap = help_snap(c, aid, d.get('help')) if d.get('help') is not None and act[0] == 'startDg' else None   # v24.6 只有副本能借人；資料由伺服器從好友的正式角色讀出
         ui = json.loads(r['ui'] or '{}'); ui['HELP6'] = snap                # 一律覆寫：客戶端不能自己塞隊友
+        csnap = coop_start_snap(c, aid, d.get('coop')) if act[0] == 'coopStart' else None   # v24.6 共鬥：房間資料由伺服器提供
+        ui['COOP6'] = csnap
         t = now_ms(); run = _sec.token_hex(8)
         t0 = max(t, int(r['lastT'] or 0))   # 探索的虛擬時鐘從伺服器現在時間起算（不是上次城鎮操作時間），每日判定與伺服器同一天
         new = {'ver0': r['ver'], 'S0': r['S'], 'ui0': json.dumps(ui, ensure_ascii=False), 'rng0': r['rng'], 'seed0': None, 'tseq0': r['tseq'], 'lastT0': t0, 'started': t, 'rkey': new_seed()}
@@ -2773,6 +2868,12 @@ def play_start(d):
                 c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (aid, r['ver'], json.dumps({'reject': 'play start', 'res': rr}, ensure_ascii=False)[:20000], now_ms()))
             return 409, dict(char_state(r), error='illegal', res=rr)
         out = play_commit(aid, run, 0, ch, res.get('state'), d, new)
+        if csnap:
+            with tx() as c2:
+                if csnap['host']:
+                    c2.execute("UPDATE coop_rooms SET state='fight', updated=? WHERE id=? AND state='ready'", (now_ms(), csnap['room']))
+            coop_after_step(aid, csnap, ch.get('view'))
+            out = dict(out, coop=csnap)
         if snap:
             try:
                 with tx() as c2:
@@ -2818,6 +2919,13 @@ def play_step(d):
         if left < 50 and want > 0:
             return 429, {'error': 'too fast', 'wait': 50 - left, 'play': {'run': pr['run'], 'k': pr['k']}}
         want = min(want, max(0, int(left)))
+        csnap = (json.loads(pr['ui0'] or '{}') or {}).get('COOP6')       # v24.6 共鬥：把隊友目前的累計傷害插在這段最前面（寫進紀錄，可重播）
+        if isinstance(csnap, dict) and csnap.get('room'):
+            pd = coop_partner_dmg(aid, csnap)
+            if pd is not None:
+                acts = [['coopSync', str(pd), 0, []]] + acts[:PLAY_ACTS - 1]
+        else:
+            csnap = None
         w = play_worker(aid)
         try:
             play_open(w, pr)
@@ -2835,6 +2943,8 @@ def play_step(d):
         if ch['end'] == 'confirm':                                      # worker 已自行回復到上一段結尾；這段不提交
             return 200, {'run': run, 'k': k, 'chunk': ch}
         out = play_commit(aid, run, k, ch, res.get('state'), d)
+        if csnap:
+            coop_after_step(aid, csnap, ch.get('view'))
         if ch['end'] != 'quiet':
             w.run, w.k = run, k
         return 200, out

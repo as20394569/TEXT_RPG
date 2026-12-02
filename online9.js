@@ -37,6 +37,7 @@ function onlEvents(ev){let ch=0;
     if(e.kind==='chat'){const m={mid:p.mid,from:p.from,text:p.text,ts:e.ts};if(p.ch==='guild'){ONL.guild.push(m);ONL.guild=ONL.guild.slice(-100)}else{ONL.world.push(m);ONL.world=ONL.world.slice(-100)}ch=1}
     else if(e.kind==='dm'){const other=p.from&&ACC&&p.to&&p.from.tag===onlMe()?p.to:p.from;if(!other)continue;const L=ONL.dm[other.tag]=ONL.dm[other.tag]||[];L.push({mid:p.mid,from:p.from.tag,text:p.text,ts:e.ts});
       if(p.from.tag!==onlMe()&&!(MODAL&&MODAL.k==='online'&&ONL.tab==='dm'&&ONL.dmWith===other.tag)){ONL.dmUnread[other.tag]=(ONL.dmUnread[other.tag]||0)+1;ONL.unread++;toast(`💌 ${p.from.name}：${String(p.text).slice(0,20)}`)}ch=1}
+    else if(e.kind==='coop'){try{COOPR6=null}catch(x){}toast(`⚔ ${p.from&&p.from.name||'好友'} 邀請你一起打共鬥首領（到冒險頁接受）`);ch=1}
     else if(e.kind==='friend_req'){ONL.fr=null;ONL.unread++;toast(`👋 ${p.from.name} 想加你為好友`);ch=1}
     else if(e.kind==='friend_ok'||e.kind==='friend_rm'){ONL.fr=null;if(e.kind==='friend_ok')toast(`🤝 ${p.from.name} 接受了好友申請`);ch=1}
     else if(e.kind==='mail'){if(typeof MK!=='undefined')MK.mail=null;toast('📮 信箱有新的項目');ch=1}

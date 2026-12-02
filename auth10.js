@@ -47,14 +47,14 @@ const AUTH_LEGACY={setTitle(v){S.title=v||null;save();render();drawModal()},
 /* 由伺服器擲骰的城鎮操作（強化、精煉、重鑄、製作、分解等）：客戶端不先算，送出後由伺服器用秘密種子決定結果 */
 const AUTH_SROLL=new Set(['enh','refine','reforge','gemMake','craft6','bcraft6','dis','disAll','disSel','sockOut','lbuy','cook8','fortune','ordDo8','advance','advFix']);   /* v24.1 advance／advFix 會生成入門裝備並立即穿上（影響 HP 等屬性），一律由伺服器擲骰結算 */
 /* 不需要對應按鈕的操作（程式內呼叫、提示框、劇情點擊） */
-const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd','helpSel6']);
+const AUTH_FREE=new Set(['tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd','helpSel6','coopF6','coopInv6','coopJoin6','coopLeave6']);
 function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
 /* 掉落待結算時不能動的裝備操作 */
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT|advance|advFix)$/;
 /* security1：會產生或消耗金幣、道具、裝備的城鎮操作：探索、戰鬥、劇情中也必須對應畫面上可按的按鈕 */
 const AUTH_TOWNECO=/^(mainDone|nstStart|nstEnd|sign|idleEnd|mark6|sqDone|sqAccept|q6done|q6acc|bqDone8|buyGear|buyItem|buyN8|buySp8|sellAll|sellGear|sellItem|shopSellAll|shopSellGear|shopSellItem|whItem8|whIn8|whOut8|ordDo8|gboxTake|dailyGet|weekGet|respec|talReset|templeReset|bless|craft6|bcraft6|brew8|cook8|life6|kiln|fortune|lbuy|gemMake|enh|refine|reforge|sockIn|sockOut|dis|disAll|disSel|advance|advFix)$/;
 /* 開始探索／副本／試煉：先向伺服器領票券（票券存在伺服器；未用掉前重領拿到同一顆種子） */
-const AUTH_RUNSTART=new Set(['startRun','startNm','startDg','startTower','trial','nstStart']);
+const AUTH_RUNSTART=new Set(['startRun','startNm','startDg','startTower','trial','nstStart','coopStart']);
 const AUTH_INPUTS='#main input[id],#main select[id],#main textarea[id],#modal input[id],#modal select[id],#modal textarea[id]';
 /* v24.5 每日／每週經濟名額以伺服器接收新請求的時間判定，不能用延遲送出的舊紀錄重回過去日期。
    已提交探索紀錄的重建不帶 econNow，維持其原本的可信虛擬時間，不重算或回收歷史獎勵。 */
@@ -116,7 +116,7 @@ const authQuiet=()=>!RUN&&!B&&!STORY&&Object.keys(AUTH.T).length===0;
 function authPersist(){if(AUTH.worker||!AUTH.on)return;try{localStorage.setItem('ao_auth',JSON.stringify({n:ACC&&ACC.n,ver:AUTH.ver,log:AUTH.log,rng:AUTH.rng,tseq:AUTH.tseq,ep:AUTH.ep}))}catch(e){}}
 function authBlocked(){toast(AUTH.st==='taken'?'這個角色正在其他分頁或裝置操作，重新整理可接管':AUTH.st==='boot'?'正在連線線上角色，請稍候':AUTH.st==='offline'?'伺服器離線：線上角色暫停，恢復連線後即可繼續':'正在同步線上角色，請稍候')}
 /* 介面狀態（選中的裝備、分頁、視窗）：伺服器每次重播前還原，讓同一串點擊得到同樣結果 */
-const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF','SMCL','SMGZ','SHZ8','SMBL','CT','HELP6'];
+const AUTH_UIV=['TAB','MODAL','SMTAB','SMSEL','SMAF','SMCK','NPCRET','SHTAB','ALTAB','TPTAB','INTAB','GLTAB','BAGF','BAGTAB','QTAB','AUTO','IDLESEL','CTAB','SKOPEN','DEXTAB','TALSEL','DEXAR8','DEXSL8','BZ6','BZ8','LOUI','CUR216','SELLBUSY','DGDIFF','SMCL','SMGZ','SHZ8','SMBL','CT','HELP6','COOP6'];
 function authUiGet(){const o={};for(const k of AUTH_UIV){try{const v=eval(k);o[k]=v===undefined?null:JSON.parse(JSON.stringify(v))}catch(e){}}return o}
 /* v24.4：伺服器 worker 由多個帳號共用。存檔的介面狀態缺少某個欄位（新角色、舊版存檔沒有新加的欄位）時還原成預設值，不沿用上一個帳號留在 worker 裡的值 */
 let AUTH_UI0=null;

@@ -133,9 +133,10 @@ async function prStart(k,vv,inp){if(PR.starting||AUTH.pr)return;if(!authQuiet())
   PR.starting=1;prInd();
   try{if(!await authIdle(10000)){toast('同步中，請稍候再試');return}
     const act=[k,vv,inp];
-    for(let n=0;n<8;n++){const r=await onlApi('play/start',Object.assign({sid:authSid,base:AUTH.ver,act,gv:NEWS[0].v},k==='startDg'&&typeof HELPSEL6!=='undefined'&&HELPSEL6?{help:HELPSEL6}:{}));const j=r.j||{};try{if(r.s===200&&typeof HELP6!=='undefined')HELP6=j.help||null}catch(e){}   /* v24.6 組隊副本：隊友資料以伺服器回傳為準 */
+    for(let n=0;n<8;n++){const r=await onlApi('play/start',Object.assign({sid:authSid,base:AUTH.ver,act,gv:NEWS[0].v},k==='startDg'&&typeof HELPSEL6!=='undefined'&&HELPSEL6?{help:HELPSEL6}:{},k==='coopStart'&&typeof COOPSEL6!=='undefined'&&COOPSEL6?{coop:COOPSEL6}:{}));const j=r.j||{};try{if(r.s===200&&typeof HELP6!=='undefined')HELP6=j.help||null;if(r.s===200&&typeof COOP6!=='undefined')COOP6=j.coop||null}catch(e){}   /* v24.6 組隊副本：隊友資料以伺服器回傳為準 */
       if(r.s===200&&j.chunk){if(j.chunk.end==='confirm'){if(!prAsk(j.chunk.ask))return;act[3]=(act[3]||[]).concat([1]);continue}
         const pr=prNew(j.run);pr.k=j.k|0;prPush(pr,j.chunk);return}
+      if(k==='coopStart'&&r.s!==200&&typeof COOPERR6!=='undefined'){toast(COOPERR6[j.error]||('無法開始共鬥：'+(j.error||r.s)));COOPR6=null;return}
       if((r.s===403||r.s===400)&&(j.error==='not friend'||j.error==='bad help')){HELPSEL6=0;HELPC6=null;toast('這位隊友已經不能借用（不是好友或公會成員），請重新選擇');try{render()}catch(e){}return}
       if(r.s===409){if(j.error==='session'){prTaken();return}if(j.error==='in run'){await prRestore();return}if(j.error==='stale'){await authResync();toast('角色已在其他裝置更新，請再試一次');return}toast('無法開始探索：'+(j.error||r.s));return}
       if(r.s===0){toast('伺服器離線，請稍後再試');return}
