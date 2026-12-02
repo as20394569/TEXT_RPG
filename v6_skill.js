@@ -189,14 +189,21 @@ function parseTal6(j,t,n){const N=x=>+x*n,m=(re)=>t.match(re);let r;
   if(r=m(/^黎明祈禱成功淨化時額外獲得(\d+)%HP護盾$/))return {k:'cleanseShield',v:N(r[1])};
   if(r=m(/^勝利額外回HP(\d+)百分點$/))return {k:'winhp',v:N(r[1])};
   return {k:'none'}}
-const TALS=()=>(V6.TAL||[]).filter(t=>JOBK[t.job]===job6());
+/* v24.6 終極天賦：每分支第 6、7 號節點（例 T0116／T0117），1 級、Lv.50、前置第 5 節點、同分支一般節點投入 10 點；全部分支只能選一個。
+   效果文字用「；」分成兩段，各段照 parseTal6 解析。只在 24.6 規則顯示與生效（舊紀錄重播不受影響） */
+const ULT_PTS6=10;
+const talUlt6=t=>!!t&&/^T\d{3}[67]$/.test(typeof t==='string'?t:t.id);
+const TALS=()=>(V6.TAL||[]).filter(t=>JOBK[t.job]===job6()&&(!talUlt6(t)||rule246()));
+function talBrPts6(br){return TALS().filter(x=>x.br===br&&!talUlt6(x)).reduce((a,x)=>a+((S.tal||{})[x.id]||0),0)}
+function talUltOther6(id){return TALS().find(x=>talUlt6(x)&&x.id!==id&&((S.tal||{})[x.id]||0)>0)||null}
+function talFx6(j,t,n){return (talUlt6(t)?String(t.fx).split('；'):[t.fx]).map(s=>parseTal6(j,s,n))}
 function talPts6(){return Math.min(20,Math.floor((S?S.lv:0)/5))}
 function talUsed6(){let n=0;for(const id in (S&&S.tal||{}))n+=S.tal[id];return n}
 const talFree6=()=>talPts6()-talUsed6();
 let EFC=null,EFCK='';
 function effs6(){if(!S)return [];const j=job6(),key=j+'|'+S.lv+'|'+JSON.stringify(S.tal||{})+'|'+JSON.stringify(S.spec||{})+'|'+(rule246()?6:5)+'|'+JSON.stringify(S.skm||{});if(EFC&&EFCK===key)return EFC;const L=[];
   for(const k of jobSk6(j,false))if(skOk6(k.id))(PSV[k.id]||[]).forEach(e=>L.push(Object.assign({from:k.id},e)));
-  for(const t of TALS()){const n=(S.tal||{})[t.id]||0;if(!n)continue;const e=parseTal6(j,t.fx,n);e.from=t.id;e.lim=t.lim;L.push(e)}
+  for(const t of TALS()){const n=(S.tal||{})[t.id]||0;if(!n)continue;for(const e of talFx6(j,t,n)){e.from=t.id;e.lim=t.lim;L.push(e)}}
   try{for(const e of specEffs6())L.push(e)}catch(e){}
   EFC=L;EFCK=key;return L}
 /* ============ v24.6 技能專精：主動技熟練 Lv.3 解鎖，二選一（A／B），城鎮與探索中可免費切換，戰鬥中不能換 ============
@@ -496,14 +503,17 @@ function skTab6(){const j=job6(),L=jobSk6(j,null);const row=k=>{const ok=skOk6(k
    <p class="sub">${esc(wpLbl6())}熟練 Lv.${wl}${WPTH[wl]?`（${wc}/${WPTH[wl]}）`:''}：武器攻擊 +${wl-1}%。技能用越多次越熟練，每級傷害 +1%。</p></div>`}
 function talTab6(){const T=TALS(),br=[...new Set(T.map(t=>t.br))],free=talFree6();if(!T.length)return '<div class="panel"><p class="sub">沒有天賦。</p></div>';
   const sel=T.find(t=>t.id===TALSEL)||null;
-  const col=b=>`<div class="tal-c"><b class="tal-h">${esc(b)}</b>${T.filter(t=>t.br===b).map(t=>{const n=(S.tal||{})[t.id]||0,can=talCan6(t);return `<button class="tal-n ${n?'on':''} ${can?'can':''} ${TALSEL===t.id?'sel':''}" data-a="talSel" data-v="${t.id}"><span>${esc(t.n)}</span><small>${n}/${t.max}${S.lv<t.lv?`・Lv${t.lv}`:''}</small></button>`}).join('')}</div>`;
+  const col=b=>`<div class="tal-c"><b class="tal-h">${esc(b)}</b>${T.filter(t=>t.br===b).map(t=>{const n=(S.tal||{})[t.id]||0,can=talCan6(t);return `<button class="tal-n ${talUlt6(t)?'ult':''} ${n?'on':''} ${can?'can':''} ${TALSEL===t.id?'sel':''}" data-a="talSel" data-v="${t.id}"><span>${talUlt6(t)?'★':''}${esc(t.n)}</span><small>${n}/${t.max}${S.lv<t.lv?`・Lv${t.lv}`:''}</small></button>`}).join('')}</div>`;
   return `<div class="panel"><h3>天賦　<span class="tag ${free>0?'red':'off'}">可用 ${free} 點</span><button class="btn sm" style="float:right" data-a="talReset">重置（${talResetCost6()} G）</button></h3><div class="tal-g">${br.map(col).join('')}</div>
-   ${sel?`<div class="gsec"><b>${esc(sel.n)}　${(S.tal||{})[sel.id]||0}/${sel.max}</b><span class="sub">${esc(sel.fx)}${sel.max>1?'（每級）':''}${sel.lim&&sel.lim!=='常駐或技能觸發'?'・'+esc(sel.lim):''}</span><span class="sub">需要 Lv.${sel.lv}${sel.pre&&sel.pre!=='無'?`・先點「${esc((T.find(t=>t.id===sel.pre)||{}).n||'')}」`:''}${/5$/.test(sel.id)?'・同分支先投入 6 點':''}</span><span class="sub">狀態：${talWhy6(sel)}</span><button class="btn pri" data-a="talUp" data-v="${sel.id}" ${talCan6(sel)?'':'disabled'}>投入 1 點（剩 ${talFree6()} 點）</button></div>`:'<p class="sub">點天賦看說明。每 5 級得 1 點，最多 20 點。</p>'}</div>`}
+   ${sel?`<div class="gsec"><b>${esc(sel.n)}　${(S.tal||{})[sel.id]||0}/${sel.max}</b><span class="sub">${esc(sel.fx)}${sel.max>1?'（每級）':''}${sel.lim&&sel.lim!=='常駐或技能觸發'?'・'+esc(sel.lim):''}</span><span class="sub">需要 Lv.${sel.lv}${sel.pre&&sel.pre!=='無'?`・先點「${esc((T.find(t=>t.id===sel.pre)||{}).n||'')}」`:''}${/5$/.test(sel.id)?'・同分支先投入 6 點':''}${talUlt6(sel)?`・同分支先投入 ${ULT_PTS6} 點`:''}</span><span class="sub">狀態：${talWhy6(sel)}</span><button class="btn pri" data-a="talUp" data-v="${sel.id}" ${talCan6(sel)?'':'disabled'}>投入 1 點（剩 ${talFree6()} 點）</button></div>`:`<p class="sub">點天賦看說明。每 5 級得 1 點，最多 20 點。${T.some(talUlt6)?'★ 為終極天賦：Lv.50 後同分支投入 10 點可選，全部分支只能選一個。':''}</p>`}</div>`}
 /* v22.8：天賦目前的狀態與不能點的原因（純顯示） */
 function talWhy6(t){const n=(S.tal||{})[t.id]||0;if(n>=t.max)return '已學滿';if(S.lv<t.lv)return `未解鎖：需要 Lv.${t.lv}（目前 Lv.${S.lv}）`;if(t.pre&&t.pre!=='無'&&!((S.tal||{})[t.pre]>0))return `未解鎖：要先點「${(TALS().find(x=>x.id===t.pre)||{}).n||'前置天賦'}」`;
-  if(/5$/.test(t.id)){const inBr=TALS().filter(x=>x.br===t.br&&x.id!==t.id).reduce((a,x)=>a+((S.tal||{})[x.id]||0),0);if(inBr<6)return `未解鎖：同分支要先投入 6 點（目前 ${inBr}）`}if(talFree6()<1)return '天賦點不足（每 5 級得 1 點）';return n?`已學 ${n} 級，可以再點`:'可學習'}
+  if(/5$/.test(t.id)){const inBr=TALS().filter(x=>x.br===t.br&&x.id!==t.id).reduce((a,x)=>a+((S.tal||{})[x.id]||0),0);if(inBr<6)return `未解鎖：同分支要先投入 6 點（目前 ${inBr}）`}
+  if(talUlt6(t)){const p=talBrPts6(t.br),o=talUltOther6(t.id);if(p<ULT_PTS6)return `未解鎖：同分支要先投入 ${ULT_PTS6} 點（目前 ${p}）`;if(o)return `已選終極天賦「${o.n}」：全部分支只能選一個（重置天賦可改選）`}
+  if(talFree6()<1)return '天賦點不足（每 5 級得 1 點）';return n?`已學 ${n} 級，可以再點`:'可學習'}
 function talCan6(t){if(!S||talFree6()<1)return false;const n=(S.tal||{})[t.id]||0;if(n>=t.max||S.lv<t.lv)return false;if(t.pre&&t.pre!=='無'&&!((S.tal||{})[t.pre]>0))return false;
-  if(/5$/.test(t.id)){const inBr=TALS().filter(x=>x.br===t.br&&x.id!==t.id).reduce((a,x)=>a+((S.tal||{})[x.id]||0),0);if(inBr<6)return false}return true}
+  if(/5$/.test(t.id)){const inBr=TALS().filter(x=>x.br===t.br&&x.id!==t.id).reduce((a,x)=>a+((S.tal||{})[x.id]||0),0);if(inBr<6)return false}
+  if(talUlt6(t)&&(!rule246()||talBrPts6(t.br)<ULT_PTS6||talUltOther6(t.id)))return false;return true}
 const talResetCost6=()=>S&&S.talR?S.lv*20:0;
 function jobPanel6(){const j=job6(),P=jobSk6(j,false);return `<div class="panel"><h3>${JOBN[j]||''}・被動</h3><p class="sub">${esc((S.adv?ADV[S.adv].d:CLS[S.cls].f)||'')}</p>${P.slice().sort((a,b)=>a.lv-b.lv).map(k=>`<span class="subl ${skOk6(k.id)?'':'sub'}"><b>${esc(k.n)}</b> Lv.${k.lv}　${esc(k.fx)}</span>`).join('')}</div>`}
 Object.assign(ACT,{
@@ -523,4 +533,5 @@ try{const _tp=MV.temple;MV.temple=function(){const o=_tp.apply(this,arguments);i
 #rtb .bcm.cdn .cf{color:#ffd76a;opacity:1}
 .tal-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tal-c{display:flex;flex-direction:column;gap:4px}.tal-h{font-size:12px;text-align:center;color:var(--hd,#ecd08a)}
 .tal-n{display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 2px;border-radius:9px;border:1px solid var(--line,#444);background:var(--card,rgba(255,255,255,.04));color:inherit;font-size:12px;line-height:1.2;opacity:.55}
-.tal-n small{font-size:10px;opacity:.75}.tal-n.can{opacity:1;border-color:var(--gold,#d9ae4c)}.tal-n.on{opacity:1;background:rgba(217,174,76,.18)}.tal-n.sel{box-shadow:0 0 0 2px var(--gold,#d9ae4c)}`;document.head.appendChild(st)})();
+.tal-n small{font-size:10px;opacity:.75}.tal-n.can{opacity:1;border-color:var(--gold,#d9ae4c)}.tal-n.on{opacity:1;background:rgba(217,174,76,.18)}.tal-n.sel{box-shadow:0 0 0 2px var(--gold,#d9ae4c)}
+.tal-n.ult{border-style:dashed;border-color:rgba(217,174,76,.6)}.tal-n.ult span{color:var(--hd,#ecd08a)}.tal-n.ult.on{border-style:solid;background:rgba(217,174,76,.3)}`;document.head.appendChild(st)})();
