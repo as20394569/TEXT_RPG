@@ -287,6 +287,18 @@ def gen_named(mobs):
 DISH = ['草原燉肉', '森林蘑菇湯', '礦工烤餅', '雪山熱奶茶', '要塞黑麥麵包', '驛站燉豆', '王都蜂蜜蛋糕', '龍谷辣烤肉', '裂谷暗麥酒', '古城祝福餐']
 
 
+RACEAFF = [('BEAST', '野獸'), ('FLYER', '飛禽'), ('SLIME', '軟泥'), ('PLANT', '植物'), ('UNDEAD', '亡靈'), ('CONST', '構造體'), ('HUMAN', '人形'), ('DRAGON', '龍'), ('ELEM', '元素'), ('INSECT', '蟲'), ('DEMON', '惡魔')]
+
+
+def gen_race_aff():
+    """種族詞條 22 種（對某種族增傷、受到某種族傷害減少）：任何裝備都可能擲到；具名裝備保底一條來源種族的詞條"""
+    out = []
+    for c, n in RACEAFF:
+        out.append(dict(id='VS' + c, n=f'對{n}增傷', lo=3, hi=10, at='武器/戒指', g='VSRACE', w=20))
+        out.append(dict(id='RS' + c, n=f'{n}減傷', lo=2, hi=8, at='身/頭/腳/盾/項鍊', g='RSRACE', w=20))
+    return out
+
+
 def gen_dish(V):
     """地區料理 10 種（道具 40 → 50）：同時回復 HP 與 MP；稀有魔物必掉、精英 10%"""
     return [dict(id='IT%02d5' % (r + 1), n=DISH[r], lv=r * 10 + 1, fx='恢復HP與MP', v=30 + r, cd=20, price=(r * 10 + 1) * 30) for r in range(10)]
@@ -301,6 +313,7 @@ if __name__ == '__main__':
     if '--write' in sys.argv:
         V = G.read_js(); V['AREA3'] = areas; V['MOB3'] = mobs; V['MAT3'] = gen_mats(mobs); V['QUEST3'] = gen_quests(areas, mobs, V['MAT3']); V['FACTION'] = FACTION; V['NAMED3'] = gen_named(mobs)
         V['CONS'] = [c for c in V['CONS'] if c['fx'] != '恢復HP與MP'] + gen_dish(V)
+        V['AFF'] = [a for a in V['AFF'] if a['g'] not in ('VSRACE', 'RSRACE')] + gen_race_aff()
         G.DESC['NAMED3'] = '3.0 具名裝備（src 來源魔物；MAIN<n> 為該大地區主線首領；r 2 稀有 3 史詩 4 傳說；set 套裝；my 神話效果）'
         G.DESC['QUEST3'] = '3.0 任務（每區域 4 條；t：km 擊敗指定魔物、it 交出素材）'; G.DESC['FACTION'] = '3.0 勢力（聲望）'
         G.DESC['MAT3'] = '3.0 魔物素材（每種魔物 1 種；cls 精煉成的通用素材：0 礦石 1 草藥 2 魔晶 3 獸材；val 精煉價值）'
