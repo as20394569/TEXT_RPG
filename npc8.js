@@ -732,7 +732,7 @@ function parPanel36(){if(!PAR36ON)return '';if(S.lv<LVMAX&&!S.par36)return '';S.
 /* ============================== 3.0 W2：採集點實體（每區域 1 個礦脈＋1 個藥草叢；全服共用，採完 10 分鐘重生；採集時 20% 被魔物偷襲） ============================== */
 ACT.mapGather6=function(v){if(!mapReady6()||!rule246())return;const [a,l,sl]=String(v||'').split('|').map(Number);if(a!==RUN.area)return;const X=(mapSlots6(a,l)||[])[sl];if(!X||X.k!=='G')return;
   const cid=fokFor6(a,l,sl);if(!cid)return;RUN.map.loc=l;(RUN.fwon=RUN.fwon||[]).push(cid);mapPush6('gather');RUN.step=RUN.nodes.length-1;
-  const z=RUN.area,got=[],n=gatherQty6()+(l>=4?2:0);give6(zmat6(z,X.g===0?0:1),n,got);try{zst6(z).ga++}catch(e){}try{lifeGain6('g',12+3*z)}catch(e){}RUN.loot.items.push(...got);
+  const z=RUN.area,got=[],n0=gatherQty6()+(l>=4?2:0),n=X.g===0?Math.ceil(n0/2):n0;   /* 礦石減半（強化石另外算） */give6(zmat6(z,X.g===0?0:1),n,got);try{zst6(z).ga++}catch(e){}try{lifeGain6('g',12+3*z)}catch(e){}RUN.loot.items.push(...got);
   if(Math.random()<.2){const N=mapSlots6(a,l).filter(y=>y.k==='N'),m=N[Math.floor(Math.random()*N.length)];RUN.fLv=m.lv;try{startBattle(m.id,'',0)}finally{RUN.fLv=null}if(B){grpDone7(false,`採到 ${got.join('、')}，但 ${B.m.n} 突然撲了過來！`);render();return}}
   RUN.view={type:'res',title:X.g===0?'採礦':'採藥',text:`採到 ${got.join('、')}。每個${X.g===0?'礦脈':'藥草叢'}可採 3 次，採光後 10 分鐘恢復。`};save();render()};
 {const _mh=mapHtml6;mapHtml6=function(){let h=_mh.apply(this,arguments);try{if(!rule246()||!mapOn6())return h;const a=RUN.area,j=RUN.map.loc,P=mapSlots6(a,j).filter(x=>x.k==='G');if(!P.length)return h;const F=(FIELDST6[a+'|'+j]||{}).slots,age=Date.now()-((FIELDST6[a+'|'+j]||{}).t||0);
@@ -783,7 +783,7 @@ for(const m of MOB36){const sg=sigOf36(m.id);if(sg&&SKM['v6'+sg[0]])SKM['sig36'+
 
 /* 地圖列表標出「已接委託」的目標魔物（討伐指定魔物、或要交的素材的來源魔物） */
 function qTgt36(id){try{for(const q of Q36){const st=(S.q6||{})[q.id];if(!st||!st.acc||q6Prog(q)>=q.c)continue;if(q.t==='km'&&q.tgt===id)return 1;if(q.t==='it'&&MAT36BY[id]&&MAT36BY[id].id===q.tgt)return 1}}catch(e){}return 0}
-/* 挖礦也能挖到強化石：礦脈每次 35%（採集等級越高越多）得 1～2 個該地區的強化石 */
+/* 挖礦也能挖到強化石：礦脈每次 25%（採集等級越高越多）得 1～2 個該地區的強化石 */
 {const _g=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0,sl=+String(v||'').split('|')[2],j=+String(v||'').split('|')[1];const r=_g.apply(this,arguments);
-  try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const X=(mapSlots6(RUN.area,j)||[])[sl];if(X&&X.k==='G'&&X.g===0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}if(Math.random()<.35+L*.005){const got=[];give6(matId(RUN.area,5),1+(Math.random()<.25+L*.01?1:0),got);RUN.loot.items.push(...got);
+  try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const X=(mapSlots6(RUN.area,j)||[])[sl];if(X&&X.k==='G'&&X.g===0){let L=1;try{L=lifeLvOf6(lifeExp6('g')).L}catch(e){}if(Math.random()<.25+L*.005){const got=[];give6(matId(RUN.area,5),1+(Math.random()<.25+L*.01?1:0),got);RUN.loot.items.push(...got);
     if(RUN.view&&RUN.view.type==='res')RUN.view.text+=`　⛏ 挖到 ${got.join('、')}！`;else blog(`⛏ 挖到 ${got.join('、')}！`)}}}}catch(e){}return r}}
