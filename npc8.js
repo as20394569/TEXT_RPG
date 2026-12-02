@@ -438,8 +438,15 @@ ACT.coopJoin6=function(v){coopDo6('coop/join',{id:+v})};ACT.coopLeave6=function(
    每個遭遇照舊推進 RUN.nodes／RUN.step（沿用原本的戰鬥、採集、寶箱、營地、主線、首領程式），所以獎勵、統計與重播規則不變。
    沒有關卡終點與「完成冒險」：想打就打，隨時回城（不發完成獎勵）；每遭遇 8 次記一次「冒險」給每日任務與成就。只在 24.6 規則生效 */
 const MAPLOC6=['入口','小徑','深處','首領之地'];
-function mapLocs6(i){const A=AREAS[i],m=A.mobs||[],k=Math.ceil(m.length/3)||1,L=[m.slice(0,k),m.slice(k,2*k),m.slice(2*k)].map((ms,j)=>({n:A.n+'・'+MAPLOC6[j],mobs:ms.length?ms:m.slice(-1),j}));
-  L.push({n:A.n+'・'+MAPLOC6[3],mobs:[],j:3,boss:1});return L}
+/* v24.6 W1：每個地點固定的魔物格位（與伺服器 FIELD_LAYOUT 相同）。種類與等級由這裡決定，存活／戰鬥中／重生由伺服器決定（全服共用） */
+const FIELDLAY6=['NNNNNN','NNNNNN','NNNNEES','B'],FIELDRES6={N:60,E:300,S:900,B:900},FKN6={N:'',E:'精英',S:'強敵',B:'首領'};
+function mapSlots6(i,j){const A=AREAS[i],Z=ZN6[i]||ZN6[0],lo=Z.lo,hi=Z.hi,mid=Math.round((lo+hi)/2),q=Math.round((mid+hi)/2),m=A.mobs||[],k=Math.ceil(m.length/3)||1;
+  const g0=[m.slice(0,k),m.slice(k,2*k),m.slice(2*k)][Math.min(j,2)],g=g0.length?g0:m,lay=FIELDLAY6[j],r=[[lo,mid],[mid,q],[q,hi]][Math.min(j,2)],nN=lay.split('N').length-1;
+  return [...lay].map((kd,sl)=>{if(kd==='N')return {s:sl,k:kd,id:g[sl%g.length],lv:Math.round(r[0]+(r[1]-r[0])*(nN>1?sl/(nN-1):0))};
+    if(kd==='E'){const el=A.el7&&A.el7.length?A.el7:g;return {s:sl,k:kd,id:el[sl%el.length],lv:hi}}
+    if(kd==='S'){const ms=A.mid7&&A.mid7.length?A.mid7:[A.boss];return {s:sl,k:kd,id:ms[0],lv:Math.min(100,hi+2)}}
+    return {s:sl,k:'B',id:A.boss,lv:null}})}
+function mapLocs6(i){const A=AREAS[i];return [0,1,2,3].map(j=>{const sl=mapSlots6(i,j);return {n:A.n+'・'+MAPLOC6[j],j,slots:sl,mobs:sl.filter(x=>x.k!=='B').map(x=>x.id),boss:j===3?1:0}})}
 const mapOn6=()=>!!(RUN&&RUN.map);
 {const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'}}}catch(e){}return r}}
 function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null);RUN.blind.push(null);if(RUN.nodes.length%8===0)try{track('run')}catch(e){}}
@@ -447,31 +454,45 @@ function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null)
   if(RUN.mapq){const t=RUN.mapq;RUN.mapq=null;mapPush6(t);return _rn.apply(this,arguments)}
   if(RUN.step<RUN.nodes.length-1)return _rn.apply(this,arguments);   /* 首領前的確認畫面等：交給原流程 */
   RUN.view={type:'map'};save();render();try{$('#main').scrollTop=0}catch(e){}}}
-{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&B.kind==='boss'&&!B.mid7&&B.id===AREAS[RUN.area].boss)RUN.mapEnd=1}catch(e){}return _sp.apply(this,arguments)}}
+{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&RUN.fcur){(RUN.fwon=RUN.fwon||[]).push(RUN.fcur);RUN.fcur=0}}catch(e){}return _sp.apply(this,arguments)}}
+/* 每段回報給伺服器：本次出門打贏的 claim、目前戰鬥中的 claim（沒在戰鬥就釋放） */
+var FIELDV6=null;function fieldView6(){try{if(mapOn6())FIELDV6={won:(RUN.fwon||[]).slice(-50),cur:B&&RUN.fcur?RUN.fcur:null};else if(FIELDV6)FIELDV6={won:FIELDV6.won,cur:null}}catch(e){}return FIELDV6}
 const mapReady6=()=>mapOn6()&&!B&&!STORY&&RUN.view&&RUN.view.type==='map';
 const mapStoryOk6=()=>mapOn6()&&S.main.acc&&S.main.ch===RUN.area&&!S.main.mid&&CH[RUN.area]&&CH[RUN.area].mid&&!RUN.map.used.story;
 ACT.mapLoc6=function(v){if(!mapReady6())return;const j=+v,L=mapLocs6(RUN.area);if(!(j>=0&&j<L.length))return;RUN.map.loc=j;render()};
-ACT.mapFight6=function(v){if(!mapReady6())return;const [id,ns]=String(v||'').split('|'),n=ns==='3'?3:1,L=mapLocs6(RUN.area)[RUN.map.loc];if(!L||!L.mobs.includes(id))return;
+ACT.fieldOk=function(v){if(!mapOn6())return;const p=String(v||'').split('|').map(Number);if(p.length!==4||!p.every(Number.isFinite))return;RUN.fok={a:p[0],l:p[1],s:p[2],cid:p[3]}};   /* 伺服器專用：搶怪成功（客戶端不能送） */
+const fokFor6=(a,l,sl)=>{const f=RUN.fok;RUN.fok=null;return f&&f.a===a&&f.l===l&&f.s===sl?f.cid:0};
+{const _fl=foeLv6;foeLv6=function(){if(RUN&&RUN.map&&RUN.fLv)return RUN.fLv;return _fl.apply(this,arguments)}}
+ACT.mapFight6=function(v){if(!mapReady6())return;const [a,l,sl]=String(v||'').split('|').map(Number);if(a!==RUN.area)return;const P=mapSlots6(a,l),X=P&&P[sl];if(!X||X.k==='B')return;
+  const cid=fokFor6(a,l,sl);if(!cid)return;RUN.map.loc=l;RUN.fcur=cid;
   mapPush6('battle');RUN.step=RUN.nodes.length-1;try{zst6(zoneOf6()).ex++}catch(e){}
-  startBattle(id,'',0);if(!B)return;if(n>1){const M=GRPM7(n),mm={hp:M.hp,atk:M.atk,def:M.def,spd:M.spd,x:M.exp/n,drop:M.drop};mods7(B,mm);for(let i=1;i<n;i++)addFoe7(id,'',mm);B.gmul7=M.gold/M.exp}grpDone7(false);render();try{$('#main').scrollTop=0}catch(e){}};
-ACT.mapDo6=function(v){if(!mapReady6())return;const k=String(v||''),j=RUN.map.loc,u=RUN.map.used,key=k+j;
-  const ok={gather:j<3&&!u[key],chest:j===1&&!u.chest,rest:j===2&&!u.rest,story:j===1&&mapStoryOk6(),mid:j===2&&!u.mid,boss:j===3&&bossReady(RUN.area)&&!RUN.mapEnd}[k];if(!ok)return;
+  RUN.fLv=X.lv;try{startBattle(X.id,X.k==='E'?'elite':X.k==='S'?'boss':'',0)}finally{RUN.fLv=null}if(!B)return;
+  if(X.k==='S'){B.mid7=1;B.name='強敵・'+B.m.n}grpDone7(false,X.k==='S'?`${B.name} 擋住了去路！`:undefined);render();try{$('#main').scrollTop=0}catch(e){}};
+ACT.mapDo6=function(v){if(!mapReady6())return;let k=String(v||'');const j=RUN.map.loc,u=RUN.map.used;if(k.startsWith('boss|')){const p=k.split('|').map(Number);if(p[1]!==RUN.area||p[2]!==3||p[3]!==0||j!==3)return;const cid=fokFor6(p[1],3,0);if(!cid)return;RUN.fcur=cid;k='boss'}else if(k==='boss')return;const key=k+j;
+  const ok={gather:j<3&&!u[key],chest:j===1&&!u.chest,rest:j===2&&!u.rest,story:j===1&&mapStoryOk6(),boss:j===3&&bossReady(RUN.area)}[k];if(!ok)return;
   u[k==='gather'?key:k]=1;RUN.mapq={gather:'gather',chest:'chest',rest:'rest',story:'story',mid:'elite',boss:'boss'}[k];runNext()};
 ACT.mapHome6=function(){if(!mapOn6()||B||STORY)return;finish(false)};
 {const _vr=vRun;vRun=function(){if(mapOn6()&&RUN.view&&RUN.view.type==='map')return mapHtml6();return _vr.apply(this,arguments)}}
-function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P=L[j],u=RUN.map.used,z=zoneOf6(),Z=ZN6[z]||ZN6[0],n=RUN.nodes.length,s=stats();
-  const mob=id=>{const M=MOBS[id]||{};return `<div class="item"><span class="ico c0">${icon('mob_'+id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${esc(M.n||id)}</b><span class="sub">Lv.${Z.lo}～${Z.hi}</span></span><span class="row"><button class="btn sm pri" data-a="mapFight6" data-v="${id}|1">單隻</button><button class="btn sm" data-a="mapFight6" data-v="${id}|3">一群</button></span></div>`};
+var FIELDST6={};
+async function fieldPoll6(a,l){const key=a+'|'+l,o=FIELDST6[key];if(o&&(o.ld||Date.now()-o.t<3000))return;FIELDST6[key]=Object.assign({},o||{},{ld:1});let r;try{r=await onlApi('field/loc',{area:a,loc:l})}catch(e){r={s:0}}
+  FIELDST6[key]={slots:r&&r.s===200?r.j.slots:(o&&o.slots)||null,t:Date.now()};try{if(mapReady6()&&RUN.area===a&&RUN.map.loc===l&&TAB==='adv')render()}catch(e){}}
+const mmss6=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P=L[j],u=RUN.map.used,s=stats(),a=RUN.area;
+  if(!(typeof AUTH!=='undefined'&&AUTH.worker)&&typeof onlApi==='function')fieldPoll6(a,j);const F=(FIELDST6[a+'|'+j]||{}).slots,age=Date.now()-((FIELDST6[a+'|'+j]||{}).t||0);
+  const row=X=>{const M=MOBS[X.id]||{},st=F&&F[X.s]||{st:'alive'},lv=X.lv!=null?`Lv.${X.lv}`:'首領',tag=FKN6[X.k]?`<span class="tag ${X.k==='E'?'':'red'}">${FKN6[X.k]}</span> `:'';
+    const btn=X.k==='B'?(bossReady(a)?`<button class="btn sm pri" data-a="mapDo6" data-v="boss|${a}|3|0">挑戰</button>`:'<span class="sub">先推進主線</span>'):`<button class="btn sm pri" data-a="mapFight6" data-v="${a}|${j}|${X.s}">挑戰</button>`;
+    const act=st.st==='dead'?`<span class="sub">重生 ${mmss6(Math.max(0,st.left-age))}</span>`:st.st==='fight'?`<span class="sub">⚔ ${st.mine?'你正在打':'戰鬥中・'+esc(st.by||'')}</span>`:btn;
+    return `<div class="item ${st.st==='dead'?'fdead':''}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)}</b><span class="sub">${lv}${X.k!=='N'?`・重生 ${FIELDRES6[X.k]/60} 分鐘`:''}</span></span>${act}</div>`};
+  const alive=F?P.slots.filter(X=>(F[X.s]||{}).st==='alive').length:P.slots.length;
   const ex=[];if(j<3)ex.push(`<button class="btn" data-a="mapDo6" data-v="gather" ${u['gather'+j]?'disabled':''}>❀ 採集點${u['gather'+j]?'（已採）':''}</button>`);
   if(j===1)ex.push(`<button class="btn" data-a="mapDo6" data-v="chest" ${u.chest?'disabled':''}>寶箱${u.chest?'（已開）':''}</button>`);
   if(j===1&&mapStoryOk6())ex.push(`<button class="btn pri" data-a="mapDo6" data-v="story">★ 主線事件</button>`);
-  if(j===2)ex.push(`<button class="btn" data-a="mapDo6" data-v="rest" ${u.rest?'disabled':''}>營地${u.rest?'（已休息）':''}</button>`,`<button class="btn" data-a="mapDo6" data-v="mid" ${u.mid?'disabled':''}>★ 強敵${u.mid?'（已擊敗）':''}</button>`);
-  if(j===3)ex.push(bossReady(RUN.area)?`<button class="btn pri big" data-a="mapDo6" data-v="boss" ${RUN.mapEnd?'disabled':''}>★ ${RUN.mapEnd?'首領已擊敗（下次出門再出現）':'挑戰首領 '+esc((MOBS[A.boss]||{}).n||'')}</button>`:`<p class="sub">首領還沒現身：先推進主線。</p>`);
+  if(j===2)ex.push(`<button class="btn" data-a="mapDo6" data-v="rest" ${u.rest?'disabled':''}>營地${u.rest?'（已休息）':''}</button>`);
   return `<div class="panel"><h3>${esc(A.n)}　<small class="sub">HP ${Math.round(S.hp/s.HP*100)}%・MP ${Math.round(S.mp/Math.max(1,s.MP)*100)}%</small></h3>
     <div class="chips mapc">${L.map(x=>`<button class="chip ${x.j===j?'on':''}" data-a="mapLoc6" data-v="${x.j}">${esc(MAPLOC6[x.j])}${x.boss?' ★':''}</button>`).join('')}</div>
-    <div class="gsec"><b>${esc(P.n)}</b>${P.mobs.length?`<span class="sub">出沒魔物</span><div class="list">${P.mobs.map(mob).join('')}</div>`:''}<div class="row wrap">${ex.join('')}</div></div>
-    <p class="sub">這次出門：金幣 ${RUN.loot.gold} G・經驗 ${RUN.loot.exp}・遭遇 ${n} 次。一群：一次 3 隻，經驗與掉落較多。</p>
+    <div class="gsec"><b>${esc(P.n)}　<small class="sub">${F?`在場魔物 ${alive}／${P.slots.length}`:'讀取中……'}</small></b><div class="list">${P.slots.map(row).join('')}</div>${ex.length?`<div class="row wrap">${ex.join('')}</div>`:''}</div>
+    <p class="sub">魔物全伺服器共用：打倒會消失，過一段時間才重生；別人正在打的不能搶。這次出門：金幣 ${RUN.loot.gold} G・經驗 ${RUN.loot.exp}。</p>
     <button class="btn big" data-a="mapHome6">回城</button></div>`}
-
-(()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}';document.head.appendChild(st)})();
 /* 每日任務「完成 2 次冒險」在地圖制下改成「野外遭遇 16 次」（每 8 次遭遇記一次） */
 try{const D=DAILY.find(d=>d.k==='run');if(D){const n0=D.n;Object.defineProperty(D,'n',{get:()=>rule246()?'野外遭遇 16 次':n0})}}catch(e){}
+(()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}.list .item.fdead{opacity:.45}';document.head.appendChild(st)})();

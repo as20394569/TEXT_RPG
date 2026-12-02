@@ -74,7 +74,7 @@ P.step=function(j){if(isFinite(+j.v0)&&+j.v0>V)V=+j.v0;   /* 伺服器帶回上�
       if(tw<=end){V=tw;const e=['w',tw];rec(e,V);run1(e,null,R);continue}V=Math.max(V,end);endR='more';break}
     endR='input';break}
   flushS();
-  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),ve:V,end:endR,res:R,view:Object.assign({run:!!RUN,battle:!!B},typeof coopView6==='function'&&(RUN&&RUN.coop||COOPV6)?{coop:coopView6()}:{})});   /* v24.6 共鬥：回報自己對首領的累計傷害 */if(tele)out.tele=tele;
+  const out=Object.assign(hs(),{log,tm,vt:Math.round(V-V0),ve:V,end:endR,res:R,view:Object.assign({run:!!RUN,battle:!!B},typeof coopView6==='function'&&(RUN&&RUN.coop||COOPV6)?{coop:coopView6()}:{},typeof fieldView6==='function'&&(RUN&&RUN.map||FIELDV6)?{field:fieldView6()}:{})});   /* v24.6 共鬥：回報自己對首領的累計傷害 */if(tele)out.tele=tele;
   if(endR==='quiet'){const st={S:JSON.stringify(S),ui:authUiGet(),rng:AUTH.rng.s.slice(),tseq:AUTH.tseq,lastT:Math.ceil(V)};st.info=authInfo();out.state=st}
   return out};
 /* 測試／除錯：目前畫面上可按的按鈕與狀態 */

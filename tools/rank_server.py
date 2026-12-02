@@ -1886,6 +1886,7 @@ CREATE TABLE IF NOT EXISTS mk_log(id INTEGER PRIMARY KEY AUTOINCREMENT, acc_id I
   n TEXT, qty INTEGER, unit INTEGER, total INTEGER, fee INTEGER, tax INTEGER, other INTEGER, note TEXT, ts INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_mklog_acc ON mk_log(acc_id, id);
 CREATE TABLE IF NOT EXISTS coop_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT, host INTEGER NOT NULL, guest INTEGER NOT NULL, area INTEGER NOT NULL, mx INTEGER, state TEXT NOT NULL, dmg TEXT NOT NULL DEFAULT '{}', dead TEXT NOT NULL DEFAULT '{}', created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS field_mobs(area INTEGER NOT NULL, loc INTEGER NOT NULL, slot INTEGER NOT NULL, state TEXT NOT NULL, owner INTEGER, cid INTEGER, until INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(area, loc, slot));
 CREATE TABLE IF NOT EXISTS help_log(day TEXT NOT NULL, helper INTEGER NOT NULL, user INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(day, helper, user));
 CREATE TABLE IF NOT EXISTS mk_admin(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, listing INTEGER, acc_id INTEGER, detail TEXT);
 CREATE TRIGGER IF NOT EXISTS tg_mkl_closed BEFORE UPDATE ON mk_listings WHEN OLD.state<>'open'
@@ -2576,6 +2577,63 @@ def coop_partner_dmg(aid, snap):
             return None
         other = r['guest'] if aid == r['host'] else r['host']
         return int(json.loads(r['dmg']).get(str(other), 0))
+# ---------- v24.6 MMO 野外：全服共用的魔物實體（伺服器只記狀態；怪物種類與等級由遊戲依格位決定） ----------
+FIELD_LAYOUT = {0: 'NNNNNN', 1: 'NNNNNN', 2: 'NNNNEES', 3: 'B'}      # 與 npc8.js FIELDLAY6 相同：每個地點的格位與種類（N 普通、E 精英、S 強敵、B 首領）
+FIELD_RESPAWN = {'N': 60000, 'E': 300000, 'S': 900000, 'B': 900000}   # 打倒後重生時間（毫秒）
+FIELD_LOCK = 10 * 60 * 1000                                          # 鎖定上限：戰鬥卡住或斷線時最多 10 分鐘自動釋放
+def field_key(v):
+    """'area|loc|slot' → (area, loc, slot)；格式或範圍不對回傳 None"""
+    try:
+        a, l, sl = (int(x) for x in str(v).split('|')[:3])
+    except Exception:
+        return None
+    if not (0 <= a <= 9 and l in FIELD_LAYOUT and 0 <= sl < len(FIELD_LAYOUT[l])):
+        return None
+    return a, l, sl
+def field_rows(c, area, loc, t):
+    out = []
+    for sl, kd in enumerate(FIELD_LAYOUT[loc]):
+        r = c.execute('SELECT * FROM field_mobs WHERE area=? AND loc=? AND slot=?', (area, loc, sl)).fetchone()
+        st, own, until = (r['state'], r['owner'], r['until']) if r else ('alive', None, 0)
+        if st in ('fight', 'dead') and until <= t:
+            st, own = 'alive', None
+        out.append({'slot': sl, 'k': kd, 'st': st, 'own': own, 'left': max(0, until - t) if st == 'dead' else 0})
+    return out
+def field_claim(aid, key):
+    """搶怪：活著且沒人在打才鎖給這位玩家；回傳 claim id 或 None"""
+    a, l, sl = key; t = now_ms()
+    with tx() as c:
+        st = field_rows(c, a, l, t)[sl]
+        if st['st'] != 'alive':
+            return None
+        cid = t * 10 + (aid % 10)
+        c.execute("INSERT OR REPLACE INTO field_mobs(area,loc,slot,state,owner,cid,until) VALUES(?,?,?,'fight',?,?,?)", (a, l, sl, aid, cid, t + FIELD_LOCK))
+        return cid
+def field_after(aid, view, quiet=False):
+    """每段結束：遊戲回報本次出門打贏的 claim id 與目前鎖定中的 claim；贏的設為死亡（開始重生計時），其餘自己鎖住的釋放"""
+    fv = (view or {}).get('field') if isinstance(view, dict) else None
+    won = set(int(x) for x in (fv or {}).get('won', []) if type(x) is int)
+    cur = (fv or {}).get('cur') if not quiet else None
+    t = now_ms()
+    with tx() as c:
+        for r in c.execute("SELECT * FROM field_mobs WHERE owner=? AND state='fight'", (aid,)).fetchall():
+            if r['cid'] in won:
+                kd = FIELD_LAYOUT[r['loc']][r['slot']]
+                c.execute("UPDATE field_mobs SET state='dead', owner=NULL, until=? WHERE area=? AND loc=? AND slot=?", (t + FIELD_RESPAWN[kd], r['area'], r['loc'], r['slot']))
+            elif r['cid'] != cur:
+                c.execute("UPDATE field_mobs SET state='alive', owner=NULL, until=0 WHERE area=? AND loc=? AND slot=?", (r['area'], r['loc'], r['slot']))
+def f_field_loc(c, me, d):
+    a, l = d.get('area'), d.get('loc')
+    need(type(a) is int and 0 <= a <= 9 and l in FIELD_LAYOUT, 400, 'bad request')
+    rows = field_rows(c, a, l, now_ms()); names = {}
+    for x in rows:
+        if x['own']:
+            if x['own'] not in names:
+                r = c.execute('SELECT name FROM accounts WHERE id=?', (x['own'],)).fetchone()
+                names[x['own']] = clean(r['name'], 16) if r else '冒險者'
+            x['by'] = names[x['own']]; x['mine'] = x['own'] == me['id']
+        x.pop('own', None)
+    return 200, {'area': a, 'loc': l, 'slots': rows}
 def run_econ(key, d):
     flag, fn = ECON[key]
     if not flags().get('auth') or not flags().get(flag):
@@ -2615,6 +2673,7 @@ for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), (
                  ('pending', 'auth', mk_pending), ('claim', 'auth', mk_claim), ('log', 'auth', mk_log), ('hist', 'auth', mk_hist)):
     ECON['market/' + a] = (fl, f)
 ECON['party/cands'] = ('auth', f_help_cands)
+ECON['field/loc'] = ('auth', f_field_loc)
 for a in ('list', 'create', 'join', 'leave'):
     ECON['coop/' + a] = ('auth', (lambda a: lambda c, me, d: f_coop(c, me, d, a))(a))
 for a in ('list', 'claim'):
@@ -2731,7 +2790,7 @@ def play_act(a, start=False):
     cq = a[3] if len(a) == 4 else []
     need(cq is None or _cq_ok(cq), 400, 'bad confirm')
     need(a[0] not in PLAY_SROLL, 400, 'bad action')                 # 伺服器擲骰的城鎮操作不能在探索中執行
-    need(a[0] != 'coopSync', 400, 'bad action')                     # v24.6 共鬥同步只能由伺服器插入
+    need(a[0] not in ('coopSync', 'fieldOk'), 400, 'bad action')    # v24.6 共鬥同步、野外搶怪結果只能由伺服器插入
     if start:
         need(a[0] in RUNSTART, 400, 'not run start')
     return [a[0], a[1], a[2], cq or []]
@@ -2926,6 +2985,18 @@ def play_step(d):
                 acts = [['coopSync', str(pd), 0, []]] + acts[:PLAY_ACTS - 1]
         else:
             csnap = None
+        fmiss = []                                                      # v24.6 野外搶怪：伺服器先鎖定，成功才把 fieldOk 插在玩家操作前；被搶走的操作丟掉並回報
+        if any(x[0] in ('mapFight6', 'mapDo6') for x in acts):
+            na = []
+            for x in acts:
+                if x[0] == 'mapFight6' or (x[0] == 'mapDo6' and str(x[1]).startswith('boss|')):
+                    key = field_key(str(x[1]).split('boss|')[-1] if x[0] == 'mapDo6' else x[1])
+                    cid = field_claim(aid, key) if key else None
+                    if not cid:
+                        fmiss.append(str(x[1])[:20]); continue
+                    na.append(['fieldOk', '%d|%d|%d|%d' % (key + (cid,)), 0, []])
+                na.append(x)
+            acts = na[:PLAY_ACTS]
         w = play_worker(aid)
         try:
             play_open(w, pr)
@@ -2943,6 +3014,9 @@ def play_step(d):
         if ch['end'] == 'confirm':                                      # worker 已自行回復到上一段結尾；這段不提交
             return 200, {'run': run, 'k': k, 'chunk': ch}
         out = play_commit(aid, run, k, ch, res.get('state'), d)
+        field_after(aid, ch.get('view'), ch['end'] == 'quiet')
+        if fmiss:
+            out = dict(out, field_miss=fmiss)
         if csnap:
             coop_after_step(aid, csnap, ch.get('view'))
         if ch['end'] != 'quiet':

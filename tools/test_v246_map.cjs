@@ -1,18 +1,23 @@
 'use strict';
-/* v24.6 MMO 地圖制（M1）：區域地圖、出沒魔物、點怪開打、打完回地圖、採集一次、回城；24.5 規則照舊路線。 */
+/* v24.6 MMO 地圖制（W1）：地點格位（種類＋等級）、要伺服器搶怪成功（fieldOk）才能開打、強敵等級與強度、打贏回報 claim、回地圖；24.5 照舊路線。 */
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
- const now=Date.parse('2026-12-02T08:30:00Z');AUTH.newChar('map','swordsman','m','map246',now);STORY=null;RUN=null;B=null;S.lv=15;S.main.ch=2;S.cleared={0:1,1:1};S.party='none';AUTH.ruleVersion='24.6';
- startRun(1);ok(RUN&&RUN.map&&RUN.view.type==='map'&&RUN.nodes.length===0,'24.6: area run opens the map');
- const L=mapLocs6(1);ok(L.length===4&&L[3].boss&&L.slice(0,3).every(x=>x.mobs.length>0)&&L.slice(0,3).flatMap(x=>x.mobs).every(id=>AREAS[1].mobs.includes(id)),'3 locations list area monsters + boss location');
- let h=vRun();ok(/出沒魔物/.test(h)&&/data-a="mapFight6"/.test(h)&&h.includes(MOBS[L[0].mobs[0]].n),'map shows monsters with fight buttons');
- ACT.mapFight6('NOPE|1');ok(!B,'unknown monster refused');ACT.mapFight6(L[1].mobs[0]+'|1');ok(!B,'monster from another location refused');
- ACT.mapFight6(L[0].mobs[0]+'|3');ok(B&&B.id===L[0].mobs[0]&&(B.adds||[]).length===2&&RUN.nodes.length===1&&RUN.step===0,'fight the chosen monster (group of 3)');
- const g0=S.gold;B.hp=0;for(const f of B.adds)f.hp=0;spoil();B=null;RUN.view={type:'res',title:'勝利',text:''};ok(!RUN.done7,'no run-completion bonus in map mode');ok(!/data-a="finish"/.test(vRun())&&/data-a="runNext"/.test(vRun()),'after a fight: continue, not finish');
- runNext();ok(RUN&&RUN.view.type==='map','continue returns to the map');
- ACT.mapDo6('gather');ok(RUN.nodes[1]==='gather'&&RUN.view.type==='res','gather point');runNext();const n0=RUN.nodes.length;ACT.mapDo6('gather');ok(RUN.nodes.length===n0,'gather once per location');
- ACT.mapLoc6(2);ACT.mapDo6('chest');ok(RUN.nodes.length===n0,'chest only at its location');ACT.mapLoc6(3);ok(/挑戰首領/.test(vRun()),'boss location shows the boss when ready');
- ACT.mapHome6();ok(!RUN,'go home any time');ok(DAILY.find(d=>d.k==='run').n==='野外遭遇 16 次','daily adventure task becomes field encounters');
- AUTH.ruleVersion='24.5';startRun(1);ok(RUN&&!RUN.map&&RUN.nodes.length>=8,'24.5 rules: classic route');RUN=null;AUTH.ruleVersion='24.6';
- RUN={dg:{diff:0}};startDg&&0;RUN=null;
+ const now=Date.parse('2026-12-02T08:30:00Z');AUTH.newChar('map','swordsman','m','map246',now);STORY=null;RUN=null;B=null;S.lv=1;S.main.ch=1;S.cleared={0:1};S.party='none';AUTH.ruleVersion='24.6';
+ ok(FIELDLAY6.join()==='NNNNNN,NNNNNN,NNNNEES,B','layout matches the server');
+ startRun(0);ok(RUN&&RUN.map&&RUN.view.type==='map'&&RUN.nodes.length===0,'24.6: area run opens the map');
+ const Z=ZN6[0],L=mapLocs6(0);ok(L.length===4&&L[0].slots.length===6&&L[2].slots.filter(x=>x.k==='E').length===2&&L[2].slots[6].k==='S'&&L[3].slots[0].k==='B','4 locations with fixed slots');
+ ok(L[0].slots[0].lv===Z.lo&&L[2].slots[6].lv===Math.min(100,Z.hi+2)&&L[2].slots[4].lv===Z.hi,'levels: entrance from zone min, elite = zone max, strong = max+2');
+ let h=vRun();RUN.map.loc=2;const h2=vRun();RUN.map.loc=0;ok(/data-a="mapFight6" data-v="0\\|0\\|0"/.test(h)&&/強敵/.test(h2)&&/精英/.test(h2),'map lists every monster instance with kind tags');
+ ACT.mapFight6('0|0|0');ok(!B,'no server claim: cannot fight');
+ ACT.fieldOk('0|0|1|77');ACT.mapFight6('0|0|0');ok(!B&&!RUN.fok,'claim for another slot is refused and consumed');
+ ACT.fieldOk('0|2|6|88');ACT.mapFight6('0|2|6');ok(B&&B.mid7&&B.kind==='boss'&&B.L===Math.min(100,Z.hi+2)&&/強敵/.test(B.name)&&RUN.fcur===88,'strong foe: level max+2, full strength');
+ const strongHp=B.max;B=null;RUN.fcur=0;RUN.view={type:'map'};
+ ACT.fieldOk('0|0|0|99');ACT.mapFight6('0|0|0');ok(B&&B.L===Z.lo&&B.max<strongHp,'normal monster uses its slot level');
+ ok(fieldView6().cur===99,'report: currently fighting claim 99');
+ B.hp=0;spoil();B=null;RUN.view={type:'res',title:'勝利',text:''};ok(fieldView6().won.includes(99)&&fieldView6().cur===null,'report: claim 99 won, nothing locked');
+ runNext();ok(RUN.view.type==='map','continue returns to the map');
+ ACT.mapLoc6(3);ACT.mapDo6('boss');ok(!B&&RUN.nodes.length===2,'boss without claim refused');
+ ACT.mapDo6('gather');ok(RUN.nodes.length===2,'gather only at its locations');ACT.mapLoc6(0);ACT.mapDo6('gather');ok(RUN.nodes[2]==='gather','gather point');
+ ACT.mapHome6();ok(!RUN&&fieldView6().cur===null,'go home: locks released');
+ AUTH.ruleVersion='24.5';startRun(0);ok(RUN&&!RUN.map&&RUN.nodes.length>=8,'24.5 rules: classic route');RUN=null;AUTH.ruleVersion='24.6';
  return {passed:checks.length,checks}})()`);W.close();console.log(JSON.stringify(out))})().catch(e=>{console.error(e);process.exit(1)});

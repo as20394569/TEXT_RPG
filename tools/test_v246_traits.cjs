@@ -4,7 +4,7 @@ const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  const now=Date.parse('2026-12-01T04:00:00Z');AUTH.newChar('trait','swordsman','m','trait246',now);STORY=null;RUN=null;B=null;
  const battle=ver=>{AUTH.ruleVersion=ver;B=null;RUN=null;S.main.ch=Math.max(S.main.ch||0,1);S.lv=20;S.hp=stats().HP;
-   try{ACT.startRun(0)}catch(e){}if(RUN&&RUN.map&&!B)ACT.mapFight6(mapLocs6(RUN.area)[0].mobs[0]+'|1');for(let i=0;i<40&&!B;i++){try{ACT.runNext()}catch(e){}}if(!B)throw Error('no battle');
+   try{ACT.startRun(0)}catch(e){}if(RUN&&RUN.map&&!B){ACT.fieldOk(RUN.area+'|0|0|1');ACT.mapFight6(RUN.area+'|0|0')}for(let i=0;i<40&&!B;i++){try{ACT.runNext()}catch(e){}}if(!B)throw Error('no battle');
    B.adds=[];B.kind='normal';B.st={};B.fb=[];B.aff=[];B.max=B.hp=100000;B.ac=0;B.turn=0;B.block6=0;B.dr6First=0;B.critRes6=0;B.eres6=null;B.thorn6=0;return B};
  const mod=(o)=>foeDmgMod6(1000,Object.assign({stat:'ATK',cr:false,o:{}},o));
  /* 鋼皮 */

@@ -86,6 +86,7 @@ async function prSend(pr){if(pr.busy)return;if(!pr.inf){pr.inf={k:pr.k+1,acts:pr
   try{r=await onlApi('play/step',{sid:authSid,run:pr.run,k:pr.inf.k,acts:pr.inf.acts,want:pr.inf.want||(pr.inf.want=prInB()?PR_WANT_B:PR_WANT)})}catch(e){r={s:0,j:{}}}finally{pr.busy=0}
   if(AUTH.pr!==pr)return;const j=r.j||{};
   if(r.s===200&&j.chunk){if(j.k!=null&&j.k!==pr.inf.k){if(j.k<=pr.k)return;}   /* 舊回應：忽略 */
+    if(j.field_miss&&j.field_miss.length){try{FIELDST6={};toast('這隻魔物已經被別人搶先了');}catch(e){}}   /* v24.6 野外搶怪失敗 */
     const ch=j.chunk;pr.fail=0;
     if(ch.end==='confirm'){const A=pr.inf.acts;const i=Number.isInteger(ch.ai)?ch.ai:A.length-1;
       if(i<0||!A[i]||(A[i][3]||[]).length>=8){pr.inf=null;pr.retryAt=Date.now()+1000;return}   /* 沒有可作答的操作：放棄這次送出 */

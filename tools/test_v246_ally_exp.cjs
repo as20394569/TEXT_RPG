@@ -4,7 +4,7 @@ const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  const now=Date.parse('2026-12-01T04:00:00Z');AUTH.newChar('ally','swordsman','m','ally246',now);STORY=null;RUN=null;B=null;
  const fight=(ver,party,allyPart)=>{AUTH.ruleVersion=ver;S.party=party;S.main.ch=Math.max(S.main.ch||0,1);S.lv=10;S.hp=stats().HP;
-   try{ACT.startRun(0)}catch(e){}if(RUN&&RUN.map&&!B)ACT.mapFight6(mapLocs6(RUN.area)[0].mobs[0]+'|1');for(let i=0;i<40&&!B;i++){try{ACT.runNext()}catch(e){}}if(!B)throw Error('no battle');
+   try{ACT.startRun(0)}catch(e){}if(RUN&&RUN.map&&!B){ACT.fieldOk(RUN.area+'|0|0|1');ACT.mapFight6(RUN.area+'|0|0')}for(let i=0;i<40&&!B;i++){try{ACT.runNext()}catch(e){}}if(!B)throw Error('no battle');
    B.ally=party?mkAlly():null;B.kind='normal';B.rank6='N';B.L=10;B.nm=0;B.xmul=1;B.adds=[];B.allyDmg=0;const max=B.max;B.allyDmg=Math.round(max*allyPart);B.hp=0;
    const t0=(B.tot&&B.tot.exp)||0;const share=allyExpShare6();spoil();const got=B.tot.exp-t0;B=null;RUN=null;return {share,got}};
  const solo=fight('24.6',null,0),a30=fight('24.6','luna',.3),a90=fight('24.6','luna',.9),old=fight('24.5','luna',.3);

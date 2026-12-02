@@ -47,7 +47,7 @@ def main():
                 hh, rem = divmod(hh, 36); cs = dg[rem] + cs
             save = 'AO1.' + base64.b64encode(b'{}').decode() + '.' + (cs or '0')
             auths = {}
-            for nm in ('coophost',):
+            for nm in ('coophost', 'coopguest'):
                 s, a = req('acc/register', {'name': nm, 'pw': 'synthetic-only-password', 'data': save}); ok(s == 200, 'register ' + nm)
                 au = {'name': nm, 'token': a['token'], 'sid': 'sid_' + nm}
                 s, ch = req('char/create', dict(au, cname=nm[:8], cls='swordsman', sex='m')); ok(s == 200, 'create character ' + nm)
@@ -60,17 +60,42 @@ def main():
                     ui = json.loads(conn.execute('SELECT ui FROM chars WHERE acc_id=?', (aid,)).fetchone()[0] or '{}'); ui.update(TAB='adv', MODAL=None, AUTO=True)
                     conn.execute('UPDATE chars SET S=?, ui=? WHERE acc_id=?', (json.dumps(S), json.dumps(ui), aid))
                 conn.commit()
-            A = auths['coophost']; aid = ids['coophost']
-            mob = subprocess.run(['node', '-e', "const {load}=require('./tools/test_v245_server.cjs');load().then(W=>{console.log(W.eval('mapLocs6(0)[0].mobs[0]'));W.close()})"], cwd=ROOT, capture_output=True, text=True, timeout=120).stdout.strip().splitlines()[-1]
+            A, Bq = auths['coophost'], auths['coopguest']; aid, bid = ids['coophost'], ids['coopguest']
             def ver(a):
                 with closing(sqlite3.connect(database)) as conn:
                     return conn.execute('SELECT ver FROM chars WHERE acc_id=?', (a,)).fetchone()[0]
-            s, j = req('play/start', dict(A, base=ver(aid), gv=cfg['gv'], act=['startRun', 0, 0]))
-            ok(s == 200 and j['chunk']['view']['run'] and not j['chunk']['view']['battle'], 'HTTP 24.6 run opens the map (no forced battle): ' + str(s) + ' ' + str(j.get('error')))
-            run, k = j['run'], j['k']
+            s, ja = req('play/start', dict(A, base=ver(aid), gv=cfg['gv'], act=['startRun', 0, 0]))
+            ok(s == 200 and ja['chunk']['view']['run'] and not ja['chunk']['view']['battle'], 'HTTP 24.6 run opens the map (no forced battle): ' + str(s) + ' ' + str(ja.get('error')))
+            s, jb = req('play/start', dict(Bq, base=ver(bid), gv=cfg['gv'], act=['startRun', 0, 0])); ok(s == 200, 'HTTP second player on the same map')
+            ra, ka, rb, kb = ja['run'], ja['k'], jb['run'], jb['k']
+            s, f0 = req('field/loc', dict(A, area=0, loc=0)); ok(s == 200 and len(f0['slots']) == 6 and all(x['st'] == 'alive' for x in f0['slots']), 'HTTP field/loc: 6 live monsters at the entrance')
             time.sleep(1.1)
-            s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[['mapFight6', mob + '|1', 0]], want=500))
-            ok(s == 200 and j['chunk']['view']['battle'] and not (j['chunk'].get('res') or {}).get('gate'), 'HTTP picking a monster on the map starts that battle')
+            s, a1 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[['mapFight6', '0|0|0', 0]], want=300)); ka = a1['k']
+            ok(s == 200 and a1['chunk']['view']['battle'] and any(isinstance(e, list) and len(e) > 1 and e[1] == 'fieldOk' for e in a1['chunk']['log']), 'HTTP player A claims slot 0 (server-inserted fieldOk) and fights')
+            s, f1 = req('field/loc', dict(Bq, area=0, loc=0)); ok(f1['slots'][0]['st'] == 'fight' and f1['slots'][0].get('by') == 'coophost', 'HTTP player B sees slot 0 in battle by A')
+            time.sleep(1.1)
+            s, b1 = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[['mapFight6', '0|0|0', 0]], want=300)); kb = b1['k']
+            ok(s == 200 and b1.get('field_miss') and not b1['chunk']['view']['battle'], 'HTTP player B cannot steal slot 0')
+            s, b2 = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[['fieldOk', '0|0|1|5', 0]], want=300)); ok(s == 400, 'HTTP client cannot send fieldOk')
+            won = False
+            for i in range(40):
+                time.sleep(1.05)
+                s, a2 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[], want=2000))
+                if s == 200:
+                    ka = a2['k']
+                    if not a2['chunk']['view']['battle']:
+                        won = True; break
+            s, f2 = req('field/loc', dict(Bq, area=0, loc=0))
+            ok(won and f2['slots'][0]['st'] == 'dead' and 50000 < f2['slots'][0]['left'] <= 60000, 'HTTP after A wins: slot 0 is gone for everyone, respawns in 60 s ' + json.dumps(f2['slots'][0]))
+            with closing(sqlite3.connect(database)) as conn:
+                conn.execute('UPDATE field_mobs SET until=? WHERE area=0 AND loc=0 AND slot=0', (int(time.time() * 1000) - 1,)); conn.commit()
+            s, f3 = req('field/loc', dict(Bq, area=0, loc=0)); ok(f3['slots'][0]['st'] == 'alive', 'HTTP slot respawns after its timer')
+            time.sleep(1.1)
+            s, a3 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[['mapFight6', '0|0|2', 0]], want=300)); ka = a3['k']
+            time.sleep(1.1)
+            s, a4 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[['retreat', None, 0]], want=300))
+            s, a5 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[['bFlee', None, 0]], want=300))
+            s, f4 = req('field/loc', dict(Bq, area=0, loc=0)); ok(f4['slots'][2]['st'] in ('fight', 'alive'), 'HTTP slot 2 claimed by A (fight) ' + f4['slots'][2]['st'])
             print(json.dumps({'status': 'PASS', 'checks': len(checks), 'assertions': checks}, ensure_ascii=False))
         finally:
             if proc.poll() is None:
