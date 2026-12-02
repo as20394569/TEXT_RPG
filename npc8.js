@@ -432,3 +432,44 @@ ACT.coopF6=function(v){const s=String(v||'');COOPF6=COOPF6||{};if(s[0]==='f')COO
 ACT.coopInv6=function(){if(!COOPF6||!COOPF6.f||!(COOPF6.a>=0))return;coopDo6('coop/create',{friend:COOPF6.f,area:COOPF6.a})};
 ACT.coopJoin6=function(v){coopDo6('coop/join',{id:+v})};ACT.coopLeave6=function(v){coopDo6('coop/leave',{id:+v})};
 {const _va=vAreas;vAreas=function(){return coopCard6()+_va.apply(this,arguments)}}
+
+/* ============================== v24.6 MMO 地圖制（M1）：區域地圖、看得到出沒魔物、點怪開打 ==============================
+   一般區域探索（非副本、非試煉、非共鬥）改成地圖：每區 3～4 個地點，列出出沒魔物，點怪開打，打完回地圖。
+   每個遭遇照舊推進 RUN.nodes／RUN.step（沿用原本的戰鬥、採集、寶箱、營地、主線、首領程式），所以獎勵、統計與重播規則不變。
+   回城：打過 8 場以上算「完成冒險」；打倒首領後也是完成冒險。只在 24.6 規則生效 */
+const MAPLOC6=['入口','小徑','深處','首領之地'];
+function mapLocs6(i){const A=AREAS[i],m=A.mobs||[],k=Math.ceil(m.length/3)||1,L=[m.slice(0,k),m.slice(k,2*k),m.slice(2*k)].map((ms,j)=>({n:A.n+'・'+MAPLOC6[j],mobs:ms.length?ms:m.slice(-1),j}));
+  L.push({n:A.n+'・'+MAPLOC6[3],mobs:[],j:3,boss:1});return L}
+const mapOn6=()=>!!(RUN&&RUN.map);
+{const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{if(RUN&&rule246()&&!RUN.dg&&!RUN.nm&&!RUN.tower&&!RUN.trial&&!RUN.coop&&!RUN.iso){RUN.map={loc:0,used:{}};RUN.nodes=[];RUN.forks=[];RUN.ftags=[];RUN.blind=[];RUN.step=-1;RUN.view={type:'map'}}}catch(e){}return r}}
+function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null);RUN.blind.push(null)}
+{const _rn=runNext;runNext=function(){if(!mapOn6())return _rn.apply(this,arguments);
+  if(RUN.mapq){const t=RUN.mapq;RUN.mapq=null;mapPush6(t);return _rn.apply(this,arguments)}
+  if(RUN.step<RUN.nodes.length-1)return _rn.apply(this,arguments);   /* 首領前的確認畫面等：交給原流程 */
+  RUN.view={type:'map'};save();render();try{$('#main').scrollTop=0}catch(e){}}}
+{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&B.kind==='boss'&&!B.mid7&&B.id===AREAS[RUN.area].boss)RUN.mapEnd=1}catch(e){}return _sp.apply(this,arguments)}}
+const mapReady6=()=>mapOn6()&&!B&&!STORY&&RUN.view&&RUN.view.type==='map';
+const mapStoryOk6=()=>mapOn6()&&S.main.acc&&S.main.ch===RUN.area&&!S.main.mid&&CH[RUN.area]&&CH[RUN.area].mid&&!RUN.map.used.story;
+ACT.mapLoc6=function(v){if(!mapReady6())return;const j=+v,L=mapLocs6(RUN.area);if(!(j>=0&&j<L.length))return;RUN.map.loc=j;render()};
+ACT.mapFight6=function(v){if(!mapReady6())return;const [id,ns]=String(v||'').split('|'),n=ns==='3'?3:1,L=mapLocs6(RUN.area)[RUN.map.loc];if(!L||!L.mobs.includes(id))return;
+  mapPush6('battle');RUN.step=RUN.nodes.length-1;try{zst6(zoneOf6()).ex++}catch(e){}
+  startBattle(id,'',0);if(!B)return;if(n>1){const M=GRPM7(n),mm={hp:M.hp,atk:M.atk,def:M.def,spd:M.spd,x:M.exp/n,drop:M.drop};mods7(B,mm);for(let i=1;i<n;i++)addFoe7(id,'',mm);B.gmul7=M.gold/M.exp}grpDone7(false);render();try{$('#main').scrollTop=0}catch(e){}};
+ACT.mapDo6=function(v){if(!mapReady6())return;const k=String(v||''),j=RUN.map.loc,u=RUN.map.used,key=k+j;
+  const ok={gather:j<3&&!u[key],chest:j===1&&!u.chest,rest:j===2&&!u.rest,story:j===1&&mapStoryOk6(),mid:j===2&&!u.mid,boss:j===3&&bossReady(RUN.area)&&!RUN.mapEnd}[k];if(!ok)return;
+  u[k==='gather'?key:k]=1;RUN.mapq={gather:'gather',chest:'chest',rest:'rest',story:'story',mid:'elite',boss:'boss'}[k];runNext()};
+ACT.mapHome6=function(){if(!mapOn6()||B||STORY)return;finish(RUN.nodes.length>=8||!!RUN.mapEnd)};
+{const _vr=vRun;vRun=function(){if(mapOn6()&&RUN.view&&RUN.view.type==='map')return mapHtml6();return _vr.apply(this,arguments)}}
+function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area),j=RUN.map.loc,P=L[j],u=RUN.map.used,z=zoneOf6(),Z=ZN6[z]||ZN6[0],n=RUN.nodes.length,s=stats();
+  const mob=id=>{const M=MOBS[id]||{};return `<div class="item"><span class="ico c0">${icon('mob_'+id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${esc(M.n||id)}</b><span class="sub">Lv.${Z.lo}～${Z.hi}</span></span><span class="row"><button class="btn sm pri" data-a="mapFight6" data-v="${id}|1">單隻</button><button class="btn sm" data-a="mapFight6" data-v="${id}|3">一群</button></span></div>`};
+  const ex=[];if(j<3)ex.push(`<button class="btn" data-a="mapDo6" data-v="gather" ${u['gather'+j]?'disabled':''}>❀ 採集點${u['gather'+j]?'（已採）':''}</button>`);
+  if(j===1)ex.push(`<button class="btn" data-a="mapDo6" data-v="chest" ${u.chest?'disabled':''}>寶箱${u.chest?'（已開）':''}</button>`);
+  if(j===1&&mapStoryOk6())ex.push(`<button class="btn pri" data-a="mapDo6" data-v="story">★ 主線事件</button>`);
+  if(j===2)ex.push(`<button class="btn" data-a="mapDo6" data-v="rest" ${u.rest?'disabled':''}>營地${u.rest?'（已休息）':''}</button>`,`<button class="btn" data-a="mapDo6" data-v="mid" ${u.mid?'disabled':''}>★ 強敵${u.mid?'（已擊敗）':''}</button>`);
+  if(j===3)ex.push(bossReady(RUN.area)?`<button class="btn pri big" data-a="mapDo6" data-v="boss" ${RUN.mapEnd?'disabled':''}>★ 挑戰首領 ${esc((MOBS[A.boss]||{}).n||'')}</button>`:`<p class="sub">首領還沒現身：先推進主線。</p>`);
+  return `<div class="panel"><h3>${esc(A.n)}　<small class="sub">HP ${Math.round(S.hp/s.HP*100)}%・MP ${Math.round(S.mp/Math.max(1,s.MP)*100)}%</small></h3>
+    <div class="chips mapc">${L.map(x=>`<button class="chip ${x.j===j?'on':''}" data-a="mapLoc6" data-v="${x.j}">${esc(MAPLOC6[x.j])}${x.boss?' ★':''}</button>`).join('')}</div>
+    <div class="gsec"><b>${esc(P.n)}</b>${P.mobs.length?`<span class="sub">出沒魔物</span><div class="list">${P.mobs.map(mob).join('')}</div>`:''}<div class="row wrap">${ex.join('')}</div></div>
+    <p class="sub">已遭遇 ${n} 次${n>=8||RUN.mapEnd?'（回城算完成冒險）':`（再 ${8-n} 次，回城才算完成冒險）`}。一群：一次 3 隻，經驗與掉落較多。</p>
+    <button class="btn big" data-a="mapHome6">回城${n>=8||RUN.mapEnd?'（完成冒險）':''}</button></div>`}
+
+(()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}';document.head.appendChild(st)})();

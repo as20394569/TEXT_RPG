@@ -4,7 +4,7 @@
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  const now=Date.parse('2026-12-01T04:00:00Z');AUTH.newChar('stun','ranger','m','stun246',now);STORY=null;RUN=null;B=null;S.hp=99999;
- const trial=ver=>{AUTH.ruleVersion=ver;try{ACT.startRun(0)}catch(e){}for(let i=0;i<40&&!B;i++){try{ACT.runNext()}catch(e){}}
+ const trial=ver=>{AUTH.ruleVersion=ver;try{ACT.startRun(0)}catch(e){}if(RUN&&RUN.map&&!B)ACT.mapFight6(mapLocs6(RUN.area)[0].mobs[0]+'|1');for(let i=0;i<40&&!B;i++){try{ACT.runNext()}catch(e){}}
    if(!B)throw Error('no battle '+ver);rtInit();B.rt.t=1;stAdd(B,'STUN',{dur:2});const a0=B.acts6||0;let woke=-1;
    for(let t=0;t<40;t+=.05){rtStep(.05);if(!B)break;S.hp=99999;if(woke<0&&!(B.st.stun>0))woke=t}
    const r={stuck:B?B.st.stun>0:false,acts:B?(B.acts6||0)-a0:0,woke};B=null;RUN=null;return r};
