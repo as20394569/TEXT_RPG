@@ -500,9 +500,10 @@ function grp6(slots,F,age,a,j){const G=[];for(const X of slots){const k=X.k==='N
     const btn=X.main?(free.length?(bossReady(a)?`<button class="btn sm pri" data-a="mapDo6" data-v="boss|${a}|4|30">挑戰</button>`:'<span class="sub">先推進主線</span>'):''):free.length?`<button class="btn sm pri" data-a="mapFight6" data-v="${a}|${j}|${free[0].s}">挑戰</button>`:'';
     const jbtn=joinable?`<button class="btn sm" data-a="mapJoin6" data-v="${a}|${j}|${joinable.s}">加入</button>`:'';
     const act=mine?'<span class="sub">⚔ 你正在打</span>':(btn||jbtn)?`<span class="row">${btn}${jbtn}</span>`:(fight.length?`<span class="sub">⚔ 戰鬥中${g.list.length===1&&fight[0].by?'・'+esc(fight[0].by):''}</span>`:`<span class="sub">重生 ${mmss6(nx)}</span>`);
+    const nmc=(typeof NM36SRC!=='undefined'&&NM36SRC[X.main?'MAIN'+a:X.id]||[]).length;
     const dg=fdanger6(X,lvs),dots=g.list.length>1?`<span class="fdots">${sts.map(t=>`<i class="${t.st==='alive'?'a':t.st==='fight'?(t.mine?'m':'f'):'d'}"></i>`).join('')}</span>`:'';
     const ord=(mine?0:free.length?1:joinable?2:3)*1000+(lvs.length?Math.min(...lvs):999);
-    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span></b><span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
+    return {ord,h:`<div class="item fmob fd${dg[0]} ${free.length||mine||joinable?'':'fdead'}"><span class="ico c${X.k==='N'?0:X.k==='E'?3:5}">${icon('mob_'+X.id,'<b>'+esc((M.n||'?')[0])+'</b>')}</span><span class="grow"><b>${tag}${esc(M.n||X.id)} <span class="fdg">${dg[1]}</span>${nmc?` <span class="tag" title="身上的具名裝備">★${nmc}</span>`:''}</b><span class="sub">${lv}${dots}${info?'・'+info:''}</span></span>${act}</div>`}}).sort((x,y)=>x.ord-y.ord).map(x=>x.h).join('')}
 /* 選怪介面：依等級差與種類標難度（顏色＋文字），只影響畫面 */
 function fdanger6(X,lvs){const me=(S&&S.lv)|0,lv=lvs.length?Math.max(...lvs):me+5,d=lv-me+(X.k==='E'?2:X.k==='S'?5:X.k==='B'?6:0);
   return d<=-3?[0,'輕鬆']:d<=1?[1,'適合']:d<=4?[2,'危險']:[3,'極危']}
@@ -594,13 +595,14 @@ function repPanel36(){S.rep36=S.rep36||{};S.repc36=S.repc36||{};return `<div cla
 
 /* ============================== 3.0：具名裝備 1000 件（V6.NAMED3）：特定精英／稀有／首領掉落，詞條固定（T2 以上）、防具飾品帶套裝 ============================== */
 const NM36=(V6.NAMED3||[]),NM36SRC={};for(const x of NM36)(NM36SRC[x.src]=NM36SRC[x.src]||[]).push(x);
-function mkNamed36(x){const g=genGear(x.k,x.lv,x.r),R0=Math.random,rr=rng6('named'+x.id);Math.random=rr;try{const n=g.af.length;g.af=rollAffixes(x.k,x.lv,n).map(a=>{const t=Math.max(a.t,3),A=AFF6[a.id];return {id:a.id,t,v:A?affVal(A,t,x.lv):a.v}});if(x.my)g.my=pickMyth(x.k)}finally{Math.random=R0}
+function mkNamed36(x,rk){/* 具名裝備：名稱、類型、等級、套裝固定；品質與詞條每次掉落都重新擲（精良～神話，詞條數與品質照一般規則），要刷才有好的 */
+  const r=Math.max(1,rollRar6(rk==='E'?'E':'B')),g=genGear(x.k,x.lv,r);
   if(x.set)g.set=x.set;g.nm=x.id;return g}
 {const _sp=spoil;spoil=function(){let src=null,k=null;try{if(B&&!B.spoiled&&rule246()){const m=MOB36.find(y=>y.id===B.id);if(m&&m.k!=='N'){src=m.id;k=m.k}else if(B.kind==='boss'){const i=AREAS.findIndex(a=>a.boss===B.id);if(i>=0){src='MAIN'+i;k='M'}}}}catch(e){}
   const r=_sp.apply(this,arguments);
   try{if(src&&NM36SRC[src]&&!(B&&B.spoiled&&B.fpart>0&&Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0))<B.max*.1)&&Math.random()<({E:.06,S:.3,B:.12,M:.1}[k]||0)){const L=NM36SRC[src],x=L[Math.floor(Math.random()*L.length)];
-    const g=mkNamed36(x);bagAdd(g);DROPS.push(g);dexInit();S.dex.nm=S.dex.nm||{};S.dex.nm[x.id]=1;blog(`★ 掉落具名裝備 ${gearName(g)}！`);try{RUN&&RUN.loot&&RUN.loot.items.push(gearName(g))}catch(e){}if(g.r>=4)sys(`恭喜 ${S.name} 獲得具名裝備${gearName(g)}！`)}}catch(e){}return r}}
-{const _vd=vDex;vDex=function(){const o=_vd.apply(this,arguments);try{if(rule246()&&DEXTAB==='g'){const have=Object.keys((S.dex||{}).nm||{}).length;o.b=`<div class="gsec"><b>具名裝備 ${have}／${NM36.length}</b><span class="sub">打倒各地區的精英、稀有魔物與首領有機會掉落；詞條固定，防具與飾品帶地區套裝。</span><div class="list">${NM36.filter(x=>S.dex.nm[x.id]).slice(-30).map(x=>`<div class="item"><span class="grow"><b>${esc(x.n)}</b><span class="sub">Lv.${x.lv}・${RAR[x.r].n}${x.set?'・'+SETX[x.set].n:''}・${esc((MOBS[x.src]||{}).n||'主線首領')}</span></span></div>`).join('')}</div></div>`+o.b}}catch(e){}return o}}
+    const g=mkNamed36(x,k);bagAdd(g);DROPS.push(g);dexInit();S.dex.nm=S.dex.nm||{};S.dex.nm[x.id]=1;blog(`★ 掉落具名裝備 ${gearName(g)}！`);try{RUN&&RUN.loot&&RUN.loot.items.push(gearName(g))}catch(e){}if(g.r>=4)sys(`恭喜 ${S.name} 獲得具名裝備${gearName(g)}！`)}}catch(e){}return r}}
+{const _vd=vDex;vDex=function(){const o=_vd.apply(this,arguments);try{if(rule246()&&DEXTAB==='g'){const have=Object.keys((S.dex||{}).nm||{}).length;o.b=`<div class="gsec"><b>具名裝備 ${have}／${NM36.length}</b><span class="sub">每隻精英、稀有魔物與首領身上有好幾件不同的具名裝備；品質和詞條每次掉落都不同，防具與飾品帶地區套裝。</span><div class="list">${NM36.filter(x=>S.dex.nm[x.id]).slice(-30).map(x=>`<div class="item"><span class="grow"><b>${esc(x.n)}</b><span class="sub">Lv.${x.lv}・${RAR[x.r].n}${x.set?'・'+SETX[x.set].n:''}・${esc((MOBS[x.src]||{}).n||'主線首領')}</span></span></div>`).join('')}</div></div>`+o.b}}catch(e){}return o}}
 /* 3.0 地區料理：稀有魔物必掉 1 個、精英 10% */
 {const _sp=spoil;spoil=function(){let r0=null,k=null;try{if(B&&!B.spoiled&&rule246()){const m=MOB36.find(y=>y.id===B.id);if(m&&(m.k==='S'||m.k==='E')){r0=m.r;k=m.k}}}catch(e){}const r=_sp.apply(this,arguments);
   try{if(r0!=null&&(k==='S'||Math.random()<.1)){const id='IT'+String(r0+1).padStart(2,'0')+'5';if(ITEMS[id]){addItem(id,1);blog(`取得 ${ITEMS[id].n}`)}}}catch(e){}return r}}
