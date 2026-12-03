@@ -966,3 +966,6 @@ function qBg36(q){const k='area_zw'+q.r+'_'+q.a;return ARTSET&&ARTSET.has(k)?k:'
 {const _qa=ACT.q6acc;ACT.q6acc=function(id){const q=V6.QUEST.find(x=>x.id===id);const was=!!(S.q6&&S.q6[id]&&S.q6[id].acc);const r=_qa.apply(this,arguments);
   try{if(!was&&q&&q.npc&&q.story&&S.q6[id]&&S.q6[id].acc&&!STORY&&QNPC36[q.npc])play([[q.npc,q.story]],qBg36(q),q.n,()=>{render()})}catch(e){}return r}}
 (()=>{try{const st=document.createElement('style');st.textContent='.qnpc36{width:52px;height:52px;flex:none;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08)}.qnpc36 img{width:100%;height:130%;object-fit:cover;object-position:50% 0}';document.head.appendChild(st)}catch(e){}})();
+/* 3.0.2：野外精英（地圖 E 欄位）強度上調：HP ×1.3、攻擊／魔攻 ×1.2（模擬：全身普通裝打精英剩血 50–90%，太輕鬆） */
+const ELITE36={hp:1.3,atk:1.2};
+{const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const r=_mf.apply(this,arguments);try{if(B&&!B.el36&&rule246()){const [a,l,sl]=String(v||'').split('|').map(Number);const X=(mapSlots6(a,l)||[])[sl];if(X&&X.k==='E'){B.el36=1;B.max=B.hp=Math.round(B.max*ELITE36.hp);B.atk=Math.round(B.atk*ELITE36.atk);B.mag=Math.round(B.mag*ELITE36.atk)}}}catch(e){}return r}}
