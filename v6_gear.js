@@ -111,7 +111,7 @@ function rollRar6(rank,bonus){const row=V6.DROP[{N:0,E:1,B:2}[rank]||0].r.slice(
 let DROPS6=[];
 /* 裝備掉落機率（%，每次判定一次；稀有度、詞條另外判定）。各來源由呼叫端以 opt.p 指定：
    普通 12、精英 40、稀有怪 60（精英稀有度表）、中段強敵 50（首領表）、區域首領 70（首領表）、副本最終寶箱 80、商人／寶箱事件 40、祭壇詛咒 40 */
-const GDROP6={N:12,E:40,RARE:60,MID:50,B:70,CHEST:80,EVT:40,CURSE:40};
+const GDROP6={N:19,E:40,RARE:60,MID:50,B:70,CHEST:80,EVT:40,CURSE:40};
 /* 依掉落機率表產生裝備（rank: N 普通 E 精英 B 首領＝稀有度表）。opt.p＝掉落機率%（預設依 rank），opt.extra＝額外判定次數（終局難度用），opt.force＝必掉（只給任務固定獎勵用） */
 function dropGear6(lv,rank,opt){opt=opt||{};rank=rank||'N';const p=opt.p!=null?opt.p:GDROP6[rank]!=null?GDROP6[rank]:GDROP6.N,got=[];let n=0;const tries=1+(opt.extra||0);for(let i=0;i<tries;i++)if(opt.force||Math.random()*100<p)n++;
   for(let i=0;i<n;i++){const glv=rank==='B'?lv:Math.max(1,Math.min(100,lv+R(-2,2))),k=pickDrop6(glv);let r=rollRar6(rank,opt.bonus);if(opt.nmUp&&r<2&&Math.random()*100<opt.nmUp)r=2;   /* 惡夢首領：稀有以上機率 +2 個百分點 */
@@ -318,7 +318,7 @@ let SMTAB='enh',SMSEL=null,SMAF=0,SMCK='main',SMCL=null,SMGZ=null,SMBL=null;
 /* v21.8 工坊預覽：只顯示機率與範圍，不先抽結果（避免免費重抽） */
 const smLack6=(g,have,need)=>S.gold<g?'<b style="color:#e8794a">　金幣不足</b>':have<need?'<b style="color:#e8794a">　材料不足</b>':'';
 function disPrev6(g){if(g.st){const gm0=(g.sock||[]).filter(Boolean);return '無材料（轉職入門裝備）'+(gm0.length?'、退回寶石 '+gm0.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'):'')}const z=zoneOf(g.lv),out=[`${ITEMS[matId(z,5)]?ITEMS[matId(z,5)].n:'強化石'}×${DISST[g.r]}`];if(g.r>=4&&ITEMS[matId(z,3)])out.push(`${ITEMS[matId(z,3)].n}×1`);const gm=(g.sock||[]).filter(Boolean);if(gm.length)out.push('退回寶石 '+gm.map(x=>ITEMS[x]?ITEMS[x].n:x).join('、'));return out.join('、')}
-function craftOdds6(){const row=V6.DROP[0].r,tw=row.reduce((a,b)=>a+b,0);return row.map((w,i)=>w>0?`${RAR[i].n} ${+(w/tw*100).toFixed(1)}%`:'').filter(Boolean).join('、')}
+function craftOdds6(){const row=(V6.DROP[3]||V6.DROP[0]).r,tw=row.reduce((a,b)=>a+b,0);return row.map((w,i)=>w>0?`${RAR[i].n} ${+(w/tw*100).toFixed(1)}%`:'').filter(Boolean).join('、')}
 function smPrev6(g,tab,ai){if(!g||!(g.af||[]).length)return '';const i=tab==='reforge'&&g.rf!=null?g.rf:Math.min(ai||0,g.af.length-1),x=g.af[i];if(!x)return '';
   if(tab==='refine'){const top=affVal(AFF6[x.id],x.t,g.lv,true);return `<span class="sub">預覽：${affText(x)} → <b>${affText(Object.assign({},x,{v:top}))}</b>${x.v>=top?'（已是上限）':''}</span>`}
   const exG=new Set(g.af.filter((y,j)=>j!==i).map(y=>AFF6[y.id].g)),pool=V6.AFF.filter(a=>affOk(a,g.k)&&!exG.has(a.g)),tw=pool.reduce((a,b)=>a+b.w,0);
@@ -431,7 +431,7 @@ Object.assign(ACT,{
   sockIn(v){const [u,gm]=String(v).split('|'),g=gearBy(+u);if(!g||!(S.items[gm]>0)||!ITEMS[gm]||!ITEMS[gm].gem6)return;const i=(g.sock||[]).indexOf(null);if(i<0||g.sock.includes(gm))return;g.sock[i]=gm;addItem(gm,-1);toast(`鑲上 ${ITEMS[gm].n}`);clamp();save();drawModal()},
   sockOut(v){const [u,i]=String(v).split('|'),g=gearBy(+u);if(!g||!g.sock[+i])return;const c=Math.round(gBase(g)*.2);if(S.gold<c){toast(`需要 ${c} G`);return}S.gold-=c;addItem(g.sock[+i],1);g.sock[+i]=null;clamp();save();drawModal()},
   gemMake(v){const pp=String(v).split('|'),id=pp[0],z=pp.length>1?(/^\d$/.test(pp[1])?+pp[1]:-1):gemZone6();if(!V6.GEM.some(x=>x.id===id)||!ITEMS[id]||!gemZones6().includes(z))return;const c=gemCost(z);if((S.items[c.cr]||0)<3||(S.items[c.ore]||0)<2)return;addItem(c.cr,-3);addItem(c.ore,-2);addItem(id,1);toast(`做好了 ${ITEMS[id].n}`);save();drawModal()},
-  craft6(v){const pp=v==null?[]:String(v).split('|'),k=pp[0]||SMCK,L=pp.length>1?(/^\d{1,3}$/.test(pp[1])?+pp[1]:-1):craftLv6(k);if(!craftKs6().includes(k))return;if(S.lv<eqMin6(k)){toast(`這類裝備 Lv.${eqMin6(k)} 起才能製作`);return}if(!craftLvOk6(k,L))return;const c=craftCost(k,L);if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=V6.DROP[0].r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,L,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
+  craft6(v){const pp=v==null?[]:String(v).split('|'),k=pp[0]||SMCK,L=pp.length>1?(/^\d{1,3}$/.test(pp[1])?+pp[1]:-1):craftLv6(k);if(!craftKs6().includes(k))return;if(S.lv<eqMin6(k)){toast(`這類裝備 Lv.${eqMin6(k)} 起才能製作`);return}if(!craftLvOk6(k,L))return;const c=craftCost(k,L);if((S.items[c.ore]||0)<4||(S.items[c.beast]||0)<2||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}addItem(c.ore,-4);addItem(c.beast,-2);S.gold-=c.g;const row=(V6.DROP[3]||V6.DROP[0]).r.slice(),tw=row.reduce((a,b)=>a+b,0);let x=Math.random()*tw,r=0;for(let i=0;i<6;i++){x-=row[i];if(x<0){r=i;break}}const g=genGear(k,L,r);bagAdd(g);toast(`做出了${RAR[r].n}【${gearName(g)}】`);try{track('craft')}catch(e){}save();drawModal()},
   /* v24.4 首領裝備製作（v="類型|等級"，兩段都必填）：先全部檢查、再扣資源；失敗不扣任何東西。套裝規則與區域首領掉落相同（防具、飾品 20% 帶該區套裝） */
   bcraft6(v){const pp=typeof v==='string'?v.split('|'):[];if(pp.length!==2)return;const k=pp[0],L=/^[1-9]\d{0,2}$/.test(pp[1])?+pp[1]:-1;if(!bcOk6(k,L))return;const c=bcCost6(k,L);
     if((S.items[c.mark]||0)<BCN6.mark||(S.items[c.ore]||0)<BCN6.ore||(S.items[c.beast]||0)<BCN6.beast||S.gold<c.g)return;if(S.gear.length>=100){toast('背包已滿');return}

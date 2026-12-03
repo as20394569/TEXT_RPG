@@ -821,7 +821,7 @@ const FLAV36=[['墨史萊姆','沾滿墨水的史萊姆，會噴出黑色黏液'
  ['封印衛士','守護封印的石像衛士'],['檔案管理者','書庫裡的古代管理員'],['鏡蛾','翅膀像鏡子的大飛蛾'],['石像鬼','會飛的石像'],['幼龍','還很小的龍，但已經會噴火'],['飛龍','速度很快的飛龍'],['地龍','披著岩甲的地龍'],['冰龍','吐出寒氣的冰龍'],['龍人','有龍血統的戰士'],['火精','火焰精靈'],['龍蜥','像龍一樣的大蜥蜴']];
 var flav36=n=>{for(const [k,d] of FLAV36)if(n.includes(k))return d;return ''};
 function mobInfo36(id,k){const M=MOBS[id]||{},m=MOB36.find(x=>x.id===id)||{};let sk=[];try{sk=skills6(id,role6Of(id),k==='B'||k==='S'?'B':k==='E'?'E':'N').map(x=>SKM[x]&&SKM[x].n).filter(Boolean).slice(-2)}catch(e){}
-  const gp=k==='N'?12:k==='E'?65:100,loot=(typeof lootTx36==='function'&&LOOT36[id])?lootTx36(id):'',mat=MAT36BY[id];
+  const gp=k==='N'?GDROP6.N:k==='E'?65:100,loot=(typeof lootTx36==='function'&&LOOT36[id])?lootTx36(id):'',mat=MAT36BY[id];
   const d=m.d&&k!=='N'?m.d:flav36(M.n||'');
   return `<span class="sub">${esc(d)}</span>${sk.length?`<span class="sub">招式：${sk.map(esc).join('、')}</span>`:''}<span class="sub">掉落：${mat?esc(mat.n)+(k==='N'?'（35%）':'')+'、':''}${loot?`裝備 ${gp}%（${loot}）`:''}</span>`}
 
@@ -871,7 +871,7 @@ function idleMobs36(i,j){return MOB36.filter(m=>m.r===i&&m.a===j&&m.k==='N')}
 function idleCalc36(){const I=S.idle;if(!I||I.v!==36)return null;const A3=area36(I.r,I.j),ms=Math.min(IDLE_CAP,Math.max(0,Date.now()-I.start)),h=ms/3600e3,ms3=idleMobs36(I.r,I.j),
   mlv=ms3.length?ms3.reduce((s,m)=>s+(m.lv||A3.lo),0)/ms3.length:A3.lo,eff=Math.max(.25,Math.min(1.2,.7+(S.lv-A3.lo)*.08)),kills=Math.floor(h*90*eff),
   pen=typeof regPen6==='function'?regPen6(S.lv,A3.hi):1,exp=Math.round(kills*expBase6(mlv)*.4*pen);
-  return{a:{n:A3.n},A3,ms,h,eff,kills,exp,gold:0,mats:Math.round(kills*.175*10)/10,gear:Math.round(idleExp(kills,.014,8)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/3,4)*10)/10:0,stone:0,pot:0,mobs:ms3}}
+  return{a:{n:A3.n},A3,ms,h,eff,kills,exp,gold:0,mats:Math.round(kills*.175*10)/10,gear:Math.round(idleExp(kills,.022,12)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/3,4)*10)/10:0,stone:0,pot:0,mobs:ms3}}
 {const _ic=idleCalc;idleCalc=function(){if(S.idle&&S.idle.v===36)return idleCalc36();return _ic.apply(this,arguments)}}
 const idleLine36=c=>`擊倒 <b>${c.kills}</b>　經驗 <b>${c.exp}</b>　素材 約 <b>${c.mats}</b>　裝備 約 <b>${Math.round((c.gear+c.rare)*10)/10}</b> 件`;
 setInterval(()=>{try{if(!S||!S.idle||S.idle.v!==36)return;const t=$('#idleT36'),g=$('#idleG36');if(!t)return;const c=idleCalc36();t.textContent=hms(c.ms);if(g)g.innerHTML=idleLine36(c)}catch(e){}},1000);
@@ -895,7 +895,7 @@ ACT.idleStart=function(){if(S.idle)return;if(RUN){toast('冒險途中不能開�
   const Ls=idleLocs36(IDLE36.r);if(!Ls.some(L=>L.j===IDLE36.j))IDLE36.j=(Ls[0]||{j:0}).j;S.idle={v:36,r:IDLE36.r,j:IDLE36.j,start:Date.now()};save();toast(`開始在 ${area36(IDLE36.r,IDLE36.j).n} 自動掛機`);render()};
 {const _st=idleSettle;idleSettle=function(){if(!(S.idle&&S.idle.v===36))return _st.apply(this,arguments);const c=idleCalc36();if(!c)return;const lv0=S.lv,gs=[],mats={};S.idle=null;gainExp(c.exp);
   const M=c.mobs.length?c.mobs:[null],nMat=idleRoll(c.kills,.175,9999);for(let i=0;i<nMat;i++){const m=M[Math.floor(Math.random()*M.length)],t=m&&MAT36BY[m.id];if(t){addItem(t.id,1);mats[t.id]=(mats[t.id]||0)+1}}
-  const nG=idleRoll(c.kills,.014,8),nR=c.eff>=.6?idleRoll(Math.floor(c.h),1/3,4):0,ob=B;
+  const nG=idleRoll(c.kills,.022,12),nR=c.eff>=.6?idleRoll(Math.floor(c.h),1/3,4):0,ob=B;
   try{for(let i=0;i<nG+nR;i++){const m=M[Math.floor(Math.random()*M.length)];B=m?{id:m.id}:null;const g=rollGear(I_R36(c),i<nG?0:2);if(g)gs.push(g)}}finally{B=ob}
   DROPS=[];IDLERES={c,lv0,lv1:S.lv,gs,mats,v:36};save();openM('idleRes')}}
 function I_R36(c){const r=AREA36.find(x=>x.n===c.A3.n);return r?r.r:0}
