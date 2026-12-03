@@ -944,7 +944,7 @@ const CH1L36=[
  [['旁白','鏽蝕守衛倒下後，身後的貨箱裡空空如也，只剩一張被撕破的運貨單。'],['{name}','「交貨地點：野獸王之丘，戰酋收。」'],['露娜（遠處的聲音）','……{你|妳}也在追那些石頭嗎？'],['旁白','回頭時，只看到一盞藍色的提燈消失在坡下。']]];
 {const _rn=runNext;runNext=function(){const r=_rn.apply(this,arguments);try{ch1Story36()}catch(e){}return r}}
 function ch1Story36(){const m=S.main;if(STORY||B||!m||!m.acc||m.ch!==0||!rule246())return;const k=m.ss36||0;if(k>=m.step||k>=CH1L36.length)return;
-  m.ss36=k+1;const L=CH1L36[k];if(k===5&&CH[0].mid&&!m.mid){play(L.concat(CH[0].mid),SKEY(1,'mid'),'第一章',()=>{m.mid=true;save();render()});return}play(L,SKEY(1,'mid'),'第一章',()=>{save();render()})}
+  m.ss36=k+1;const L=CH1L36[k],sk=`story_ch1_s${k+1}_${S.sex}_usual`,key=hasArt(sk)&&ARTSET?sk:SKEY(1,'mid');if(k===5&&CH[0].mid&&!m.mid){play(L.concat(CH[0].mid),key,'第一章',()=>{m.mid=true;save();render()});return}play(L,key,'第一章',()=>{save();render()})}
 {const _ma=ACT.mainAccept;ACT.mainAccept=function(){const r=_ma.apply(this,arguments);try{if(S.main.ch===0)S.main.ss36=0}catch(e){}return r}}
 
 /* ====== 3.0 委託類型擴充：採集委託（gt）、區域圖鑑委託（ex），引導玩家逛完每個區域 ====== */
@@ -952,8 +952,17 @@ function ch1Story36(){const m=S.main;if(STORY||B||!m||!m.acc||m.ch!==0||!rule246
 (function(){try{for(const A of AREA36){if(A.hidden)continue;const ref=Q36.find(q=>q.r===A.r&&q.a===A.a)||{};const f=ref.f||'knight',z=ref.z||('Z'+String(A.r+1).padStart(2,'0')),k=A.r+'|'+A.a,
     ns=MOB36.filter(m=>m.r===A.r&&m.a===A.a&&m.k==='N').length;
   const add=q=>{if(!V6.QUEST.some(x=>x.id===q.id)){Q36.push(q);V6.QUEST.push(q)}};
-  add({id:'Q39'+A.r+A.a+'g',z,r:A.r,a:A.a,n:`${A.n}：採集補給`,t:'gt',tgt:k,c:3,cond:`雜貨商：「礦石和藥草最近都缺貨，去${A.n}的礦脈或藥草叢採一些吧。」——在 ${A.n} 採集 3 次`,rw:'EXP基準×3、金幣×6、聲望'+f+'+8',rep:'可重接；無每日限制',f,npc:'雜貨商',story:'礦石和藥草最近都缺貨。'});
-  add({id:'Q39'+A.r+A.a+'x',z,r:A.r,a:A.a,n:`${A.n}：魔物圖鑑調查`,t:'ex',tgt:k,c:ns,cond:`公會書記：「幫公會記錄${A.n}的魔物吧，每種至少打倒一隻。」——打倒 ${A.n} 全部 ${ns} 種一般魔物各 1 隻`,rw:'EXP基準×4、金幣×10、聲望'+f+'+15',rep:'一次性',f,npc:'公會書記',story:'公會正在重新整理各地的魔物圖鑑。'})}}catch(e){console.error(e)}})();
+  add({id:'Q39'+A.r+A.a+'g',z,r:A.r,a:A.a,n:`${A.n}：採集補給`,t:'gt',tgt:k,c:3,cond:`雜貨商諾拉：「礦石和藥草最近都缺貨，去${A.n}的礦脈或藥草叢採一些吧。」——在 ${A.n} 採集 3 次`,rw:'EXP基準×3、金幣×6、聲望'+f+'+8',rep:'可重接；無每日限制',f,npc:'雜貨商諾拉',story:`礦石和藥草最近都缺貨，去${A.n}的礦脈或藥草叢採一些吧。`});
+  add({id:'Q39'+A.r+A.a+'x',z,r:A.r,a:A.a,n:`${A.n}：魔物圖鑑調查`,t:'ex',tgt:k,c:ns,cond:`公會書記艾倫：「幫公會記錄${A.n}的魔物吧，每種至少打倒一隻。」——打倒 ${A.n} 全部 ${ns} 種一般魔物各 1 隻`,rw:'EXP基準×4、金幣×10、聲望'+f+'+15',rep:'一次性',f,npc:'公會書記艾倫',story:`幫公會記錄${A.n}的魔物吧，每種至少打倒一隻。`})}}catch(e){console.error(e)}})();
 {const _qp=q6Prog;q6Prog=function(q){if(q&&(q.t==='gt'||q.t==='ex')){const st=(S.q6||{})[q.id];if(!st||!st.acc)return 0;const [r,a]=String(q.tgt).split('|').map(Number);
   if(q.t==='gt')return Math.max(0,Math.min(q.c,((S.gc36||{})[q.tgt]||0)-(st.b||0)));dexInit();return Math.min(q.c,MOB36.filter(m=>m.r===r&&m.a===a&&m.k==='N'&&(S.dex.m[m.id]||0)>0).length)}return _qp.apply(this,arguments)}}
 {const _qa=ACT.q6acc;ACT.q6acc=function(id){const q=V6.QUEST.find(x=>x.id===id);const r=_qa.apply(this,arguments);try{if(q&&q.t==='gt'&&S.q6[id]&&S.q6[id].acc){S.q6[id].b=(S.gc36||{})[q.tgt]||0;save()}}catch(e){}return r}}
+
+/* ====== 3.0 委託人立繪：委託列表顯示委託人頭像；接受委託時委託人在該區域的背景前說明 ====== */
+const QNPC36={'村長歐文':'npc_owen','衛兵隊長葛倫':'npc_guard','牧羊人老喬':'npc_joe','皮匠哈克':'npc_hark','商人卡爾':'npc_karl','磨坊主人貝絲':'npc_beth','雜貨商諾拉':'npc_grocer','公會書記艾倫':'npc_clerk','藥師瑪莎':'npc_martha','鐵匠巴爾德':'npc_bald'};
+try{for(const k in QNPC36)if(!NPC[k])NPC[k]=QNPC36[k]}catch(e){}
+function qNpcIco36(q){try{const k=q&&QNPC36[q.npc];if(!k||(ARTSET&&!ARTSET.has('portrait_'+k)))return '';return `<span class="ico qnpc36" title="${esc(q.npc)}"><img src="${artSrc('portrait_'+k)}" alt=""></span>`}catch(e){return ''}}
+function qBg36(q){const k='area_zw'+q.r+'_'+q.a;return ARTSET&&ARTSET.has(k)?k:'area_plain'}
+{const _qa=ACT.q6acc;ACT.q6acc=function(id){const q=V6.QUEST.find(x=>x.id===id);const was=!!(S.q6&&S.q6[id]&&S.q6[id].acc);const r=_qa.apply(this,arguments);
+  try{if(!was&&q&&q.npc&&q.story&&S.q6[id]&&S.q6[id].acc&&!STORY&&QNPC36[q.npc])play([[q.npc,q.story]],qBg36(q),q.n,()=>{render()})}catch(e){}return r}}
+(()=>{try{const st=document.createElement('style');st.textContent='.qnpc36{width:52px;height:52px;flex:none;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08)}.qnpc36 img{width:100%;height:130%;object-fit:cover;object-position:50% 0}';document.head.appendChild(st)}catch(e){}})();
