@@ -392,7 +392,7 @@ function foeAttack6x(f,id,fx,o){o=o||{};const s=stats(),k=id?SKM[id]:null,nm=k?`
     if(!k.v6){if(k.self){f.fb.push(Object.assign({id,n:k.n},k.self));ps.push(k.d)}if(k.shield){f.fshield=Math.round(f.max*k.shield);ps.push(`護盾 ${f.fshield}`)}}
     blog(`${f.name} 使用${nm}${ps.length?'，'+ps.join('，'):''}`);return}
   if(k&&k.atbSelf&&B.rt)f.rtg=Math.min(99,(f.rtg||0)+k.atbSelf);
-  if(!o.add&&!(B.rt&&(B.rt.pr>B.rt.t||B.rt.ev>B.rt.t))&&allyTgt()){const r=foeHit6(f,k,s,{sure:1});allyHurt(r.d,nm,f.name);return}
+  if((!o.add||(B.coop&&!B.ally))&&!(B.rt&&(B.rt.pr>B.rt.t||B.rt.ev>B.rt.t))&&allyTgt()){const r=foeHit6(f,k,s,{sure:1});allyHurt(r.d,nm,f.name);return}
   if(B.rt&&rtReact(fx,nm,o.add?f:null,k||(f.role6==='MAGE'?{mag:1}:null),o.big)){return}
   const r=foeHit6(f,k,s);
   if(r.miss){fx.miss=1;try{SFX.miss()}catch(e){}blog(r.ev?`你閃開了 ${f.name} 的${nm}`:`${f.name} 的${nm}落空了`);B.lastE6=1;if(r.ev&&S.hp>0)try{onEvade6('passive')}catch(e){}return}
