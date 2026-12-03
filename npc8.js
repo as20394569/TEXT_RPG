@@ -986,3 +986,5 @@ const COOPTGT6=.5;
 {const _ah=allyHurt;allyHurt=function(base,nm,src){if(B&&B.coop&&!B.ally){B.coopAway=(B.coopAway||0)+1;blog(`${src} 的${nm}打向了 ${B.coopN}`);return}return _ah.apply(this,arguments)}}
 
 
+/* 3.0.2：野外目標的魔物 ID（召喚物倒下時不會被當成野外目標結算） */
+{const _mj=ACT.mapJoin6;if(_mj)ACT.mapJoin6=function(v){const r=_mj.apply(this,arguments);try{if(B&&RUN)RUN.fid=B.id}catch(e){}return r}}
