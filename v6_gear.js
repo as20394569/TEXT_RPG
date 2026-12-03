@@ -90,7 +90,7 @@ function equipSlots(g){return slotsOfType(g.k).filter(sl=>canUseType(g.k,sl))}
 const offBlocked=()=>{const J=jobEq();if(!offTypes6(J).length)return true;const m=gearBy(S.eq.main);return !!(m&&m.k&&V6.EQ[m.k]&&V6.EQ[m.k].occ===2&&canUseType(m.k,'main'))};
 function canEquip(g,sl){if(!g)return false;sl=sl||equipSlots(g)[0];if(!sl||!canUseType(g.k,sl))return false;if(g.lv>S.lv)return false;if(sl==='off'&&offBlocked())return false;return true}
 /* ---------- 裝備實例 ---------- */
-function genGear(k,lv,r){lv=Math.max(1,Math.min(100,Math.round(lv)));lv=lv<5?1:Math.floor(lv/5)*5;/* 3.0：裝備等級每 5 級一階（1、5、10…100），同品質同強化下高一階數值一定更高 */const e=V6.EQ[k];const n=(RAR[r].a||0)+(r>=1&&e.occ===2?1:0);
+function genGear(k,lv,r,exact){lv=Math.max(1,Math.min(100,Math.round(lv)));if(!exact)lv=lv<5?1:Math.floor(lv/5)*5;/* 3.0.2：具名裝備（exact）保留原本的等級需求，例如 Lv4；數值仍依所在 5 級階段 *//* 3.0：裝備等級每 5 級一階（1、5、10…100），同品質同強化下高一階數值一定更高 */const e=V6.EQ[k];const n=(RAR[r].a||0)+(r>=1&&e.occ===2?1:0);
   const g={u:S.uid++,id:tplId(k,lv),k,lv,r,p:0,af:rollAffixes(k,lv,n),sock:r>=4?[null,null]:r>=2?[null]:[],set:null,my:r>=5?pickMyth(k):null,lock:false};return g}
 function bagAdd(g){if(!S.gbox)S.gbox=[];if(S.gear.length>=100){S.gbox.push(g);return g}S.gear.push(g);try{dexInit();S.dex.g[tplId(g.k,Math.floor((g.lv-1)/10)*10+1)]=1}catch(e){}return g}
 function gearLvNow(){let L=S.lv;try{if(B&&B.L)L=B.L;else if(RUN&&AREAS[RUN.area]&&AREAS[RUN.area].base)L=Math.max(AREAS[RUN.area].base,Math.min(S.lv,AREAS[RUN.area].base+9))}catch(e){}return Math.max(1,Math.min(100,L+R(-2,2)))}

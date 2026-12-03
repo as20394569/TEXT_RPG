@@ -609,7 +609,7 @@ function repPanel36(){S.rep36=S.rep36||{};S.repc36=S.repc36||{};return `<div cla
 /* ============================== 3.0：具名裝備 1000 件（V6.NAMED3）：特定精英／稀有／首領掉落，詞條固定（T2 以上）、防具飾品帶套裝 ============================== */
 const NM36=(V6.NAMED3||[]),NM36SRC={};for(const x of NM36)(NM36SRC[x.src]=NM36SRC[x.src]||[]).push(x);
 function mkNamed36(x,rk){/* 具名裝備：名稱、類型、等級、套裝固定；品質與詞條每次掉落都重新擲（精良～神話，詞條數與品質照一般規則），要刷才有好的 */
-  const r=Math.max(1,rollRar6(rk==='E'?'E':'B')),g=genGear(x.k,x.lv,r);
+  const r=Math.max(1,rollRar6(rk==='E'?'E':'B')),g=genGear(x.k,x.lv,r,1);
   if(x.set)g.set=x.set;g.nm=x.id;return g}
 {const _sp=spoil;spoil=function(){let src=null,k=null;try{if(B&&!B.spoiled&&rule246()){const m=MOB36.find(y=>y.id===B.id);if(m&&m.k!=='N'){src=m.id;k=m.k}else if(B.kind==='boss'){const i=AREAS.findIndex(a=>a.boss===B.id);if(i>=0){src='MAIN'+i;k='M'}}}}catch(e){}
   const r=_sp.apply(this,arguments);
@@ -1045,7 +1045,7 @@ ACT.mxCraft36=function(v){if(!rule246())return;const [sp,rq]=String(v||'').split
 ACT.bxEx36=function(v){if(!rule246())return;const m=bxMats36().find(x=>x.id===BXM36),x=bxItems36(m).find(y=>y.id===BXK36);if(!m||!x){toast('先選首領素材和裝備');return}
   const gd=bxGold36(x);if((S.items[m.id]||0)<BX36.n||S.gold<gd){toast('材料或金幣不夠');return}
   addItem(m.id,-BX36.n);S.gold-=gd;let q=Math.random()*100,r=2;for(const [rr,p] of BX36.odds){if(q<p){r=rr;break}q-=p}
-  const g=genGear(x.k,x.lv,r);if(x.set)g.set=x.set;g.nm=x.id;bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`打造完成：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
+  const g=genGear(x.k,x.lv,r,1);if(x.set)g.set=x.set;g.nm=x.id;bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`打造完成：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
 function mxAnim36(){const A=MXANIM36;if(!A)return '';return `<div class="mxa36"><div class="mxa36s"><span class="mxa36h">🔨</span><span class="mxa36a">⚒</span><i></i><i></i><i></i><i></i><i></i></div><div class="mxa36r"><span class="ico c${A.r}">${gIco(A.id)}</span><b class="c${A.r}">${esc(A.n)}</b><span class="sub">${esc(A.fx)}</span></div></div>`}
 function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
   if(tab==='mx36'){const sps=Object.keys(MX36);if(!MXSEL36||!MX36[MXSEL36.split('|')[0]])MXSEL36='slime|0';const [sp,rq]=MXSEL36.split('|'),rare=rq==='1',D=MX36[sp],c=mxCost36(sp,rare),canR=mxMats36(sp,true).length>0;
@@ -1061,7 +1061,7 @@ function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
   else{const L=bxMats36();if(!L.some(m=>m.id===BXM36))BXM36=(L.find(m=>own(m.id)>=BX36.n)||L[0]||{}).id;const m=L.find(x=>x.id===BXM36),I=bxItems36(m);if(!I.some(x=>x.id===BXK36))BXK36=(I.find(bxUse36)||I[0]||{}).id;const x=I.find(y=>y.id===BXK36),gd=bxGold36(x),ok=m&&x&&own(m.id)>=BX36.n&&S.gold>=gd;
     h+=`<div class="gsec"><b>裝備打造</b><span class="sub">用 ${BX36.n} 個首領素材，打造那隻首領會掉的具名裝備（部位、等級、套裝固定）。品質：稀有 75%、史詩 22%、傳說 3%。</span>
       <div class="chips">${L.map(y=>`<button class="chip ${y.id===BXM36?'on':''}" data-a="bxM36" data-v="${y.id}">${esc(y.n)} <small>${own(y.id)}</small></button>`).join('')}</div>
-      <div class="list">${I.map(y=>`<button class="item ${y.id===BXK36?'on':''}" data-a="bxK36" data-v="${y.id}"><span class="ico c3">${gIco(tplId(y.k,genLv36(y.lv)))}</span><span class="grow"><b>${esc(y.n)}</b><span class="sub">Lv.${genLv36(y.lv)}${y.fx&&y.fx.txt?'・'+esc(y.fx.txt):''}${bxUse36(y)?'':'・你的職業不能裝'}</span></span></button>`).join('')}</div>
+      <div class="list">${I.map(y=>`<button class="item ${y.id===BXK36?'on':''}" data-a="bxK36" data-v="${y.id}"><span class="ico c3">${gIco(tplId(y.k,y.lv))}</span><span class="grow"><b>${esc(y.n)}</b><span class="sub">Lv.${y.lv}${y.fx&&y.fx.txt?'・'+esc(y.fx.txt):''}${bxUse36(y)?'':'・你的職業不能裝'}</span></span></button>`).join('')}</div>
       <span class="sub">需要：${m?esc(m.n):'首領素材'}×${BX36.n}（持有 ${m?own(m.id):0}）、${gd} G</span><button class="btn pri big" data-a="bxEx36" data-v="go" ${ok?'':'disabled'}>打造</button></div>`}
   return h}
 {const st=document.createElement('style');st.textContent=`.mxa36{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;margin:6px 0;border-radius:12px;background:radial-gradient(circle at 50% 40%,rgba(255,180,60,.25),transparent 70%)}
