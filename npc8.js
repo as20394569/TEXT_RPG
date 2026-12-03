@@ -857,3 +857,71 @@ function loot36(){const it0=RUN.it0||{},g0=new Set(RUN.g0||[]),gs=S.gear.filter(
   const sum=gath?`<p class="sub">每個${v.title==='採礦'?'礦脈':'藥草叢'}可採 3 次，採光後 10 分鐘恢復。</p>`:`<p>${(/擊敗 ([^！]*)！/.exec(v.text||'')||[])[0]||''}${xp?` <b class="c2">+${xp} EXP</b>`:''}${lvUp?` <b class="c4">升到 Lv.${S.lv}！</b>`:''}</p>`;
   return `<div class="panel res36">${head}${sum}${v.loot36||loot36()}${extra?`<p class="sub">${extra}</p>`:''}<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px"><button class="btn pri big" data-a="runNext">回到地圖</button><button class="btn big" data-a="mapHome6">回城</button></div></div>`}}catch(e){}return _vr.apply(this,arguments)}}
 (()=>{try{const st=document.createElement('style');st.textContent='.res36 .rh36{display:flex;gap:12px;align-items:center;margin-bottom:8px}.res36 .rh36 b{font-size:20px;display:block}.res36 .rh36 small{color:var(--sub)}.rico36{width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:40px;border-radius:12px;background:rgba(217,174,76,.1);overflow:hidden}.rico36 img,.rico36 .art{max-width:64px;max-height:64px}';document.head.appendChild(st)}catch(e){}})();
+
+/* ====== 3.0 自動掛機（取代舊背景掛機與地圖內「自動狩獵」）======
+   選大地區＋區域 → 放著自動打該區一般魔物（關掉遊戲也算，最多 12 小時）。
+   掛機中：Q 版主角持續打扁史萊姆的小動畫；結束：寶箱打開逐一顯示收益。
+   收益：經驗（該區魔物等級 ×0.4、超等遞減）、該區魔物素材、裝備（照該區魔物掉落表），不掉金幣。 */
+AHUNT36=false;ACT.ahunt36=function(){toast('地圖內自動狩獵已改為「自動掛機」，請到 冒險 → 掛機');render()};
+{const _mh=mapHtml6;mapHtml6=function(){const h=_mh.apply(this,arguments);try{return h.replace(/<div class="row"><button class="btn big[^"]*" data-a="ahunt36">[^<]*<\/button>(<button class="btn big" data-a="mapHome6">回城<\/button>)<\/div>/,'$1')}catch(e){return h}}}
+let IDLE36={r:null,j:0};
+function idleOpenR36(){const o=[];for(let i=0;i<AREAS.length;i++)if(S.main.ch>=i&&AREA36.some(x=>x.r===i))o.push(i);return o.length?o:[0]}
+function idleLocs36(i){return mapLocs6(i).filter(L=>L.j<=5&&L.mobs&&L.mobs.length)}
+function idleMobs36(i,j){return MOB36.filter(m=>m.r===i&&m.a===j&&m.k==='N')}
+function idleCalc36(){const I=S.idle;if(!I||I.v!==36)return null;const A3=area36(I.r,I.j),ms=Math.min(IDLE_CAP,Math.max(0,Date.now()-I.start)),h=ms/3600e3,ms3=idleMobs36(I.r,I.j),
+  mlv=ms3.length?ms3.reduce((s,m)=>s+(m.lv||A3.lo),0)/ms3.length:A3.lo,eff=Math.max(.25,Math.min(1.2,.7+(S.lv-A3.lo)*.08)),kills=Math.floor(h*90*eff),
+  pen=typeof regPen6==='function'?regPen6(S.lv,A3.hi):1,exp=Math.round(kills*expBase6(mlv)*.4*pen);
+  return{a:{n:A3.n},A3,ms,h,eff,kills,exp,gold:0,mats:Math.round(kills*.175*10)/10,gear:Math.round(idleExp(kills,.014,8)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/3,4)*10)/10:0,stone:0,pot:0,mobs:ms3}}
+{const _ic=idleCalc;idleCalc=function(){if(S.idle&&S.idle.v===36)return idleCalc36();return _ic.apply(this,arguments)}}
+const idleLine36=c=>`擊倒 <b>${c.kills}</b>　經驗 <b>${c.exp}</b>　素材 約 <b>${c.mats}</b>　裝備 約 <b>${Math.round((c.gear+c.rare)*10)/10}</b> 件`;
+setInterval(()=>{try{if(!S||!S.idle||S.idle.v!==36)return;const t=$('#idleT36'),g=$('#idleG36');if(!t)return;const c=idleCalc36();t.textContent=hms(c.ms);if(g)g.innerHTML=idleLine36(c)}catch(e){}},1000);
+function idleAnim36(){const hk=(typeof AK==='function'&&hasArt(AK()+'_fn'))?AK():'an_swordsman_'+(S.sex==='f'?'f':'m'),fa=hasArt(hk+'_fa')?hk+'_fa':hk+'_fn';
+  return `<div class="ia36"><div class="ia36-g"></div><div class="ia36-h"><img class="f1" src="${artSrc(hk+'_fn')}" alt=""><img class="f2" src="${artSrc(fa)}" alt=""></div><div class="ia36-s"><img src="${artSrc('mob_slime')}" alt=""></div><span class="ia36-d">-${Math.max(8,Math.round(stats().ATK||20))}</span><span class="ia36-d d2">-${Math.max(8,Math.round((stats().ATK||20)*1.4))}</span></div>`}
+vIdle=function(){if(S.idle&&S.idle.v!==36){const c=idleCalc();return `<div class="panel idlep on"><h3>⏳ 舊版掛機進行中</h3><p class="sub">舊版掛機已停用，結算後可使用新的自動掛機。</p><button class="btn pri big" data-a="idleEnd">結算舊版掛機</button></div>`}
+  if(S.idle){const c=idleCalc36();return `<div class="panel idlep on"><div class="row"><h3 class="grow">⚔ 自動掛機中・${esc(c.A3.n)}</h3><span class="tag ${c.eff>=1?'ok':c.eff<.6?'red':''}">效率 ${Math.round(c.eff*100)}%</span></div>${idleAnim36()}
+    <div class="idle-t" id="idleT36">${hms(c.ms)}</div><div class="idle-g" id="idleG36">${idleLine36(c)}</div><p class="sub">最多 12 小時，關掉遊戲也會累積。掛機中不能出發冒險。回城後才能結算。</p><button class="btn pri big" data-a="idleEnd">結束掛機・打開寶箱</button></div>`}
+  const R=idleOpenR36();if(IDLE36.r==null||!R.includes(IDLE36.r))IDLE36.r=R[R.length-1];const Ls=idleLocs36(IDLE36.r);if(!Ls.some(L=>L.j===IDLE36.j))IDLE36.j=(Ls[0]||{j:0}).j;
+  const A3=area36(IDLE36.r,IDLE36.j),eff=Math.max(.25,Math.min(1.2,.7+(S.lv-A3.lo)*.08)),ms3=idleMobs36(IDLE36.r,IDLE36.j),mlv=ms3.length?ms3.reduce((s,m)=>s+(m.lv||A3.lo),0)/ms3.length:A3.lo,
+    kh=Math.floor(90*eff),xh=Math.round(kh*expBase6(mlv)*.4*(typeof regPen6==='function'?regPen6(S.lv,A3.hi):1));
+  const rc=R.map(i=>`<button class="btn sm ${i===IDLE36.r?'on':''}" data-a="idleSel" data-v="r${i}">${esc(AREAS[i].n)}</button>`).join(''),
+    lc=Ls.map(L=>`<button class="btn sm ${L.j===IDLE36.j?'on':''}" data-a="idleSel" data-v="j${L.j}">${esc(L.n)} <small>Lv.${L.lv}</small></button>`).join('');
+  return `<div class="panel idlep"><div class="row"><h3 class="grow">⚔ 自動掛機</h3><span class="sub">離線也會累積</span></div><p class="sub">選好地點，角色會自動打那裡的一般魔物。結束時打開寶箱領取收益。</p>
+    <b class="sub">大地區</b><div class="chips">${rc}</div><b class="sub">區域</b><div class="chips">${lc}</div>
+    <div class="ia36-mobs">${ms3.slice(0,9).map(m=>`<span class="ico" title="${esc(m.n)}">${mobIco36(m.id,MOBS[m.id])}</span>`).join('')}</div>
+    <p class="sub">預估每小時：擊倒約 ${kh}・經驗約 ${xh}・素材約 ${Math.round(kh*.175)}・效率 ${Math.round(eff*100)}%${eff<.6?'（等級偏低，效率差）':''}</p>
+    <button class="btn pri big" data-a="idleStart">在「${esc(A3.n)}」開始自動掛機</button></div>`};
+ACT.idleSel=function(v){v=String(v);if(v[0]==='r'){IDLE36.r=+v.slice(1);IDLE36.j=0}else if(v[0]==='j')IDLE36.j=+v.slice(1);render()};
+ACT.idleStart=function(){if(S.idle)return;if(RUN){toast('冒險途中不能開始掛機');return}const R=idleOpenR36();if(IDLE36.r==null||!R.includes(IDLE36.r))IDLE36.r=R[R.length-1];
+  const Ls=idleLocs36(IDLE36.r);if(!Ls.some(L=>L.j===IDLE36.j))IDLE36.j=(Ls[0]||{j:0}).j;S.idle={v:36,r:IDLE36.r,j:IDLE36.j,start:Date.now()};save();toast(`開始在 ${area36(IDLE36.r,IDLE36.j).n} 自動掛機`);render()};
+{const _st=idleSettle;idleSettle=function(){if(!(S.idle&&S.idle.v===36))return _st.apply(this,arguments);const c=idleCalc36();if(!c)return;const lv0=S.lv,gs=[],mats={};S.idle=null;gainExp(c.exp);
+  const M=c.mobs.length?c.mobs:[null],nMat=idleRoll(c.kills,.175,9999);for(let i=0;i<nMat;i++){const m=M[Math.floor(Math.random()*M.length)],t=m&&MAT36BY[m.id];if(t){addItem(t.id,1);mats[t.id]=(mats[t.id]||0)+1}}
+  const nG=idleRoll(c.kills,.014,8),nR=c.eff>=.6?idleRoll(Math.floor(c.h),1/3,4):0,ob=B;
+  try{for(let i=0;i<nG+nR;i++){const m=M[Math.floor(Math.random()*M.length)];B=m?{id:m.id}:null;const g=rollGear(I_R36(c),i<nG?0:2);if(g)gs.push(g)}}finally{B=ob}
+  DROPS=[];IDLERES={c,lv0,lv1:S.lv,gs,mats,v:36};save();openM('idleRes')}}
+function I_R36(c){const r=AREA36.find(x=>x.n===c.A3.n);return r?r.r:0}
+{const _r=MV.idleRes;MV.idleRes=function(){const R=IDLERES;if(!R||R.v!==36)return _r.apply(this,arguments);const c=R.c;
+  const tile=(im,nm,sub,k)=>`<div class="lt36 ch36i" style="animation-delay:${1.5+k*.12}s"><span class="ico">${im}</span><b>${nm}</b>${sub?`<small>${sub}</small>`:''}</div>`;let k=0;
+  const T=[tile('<b style="font-size:20px">✦</b>',`+${c.exp} EXP`,R.lv0===R.lv1?'Lv.'+R.lv1:`升級！Lv.${R.lv0} → ${R.lv1}`,k++)]
+    .concat([...R.gs].sort((a,b)=>b.r-a.r).map(g=>tile(gIco(g.id),`<span class="c${g.r}">${esc(gearName(g))}</span>`,`${RAR[g.r].n}・Lv.${g.lv}`,k++)))
+    .concat(Object.entries(R.mats).map(([id,n])=>{const m3=MAT36.find(x=>x.id===id);return tile(m3?mobIco36(m3.mob,MOBS[m3.mob]):icon('item_'+id,ic('mat')),esc((ITEMS[id]||{}).n||id),'×'+n,k++)}));
+  return{t:'掛機收益',b:`<div class="ch36"><div class="ch36-box"><img class="ch36-c" src="${artSrc('event_chest')}" alt=""><div class="ch36-glow"></div></div>
+    <div class="ir-h">${esc(c.A3.n)}・${hms(c.ms)}・擊倒 ${c.kills}</div><div class="lgrid">${T.join('')}</div>${!R.gs.length&&!Object.keys(R.mats).length?'<p class="sub ch36i" style="animation-delay:1.6s">這次只有經驗，掛久一點收穫更多。</p>':''}</div><button class="btn pri big" data-a="closeM">收下</button>`}}}
+(()=>{try{const st=document.createElement('style');st.textContent=`
+.ia36{position:relative;height:150px;margin:8px auto;max-width:320px;overflow:hidden;border-radius:12px;background:linear-gradient(#cfe9ff,#eaf6ff 60%,#9fd27a 60%,#7cbf55)}
+.ia36-g{position:absolute;left:0;right:0;bottom:0;height:40%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.04) 0 12px,transparent 12px 24px)}
+.ia36-h{position:absolute;left:18%;bottom:14px;width:96px;height:96px}.ia36-h img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ia36-h .f1{animation:ia36a 1.2s steps(1) infinite}.ia36-h .f2{animation:ia36b 1.2s steps(1) infinite}
+@keyframes ia36a{0%,45%{opacity:1}50%,95%{opacity:0}}@keyframes ia36b{0%,45%{opacity:0}50%,95%{opacity:1}}
+.ia36-h{animation:ia36m 1.2s ease-in-out infinite}@keyframes ia36m{0%,40%{transform:translateX(0)}50%{transform:translateX(18px)}70%,100%{transform:translateX(0)}}
+.ia36-s{position:absolute;right:16%;bottom:14px;width:84px;height:84px;transform-origin:50% 100%;animation:ia36s 1.2s ease-out infinite}.ia36-s img{width:100%;height:100%;object-fit:contain}
+@keyframes ia36s{0%,48%{transform:scale(1,1)}55%{transform:scale(1.35,.35)}70%{transform:scale(1.25,.45)}85%{transform:scale(.95,1.08)}100%{transform:scale(1,1)}}
+.ia36-d{position:absolute;right:22%;bottom:90px;font-weight:900;color:#e24;text-shadow:0 2px 0 #fff;opacity:0;animation:ia36d 1.2s ease-out infinite}
+.ia36-d.d2{animation-delay:2.4s;animation-duration:2.4s;right:14%;color:#f80}
+@keyframes ia36d{0%,50%{opacity:0;transform:translateY(0)}55%{opacity:1}90%{opacity:0;transform:translateY(-34px)}100%{opacity:0}}
+.ia36-mobs{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}.ia36-mobs .ico{width:40px;height:40px}
+.ch36{text-align:center}.ch36-box{position:relative;width:150px;height:150px;margin:0 auto 6px}
+.ch36-c{width:100%;height:100%;object-fit:contain;animation:ch36s 1.4s ease-in-out forwards}
+@keyframes ch36s{0%{transform:scale(.6) rotate(0)}15%{transform:scale(1) rotate(-6deg)}25%{transform:rotate(6deg)}35%{transform:rotate(-6deg)}45%{transform:rotate(6deg)}55%{transform:rotate(0) scale(1)}75%{transform:scale(1.18)}100%{transform:scale(1)}}
+.ch36-glow{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(rgba(255,220,90,.9),rgba(255,220,90,0) 65%);opacity:0;animation:ch36g 1.6s ease-out 1.1s forwards;pointer-events:none}
+@keyframes ch36g{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.2)}100%{opacity:.35;transform:scale(1)}}
+.ch36i{opacity:0;animation:ch36i .4s ease-out forwards}@keyframes ch36i{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}`;document.head.appendChild(st)}catch(e){}})();
