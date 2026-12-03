@@ -1026,12 +1026,13 @@ function mxOn36(){const o={};try{for(const sl of ['neck','ring','ring2']){const 
 {const _pp=pPost7;pPost7=function(){try{const v=mxOn36().spark;if(v&&B&&B.hp>0&&Math.random()*100<v&&stAdd(B,'SHOCK',{}))blog('雷牙戒指：敵人陷入感電')}catch(e){}return _pp.apply(this,arguments)}}
 {const _ei=eqInfo6;eqInfo6=function(g,mk){const h=_ei.apply(this,arguments);try{if(g&&g.mx36)return h+`<div class="gsec"><b class="c3">魔物特效・${esc((MX36[g.mx36.s]||{}).nm||'')}</b><span class="sub">${mxFx36(g)}（同種特效不疊加）</span></div>`}catch(e){}return h}}
 
-/* ---------- 裝備打造（首領素材）：首領素材 ×5＋金幣 → 自選部位，稀有 75%／史詩 22%／傳說 3% ---------- */
+/* ---------- 裝備打造（首領素材）：首領素材 ×5＋金幣 → 打造「這隻首領會掉的具名裝備」之一（名稱、部位、等級、套裝固定），品質 稀有 75%／史詩 22%／傳說 3% ---------- */
+const genLv36=l=>l<5?1:Math.floor(l/5)*5;
 const BX36={n:5,odds:[[2,75],[3,22],[4,3]]};
-const bxMats36=()=>MAT36.filter(m=>m.k==='B');
-const bxBand36=l=>l<5?1:Math.floor(l/5)*5;
-const bxLv36=m=>{const sel=m||bxMats36().find(x=>x.id===BXM36);return Math.min(bxBand36(S.lv),sel?bxBand36(sel.lv):bxBand36(S.lv))};   /* 打造等級＝角色等級階段與首領等級階段取低：低等首領的素材做不出高等裝備 */
-const bxGold36=(k,m)=>Math.round(craftCost(k||'SWORD',bxLv36(m)).g*2);   /* 一般製作金幣 ×2 */
+const bxMats36=()=>MAT36.filter(m=>m.k==='B'&&(NM36SRC[m.mob]||[]).length);
+const bxItems36=m=>m?(NM36SRC[m.mob]||[]):[];
+const bxGold36=x=>x?Math.round(craftCost(x.k,x.lv).g*2):0;   /* 一般製作金幣 ×2 */
+const bxUse36=x=>{try{return canUseType(x.k)}catch(e){return true}};
 let MXSEL36=null,BXK36=null,BXM36=null,MXANIM36=null;
 ACT.mxSel36=function(v){MXSEL36=String(v||'');MXANIM36=null;drawModal()};
 ACT.bxK36=function(v){BXK36=String(v||'');MXANIM36=null;drawModal()};
@@ -1041,10 +1042,10 @@ ACT.mxCraft36=function(v){if(!rule246())return;const [sp,rq]=String(v||'').split
   let left=c.need;for(const m of [...c.L].sort((a,b)=>(S.items[b.id]||0)-(S.items[a.id]||0))){const n=Math.min(left,S.items[m.id]||0);if(n>0){addItem(m.id,-n);left-=n}if(!left)break}
   addItem(c.base,-c.bn);S.gold-=c.g;const g=genGear(D.sl,c.lv,rare?2:1);g.mx36={s:sp,t:c.t,q:rare?MXQ36:1,f:(CLS[S.cls]||{}).basic==='MAG'?'mag':'atk'};bagAdd(g);
   MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:mxFx36(g)};toast(`完成：${gearName(g)}`);save();drawModal()};
-ACT.bxEx36=function(v){if(!rule246())return;const k=BXK36,m=bxMats36().find(x=>x.id===BXM36);if(!k||!craftKs6().includes(k)||!m){toast('先選部位和首領素材');return}
-  const gd=bxGold36(k,m);if((S.items[m.id]||0)<BX36.n||S.gold<gd){toast('材料或金幣不夠');return}
-  addItem(m.id,-BX36.n);S.gold-=gd;let x=Math.random()*100,r=2;for(const [q,p] of BX36.odds){if(x<p){r=q;break}x-=p}
-  const g=genGear(k,bxLv36(m),r);bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`打造完成：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
+ACT.bxEx36=function(v){if(!rule246())return;const m=bxMats36().find(x=>x.id===BXM36),x=bxItems36(m).find(y=>y.id===BXK36);if(!m||!x){toast('先選首領素材和裝備');return}
+  const gd=bxGold36(x);if((S.items[m.id]||0)<BX36.n||S.gold<gd){toast('材料或金幣不夠');return}
+  addItem(m.id,-BX36.n);S.gold-=gd;let q=Math.random()*100,r=2;for(const [rr,p] of BX36.odds){if(q<p){r=rr;break}q-=p}
+  const g=genGear(x.k,x.lv,r);if(x.set)g.set=x.set;g.nm=x.id;bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`打造完成：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
 function mxAnim36(){const A=MXANIM36;if(!A)return '';return `<div class="mxa36"><div class="mxa36s"><span class="mxa36h">🔨</span><span class="mxa36a">⚒</span><i></i><i></i><i></i><i></i><i></i></div><div class="mxa36r"><span class="ico c${A.r}">${gIco(A.id)}</span><b class="c${A.r}">${esc(A.n)}</b><span class="sub">${esc(A.fx)}</span></div></div>`}
 function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
   if(tab==='mx36'){const sps=Object.keys(MX36);if(!MXSEL36||!MX36[MXSEL36.split('|')[0]])MXSEL36='slime|0';const [sp,rq]=MXSEL36.split('|'),rare=rq==='1',D=MX36[sp],c=mxCost36(sp,rare),canR=mxMats36(sp,true).length>0;
@@ -1057,10 +1058,10 @@ function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
       <div class="gsec"><b class="c${rare?2:1}">${D.nm}${D.sl==='NECK'?'墜飾':'戒指'}（Lv.${c.lv}・${rare?'稀有':'精良'}）</b><span class="sub">基礎：${D.sl==='NECK'?`HP +${F[0]}`:`${(CLS[S.cls]||{}).basic==='MAG'?'魔攻':'攻擊'} +${F[1]}`}＋隨機詞條</span><span class="sub" style="color:var(--exp)">特效：${D.fx.replace('{v}',val)}</span>
       <span class="sub">材料：${esc(mn||'—')}（任一地點）×${c.need}（持有 ${c.have}）、${ITEMS[c.base].n}×${c.bn}（持有 ${own(c.base)}）、${c.g} G</span>
       <button class="btn pri big" data-a="mxCraft36" data-v="${sp}|${rare?1:0}" ${ok?'':'disabled'}>製作</button></div></div>`}
-  else{const ks=craftKs6();if(!ks.includes(BXK36))BXK36=ks[0];const L=bxMats36();if(!L.some(m=>m.id===BXM36))BXM36=(L.find(m=>own(m.id)>=BX36.n)||L[0]||{}).id;const m=L.find(x=>x.id===BXM36),gd=bxGold36(BXK36,m),ok=m&&own(m.id)>=BX36.n&&S.gold>=gd;
-    h+=`<div class="gsec"><b>裝備打造</b><span class="sub">用 ${BX36.n} 個同種首領素材打造一件自選部位的裝備（Lv.${bxLv36()}；等級不會超過該首領的等級階段）。品質：稀有 75%、史詩 22%、傳說 3%。</span>
-      <div class="chips">${ks.map(k=>`<button class="chip ${k===BXK36?'on':''}" data-a="bxK36" data-v="${k}">${esc(tplName(k,bxLv36()))}</button>`).join('')}</div>
-      <div class="chips">${L.map(x=>`<button class="chip ${x.id===BXM36?'on':''}" data-a="bxM36" data-v="${x.id}">${esc(x.n)} <small>Lv.${bxLv36(x)}・${own(x.id)}</small></button>`).join('')}</div>
+  else{const L=bxMats36();if(!L.some(m=>m.id===BXM36))BXM36=(L.find(m=>own(m.id)>=BX36.n)||L[0]||{}).id;const m=L.find(x=>x.id===BXM36),I=bxItems36(m);if(!I.some(x=>x.id===BXK36))BXK36=(I.find(bxUse36)||I[0]||{}).id;const x=I.find(y=>y.id===BXK36),gd=bxGold36(x),ok=m&&x&&own(m.id)>=BX36.n&&S.gold>=gd;
+    h+=`<div class="gsec"><b>裝備打造</b><span class="sub">用 ${BX36.n} 個首領素材，打造那隻首領會掉的具名裝備（部位、等級、套裝固定）。品質：稀有 75%、史詩 22%、傳說 3%。</span>
+      <div class="chips">${L.map(y=>`<button class="chip ${y.id===BXM36?'on':''}" data-a="bxM36" data-v="${y.id}">${esc(y.n)} <small>${own(y.id)}</small></button>`).join('')}</div>
+      <div class="list">${I.map(y=>`<button class="item ${y.id===BXK36?'on':''}" data-a="bxK36" data-v="${y.id}"><span class="ico c3">${gIco(tplId(y.k,genLv36(y.lv)))}</span><span class="grow"><b>${esc(y.n)}</b><span class="sub">Lv.${genLv36(y.lv)}${y.fx&&y.fx.txt?'・'+esc(y.fx.txt):''}${bxUse36(y)?'':'・你的職業不能裝'}</span></span></button>`).join('')}</div>
       <span class="sub">需要：${m?esc(m.n):'首領素材'}×${BX36.n}（持有 ${m?own(m.id):0}）、${gd} G</span><button class="btn pri big" data-a="bxEx36" data-v="go" ${ok?'':'disabled'}>打造</button></div>`}
   return h}
 {const st=document.createElement('style');st.textContent=`.mxa36{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;margin:6px 0;border-radius:12px;background:radial-gradient(circle at 50% 40%,rgba(255,180,60,.25),transparent 70%)}
