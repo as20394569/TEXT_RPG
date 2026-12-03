@@ -1,0 +1,702 @@
+{
+ "N3001": {
+  "n": "巨型泥史萊姆的法袍",
+  "k": "B_CLOTH",
+  "lv": 2,
+  "src": "zwaak",
+  "spec": "HP+16;REGEN1"
+ },
+ "N3021": {
+  "n": "巨型泥史萊姆的法杖",
+  "k": "STAFF",
+  "lv": 2,
+  "src": "zwaak",
+  "spec": "MAG+3;hit:FROST6"
+ },
+ "N3041": {
+  "n": "巨型泥史萊姆的戰盔",
+  "k": "H_HEAVY",
+  "lv": 2,
+  "src": "zwaak",
+  "spec": "DEF+3;HP+16"
+ },
+ "N3061": {
+  "n": "巨型泥史萊姆的疾靴",
+  "k": "F_LIGHT",
+  "lv": 2,
+  "src": "zwaak",
+  "spec": "EVA2;HP+12"
+ },
+ "N3081": {
+  "n": "巨型泥史萊姆的巨劍",
+  "k": "GREATSWORD",
+  "lv": 2,
+  "src": "zwaak",
+  "spec": "ATK+3;hit:FROST6"
+ },
+ "N3000": {
+  "n": "金冠苔蟹的戰盔",
+  "k": "H_HEAVY",
+  "lv": 4,
+  "src": "zwaaj",
+  "spec": "DEF+6;MRES+4;THORN6"
+ },
+ "N3020": {
+  "n": "金冠苔蟹的疾靴",
+  "k": "F_LIGHT",
+  "lv": 4,
+  "src": "zwaaj",
+  "spec": "EVA3;SPD3"
+ },
+ "N3040": {
+  "n": "金冠苔蟹的巨劍",
+  "k": "GREATSWORD",
+  "lv": 4,
+  "src": "zwaaj",
+  "spec": "ATK+6;CRIT2;hit:BLEED8"
+ },
+ "N3060": {
+  "n": "金冠苔蟹的項鍊",
+  "k": "NECK",
+  "lv": 4,
+  "src": "zwaaj",
+  "spec": "HP+40;THORN8"
+ },
+ "N3080": {
+  "n": "金冠苔蟹的獵帽",
+  "k": "H_LIGHT",
+  "lv": 4,
+  "src": "zwaaj",
+  "spec": "DEF+4;EVA2;HP+30"
+ },
+ "N3002": {
+  "n": "巨型稻草人的盾",
+  "k": "SHIELD",
+  "lv": 4,
+  "src": "zwaam",
+  "spec": "DEF+8;HP+40;BLOCK5"
+ },
+ "N3022": {
+  "n": "巨型稻草人的鐵靴",
+  "k": "F_HEAVY",
+  "lv": 4,
+  "src": "zwaam",
+  "spec": "DEF+6;HP+40;hurt:WEAK8"
+ },
+ "N3042": {
+  "n": "巨型稻草人的法袍",
+  "k": "B_CLOTH",
+  "lv": 4,
+  "src": "zwaam",
+  "spec": "MAG+8;MP+40;MRES+6"
+ },
+ "N3062": {
+  "n": "巨型稻草人的法杖",
+  "k": "STAFF",
+  "lv": 4,
+  "src": "zwaam",
+  "spec": "MAG+14;MP+30;MREGEN2"
+ },
+ "N3082": {
+  "n": "巨型稻草人的戰盔",
+  "k": "H_HEAVY",
+  "lv": 4,
+  "src": "zwaam",
+  "spec": "DEF+8;MRES+6;HP+30"
+ },
+ "N3004": {
+  "n": "老練草原鴉的長弓",
+  "k": "BOW",
+  "lv": 4,
+  "src": "zwabk",
+  "spec": "ATK+5;CRIT3"
+ },
+ "N3024": {
+  "n": "老練草原鴉的指環",
+  "k": "RING",
+  "lv": 4,
+  "src": "zwabk",
+  "spec": "SPD3;CRIT2"
+ },
+ "N3044": {
+  "n": "老練草原鴉的皮甲",
+  "k": "B_LIGHT",
+  "lv": 4,
+  "src": "zwabk",
+  "spec": "EVA3;HP+24"
+ },
+ "N3064": {
+  "n": "老練草原鴉的長劍",
+  "k": "SWORD",
+  "lv": 4,
+  "src": "zwabk",
+  "spec": "ATK+4;hit:BLEED6"
+ },
+ "N3084": {
+  "n": "老練草原鴉的盾",
+  "k": "SHIELD",
+  "lv": 4,
+  "src": "zwabk",
+  "spec": "DEF+5;EVA2"
+ },
+ "N3003": {
+  "n": "金冠狼騎兵的皮甲",
+  "k": "B_LIGHT",
+  "lv": 6,
+  "src": "zwabj",
+  "spec": "DEF+6;EVA3;HP+50"
+ },
+ "N3023": {
+  "n": "金冠狼騎兵的長劍",
+  "k": "SWORD",
+  "lv": 6,
+  "src": "zwabj",
+  "spec": "ATK+9;DOUBLE4;PEN4"
+ },
+ "N3043": {
+  "n": "金冠狼騎兵的盾",
+  "k": "SHIELD",
+  "lv": 6,
+  "src": "zwabj",
+  "spec": "DEF+9;BLOCK5"
+ },
+ "N3063": {
+  "n": "金冠狼騎兵的鐵靴",
+  "k": "F_HEAVY",
+  "lv": 6,
+  "src": "zwabj",
+  "spec": "DEF+8;HP+60;SPD2"
+ },
+ "N3083": {
+  "n": "金冠狼騎兵的法袍",
+  "k": "B_CLOTH",
+  "lv": 6,
+  "src": "zwabj",
+  "spec": "MAG+8;MP+40;MPCUT6"
+ },
+ "N3005": {
+  "n": "灰牙頭狼的戰鎧",
+  "k": "B_HEAVY",
+  "lv": 6,
+  "src": "zwabm",
+  "spec": "HP+90;DEF+12;MP+20"
+ },
+ "N3025": {
+  "n": "灰牙頭狼的法冠",
+  "k": "H_CLOTH",
+  "lv": 6,
+  "src": "zwabm",
+  "spec": "MAG+8;MP+50;MRES+6"
+ },
+ "N3045": {
+  "n": "灰牙頭狼的長弓",
+  "k": "BOW",
+  "lv": 6,
+  "src": "zwabm",
+  "spec": "ATKP5;CRIT4;DOUBLE4"
+ },
+ "N3065": {
+  "n": "灰牙頭狼的指環",
+  "k": "RING",
+  "lv": 6,
+  "src": "zwabm",
+  "spec": "ATK+4;CRIT3;LS2"
+ },
+ "N3085": {
+  "n": "灰牙頭狼的皮甲",
+  "k": "B_LIGHT",
+  "lv": 6,
+  "src": "zwabm",
+  "spec": "EVA4;HP+60;SPD3"
+ },
+ "N3007": {
+  "n": "暴走狼騎兵的項鍊",
+  "k": "NECK",
+  "lv": 6,
+  "src": "zwack",
+  "spec": "ATK+5;LS2"
+ },
+ "N3027": {
+  "n": "暴走狼騎兵的獵帽",
+  "k": "H_LIGHT",
+  "lv": 6,
+  "src": "zwack",
+  "spec": "DEF+4;EVA2"
+ },
+ "N3047": {
+  "n": "暴走狼騎兵的布靴",
+  "k": "F_CLOTH",
+  "lv": 6,
+  "src": "zwack",
+  "spec": "MAG+5;SPD3"
+ },
+ "N3067": {
+  "n": "暴走狼騎兵的聖杖",
+  "k": "HOLY",
+  "lv": 6,
+  "src": "zwack",
+  "spec": "MAG+6;REGEN1"
+ },
+ "N3087": {
+  "n": "暴走狼騎兵的戰鎧",
+  "k": "B_HEAVY",
+  "lv": 6,
+  "src": "zwack",
+  "spec": "HP+50;THORN6"
+ },
+ "N3006": {
+  "n": "金冠角兔的布靴",
+  "k": "F_CLOTH",
+  "lv": 8,
+  "src": "zwacj",
+  "spec": "SPD4;EVA3;MP+40"
+ },
+ "N3026": {
+  "n": "金冠角兔的聖杖",
+  "k": "HOLY",
+  "lv": 8,
+  "src": "zwacj",
+  "spec": "MAG+12;MP+60;MPCUT8"
+ },
+ "N3046": {
+  "n": "金冠角兔的戰鎧",
+  "k": "B_HEAVY",
+  "lv": 8,
+  "src": "zwacj",
+  "spec": "HP+100;DEF+12;BLOCK4"
+ },
+ "N3066": {
+  "n": "金冠角兔的法冠",
+  "k": "H_CLOTH",
+  "lv": 8,
+  "src": "zwacj",
+  "spec": "MAG+10;MPEN5"
+ },
+ "N3086": {
+  "n": "金冠角兔的長弓",
+  "k": "BOW",
+  "lv": 8,
+  "src": "zwacj",
+  "spec": "ATK+12;DOUBLE5;PEN5"
+ },
+ "N3008": {
+  "n": "盜賊頭目的疾靴",
+  "k": "F_LIGHT",
+  "lv": 8,
+  "src": "zwacm",
+  "spec": "SPD5;EVA4;HP+50"
+ },
+ "N3028": {
+  "n": "盜賊頭目的巨劍",
+  "k": "GREATSWORD",
+  "lv": 8,
+  "src": "zwacm",
+  "spec": "ATK+20;CD15;LS3"
+ },
+ "N3048": {
+  "n": "盜賊頭目的項鍊",
+  "k": "NECK",
+  "lv": 8,
+  "src": "zwacm",
+  "spec": "SPD5;CRIT3;MP+40"
+ },
+ "N3068": {
+  "n": "盜賊頭目的獵帽",
+  "k": "H_LIGHT",
+  "lv": 8,
+  "src": "zwacm",
+  "spec": "DEF+8;HP+60;hit:POISON8"
+ },
+ "N3088": {
+  "n": "盜賊頭目的布靴",
+  "k": "F_CLOTH",
+  "lv": 8,
+  "src": "zwacm",
+  "spec": "MAG+10;MP+60;SPD3"
+ },
+ "N3010": {
+  "n": "鐵甲草狼的鐵靴",
+  "k": "F_HEAVY",
+  "lv": 8,
+  "src": "zwadk",
+  "spec": "DEF+10;HP+60"
+ },
+ "N3030": {
+  "n": "鐵甲草狼的法袍",
+  "k": "B_CLOTH",
+  "lv": 8,
+  "src": "zwadk",
+  "spec": "MRES+10;HP+50"
+ },
+ "N3050": {
+  "n": "鐵甲草狼的法杖",
+  "k": "STAFF",
+  "lv": 8,
+  "src": "zwadk",
+  "spec": "MAG+10;MPEN4"
+ },
+ "N3070": {
+  "n": "鐵甲草狼的戰盔",
+  "k": "H_HEAVY",
+  "lv": 8,
+  "src": "zwadk",
+  "spec": "DEF+10;PRED3"
+ },
+ "N3090": {
+  "n": "鐵甲草狼的疾靴",
+  "k": "F_LIGHT",
+  "lv": 8,
+  "src": "zwadk",
+  "spec": "DEF+6;EVA3"
+ },
+ "N3009": {
+  "n": "金冠野豬的法杖",
+  "k": "STAFF",
+  "lv": 10,
+  "src": "zwadj",
+  "spec": "MAG+15;MP+60;hit:SHOCK8"
+ },
+ "N3029": {
+  "n": "金冠野豬的戰盔",
+  "k": "H_HEAVY",
+  "lv": 10,
+  "src": "zwadj",
+  "spec": "HP+120;DEF+12;HPP4"
+ },
+ "N3049": {
+  "n": "金冠野豬的疾靴",
+  "k": "F_LIGHT",
+  "lv": 10,
+  "src": "zwadj",
+  "spec": "SPD4;HP+80;EVA3"
+ },
+ "N3069": {
+  "n": "金冠野豬的巨劍",
+  "k": "GREATSWORD",
+  "lv": 10,
+  "src": "zwadj",
+  "spec": "ATK+16;CD10;hit:ARMOR10"
+ },
+ "N3089": {
+  "n": "金冠野豬的項鍊",
+  "k": "NECK",
+  "lv": 10,
+  "src": "zwadj",
+  "spec": "HP+100;THORN8"
+ },
+ "N3011": {
+  "n": "鏽蝕守衛的長劍",
+  "k": "SWORD",
+  "lv": 10,
+  "src": "zwadm",
+  "spec": "ATK+18;PEN6;hit:SHOCK10"
+ },
+ "N3031": {
+  "n": "鏽蝕守衛的盾",
+  "k": "SHIELD",
+  "lv": 10,
+  "src": "zwadm",
+  "spec": "DEF+25;MRES+25;BLOCK6"
+ },
+ "N3051": {
+  "n": "鏽蝕守衛的鐵靴",
+  "k": "F_HEAVY",
+  "lv": 10,
+  "src": "zwadm",
+  "spec": "DEF+15;HP+120;hurt:SHOCK10"
+ },
+ "N3071": {
+  "n": "鏽蝕守衛的法袍",
+  "k": "B_CLOTH",
+  "lv": 10,
+  "src": "zwadm",
+  "spec": "HP+120;MP+100;MRES+20"
+ },
+ "N3091": {
+  "n": "鏽蝕守衛的法杖",
+  "k": "STAFF",
+  "lv": 10,
+  "src": "zwadm",
+  "spec": "MAG+20;SKILL6;hit:SHOCK10"
+ },
+ "N3013": {
+  "n": "狂怒泥史萊姆的法冠",
+  "k": "H_CLOTH",
+  "lv": 10,
+  "src": "zwaek",
+  "spec": "MAG+10;hit:BURN6"
+ },
+ "N3033": {
+  "n": "狂怒泥史萊姆的長弓",
+  "k": "BOW",
+  "lv": 10,
+  "src": "zwaek",
+  "spec": "ATK+12;CD10"
+ },
+ "N3053": {
+  "n": "狂怒泥史萊姆的指環",
+  "k": "RING",
+  "lv": 10,
+  "src": "zwaek",
+  "spec": "ATK+6;MAG+6"
+ },
+ "N3073": {
+  "n": "狂怒泥史萊姆的皮甲",
+  "k": "B_LIGHT",
+  "lv": 10,
+  "src": "zwaek",
+  "spec": "HP+80;EVA3"
+ },
+ "N3093": {
+  "n": "狂怒泥史萊姆的長劍",
+  "k": "SWORD",
+  "lv": 10,
+  "src": "zwaek",
+  "spec": "ATK+12;hit:BURN6"
+ },
+ "N3014": {
+  "n": "古老苔蟹的聖杖",
+  "k": "HOLY",
+  "lv": 10,
+  "src": "zwael",
+  "spec": "MAG+12;REGEN1.5"
+ },
+ "N3034": {
+  "n": "古老苔蟹的戰鎧",
+  "k": "B_HEAVY",
+  "lv": 10,
+  "src": "zwael",
+  "spec": "HP+120;THORN8"
+ },
+ "N3054": {
+  "n": "古老苔蟹的法冠",
+  "k": "H_CLOTH",
+  "lv": 10,
+  "src": "zwael",
+  "spec": "MRES+12;MREGEN2"
+ },
+ "N3074": {
+  "n": "古老苔蟹的長弓",
+  "k": "BOW",
+  "lv": 10,
+  "src": "zwael",
+  "spec": "ATK+12;hit:FROST8"
+ },
+ "N3094": {
+  "n": "古老苔蟹的指環",
+  "k": "RING",
+  "lv": 10,
+  "src": "zwael",
+  "spec": "MP+80;MREGEN2"
+ },
+ "N3012": {
+  "n": "金冠泥史萊姆的指環",
+  "k": "RING",
+  "lv": 12,
+  "src": "zwaej",
+  "spec": "MAGP5;MP+80"
+ },
+ "N3032": {
+  "n": "金冠泥史萊姆的皮甲",
+  "k": "B_LIGHT",
+  "lv": 12,
+  "src": "zwaej",
+  "spec": "HP+130;EVA4;REGEN1"
+ },
+ "N3052": {
+  "n": "金冠泥史萊姆的長劍",
+  "k": "SWORD",
+  "lv": 12,
+  "src": "zwaej",
+  "spec": "ATK+18;DOUBLE5;hit:FROST10"
+ },
+ "N3072": {
+  "n": "金冠泥史萊姆的盾",
+  "k": "SHIELD",
+  "lv": 12,
+  "src": "zwaej",
+  "spec": "DEF+18;HPP6;BLOCK6"
+ },
+ "N3092": {
+  "n": "金冠泥史萊姆的鐵靴",
+  "k": "F_HEAVY",
+  "lv": 12,
+  "src": "zwaej",
+  "spec": "DEF+15;HP+130;SPD3"
+ },
+ "N3015": {
+  "n": "幻之盜賊的獵帽",
+  "k": "H_LIGHT",
+  "lv": 13,
+  "src": "zwafj",
+  "spec": "EVA5;HP+80;SPD3"
+ },
+ "N3035": {
+  "n": "幻之盜賊的布靴",
+  "k": "F_CLOTH",
+  "lv": 13,
+  "src": "zwafj",
+  "spec": "MAG+14;SPD5;EVA3"
+ },
+ "N3055": {
+  "n": "幻之盜賊的聖杖",
+  "k": "HOLY",
+  "lv": 13,
+  "src": "zwafj",
+  "spec": "MAG+16;MP+100;MPCUT10"
+ },
+ "N3075": {
+  "n": "幻之盜賊的戰鎧",
+  "k": "B_HEAVY",
+  "lv": 13,
+  "src": "zwafj",
+  "spec": "HP+150;DEF+15;EVA3"
+ },
+ "N3095": {
+  "n": "幻之盜賊的法冠",
+  "k": "H_CLOTH",
+  "lv": 13,
+  "src": "zwafj",
+  "spec": "MAG+14;MPEN5;hit:POISON8"
+ },
+ "N3016": {
+  "n": "秘境草狼的巨劍",
+  "k": "GREATSWORD",
+  "lv": 11,
+  "src": "zwafk",
+  "spec": "ATK+14;CRIT3"
+ },
+ "N3036": {
+  "n": "秘境草狼的項鍊",
+  "k": "NECK",
+  "lv": 11,
+  "src": "zwafk",
+  "spec": "CRIT3;SPD3"
+ },
+ "N3056": {
+  "n": "秘境草狼的獵帽",
+  "k": "H_LIGHT",
+  "lv": 11,
+  "src": "zwafk",
+  "spec": "DEF+8;REGEN1"
+ },
+ "N3076": {
+  "n": "秘境草狼的布靴",
+  "k": "F_CLOTH",
+  "lv": 11,
+  "src": "zwafk",
+  "spec": "MAG+8;SPD4"
+ },
+ "N3096": {
+  "n": "秘境草狼的聖杖",
+  "k": "HOLY",
+  "lv": 11,
+  "src": "zwafk",
+  "spec": "MAG+12;MREGEN2"
+ },
+ "N3017": {
+  "n": "秘境盜賊統領的戰盔",
+  "k": "H_HEAVY",
+  "lv": 11,
+  "src": "zwafl",
+  "spec": "DEF+12;HP+80"
+ },
+ "N3037": {
+  "n": "秘境盜賊統領的疾靴",
+  "k": "F_LIGHT",
+  "lv": 11,
+  "src": "zwafl",
+  "spec": "SPD4;EVA3"
+ },
+ "N3057": {
+  "n": "秘境盜賊統領的巨劍",
+  "k": "GREATSWORD",
+  "lv": 11,
+  "src": "zwafl",
+  "spec": "ATK+14;hit:POISON8"
+ },
+ "N3077": {
+  "n": "秘境盜賊統領的項鍊",
+  "k": "NECK",
+  "lv": 11,
+  "src": "zwafl",
+  "spec": "PEN5;MPEN5"
+ },
+ "N3097": {
+  "n": "秘境盜賊統領的獵帽",
+  "k": "H_LIGHT",
+  "lv": 11,
+  "src": "zwafl",
+  "spec": "EVA3;HP+80"
+ },
+ "N3018": {
+  "n": "地下室之主的法袍",
+  "k": "B_CLOTH",
+  "lv": 13,
+  "src": "zwafm",
+  "spec": "HP+150;MP+150;MRES+20"
+ },
+ "N3038": {
+  "n": "地下室之主的法杖",
+  "k": "STAFF",
+  "lv": 13,
+  "src": "zwafm",
+  "spec": "MAGP8;MPCUT10;MREGEN3"
+ },
+ "N3058": {
+  "n": "地下室之主的戰盔",
+  "k": "H_HEAVY",
+  "lv": 13,
+  "src": "zwafm",
+  "spec": "DEF+20;MRES+15;HPP6"
+ },
+ "N3078": {
+  "n": "地下室之主的疾靴",
+  "k": "F_LIGHT",
+  "lv": 13,
+  "src": "zwafm",
+  "spec": "SPD6;EVA5;HP+100"
+ },
+ "N3098": {
+  "n": "地下室之主的巨劍",
+  "k": "GREATSWORD",
+  "lv": 13,
+  "src": "zwafm",
+  "spec": "ATK+26;PEN8;hit:SILENCE8"
+ },
+ "N3019": {
+  "n": "霸主的盾",
+  "k": "SHIELD",
+  "lv": 11,
+  "src": "MAIN0",
+  "spec": "DEF+22;MRES+16;BLOCK8;hurt:WEAK10"
+ },
+ "N3039": {
+  "n": "霸主的鐵靴",
+  "k": "F_HEAVY",
+  "lv": 11,
+  "src": "MAIN0",
+  "spec": "DEF+16;HP+150;SPD4;PRED4"
+ },
+ "N3059": {
+  "n": "霸主的法袍",
+  "k": "B_CLOTH",
+  "lv": 11,
+  "src": "MAIN0",
+  "spec": "MAG+16;MP+150;MRES+16;MPCUT8"
+ },
+ "N3079": {
+  "n": "霸主的法杖",
+  "k": "STAFF",
+  "lv": 11,
+  "src": "MAIN0",
+  "spec": "MAG+24;MAGP6;SKILL8;hit:WEAK8"
+ },
+ "N3099": {
+  "n": "霸主的戰盔",
+  "k": "H_HEAVY",
+  "lv": 11,
+  "src": "MAIN0",
+  "spec": "DEF+18;HP+150;HPP5;THORN8"
+ }
+}
