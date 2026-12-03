@@ -861,7 +861,7 @@ function loot36(){const it0=RUN.it0||{},g0=new Set(RUN.g0||[]),gs=S.gear.filter(
 /* ====== 3.0 自動掛機（取代舊背景掛機與地圖內「自動狩獵」）======
    選大地區＋區域 → 放著自動打該區一般魔物（關掉遊戲也算，最多 12 小時）。
    掛機中：Q 版主角持續打扁史萊姆的小動畫；結束：寶箱打開逐一顯示收益。
-   收益：經驗（該區魔物等級 ×0.4、超等遞減）、該區魔物素材、裝備（照該區魔物掉落表），不掉金幣。 */
+   收益：經驗（該區魔物等級 ×0.2、超等遞減）、該區魔物素材、裝備（照該區魔物掉落表），不掉金幣。 */
 AHUNT36=false;ACT.ahunt36=function(){toast('地圖內自動狩獵已改為「自動掛機」，請到 冒險 → 掛機');render()};
 {const _mh=mapHtml6;mapHtml6=function(){const h=_mh.apply(this,arguments);try{return h.replace(/<div class="row"><button class="btn big[^"]*" data-a="ahunt36">[^<]*<\/button>(<button class="btn big" data-a="mapHome6">回城<\/button>)<\/div>/,'$1')}catch(e){return h}}}
 let IDLE36={r:null,j:0};
@@ -870,8 +870,8 @@ function idleLocs36(i){return mapLocs6(i).filter(L=>L.j<=5&&L.mobs&&L.mobs.lengt
 function idleMobs36(i,j){return MOB36.filter(m=>m.r===i&&m.a===j&&m.k==='N')}
 function idleCalc36(){const I=S.idle;if(!I||I.v!==36)return null;const A3=area36(I.r,I.j),ms=Math.min(IDLE_CAP,Math.max(0,Date.now()-I.start)),h=ms/3600e3,ms3=idleMobs36(I.r,I.j),
   mlv=ms3.length?ms3.reduce((s,m)=>s+(m.lv||A3.lo),0)/ms3.length:A3.lo,eff=Math.max(.25,Math.min(1.2,.7+(S.lv-A3.lo)*.08)),kills=Math.floor(h*90*eff),
-  pen=typeof regPen6==='function'?regPen6(S.lv,A3.hi):1,exp=Math.round(kills*expBase6(mlv)*.4*pen);
-  return{a:{n:A3.n},A3,ms,h,eff,kills,exp,gold:0,mats:Math.round(kills*.175*10)/10,gear:Math.round(idleExp(kills,.022,12)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/3,4)*10)/10:0,stone:0,pot:0,mobs:ms3}}
+  pen=typeof regPen6==='function'?regPen6(S.lv,A3.hi):1,exp=Math.round(kills*expBase6(mlv)*.2*pen);
+  return{a:{n:A3.n},A3,ms,h,eff,kills,exp,gold:0,mats:Math.round(kills*.0875*10)/10,gear:Math.round(idleExp(kills,.011,6)*10)/10,rare:eff>=.6?Math.round(idleExp(Math.floor(h),1/6,2)*10)/10:0,stone:0,pot:0,mobs:ms3}}
 {const _ic=idleCalc;idleCalc=function(){if(S.idle&&S.idle.v===36)return idleCalc36();return _ic.apply(this,arguments)}}
 const idleLine36=c=>`擊倒 <b>${c.kills}</b>　經驗 <b>${c.exp}</b>　素材 約 <b>${c.mats}</b>　裝備 約 <b>${Math.round((c.gear+c.rare)*10)/10}</b> 件`;
 setInterval(()=>{try{if(!S||!S.idle||S.idle.v!==36)return;const t=$('#idleT36'),g=$('#idleG36');if(!t)return;const c=idleCalc36();t.textContent=hms(c.ms);if(g)g.innerHTML=idleLine36(c)}catch(e){}},1000);
@@ -882,20 +882,20 @@ vIdle=function(){if(S.idle&&S.idle.v!==36){const c=idleCalc();return `<div class
     <div class="idle-t" id="idleT36">${hms(c.ms)}</div><div class="idle-g" id="idleG36">${idleLine36(c)}</div><p class="sub">最多 12 小時，關掉遊戲也會累積。掛機中不能出發冒險。回城後才能結算。</p><button class="btn pri big" data-a="idleEnd">結束掛機・打開寶箱</button></div>`}
   const R=idleOpenR36();if(IDLE36.r==null||!R.includes(IDLE36.r))IDLE36.r=R[R.length-1];const Ls=idleLocs36(IDLE36.r);if(!Ls.some(L=>L.j===IDLE36.j))IDLE36.j=(Ls[0]||{j:0}).j;
   const A3=area36(IDLE36.r,IDLE36.j),eff=Math.max(.25,Math.min(1.2,.7+(S.lv-A3.lo)*.08)),ms3=idleMobs36(IDLE36.r,IDLE36.j),mlv=ms3.length?ms3.reduce((s,m)=>s+(m.lv||A3.lo),0)/ms3.length:A3.lo,
-    kh=Math.floor(90*eff),xh=Math.round(kh*expBase6(mlv)*.4*(typeof regPen6==='function'?regPen6(S.lv,A3.hi):1));
+    kh=Math.floor(90*eff),xh=Math.round(kh*expBase6(mlv)*.2*(typeof regPen6==='function'?regPen6(S.lv,A3.hi):1));
   const rc=R.map(i=>`<button class="btn sm ${i===IDLE36.r?'on':''}" data-a="idleSel" data-v="r${i}">${esc(AREAS[i].n)}</button>`).join(''),
     lc=Ls.map(L=>`<button class="btn sm ${L.j===IDLE36.j?'on':''}" data-a="idleSel" data-v="j${L.j}">${esc(L.n)} <small>Lv.${L.lv}</small></button>`).join('');
   return `<div class="panel idlep"><div class="row"><h3 class="grow">⚔ 自動掛機</h3><span class="sub">離線也會累積</span></div><p class="sub">選好地點，角色會自動打那裡的一般魔物。結束時打開寶箱領取收益。</p>
     <b class="sub">大地區</b><div class="chips">${rc}</div><b class="sub">區域</b><div class="chips">${lc}</div>
     <div class="ia36-mobs">${ms3.slice(0,9).map(m=>`<span class="ico" title="${esc(m.n)}">${mobIco36(m.id,MOBS[m.id])}</span>`).join('')}</div>
-    <p class="sub">預估每小時：擊倒約 ${kh}・經驗約 ${xh}・素材約 ${Math.round(kh*.175)}・效率 ${Math.round(eff*100)}%${eff<.6?'（等級偏低，效率差）':''}</p>
+    <p class="sub">預估每小時：擊倒約 ${kh}・經驗約 ${xh}・素材約 ${Math.round(kh*.0875)}・效率 ${Math.round(eff*100)}%${eff<.6?'（等級偏低，效率差）':''}</p>
     <button class="btn pri big" data-a="idleStart">在「${esc(A3.n)}」開始自動掛機</button></div>`};
 ACT.idleSel=function(v){v=String(v);if(v[0]==='r'){IDLE36.r=+v.slice(1);IDLE36.j=0}else if(v[0]==='j')IDLE36.j=+v.slice(1);render()};
 ACT.idleStart=function(){if(S.idle)return;if(RUN){toast('冒險途中不能開始掛機');return}const R=idleOpenR36();if(IDLE36.r==null||!R.includes(IDLE36.r))IDLE36.r=R[R.length-1];
   const Ls=idleLocs36(IDLE36.r);if(!Ls.some(L=>L.j===IDLE36.j))IDLE36.j=(Ls[0]||{j:0}).j;S.idle={v:36,r:IDLE36.r,j:IDLE36.j,start:Date.now()};save();toast(`開始在 ${area36(IDLE36.r,IDLE36.j).n} 自動掛機`);render()};
 {const _st=idleSettle;idleSettle=function(){if(!(S.idle&&S.idle.v===36))return _st.apply(this,arguments);const c=idleCalc36();if(!c)return;const lv0=S.lv,gs=[],mats={};S.idle=null;gainExp(c.exp);
-  const M=c.mobs.length?c.mobs:[null],nMat=idleRoll(c.kills,.175,9999);for(let i=0;i<nMat;i++){const m=M[Math.floor(Math.random()*M.length)],t=m&&MAT36BY[m.id];if(t){addItem(t.id,1);mats[t.id]=(mats[t.id]||0)+1}}
-  const nG=idleRoll(c.kills,.022,12),nR=c.eff>=.6?idleRoll(Math.floor(c.h),1/3,4):0,ob=B;
+  const M=c.mobs.length?c.mobs:[null],nMat=idleRoll(c.kills,.0875,9999);for(let i=0;i<nMat;i++){const m=M[Math.floor(Math.random()*M.length)],t=m&&MAT36BY[m.id];if(t){addItem(t.id,1);mats[t.id]=(mats[t.id]||0)+1}}
+  const nG=idleRoll(c.kills,.011,6),nR=c.eff>=.6?idleRoll(Math.floor(c.h),1/6,2):0,ob=B;
   try{for(let i=0;i<nG+nR;i++){const m=M[Math.floor(Math.random()*M.length)];B=m?{id:m.id}:null;const g=rollGear(I_R36(c),i<nG?0:2);if(g)gs.push(g)}}finally{B=ob}
   DROPS=[];IDLERES={c,lv0,lv1:S.lv,gs,mats,v:36};save();openM('idleRes')}}
 function I_R36(c){const r=AREA36.find(x=>x.n===c.A3.n);return r?r.r:0}
