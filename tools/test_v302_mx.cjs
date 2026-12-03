@@ -18,5 +18,6 @@ const {load}=require('./test_v245_server.cjs');
  S.items.Pzwaba=0;S.items.Pzwabm=5;SMTAB='bx36';ACT.bxK36(craftKs6()[0]);ACT.bxM36('Pzwabm');v=MV.smith();ok(/data-a="bxEx36" data-v="go" (?!disabled)/.test(v.b),'boss exchange ready');
  const n1=S.gear.length;ACT.bxEx36('go');const gb=S.gear[S.gear.length-1];ok(S.gear.length===n1+1&&gb.r>=2&&gb.r<=4&&!S.items.Pzwabm,'boss exchange: rare or better, 5 boss mats spent');
  let c={2:0,3:0,4:0};const rs=Math.random;for(let i=0;i<300;i++){S.items.Pzwabm=5;S.gold=9999;ACT.bxEx36('go');c[S.gear[S.gear.length-1].r]++;S.gear.pop()}ok(c[2]>180&&c[3]>40&&c[4]<30,'odds roughly 75/22/3 ('+JSON.stringify(c)+')');
+ S.lv=10;S.items.Pzwaam=5;BXM36='Pzwaam';ACT.bxEx36('go');ok(S.gear[S.gear.length-1].lv===1,'Lv10 player with Lv3 boss mats gets Lv1 gear');S.items.Pzwadm=5;BXM36='Pzwadm';ACT.bxEx36('go');ok(S.gear[S.gear.length-1].lv===5,'Lv9 boss mats → Lv5 gear');
  ok(AUTH_TOWNECO.test('mxCraft36')&&AUTH_TOWNECO.test('bxEx36'),'server-checked town actions');
  return {passed:checks.length,checks}})()`);console.log(JSON.stringify(out));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
