@@ -586,7 +586,8 @@ const q6Z=q=>parseInt(q.z.slice(1),10)-1;
 function q6Prog(q){const st=(S.q6||{})[q.id];if(!st||!st.acc)return 0;const [k,n]=q6Need(q),z=q6Z(q);if(k==='herb')return Math.min(n,S.items[zmat6(z,1)]||0);return Math.min(n,zst6(z)[k]-(st.b||0))}
 const Q6GEAR=40;
 function q6Rw(q,doit){const z=q6Z(q),row=MLV6(zMid6(z)),out=[];let m;const r=q.rw;
-  const ex=(m=r.match(/EXP(?:基準)?×(\d+)/))?Math.round(expBase6(row[0])*+m[1]*(/一次性/.test(q.rep)?1:regPen6(S.lv,(ZN6[z]||ZN6[0]).hi))):0,gd=(m=r.match(/金幣×(\d+)/))?row[12]*+m[1]:0;
+  const qlv=(typeof rule246==='function'&&rule246()&&Number.isInteger(q.a))?Math.min((ZN6[z]||ZN6[0]).hi,(ZN6[z]||ZN6[0]).lo+2*q.a+1):row[0];   /* 3.0.2：委託經驗依委託所在地點的等級（晨風村外 Lv2、狼嚎丘陵 Lv4…），不再一律用整區中間等級 */
+  const ex=(m=r.match(/EXP(?:基準)?×(\d+)/))?Math.round(expBase6(qlv)*+m[1]*(/一次性/.test(q.rep)?1:regPen6(S.lv,(ZN6[z]||ZN6[0]).hi))):0,gd=(m=r.match(/金幣×(\d+)/))?row[12]*+m[1]:0;
   if(ex)out.push(`${ex} EXP`);if(gd)out.push(`${gd} G`);
   const mats=[];if((m=r.match(/魔晶(\d+)/)))mats.push([zmat6(z,2),+m[1]]);if((m=r.match(/首領印記(\d+)/)))mats.push([zmat6(z,5),+m[1]]);mats.forEach(([id,n])=>out.push(itemN6(id)+'×'+n));
   const rg=/稀有裝備1/.test(r);if(rg&&!doit)out.push(`${Q6GEAR}% 機率獲得裝備（稀有以上）`);   /* v22.7：精英討伐不再必得稀有裝備，改為 40% 裝備掉落、掉落時最低稀有 */

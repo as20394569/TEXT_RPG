@@ -3074,7 +3074,7 @@ var vDg;/* 定義在 v7_map.js */
 function finish(done){const l=RUN.loot,a=AREAS[RUN.area],map6=!!RUN.map;let extra='';if(done&&RUN.dg){const D=DG[RUN.dg.d];if(RUN.dg.k===D.segs.length-1&&RUN.nodes[RUN.nodes.length-1]==='boss'&&S.cleared[RUN.area]){S.dgc=S.dgc||{};const df=RUN.dg.diff||0;if(df===2)try{wkSt().hell++}catch(e){}{const W=wkSt();W.dgf=W.dgf||{};const wkk=RUN.dg.d+':'+df;if(!W.dgf[wkk]){W.dgf[wkk]=1;const n=[3,5,8][df]||3;addItem('stone',n);extra+=`<p style="color:var(--exp)">本週首次通關「${D.n}」${DGDN[df]}：強化石 ×${n}</p>`}}   /* v22.5：每個副本每個難度每週首通獎勵 */
   if((S.dgc[RUN.dg.d]||0)<df+1){S.dgc[RUN.dg.d]=df+1;if(df<2)extra+=`<p style="color:var(--exp)">「${D.n}」${DGDN[df]}難度通關！解鎖${DGDN[df+1]}難度。</p>`}}}if(done&&!RUN.tower)bondGain(.25,'一起完成冒險');
   if(done){track('run');if(!RUN.done7){const bonus=Math.round((12+a.base*6)*2);S.gold+=bonus;extra+=`<p>完成獎勵：${bonus} G</p>`}}   /* 一般探索的完成獎勵已由 v7 結算（RUN.done7），不再重複發金幣 */
-  RUN=null;B=null;save();TAB='adv';render();
+  RUN=null;B=null;save();if(map6&&typeof MAPHOME6!=='undefined'&&MAPHOME6){TAB='town';render();toast('回到城鎮');return}TAB='adv';render();
   openM('msg',{t:map6?'回城':done?'冒險完成':'撤退回城',b:`<div class="panel"><h3>${a.n}　結算</h3><p>金幣 ${l.gold} G　／　經驗 ${l.exp} EXP</p>${l.items.length?`<p>戰利品：${l.items.join('、')}</p>`:''}${extra}</div><button class="btn pri big" data-a="closeM">確定</button>`})}
 
 /* ============ NPC 故事：狀態與流程 ============ */

@@ -495,7 +495,8 @@ ACT.mapFight6=function(v){if(!mapReady6())return;const [a,l,sl]=String(v||'').sp
 ACT.mapDo6=function(v){if(!mapReady6())return;let k=String(v||'');const j=RUN.map.loc,u=RUN.map.used;if(k.startsWith('boss|')){const p=k.split('|').map(Number);if(p[1]!==RUN.area||p[2]!==4||p[3]!==30||j!==4)return;const cid=fokFor6(p[1],4,30);if(!cid)return;RUN.fcur=cid;k='boss'}else if(k==='boss')return;const key=k+j;
   const ok={gather:j<4&&!u[key],chest:(j===1||j===3)&&!u[key],rest:j===2&&!u.rest,story:j===1&&mapStoryOk6(),boss:j===4&&bossReady(RUN.area)}[k];if(!ok)return;
   u[k==='gather'||k==='chest'?key:k]=1;RUN.mapq={gather:'gather',chest:'chest',rest:'rest',story:'story',mid:'elite',boss:'boss'}[k];runNext()};
-ACT.mapHome6=function(){if(!mapOn6()||B||STORY)return;finish(false)};
+ACT.mapHome6=function(){if(!mapOn6()||B||STORY)return;MAPHOME6=1;try{finish(false)}finally{MAPHOME6=0}};   /* 3.0.2：地圖制沒有「一趟」的概念，回城直接回城鎮，不跳舊的探索結算 */
+var MAPHOME6=0;
 {const _vr=vRun;vRun=function(){if(mapOn6()&&RUN.view&&RUN.view.type==='map')return mapHtml6();return _vr.apply(this,arguments)}}
 var FIELDST6={};
 async function fieldPoll6(a,l){const key=a+'|'+l,o=FIELDST6[key];if(o&&(o.ld||Date.now()-o.t<3000))return;FIELDST6[key]=Object.assign({},o||{},{ld:1});let r;try{r=await onlApi('field/loc',{area:a,loc:l,here:true})}catch(e){r={s:0}}
@@ -542,12 +543,11 @@ function mapHtml6(){const A=AREAS[RUN.area],L=mapLocs6(RUN.area);if(!L.some(x=>x
   if(j===1||j===3)ex.push(`<button class="btn" data-a="mapDo6" data-v="chest" ${u['chest'+j]?'disabled':''}>寶箱${u['chest'+j]?'（已開）':''}</button>`);
   if(j===1&&mapStoryOk6())ex.push(`<button class="btn pri" data-a="mapDo6" data-v="story">★ 主線事件</button>`);
   if(j===2)ex.push(`<button class="btn" data-a="mapDo6" data-v="rest" ${u.rest?'disabled':''}>營地${u.rest?'（已休息）':''}</button>`);
-  return `<div class="panel"><h3>${esc(A.n)}　<small class="sub">HP ${Math.round(S.hp/s.HP*100)}%・MP ${Math.round(S.mp/Math.max(1,s.MP)*100)}%</small></h3>
+  return `<div class="panel"><div class="row"><h3 class="grow">${esc(A.n)}　<small class="sub">HP ${Math.round(S.hp/s.HP*100)}%・MP ${Math.round(S.mp/Math.max(1,s.MP)*100)}%</small></h3><button class="btn sm" data-a="mapHome6">🏠 回城</button></div>${(()=>{const k='area_zw'+a+'_'+j;return typeof ARTSET!=='undefined'&&ARTSET&&ARTSET.has(k)?art(k,P.n):art('area_'+A.id,A.n)})()}
     <div class="chips mapc">${L.map(x=>`<button class="chip ${x.j===j?'on':''}" data-a="mapLoc6" data-v="${x.j}">${x.hid?'✦ ':''}${esc(x.n)} <small>${x.lv}</small>${x.boss?' ★':''}</button>`).join('')}</div>
     <div class="gsec"><b>${esc(P.n)}　<small class="sub">Lv.${P.lv}・${F?`在場魔物 ${alive}／${msl.length}`:'讀取中……'}</small></b>${P.feat?`<span class="sub">${esc(P.feat)}</span>`:''}<div class="list">${grp6(P.slots,F,age,a,j)}</div>${ex.length?`<div class="row wrap">${ex.join('')}</div>`:''}</div>
     ${fieldSocial6(a,j,P)}
-    <p class="sub">魔物全伺服器共用：打倒會消失，過一段時間才重生；別人正在打的可以按「加入」一起打（最多 4 人，自己傷害 ≥10% 才有獎勵）。這次出門：金幣 ${RUN.loot.gold} G・經驗 ${RUN.loot.exp}。</p>
-    <button class="btn big" data-a="mapHome6">回城</button></div>`}
+    <p class="sub">魔物全伺服器共用：打倒會消失，過一段時間才重生；別人正在打的可以按「加入」一起打（最多 4 人，自己傷害 ≥10% 才有獎勵）。</p></div>`}
 /* 每日任務「完成 2 次冒險」在地圖制下改成「野外遭遇 16 次」（每 8 次遭遇記一次） */
 try{const D=DAILY.find(d=>d.k==='run');if(D){const n0=D.n;Object.defineProperty(D,'n',{get:()=>rule246()?'野外遭遇 16 次':n0})}}catch(e){}
 (()=>{const st=document.createElement('style');st.textContent='.mapc .chip.on{background:var(--gold,#d9ae4c);color:#1a1408;border-color:var(--gold,#d9ae4c);font-weight:700}.list .item.fdead{opacity:.45}.fmob{border-left:4px solid transparent}.fmob.fd0{border-left-color:#6a8f6a}.fmob.fd1{border-left-color:#5fae5f}.fmob.fd2{border-left-color:#d9913c}.fmob.fd3{border-left-color:#d0483c}.fdg{font-size:11px;font-weight:600;padding:0 5px;border-radius:4px;margin-left:2px}.fd0 .fdg{color:#9bb89b}.fd1 .fdg{color:#7ed07e}.fd2 .fdg{color:#f0a24a}.fd3 .fdg{color:#ff6b5e}.fdots{display:inline-flex;gap:2px;margin:0 4px;vertical-align:middle}.fdots i{width:7px;height:7px;border-radius:50%;display:inline-block;background:#5fae5f}.fdots i.f{background:#d9913c}.fdots i.m{background:#4aa3ff}.fdots i.d{background:#555}.fpls{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.fpl{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid var(--line,#444);border-radius:999px;font-size:12px}.fpl.me{border-color:var(--gold,#d9ae4c)}.fpl small{color:#e8794a}.fpl .btn.xs{padding:1px 6px;font-size:11px}.fmsgs{display:flex;flex-direction:column;gap:2px;margin:4px 0;max-height:150px;overflow:auto;font-size:12.5px}.fmsg.sys{color:#9fb7d6}';document.head.appendChild(st)})();
@@ -817,7 +817,7 @@ ACT.brew36=function(v){const [id,n]=String(v||'').split('|');const r=brew36(id,+
 {const _b=NPCBODY.shop.brew;NPCBODY.shop.brew=function(){const h=_b.apply(this,arguments);if(!rule246())return h;const z=shopZone8(),own=k=>S.items[k]||0;
   const rows=[6,5].map(k=>{const I=rec36('IT'+String(z+1).padStart(2,'0')+k);if(!I)return '';const need=I.mats.map(([m,q])=>`${inm8(m)} ${q}（持有 ${own(m)}）`).join('、');const ok=I.mats.every(([m,q])=>own(m)>=q)&&S.gold>=I.fee;
     return `<div class="item"><span class="grow"><b>${ITEMS[I.id].n}</b><span class="sub">${ITEMS[I.id].d}・持有 ${own(I.id)}　需要：${need}、${I.fee} G</span></span><button class="btn sm" data-a="brew36" data-v="${I.id}|1" ${ok?'':'disabled'}>做 1</button><button class="btn sm" data-a="brew36" data-v="${I.id}|5">做 5</button></div>`}).join('');
-  return h+`<div class="gsec"><b>高級製藥</b><span class="sub">秘藥要用藥草叢偶爾採到的珍稀草藥；地區料理用獸材和草藥。</span><div class="list">${rows}</div></div>`}}
+  return h+`<div class="gsec"><b>高級製藥</b><span class="sub">秘藥要用藥草叢偶爾採到的珍稀草藥；地區料理用魔物素材和草藥。</span><div class="list">${rows}</div></div>`}}
 
 /* ============================== 選怪列表：簡短介紹＋招式＋掉落（玩家回饋：特性不用列，掉落要寫清楚機率） ============================== */
 const FLAV36=[['墨史萊姆','沾滿墨水的史萊姆，會噴出黑色黏液'],['泥史萊姆','滾在泥巴裡的史萊姆，黏答答又難纏'],['史萊姆','軟綿綿的可愛史萊姆，最常見的魔物'],['電光兔','全身帶電的兔子，靠近會被電到'],['角兔','頭上長角的兔子，衝撞很痛'],
@@ -865,7 +865,7 @@ function loot36(){const it0=RUN.it0||{},g0=new Set(RUN.g0||[]),gs=S.gear.filter(
   const head=gath?`<div class="rh36"><span class="rico36">${v.title==='採礦'?'⛏':'🌿'}</span><div><b>${v.title}完成</b><small>${esc(AREAS[RUN.area].n)}・${esc(A.n)}</small></div></div>`
     :`<div class="rh36"><span class="rico36">${art(HK()+'_win','','r11')}</span><div><b>${esc(v.title||'戰鬥勝利')}</b><small>${esc(AREAS[RUN.area].n)}・${esc(A.n)}</small></div></div>`;
   const sum=gath?`<p class="sub">每個${v.title==='採礦'?'礦脈':'藥草叢'}可採 3 次，採光後 10 分鐘恢復。</p>`:`<p>${(/擊敗 ([^！]*)！/.exec(v.text||'')||[])[0]||''}${xp?` <b class="c2">+${xp} EXP</b>`:''}${lvUp?` <b class="c4">升到 Lv.${S.lv}！</b>`:''}</p>`;
-  return `<div class="panel res36">${head}${sum}${v.loot36||loot36()}${extra?`<p class="sub">${extra}</p>`:''}<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px"><button class="btn pri big" data-a="runNext">回到地圖</button><button class="btn big" data-a="mapHome6">回城</button></div></div>`}}catch(e){}return _vr.apply(this,arguments)}}
+  return `<div class="panel res36">${head}${sum}${v.loot36||loot36()}${extra?`<p class="sub">${extra}</p>`:''}<button class="btn pri big" data-a="runNext" style="margin-top:8px;width:100%">回到地圖</button></div>`}}catch(e){}return _vr.apply(this,arguments)}}
 (()=>{try{const st=document.createElement('style');st.textContent='.res36 .rh36{display:flex;gap:12px;align-items:center;margin-bottom:8px}.res36 .rh36 b{font-size:20px;display:block}.res36 .rh36 small{color:var(--sub)}.rico36{width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:40px;border-radius:12px;background:rgba(217,174,76,.1);overflow:hidden}.rico36 img,.rico36 .art{max-width:64px;max-height:64px}';document.head.appendChild(st)}catch(e){}})();
 
 /* ====== 3.0 自動掛機（取代舊背景掛機與地圖內「自動狩獵」）======
