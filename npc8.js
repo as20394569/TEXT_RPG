@@ -1026,11 +1026,11 @@ function mxOn36(){const o={};try{for(const sl of ['neck','ring','ring2']){const 
 {const _pp=pPost7;pPost7=function(){try{const v=mxOn36().spark;if(v&&B&&B.hp>0&&Math.random()*100<v&&stAdd(B,'SHOCK',{}))blog('雷牙戒指：敵人陷入感電')}catch(e){}return _pp.apply(this,arguments)}}
 {const _ei=eqInfo6;eqInfo6=function(g,mk){const h=_ei.apply(this,arguments);try{if(g&&g.mx36)return h+`<div class="gsec"><b class="c3">魔物特效・${esc((MX36[g.mx36.s]||{}).nm||'')}</b><span class="sub">${mxFx36(g)}（同種特效不疊加）</span></div>`}catch(e){}return h}}
 
-/* ---------- 首領素材換裝：首領素材 ×5＋金幣 → 自選部位，稀有 75%／史詩 22%／傳說 3% ---------- */
+/* ---------- 裝備打造（首領素材）：首領素材 ×5＋金幣 → 自選部位，稀有 75%／史詩 22%／傳說 3% ---------- */
 const BX36={n:5,odds:[[2,75],[3,22],[4,3]]};
 const bxMats36=()=>MAT36.filter(m=>m.k==='B');
 const bxLv36=()=>S.lv<5?1:Math.floor(S.lv/5)*5;
-const bxGold36=()=>200+40*bxLv36();
+const bxGold36=k=>Math.round(craftCost(k||'SWORD',bxLv36()).g*2);   /* 一般製作金幣 ×2 */
 let MXSEL36=null,BXK36=null,BXM36=null,MXANIM36=null;
 ACT.mxSel36=function(v){MXSEL36=String(v||'');MXANIM36=null;drawModal()};
 ACT.bxK36=function(v){BXK36=String(v||'');MXANIM36=null;drawModal()};
@@ -1041,9 +1041,9 @@ ACT.mxCraft36=function(v){if(!rule246())return;const [sp,rq]=String(v||'').split
   addItem(c.base,-c.bn);S.gold-=c.g;const g=genGear(D.sl,c.lv,rare?2:1);g.mx36={s:sp,t:c.t,q:rare?MXQ36:1,f:(CLS[S.cls]||{}).basic==='MAG'?'mag':'atk'};bagAdd(g);
   MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:mxFx36(g)};toast(`完成：${gearName(g)}`);save();drawModal()};
 ACT.bxEx36=function(v){if(!rule246())return;const k=BXK36,m=bxMats36().find(x=>x.id===BXM36);if(!k||!craftKs6().includes(k)||!m){toast('先選部位和首領素材');return}
-  const gd=bxGold36();if((S.items[m.id]||0)<BX36.n||S.gold<gd){toast('材料或金幣不夠');return}
+  const gd=bxGold36(k);if((S.items[m.id]||0)<BX36.n||S.gold<gd){toast('材料或金幣不夠');return}
   addItem(m.id,-BX36.n);S.gold-=gd;let x=Math.random()*100,r=2;for(const [q,p] of BX36.odds){if(x<p){r=q;break}x-=p}
-  const g=genGear(k,bxLv36(),r);bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`換到：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
+  const g=genGear(k,bxLv36(),r);bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`打造完成：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
 function mxAnim36(){const A=MXANIM36;if(!A)return '';return `<div class="mxa36"><div class="mxa36s"><span class="mxa36h">🔨</span><span class="mxa36a">⚒</span><i></i><i></i><i></i><i></i><i></i></div><div class="mxa36r"><span class="ico c${A.r}">${gIco(A.id)}</span><b class="c${A.r}">${esc(A.n)}</b><span class="sub">${esc(A.fx)}</span></div></div>`}
 function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
   if(tab==='mx36'){const sps=Object.keys(MX36);if(!MXSEL36||!MX36[MXSEL36.split('|')[0]])MXSEL36='slime|0';const [sp,rq]=MXSEL36.split('|'),rare=rq==='1',D=MX36[sp],c=mxCost36(sp,rare),canR=mxMats36(sp,true).length>0;
@@ -1056,11 +1056,11 @@ function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
       <div class="gsec"><b class="c${rare?2:1}">${D.nm}${D.sl==='NECK'?'墜飾':'戒指'}（Lv.${c.lv}・${rare?'稀有':'精良'}）</b><span class="sub">基礎：${D.sl==='NECK'?`HP +${F[0]}`:`${(CLS[S.cls]||{}).basic==='MAG'?'魔攻':'攻擊'} +${F[1]}`}＋隨機詞條</span><span class="sub" style="color:var(--exp)">特效：${D.fx.replace('{v}',val)}</span>
       <span class="sub">材料：${esc(mn||'—')}（任一地點）×${c.need}（持有 ${c.have}）、${ITEMS[c.base].n}×${c.bn}（持有 ${own(c.base)}）、${c.g} G</span>
       <button class="btn pri big" data-a="mxCraft36" data-v="${sp}|${rare?1:0}" ${ok?'':'disabled'}>製作</button></div></div>`}
-  else{const ks=craftKs6();if(!ks.includes(BXK36))BXK36=ks[0];const L=bxMats36();if(!L.some(m=>m.id===BXM36))BXM36=(L.find(m=>own(m.id)>=BX36.n)||L[0]||{}).id;const m=L.find(x=>x.id===BXM36),gd=bxGold36(),ok=m&&own(m.id)>=BX36.n&&S.gold>=gd;
-    h+=`<div class="gsec"><b>首領換裝</b><span class="sub">用 ${BX36.n} 個同種首領素材換一件自選部位的裝備（Lv.${bxLv36()}）。品質：稀有 75%、史詩 22%、傳說 3%。</span>
+  else{const ks=craftKs6();if(!ks.includes(BXK36))BXK36=ks[0];const L=bxMats36();if(!L.some(m=>m.id===BXM36))BXM36=(L.find(m=>own(m.id)>=BX36.n)||L[0]||{}).id;const m=L.find(x=>x.id===BXM36),gd=bxGold36(BXK36),ok=m&&own(m.id)>=BX36.n&&S.gold>=gd;
+    h+=`<div class="gsec"><b>裝備打造</b><span class="sub">用 ${BX36.n} 個同種首領素材打造一件自選部位的裝備（Lv.${bxLv36()}）。品質：稀有 75%、史詩 22%、傳說 3%。</span>
       <div class="chips">${ks.map(k=>`<button class="chip ${k===BXK36?'on':''}" data-a="bxK36" data-v="${k}">${esc(tplName(k,bxLv36()))}</button>`).join('')}</div>
       <div class="chips">${L.map(x=>`<button class="chip ${x.id===BXM36?'on':''}" data-a="bxM36" data-v="${x.id}">${esc(x.n)} <small>${own(x.id)}</small></button>`).join('')}</div>
-      <span class="sub">需要：${m?esc(m.n):'首領素材'}×${BX36.n}（持有 ${m?own(m.id):0}）、${gd} G</span><button class="btn pri big" data-a="bxEx36" data-v="go" ${ok?'':'disabled'}>交換</button></div>`}
+      <span class="sub">需要：${m?esc(m.n):'首領素材'}×${BX36.n}（持有 ${m?own(m.id):0}）、${gd} G</span><button class="btn pri big" data-a="bxEx36" data-v="go" ${ok?'':'disabled'}>打造</button></div>`}
   return h}
 {const st=document.createElement('style');st.textContent=`.mxa36{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;margin:6px 0;border-radius:12px;background:radial-gradient(circle at 50% 40%,rgba(255,180,60,.25),transparent 70%)}
 .mxa36s{position:relative;width:90px;height:60px}.mxa36h{position:absolute;left:30px;top:0;font-size:34px;transform-origin:80% 80%;animation:mxh36 .3s ease-in 0s 4 alternate}.mxa36a{position:absolute;left:28px;top:30px;font-size:30px}
