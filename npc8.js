@@ -409,12 +409,15 @@ ACT.coopStart=function(v){const a=+v;if(!rule246()||!coopOk6(COOP6)||COOP6.area!
   const X=coopTgt6(a,COOP6.tgt);if(COOP6.tgt&&!X)return;
   try{closeM()}catch(e){}TAB='adv';COOPV6=null;RUN={area:a,coop:COOP6.room,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};
   if(X){RUN.fLv=X.lv;try{startBattle(X.id,X.k==='E'?'elite':'boss')}finally{RUN.fLv=null}if(B&&X.k==='E'){B.el36=1;B.max=B.hp=Math.round(B.max*ELITE36.hp);B.atk=Math.round(B.atk*ELITE36.atk);B.mag=Math.round(B.mag*ELITE36.atk)}if(B&&X.k==='S'){B.mid7=1;B.name='稀有・'+B.m.n}}else startBattle(A.boss,'boss');
-  if(B){B.ally=null;B.coop=COOP6.room;B.coopN=COOP6.n.slice(0,16);B.coopPart=0;const mx=COOP6.max>0?COOP6.max:Math.round(B.max*(X?COOPMUL6M:COOPMUL6));B.max=mx;B.hp=mx;COOPV6={d:0,max:mx,dead:0};blog(`與 ${B.coopN} 一起挑戰【${B.name}】！首領 HP 由兩人共同削減`)}save();render()};
-ACT.coopSync=function(v){if(!B||!B.coop)return;const sv=String(v==null?'':v).split('|');if(sv[1]==='1'&&!B.coopDead){B.coopDead=1;blog(`${B.coopN} 倒下了！首領的攻擊全部衝著你來`)}const p=Math.max(0,Math.floor(+sv[0]||0));if(!(p>B.coopPart))return;const d=p-B.coopPart;B.coopPart=p;B.hp=Math.max(0,B.hp-d);blog(`${B.coopN} 造成 ${d} 傷害`);try{dsrc(B.coopN,d)}catch(e){}
+  if(B){B.ally=null;B.coop=COOP6.room;B.coopId=B.id;B.coopN=COOP6.n.slice(0,16);B.coopPart=0;const mx=COOP6.max>0?COOP6.max:Math.round(B.max*(X?COOPMUL6M:COOPMUL6));B.max=mx;B.hp=mx;COOPV6={d:0,max:mx,dead:0};blog(`與 ${B.coopN} 一起挑戰【${B.name}】！首領 HP 由兩人共同削減`)}save();render()};
+ACT.coopSync=function(v){if(!B||!B.coop)return;const sv=String(v==null?'':v).split('|');if(sv[1]==='1'&&!B.coopDead){B.coopDead=1;blog(`${B.coopN} 倒下了！首領的攻擊全部衝著你來`)}const p=Math.max(0,Math.floor(+sv[0]||0));if(!(p>B.coopPart))return;coopMain6();const d=p-B.coopPart;B.coopPart=p;B.hp=Math.max(0,B.hp-d);blog(`${B.coopN} 造成 ${d} 傷害`);try{dsrc(B.coopN,d)}catch(e){}
   if(B.hp<=0&&!(B.adds||[]).some(f=>f.hp>0)){try{winSoon(1350)}catch(e){}}};
-function coopView6(){try{if(B&&B.coop)COOPV6={d:Math.max(0,B.max-B.hp-(B.coopPart||0)),max:B.max,dead:S.hp<=0?1:0}}catch(e){}return COOPV6}
+/* 3.0.2 修正：首領召喚的小怪被選為主目標時（swapFoe），共鬥首領的血量、結算都要找回首領本身 */
+function coopBoss6(){if(!B||!B.coop)return null;if(!B.coopId||B.id===B.coopId)return B;return (B.adds||[]).find(f=>f.id===B.coopId)||B}
+function coopMain6(){try{if(B&&B.coop&&B.coopId&&B.id!==B.coopId){const i=(B.adds||[]).findIndex(f=>f.id===B.coopId&&f.hp>0);if(i>=0)swapFoe(i)}}catch(e){}}
+function coopView6(){try{if(B&&B.coop){const T=coopBoss6();COOPV6={d:Math.max(0,T.max-T.hp-(B.coopPart||0)),max:T.max,dead:S.hp<=0?1:0}}}catch(e){}return COOPV6}
 const COOPMIN6=.1;   /* 共鬥參與門檻：自己造成的傷害至少占首領 HP 10% 才有獎勵（防止掛機蹭寶） */
-{const _sp=spoil;spoil=function(){try{if(B&&B.coop&&!B.spoiled){const d=Math.max(0,B.max-Math.max(0,B.hp)-(B.coopPart||0));COOPV6={d,max:B.max,dead:0,win:1};if(d<B.max*COOPMIN6){B.spoiled=1;blog(`你造成的傷害不到首領 HP 的 ${Math.round(COOPMIN6*100)}%，這次沒有獎勵`);return}}}catch(e){}return _sp.apply(this,arguments)}}
+{const _sp=spoil;spoil=function(){try{if(B&&B.coop&&!B.spoiled&&(!B.coopId||B.id===B.coopId)){const d=Math.max(0,B.max-Math.max(0,B.hp)-(B.coopPart||0));COOPV6={d,max:B.max,dead:0,win:1};if(d<B.max*COOPMIN6){B.spoiled=1;blog(`你造成的傷害不到首領 HP 的 ${Math.round(COOPMIN6*100)}%，這次沒有獎勵`);return}}}catch(e){}return _sp.apply(this,arguments)}}
 {const _lo=lose;lose=function(){try{if(RUN&&RUN.coop){coopView6();COOPV6=Object.assign({},COOPV6||{},{dead:1})}}catch(e){}return _lo.apply(this,arguments)}}
 /* 冒險頁：共鬥房間卡片（線上 API，不進遊戲紀錄） */
 async function coopApi6(path,body){let r;try{r=await onlApi(path,body||{})}catch(e){r={s:0,j:{}}}return r}
@@ -467,7 +470,7 @@ function mapPush6(t){RUN.nodes.push(t);RUN.forks.push(null);RUN.ftags.push(null)
   if(RUN.mapq){const t=RUN.mapq;RUN.mapq=null;mapPush6(t);return _rn.apply(this,arguments)}
   if(RUN.step<RUN.nodes.length-1)return _rn.apply(this,arguments);   /* 首領前的確認畫面等：交給原流程 */
   RUN.view={type:'map'};save();render();try{$('#main').scrollTop=0}catch(e){}}}
-{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&RUN.fcur){const own=Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0));(RUN.fwon=RUN.fwon||[]).push(RUN.fcur);RUN.fcur=0;if(B.fpart>0&&own<B.max*.1){B.spoiled=1;blog('你造成的傷害不到 10%，這次沒有獎勵');return}}}catch(e){}return _sp.apply(this,arguments)}}   /* 一起打：自己傷害 ≥10% 才有獎勵 */
+{const _sp=spoil;spoil=function(){try{if(mapOn6()&&B&&!B.spoiled&&RUN.fcur&&(!RUN.fid||B.id===RUN.fid)){const own=Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0));(RUN.fwon=RUN.fwon||[]).push(RUN.fcur);RUN.fcur=0;if(B.fpart>0&&own<B.max*.1){B.spoiled=1;blog('你造成的傷害不到 10%，這次沒有獎勵');return}}}catch(e){}return _sp.apply(this,arguments)}}   /* 一起打：自己傷害 ≥10% 才有獎勵 */
 /* 每段回報給伺服器：本次出門打贏的 claim、目前戰鬥中的 claim（沒在戰鬥就釋放） */
 var FIELDV6=null;function fieldView6(){try{if(mapOn6())FIELDV6=Object.assign({won:(RUN.fwon||[]).slice(-50),cur:B&&RUN.fcur?RUN.fcur:null},B&&RUN.fcur?{d:Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0)),max:B.max}:{});else if(FIELDV6)FIELDV6={won:FIELDV6.won,cur:null}}catch(e){}return FIELDV6}
 const mapReady6=()=>mapOn6()&&!B&&!STORY&&RUN.view&&RUN.view.type==='map';
@@ -975,10 +978,11 @@ function qBg36(q){const k='area_zw'+q.r+'_'+q.a;return ARTSET&&ARTSET.has(k)?k:'
 (()=>{try{const st=document.createElement('style');st.textContent='.qnpc36{width:52px;height:52px;flex:none;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08)}.qnpc36 img{width:100%;height:130%;object-fit:cover;object-position:50% 0}';document.head.appendChild(st)}catch(e){}})();
 /* 3.0.2：野外精英（地圖 E 欄位）強度上調：HP ×1.3、攻擊／魔攻 ×1.2（模擬：全身普通裝打精英剩血 50–90%，太輕鬆） */
 const ELITE36={hp:1.3,atk:1.2};
-{const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const r=_mf.apply(this,arguments);try{if(B&&!B.el36&&rule246()){const [a,l,sl]=String(v||'').split('|').map(Number);const X=(mapSlots6(a,l)||[])[sl];if(X&&X.k==='E'){B.el36=1;B.max=B.hp=Math.round(B.max*ELITE36.hp);B.atk=Math.round(B.atk*ELITE36.atk);B.mag=Math.round(B.mag*ELITE36.atk)}}}catch(e){}return r}}
+{const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const r=_mf.apply(this,arguments);try{if(B&&RUN)RUN.fid=B.id}catch(e){}try{if(B&&!B.el36&&rule246()){const [a,l,sl]=String(v||'').split('|').map(Number);const X=(mapSlots6(a,l)||[])[sl];if(X&&X.k==='E'){B.el36=1;B.max=B.hp=Math.round(B.max*ELITE36.hp);B.atk=Math.round(B.atk*ELITE36.atk);B.mag=Math.round(B.mag*ELITE36.atk)}}}catch(e){}return r}}
 
 /* 3.0.2 共鬥：首領每次出手隨機選人（各 50%）。打向隊友的那一下不扣自己血，由隊友那邊的戰鬥承受；隊友倒下後只打你 */
 const COOPTGT6=.5;
 {const _at=allyTgt;allyTgt=function(){if(B&&B.coop&&!B.ally)return !B.coopDead&&Math.random()<COOPTGT6;return _at.apply(this,arguments)}}
 {const _ah=allyHurt;allyHurt=function(base,nm,src){if(B&&B.coop&&!B.ally){B.coopAway=(B.coopAway||0)+1;blog(`${src} 的${nm}打向了 ${B.coopN}`);return}return _ah.apply(this,arguments)}}
+
 
