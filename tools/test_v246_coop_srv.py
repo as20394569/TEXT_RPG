@@ -32,6 +32,11 @@ with tempfile.TemporaryDirectory(prefix='ao-v246-coop-') as tmp:
             return rs.f_coop(c, me, d, act)
     raises(lambda: call(H, 'create', {'friend': 3, 'area': 1}), 'partner must have cleared the area')
     raises(lambda: call(H, 'create', {'friend': 2, 'area': 12}), 'bad area rejected')
+    raises(lambda: call(H, 'create', {'friend': 3, 'area': 1, 'tgt': 'x|1'}), 'bad target rejected')
+    code, j = call(H, 'create', {'friend': 3, 'area': 1, 'tgt': '2|27'}); ok(code == 200 and j['room']['tgt'] == '2|27', 'map elite co-op: no clear needed, target stored')
+    with rs.tx() as c:
+        c.execute("UPDATE coop_rooms SET state='ready' WHERE id=?", (j['room']['id'],)); ok(rs.coop_start_snap(c, 1, j['room']['id'])['tgt'] == '2|27', 'start snapshot carries the target')
+    call(H, 'leave', {'id': j['room']['id']})
     code, j = call(H, 'create', {'friend': 2, 'area': 1}); rid = j['room']['id']
     ok(code == 200 and j['room']['state'] == 'wait' and j['room']['host'], 'host invites friend')
     raises(lambda: call(H, 'create', {'friend': 3, 'area': 1}), 'one active room per player')

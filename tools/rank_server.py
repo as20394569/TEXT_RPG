@@ -211,6 +211,8 @@ def init_db():
                 'k INTEGER', 'last TEXT', 'vt INTEGER', 'started INTEGER', 'updated INTEGER', 'rkey TEXT', 'rules_version TEXT'):
         if col.split()[0] not in pcols:
             c.execute('ALTER TABLE play_runs ADD COLUMN ' + col)
+    if 'tgt' not in {r['name'] for r in c.execute('PRAGMA table_info(coop_rooms)')}:   # 3.0.2 共鬥目標：'' = 大區首領；'地點|格位' = 地圖上的精英／稀有／首領（只新增欄位）
+        c.execute("ALTER TABLE coop_rooms ADD COLUMN tgt TEXT NOT NULL DEFAULT ''")
     for col in ('api TEXT', 'bh TEXT'):                                   # 冪等表補欄位（舊庫相容）
         try:
             c.execute('ALTER TABLE idem ADD COLUMN ' + col)
@@ -2524,7 +2526,7 @@ def coop_pub(c, r, aid):
     other = r['guest'] if aid == r['host'] else r['host']
     nm = c.execute('SELECT name FROM accounts WHERE id=?', (other,)).fetchone()
     dmg = json.loads(r['dmg']); tot = sum(int(v) for v in dmg.values())
-    return {'id': r['id'], 'host': aid == r['host'], 'partner': {'id': other, 'n': clean(nm['name'], 16) if nm else '冒險者'}, 'area': r['area'], 'state': r['state'],
+    return {'id': r['id'], 'host': aid == r['host'], 'partner': {'id': other, 'n': clean(nm['name'], 16) if nm else '冒險者'}, 'area': r['area'], 'tgt': r['tgt'] if 'tgt' in r.keys() else '', 'state': r['state'],
             'max': r['mx'], 'hp': max(0, (r['mx'] or 0) - tot) if r['mx'] else None, 'mine': int(dmg.get(str(aid), 0)), 'dead': json.loads(r['dead']), 'updated': r['updated']}
 def coop_cleared(c, aid, area):
     r = c.execute('SELECT S FROM chars WHERE acc_id=?', (aid,)).fetchone()
@@ -2539,12 +2541,14 @@ def f_coop(c, me, d, act):
         r = coop_active(c, aid)
         return 200, {'room': coop_pub(c, r, aid) if r else None}
     if act == 'create':
-        fid = d.get('friend'); area = d.get('area')
+        fid = d.get('friend'); area = d.get('area'); tgt = d.get('tgt') or ''
         need(type(area) is int and 0 <= area <= 9, 400, 'bad area')
+        need(isinstance(tgt, str) and (tgt == '' or re.fullmatch(r'[0-5]\|\d{1,2}', tgt)), 400, 'bad target')
         need(type(fid) is int and any(x['id'] == fid for x in help_cands(c, aid)), 403, 'not friend')
         need(not coop_active(c, aid), 409, 'in room'); need(not coop_active(c, fid), 409, 'partner busy')
-        need(coop_cleared(c, aid, area) and coop_cleared(c, fid, area), 409, 'not cleared')
-        cur = c.execute("INSERT INTO coop_rooms(host,guest,area,state,created,updated) VALUES(?,?,?,'wait',?,?)", (aid, fid, area, t, t))
+        if not tgt:
+            need(coop_cleared(c, aid, area) and coop_cleared(c, fid, area), 409, 'not cleared')   # 大區首領：兩人都要打倒過；地圖精英以上不限
+        cur = c.execute("INSERT INTO coop_rooms(host,guest,area,tgt,state,created,updated) VALUES(?,?,?,?,'wait',?,?)", (aid, fid, area, tgt, t, t))
         emit(c, 'a:%d' % fid, 'coop', {'room': cur.lastrowid, 'from': pub(acc_by_id(c, aid))}, aid)   # 對方的線上通知（online9 收到後提示）
         return 200, {'room': coop_pub(c, c.execute('SELECT * FROM coop_rooms WHERE id=?', (cur.lastrowid,)).fetchone(), aid)}
     rid = d.get('id'); need(type(rid) is int, 400, 'bad request'); r = coop_room(c, rid, aid)
@@ -2569,7 +2573,7 @@ def coop_start_snap(c, aid, rid):
         need(str(aid) not in json.loads(r['dmg']) and str(aid) not in json.loads(r['dead']), 409, 'bad state')   # 每人只能進場一次
     other = r['guest'] if aid == r['host'] else r['host']
     nm = c.execute('SELECT name FROM accounts WHERE id=?', (other,)).fetchone()
-    return {'room': r['id'], 'area': r['area'], 'max': r['mx'], 'n': clean(nm['name'], 16) if nm else '冒險者', 'host': aid == r['host']}
+    return {'room': r['id'], 'area': r['area'], 'tgt': r['tgt'] if 'tgt' in r.keys() else '', 'max': r['mx'], 'n': clean(nm['name'], 16) if nm else '冒險者', 'host': aid == r['host']}
 def coop_after_step(aid, snap, view):
     """每段結束：記下自己對首領的累計傷害；房主第一段記下首領 HP 上限；勝利或兩人都倒下就結束房間"""
     cv = (view or {}).get('coop') if isinstance(view, dict) else None
