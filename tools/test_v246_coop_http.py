@@ -87,7 +87,7 @@ def main():
                 s, b = req('play/step', dict(G, run=grun, k=gk + 1, acts=[], want=2000))
                 if s == 200:
                     gk = b['k']; gd = ((b['chunk'].get('view') or {}).get('coop') or {}).get('d', gd)
-                    if any(isinstance(e, list) and len(e) > 2 and e[1] == 'coopSync' and str(e[2]) not in ('0', '') for e in b['chunk'].get('log') or []):
+                    if any(isinstance(e, list) and len(e) > 2 and e[1] == 'coopSync' and str(e[2]).split('|')[0] not in ('0', '') for e in b['chunk'].get('log') or []):
                         synced = True
                 if synced and hd > 0 and gd > 0:
                     break

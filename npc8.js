@@ -404,7 +404,7 @@ const coopOk6=c=>!!c&&typeof c==='object'&&Number.isInteger(c.room)&&c.room>0&&N
 ACT.coopStart=function(v){const a=+v;if(!rule246()||!coopOk6(COOP6)||COOP6.area!==a||RUN||B)return;if(S.hp<=1){toast('HP 太低，先到旅店休息');return}const A=AREAS[a];if(!A||!A.boss)return;
   try{closeM()}catch(e){}TAB='adv';COOPV6=null;RUN={area:a,coop:COOP6.room,step:0,nodes:['boss'],loot:{gold:0,exp:0,items:[]},view:{type:'start'}};startBattle(A.boss,'boss');
   if(B){B.ally=null;B.coop=COOP6.room;B.coopN=COOP6.n.slice(0,16);B.coopPart=0;const mx=COOP6.max>0?COOP6.max:Math.round(B.max*COOPMUL6);B.max=mx;B.hp=mx;COOPV6={d:0,max:mx,dead:0};blog(`與 ${B.coopN} 一起挑戰【${B.name}】！首領 HP 由兩人共同削減`)}save();render()};
-ACT.coopSync=function(v){if(!B||!B.coop)return;const p=Math.max(0,Math.floor(+v||0));if(!(p>B.coopPart))return;const d=p-B.coopPart;B.coopPart=p;B.hp=Math.max(0,B.hp-d);blog(`${B.coopN} 造成 ${d} 傷害`);try{dsrc(B.coopN,d)}catch(e){}
+ACT.coopSync=function(v){if(!B||!B.coop)return;const sv=String(v==null?'':v).split('|');if(sv[1]==='1'&&!B.coopDead){B.coopDead=1;blog(`${B.coopN} 倒下了！首領的攻擊全部衝著你來`)}const p=Math.max(0,Math.floor(+sv[0]||0));if(!(p>B.coopPart))return;const d=p-B.coopPart;B.coopPart=p;B.hp=Math.max(0,B.hp-d);blog(`${B.coopN} 造成 ${d} 傷害`);try{dsrc(B.coopN,d)}catch(e){}
   if(B.hp<=0&&!(B.adds||[]).some(f=>f.hp>0)){try{winSoon(1350)}catch(e){}}};
 function coopView6(){try{if(B&&B.coop)COOPV6={d:Math.max(0,B.max-B.hp-(B.coopPart||0)),max:B.max,dead:S.hp<=0?1:0}}catch(e){}return COOPV6}
 const COOPMIN6=.1;   /* 共鬥參與門檻：自己造成的傷害至少占首領 HP 10% 才有獎勵（防止掛機蹭寶） */
@@ -969,3 +969,8 @@ function qBg36(q){const k='area_zw'+q.r+'_'+q.a;return ARTSET&&ARTSET.has(k)?k:'
 /* 3.0.2：野外精英（地圖 E 欄位）強度上調：HP ×1.3、攻擊／魔攻 ×1.2（模擬：全身普通裝打精英剩血 50–90%，太輕鬆） */
 const ELITE36={hp:1.3,atk:1.2};
 {const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const r=_mf.apply(this,arguments);try{if(B&&!B.el36&&rule246()){const [a,l,sl]=String(v||'').split('|').map(Number);const X=(mapSlots6(a,l)||[])[sl];if(X&&X.k==='E'){B.el36=1;B.max=B.hp=Math.round(B.max*ELITE36.hp);B.atk=Math.round(B.atk*ELITE36.atk);B.mag=Math.round(B.mag*ELITE36.atk)}}}catch(e){}return r}}
+
+/* 3.0.2 共鬥：首領每次出手隨機選人（各 50%）。打向隊友的那一下不扣自己血，由隊友那邊的戰鬥承受；隊友倒下後只打你 */
+const COOPTGT6=.5;
+{const _at=allyTgt;allyTgt=function(){if(B&&B.coop&&!B.ally)return !B.coopDead&&Math.random()<COOPTGT6;return _at.apply(this,arguments)}}
+{const _ah=allyHurt;allyHurt=function(base,nm,src){if(B&&B.coop&&!B.ally){B.coopAway=(B.coopAway||0)+1;blog(`${src} 的${nm}打向了 ${B.coopN}`);return}return _ah.apply(this,arguments)}}

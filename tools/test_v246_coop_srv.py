@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='ao-v246-coop-') as tmp:
     with rs.tx() as c:
         s2 = rs.coop_start_snap(c, 2, rid); ok(s2['max'] == 5000 and not s2['host'], 'guest enters with host max')
     rs.coop_after_step(2, s2, {'coop': {'d': 0, 'max': 9999, 'dead': 0}})
-    ok(rs.coop_partner_dmg(2, s2) == 300 and rs.coop_partner_dmg(1, s1) == 0, 'partner damage read for the next step')
+    ok(rs.coop_partner_dmg(2, s2) == '300|0' and rs.coop_partner_dmg(1, s1) == '0|0', 'partner damage read for the next step')
     with rs.tx() as c:
         raises(lambda: rs.coop_start_snap(c, 2, rid), 'guest cannot re-enter')
     rs.coop_after_step(2, s2, {'coop': {'d': 100, 'max': 1, 'dead': 0}})
@@ -59,5 +59,5 @@ with tempfile.TemporaryDirectory(prefix='ao-v246-coop-') as tmp:
         ok(c.execute('SELECT state FROM coop_rooms WHERE id=?', (rid,)).fetchone()['state'] == 'win', 'state = win')
     raises(lambda: rs.play_act(['coopSync', '999', 0]), 'client cannot send coopSync')
     src = (ROOT / 'tools/rank_server.py').read_text(encoding='utf8')
-    ok("ui['COOP6'] = csnap" in src and "acts = [['coopSync', str(pd), 0, []]] + acts" in src and "('HELP6', 'COOP6')" in src, 'server-owned COOP6; sync injected into the log; stripped from ticket replays')
+    ok("ui['COOP6'] = csnap" in src and "acts = [['coopSync', pd, 0, []]] + acts" in src and "('HELP6', 'COOP6')" in src, 'server-owned COOP6; sync injected into the log; stripped from ticket replays')
 print(json.dumps({'status': 'PASS', 'checks': len(checks), 'assertions': checks}, ensure_ascii=False))

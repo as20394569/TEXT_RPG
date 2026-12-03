@@ -2599,7 +2599,7 @@ def coop_partner_dmg(aid, snap):
         if not r:
             return None
         other = r['guest'] if aid == r['host'] else r['host']
-        return int(json.loads(r['dmg']).get(str(other), 0))
+        return '%d|%d' % (int(json.loads(r['dmg']).get(str(other), 0)), 1 if str(other) in json.loads(r['dead']) else 0)   # 3.0.2：附帶隊友是否倒下（首領只會攻擊還站著的人）
 # ---------- v24.6 MMO 野外：全服共用的魔物實體（伺服器只記狀態；怪物種類與等級由遊戲依格位決定） ----------
 FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' + 'GG' for j in range(6)}   # GG＝礦脈、藥草叢（全服共用，採完 10 分鐘重生）
 FIELD_LAYOUT[6] = 'W'                                                # 地點 6＝世界首領（每 2 小時輪到一個大地區，出現 30 分鐘，全服一起打）
@@ -3108,7 +3108,7 @@ def play_step(d):
         if isinstance(csnap, dict) and csnap.get('room'):
             pd = coop_partner_dmg(aid, csnap)
             if pd is not None:
-                acts = [['coopSync', str(pd), 0, []]] + acts[:PLAY_ACTS - 1]
+                acts = [['coopSync', pd, 0, []]] + acts[:PLAY_ACTS - 1]
         else:
             csnap = None
         fmiss = []                                                      # v24.6 野外搶怪：伺服器先鎖定，成功才把 fieldOk 插在玩家操作前；被搶走的操作丟掉並回報
