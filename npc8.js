@@ -1006,17 +1006,21 @@ const MX36={
   goblin:{nm:'哥布林',sl:'RING',fx:'戰鬥經驗 +{v}%',v:[1,1.5,2],st:'EXP'},
   rider:{nm:'狼騎',sl:'RING',fx:'對精英、首領傷害 +{v}%',v:[1,1.5,2],st:'ELBO'}};
 const MXSUF36=[['泥史萊姆凝膠','mud'],['史萊姆凝膠','slime'],['電光兔牙','spark'],['角兔牙','rabbit'],['草狼牙','wolf'],['野豬牙','boar'],['哥布林徽章','goblin'],['狼騎兵徽章','rider'],['統領徽章','thief'],['盜賊徽章','thief'],['草原鴉羽','crow'],['苔蟹牙','crab'],['田蟲甲殼','bug']];
-const MXFLAT36=[[10,1],[20,2],[30,3]],MXGOLD36=[60,150,300],MXQ36=1.5;
+/* 3.0.2：飾品強度跟「素材的等級」走（素材所在地點的等級階段 Lv1、5、10…100），不是角色等級；高等地區的素材做出來的飾品更強 */
+const MXQ36=1.5,MXV36={slime:[1,.25],mud:[1,.2],boar:[2,.3],crab:[2,.3],bug:[1,.2],rabbit:[.5,.15],wolf:[.5,.15],spark:[5,.5],crow:[1,.2],thief:[4,.5],goblin:[1,.2],rider:[1,.25]};
 const mxSp36=m=>{if(!m||m.k==='B')return null;const x=MXSUF36.find(([s])=>m.n.endsWith(s));return x?x[1]:null};
-const mxTier36=lv=>lv>=10?2:lv>=5?1:0;
-function mxMats36(sp,rare){return MAT36.filter(m=>mxSp36(m)===sp&&(rare?m.k==='E'||m.k==='S':m.k==='N'))}
-function mxCost36(sp,rare){const t=mxTier36(S.lv),L=mxMats36(sp,rare),have=L.reduce((a,m)=>a+(S.items[m.id]||0),0);return {t,lv:[1,5,10][t],need:rare?3:10,have,L,base:'MAT014',bn:5,g:MXGOLD36[t]*(rare?2:1)}}
-function mxVal36(g){const D=MX36[g.mx36.s];return D?Math.round(D.v[g.mx36.t]*(g.mx36.q||1)*100)/100:0}
+const mxBi36=lv=>lv<5?0:Math.min(20,Math.floor(lv/5)),mxBl36=b=>b?b*5:1;
+const mxFlat36=b=>[10*(b+1),b+1];
+const mxValB36=(sp,b,q)=>{const V=MXV36[sp];return V?Math.round((V[0]+V[1]*b)*(q||1)*100)/100:0};
+function mxMats36(sp,rare){return MAT36.filter(m=>mxSp36(m)===sp&&(rare==null?true:rare?m.k==='E'||m.k==='S':m.k==='N'))}
+function mxCost36(mid){const m=MAT36.find(x=>x.id===mid);if(!m)return null;const sp=mxSp36(m),rare=m.k==='E'||m.k==='S',b=mxBi36(m.lv),lv=mxBl36(b),D=MX36[sp];
+  return {m,sp,rare,b,lv,need:rare?3:10,have:S.items[m.id]||0,base:matId(zoneOf(lv),4),bn:5,g:Math.round(craftCost(D.sl,lv).g*(rare?2:1))}}
+function mxVal36(g){return mxValB36(g.mx36.s,g.mx36.t||0,g.mx36.q)}
 function mxName36(g){const D=MX36[g.mx36.s]||{nm:'魔物'};return `${D.nm}${g.k==='NECK'?'墜飾':'戒指'}${g.p?` +${g.p}`:''}`}
 function mxFx36(g){const D=MX36[g.mx36.s];return D?D.fx.replace('{v}',mxVal36(g)):''}
 /* 身上飾品的特效：同一種只取最高 */
 function mxOn36(){const o={};try{for(const sl of ['neck','ring','ring2']){const u=S.eq&&S.eq[sl];const g=u?gearBy(u):null;if(g&&g.mx36){const v=mxVal36(g);if(!(o[g.mx36.s]>=v))o[g.mx36.s]=v}}}catch(e){}return o}
-{const _gs=gearStat;gearStat=function(g){const o=_gs.apply(this,arguments);try{if(g&&g.mx36){const F=MXFLAT36[g.mx36.t]||MXFLAT36[0];if(g.k==='NECK')o.hp=(o.hp||0)+F[0];else o[g.mx36.f==='mag'?'mag':'atk']=(o[g.mx36.f==='mag'?'mag':'atk']||0)+F[1]}}catch(e){}return o}}
+{const _gs=gearStat;gearStat=function(g){const o=_gs.apply(this,arguments);try{if(g&&g.mx36){const F=mxFlat36(g.mx36.t||0);if(g.k==='NECK')o.hp=(o.hp||0)+F[0];else o[g.mx36.f==='mag'?'mag':'atk']=(o[g.mx36.f==='mag'?'mag':'atk']||0)+F[1]}}catch(e){}return o}}
 {const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{if(!s||!S||!S.eq)return s;const M=mxOn36();const ks=Object.keys(M);if(!ks.length)return s;const o=Object.assign({},s);
   for(const k of ks){const D=MX36[k],v=M[k];if(!D||!D.st)continue;if(D.st==='HPP')o.HP=Math.round(o.HP*(1+v/100));else if(D.st==='DEFP')o.DEF=Math.round(o.DEF*(1+v/100));else if(D.st==='ELBO'){o.ELITE=(o.ELITE||0)+v;o.BOSS=(o.BOSS||0)+v}else o[D.st]=(o[D.st]||0)+v}
   return o}catch(e){return s}}}
@@ -1037,10 +1041,9 @@ let MXSEL36=null,BXK36=null,BXM36=null,MXANIM36=null;
 ACT.mxSel36=function(v){MXSEL36=String(v||'');MXANIM36=null;drawModal()};
 ACT.bxK36=function(v){BXK36=String(v||'');MXANIM36=null;drawModal()};
 ACT.bxM36=function(v){BXM36=String(v||'');MXANIM36=null;drawModal()};
-ACT.mxCraft36=function(v){if(!rule246())return;const [sp,rq]=String(v||'').split('|'),rare=rq==='1',D=MX36[sp];if(!D)return;const c=mxCost36(sp,rare);
+ACT.mxCraft36=function(v){if(!rule246())return;const c=mxCost36(String(v||''));if(!c||!MX36[c.sp])return;const D=MX36[c.sp];
   if(c.have<c.need||(S.items[c.base]||0)<c.bn||S.gold<c.g){toast('材料或金幣不夠');return}
-  let left=c.need;for(const m of [...c.L].sort((a,b)=>(S.items[b.id]||0)-(S.items[a.id]||0))){const n=Math.min(left,S.items[m.id]||0);if(n>0){addItem(m.id,-n);left-=n}if(!left)break}
-  addItem(c.base,-c.bn);S.gold-=c.g;const g=genGear(D.sl,c.lv,rare?2:1);g.mx36={s:sp,t:c.t,q:rare?MXQ36:1,f:(CLS[S.cls]||{}).basic==='MAG'?'mag':'atk'};bagAdd(g);
+  addItem(c.m.id,-c.need);addItem(c.base,-c.bn);S.gold-=c.g;const g=genGear(D.sl,c.lv,c.rare?2:1);g.mx36={s:c.sp,t:c.b,q:c.rare?MXQ36:1,f:(CLS[S.cls]||{}).basic==='MAG'?'mag':'atk',m:c.m.id};bagAdd(g);
   MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:mxFx36(g)};toast(`完成：${gearName(g)}`);save();drawModal()};
 ACT.bxEx36=function(v){if(!rule246())return;const m=bxMats36().find(x=>x.id===BXM36),x=bxItems36(m).find(y=>y.id===BXK36);if(!m||!x){toast('先選首領素材和裝備');return}
   const gd=bxGold36(x);if((S.items[m.id]||0)<BX36.n||S.gold<gd){toast('材料或金幣不夠');return}
@@ -1048,16 +1051,18 @@ ACT.bxEx36=function(v){if(!rule246())return;const m=bxMats36().find(x=>x.id===BX
   const g=genGear(x.k,x.lv,r,1);if(x.set)g.set=x.set;g.nm=x.id;bagAdd(g);MXANIM36={u:g.u,n:gearName(g),r:g.r,id:g.id,fx:RAR[r].n+'品質'};toast(`打造完成：${gearName(g)}（${RAR[r].n}）`);save();drawModal()};
 function mxAnim36(){const A=MXANIM36;if(!A)return '';return `<div class="mxa36"><div class="mxa36s"><span class="mxa36h">🔨</span><span class="mxa36a">⚒</span><i></i><i></i><i></i><i></i><i></i></div><div class="mxa36r"><span class="ico c${A.r}">${gIco(A.id)}</span><b class="c${A.r}">${esc(A.n)}</b><span class="sub">${esc(A.fx)}</span></div></div>`}
 function smX36(tab){const own=k=>S.items[k]||0;let h=mxAnim36();
-  if(tab==='mx36'){const sps=Object.keys(MX36);if(!MXSEL36||!MX36[MXSEL36.split('|')[0]])MXSEL36='slime|0';const [sp,rq]=MXSEL36.split('|'),rare=rq==='1',D=MX36[sp],c=mxCost36(sp,rare),canR=mxMats36(sp,true).length>0;
-    const rows=sps.map(k=>{const n=mxMats36(k,false).reduce((a,m)=>a+own(m.id),0);return `<button class="chip ${k===sp?'on':''}" data-a="mxSel36" data-v="${k}|0">${MX36[k].nm}${MX36[k].sl==='NECK'?'墜飾':'戒指'} <small>${n}</small></button>`}).join('');
-    const mn=mxMats36(sp,rare).map(m=>m.n.replace(/^(晨風|狼嚎|盜賊|風車|野獸|微風風車)(?=.)/,'')).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3).join('、');
-    const pv={s:sp,t:c.t,q:rare?MXQ36:1},F=MXFLAT36[c.t],val=Math.round(D.v[c.t]*(rare?MXQ36:1)*100)/100;
-    const ok=c.have>=c.need&&own(c.base)>=c.bn&&S.gold>=c.g;
-    h+=`<div class="gsec"><b>魔物飾品</b><span class="sub">用魔物專屬素材做飾品：每件有一個魔物特效，同種特效不疊加。等級跟著你的裝備階段（Lv1／5／10）。</span><div class="chips">${rows}</div>
-      <div class="row">${['0','1'].map(q=>`<button class="chip ${rq===q?'on':''}" data-a="mxSel36" data-v="${sp}|${q}" ${q==='1'&&!canR?'disabled':''}>${q==='1'?'稀有（精英／稀有怪素材）':'精良'}</button>`).join('')}</div>
-      <div class="gsec"><b class="c${rare?2:1}">${D.nm}${D.sl==='NECK'?'墜飾':'戒指'}（Lv.${c.lv}・${rare?'稀有':'精良'}）</b><span class="sub">基礎：${D.sl==='NECK'?`HP +${F[0]}`:`${(CLS[S.cls]||{}).basic==='MAG'?'魔攻':'攻擊'} +${F[1]}`}＋隨機詞條</span><span class="sub" style="color:var(--exp)">特效：${D.fx.replace('{v}',val)}</span>
-      <span class="sub">材料：${esc(mn||'—')}（任一地點）×${c.need}（持有 ${c.have}）、${ITEMS[c.base].n}×${c.bn}（持有 ${own(c.base)}）、${c.g} G</span>
-      <button class="btn pri big" data-a="mxCraft36" data-v="${sp}|${rare?1:0}" ${ok?'':'disabled'}>製作</button></div></div>`}
+  if(tab==='mx36'){const sps=Object.keys(MX36);let sp=MX36[MXSEL36]?MXSEL36:null;const cur=MAT36.find(x=>x.id===MXSEL36);if(cur)sp=mxSp36(cur);if(!sp)sp='slime';
+    const L=mxMats36(sp).sort((x,y)=>x.lv-y.lv||(x.k==='N'?0:1)-(y.k==='N'?0:1));let mid=cur&&mxSp36(cur)===sp?cur.id:((L.find(m=>own(m.id)>=10&&m.k==='N')||L.find(m=>m.k==='N')||L[0]||{}).id);
+    const c=mxCost36(mid),D=MX36[sp];
+    const rows=sps.map(k=>{const n=mxMats36(k).reduce((a,m)=>a+own(m.id),0);return `<button class="chip ${k===sp?'on':''}" data-a="mxSel36" data-v="${k}">${MX36[k].nm}${MX36[k].sl==='NECK'?'墜飾':'戒指'} <small>${n}</small></button>`}).join('');
+    const mats=L.filter(m=>own(m.id)>0||m.id===mid).slice(0,24).map(m=>`<button class="chip ${m.id===mid?'on':''}" data-a="mxSel36" data-v="${m.id}"><span class="c${m.k==='N'?1:2}">${esc(m.n)}</span> <small>Lv.${mxBl36(mxBi36(m.lv))}・${own(m.id)}</small></button>`).join('')||'<span class="sub">還沒有這種素材</span>';
+    if(c){const F=mxFlat36(c.b),val=mxValB36(sp,c.b,c.rare?MXQ36:1),ok=c.have>=c.need&&own(c.base)>=c.bn&&S.gold>=c.g;
+    h+=`<div class="gsec"><b>魔物飾品</b><span class="sub">用魔物專屬素材做飾品：每件有一個魔物特效，同種特效不疊加。飾品等級和強度跟著素材所在地點的等級走（Lv1、5、10…100）；精英、稀有怪的素材做出稀有版（特效 ×1.5）。</span><div class="chips">${rows}</div>
+      <div class="chips">${mats}</div>
+      <div class="gsec"><b class="c${c.rare?2:1}">${D.nm}${D.sl==='NECK'?'墜飾':'戒指'}（Lv.${c.lv}・${c.rare?'稀有':'精良'}）</b><span class="sub">基礎：${D.sl==='NECK'?`HP +${F[0]}`:`${(CLS[S.cls]||{}).basic==='MAG'?'魔攻':'攻擊'} +${F[1]}`}＋隨機詞條</span><span class="sub" style="color:var(--exp)">特效：${D.fx.replace('{v}',val)}</span>
+      <span class="sub">材料：${esc(c.m.n)}×${c.need}（持有 ${c.have}）、${ITEMS[c.base]?ITEMS[c.base].n:c.base}×${c.bn}（持有 ${own(c.base)}）、${c.g} G</span>
+      <button class="btn pri big" data-a="mxCraft36" data-v="${c.m.id}" ${ok?'':'disabled'}>製作</button></div></div>`}
+    else h+=`<div class="gsec"><b>魔物飾品</b><div class="chips">${rows}</div><span class="sub">沒有可用的素材</span></div>`}
   else{const L=bxMats36();if(!L.some(m=>m.id===BXM36))BXM36=(L.find(m=>own(m.id)>=BX36.n)||L[0]||{}).id;const m=L.find(x=>x.id===BXM36),I=bxItems36(m);if(!I.some(x=>x.id===BXK36))BXK36=(I.find(bxUse36)||I[0]||{}).id;const x=I.find(y=>y.id===BXK36),gd=bxGold36(x),ok=m&&x&&own(m.id)>=BX36.n&&S.gold>=gd;
     h+=`<div class="gsec"><b>裝備打造</b><span class="sub">用 ${BX36.n} 個首領素材，打造那隻首領會掉的具名裝備（部位、等級、套裝固定）。品質：稀有 75%、史詩 22%、傳說 3%。</span>
       <div class="chips">${L.map(y=>`<button class="chip ${y.id===BXM36?'on':''}" data-a="bxM36" data-v="${y.id}">${esc(y.n)} <small>${own(y.id)}</small></button>`).join('')}</div>
