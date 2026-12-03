@@ -925,3 +925,35 @@ function I_R36(c){const r=AREA36.find(x=>x.n===c.A3.n);return r?r.r:0}
 .ch36-glow{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(rgba(255,220,90,.9),rgba(255,220,90,0) 65%);opacity:0;animation:ch36g 1.6s ease-out 1.1s forwards;pointer-events:none}
 @keyframes ch36g{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.2)}100%{opacity:.35;transform:scale(1)}}
 .ch36i{opacity:0;animation:ch36i .4s ease-out forwards}@keyframes ch36i{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}`;document.head.appendChild(st)}catch(e){}})();
+
+/* ====== 3.0 第一章主線擴充：走遍微風草原 5 個區域（不另加經驗，獎勵維持原章節） ====== */
+(function(){try{const c=CH[0];if(!c)return;
+  c.goal='追查草原魔物變兇暴的原因，一路走到野獸王之丘';
+  c.steps=[{type:'kill',mob:'zwaae',n:3,d:'晨風村外：擊退晨風哥布林'},{type:'kill',mob:'zwaam',n:1,d:'晨風村外：打倒區域首領「巨型稻草人」'},
+    {type:'kill',mob:'zwaba',n:5,d:'狼嚎丘陵：擊退狼嚎草狼'},{type:'kill',mob:'zwabm',n:1,d:'狼嚎丘陵：打倒區域首領「灰牙頭狼」'},
+    {type:'kill',mob:'zwacd',n:4,d:'盜賊營地：擊退盜賊'},{type:'kill',mob:'zwacm',n:1,d:'盜賊營地：打倒「盜賊頭目」，問出斗篷人的下落'},
+    {type:'kill',mob:'zwadm',n:1,d:'風車廢墟：打倒在風車守著貨箱的「鏽蝕守衛」'},{type:'boss',mob:'goblinboss',d:'野獸王之丘：討伐哥布林戰酋，奪下黑色結晶'}];
+}catch(e){console.error(e)}})();
+const CH1L36=[
+ [['旁白','哥布林的口袋裡，有幾顆被磨亮的黑色碎石。'],['{name}','哥布林會撿這種東西？……總覺得不對勁。'],['瑪莎（回想）','「村外的稻草人最近會自己動。小心點。」']],
+ [['旁白','巨型稻草人倒下，胸口的補丁裂開，裡面塞滿了同樣的黑色碎石。'],['{name}','有人在用這種石頭「餵」魔物……'],['旁白','北邊的丘陵傳來狼嚎，比平常更近。']],
+ [['旁白','狼群的眼睛泛著淡淡的紫光，打倒後光才慢慢退去。'],['{name}','紫光……跟那些碎石的顏色一樣。'],['旁白','丘陵頂上，一頭灰色的大狼正盯著{你|妳}。']],
+ [['旁白','灰牙頭狼的頸上，掛著一條粗糙的皮繩，繩上綁著一枚盜賊的記號。'],['{name}','狼是被盜賊放出來的？'],['旁白','皮繩指著西邊——盜賊營地的方向。']],
+ [['盜賊','別、別打了！我們只是幫人搬貨的！'],['{name}','搬什麼貨？替誰搬？'],['盜賊','黑石頭……一個穿斗篷的人付錢……頭目知道更多……']],
+ [['盜賊頭目','……斗篷人說，石頭放在風車那邊，等哥布林來拿。'],['盜賊頭目','他還說，北邊的霧「要醒了」。我只知道這麼多！'],['{name}','風車廢墟……那裡以前是村子的磨坊。']],
+ [['旁白','鏽蝕守衛倒下後，身後的貨箱裡空空如也，只剩一張被撕破的運貨單。'],['{name}','「交貨地點：野獸王之丘，戰酋收。」'],['露娜（遠處的聲音）','……{你|妳}也在追那些石頭嗎？'],['旁白','回頭時，只看到一盞藍色的提燈消失在坡下。']]];
+{const _rn=runNext;runNext=function(){const r=_rn.apply(this,arguments);try{ch1Story36()}catch(e){}return r}}
+function ch1Story36(){const m=S.main;if(STORY||B||!m||!m.acc||m.ch!==0||!rule246())return;const k=m.ss36||0;if(k>=m.step||k>=CH1L36.length)return;
+  m.ss36=k+1;const L=CH1L36[k];if(k===5&&CH[0].mid&&!m.mid){play(L.concat(CH[0].mid),SKEY(1,'mid'),'第一章',()=>{m.mid=true;save();render()});return}play(L,SKEY(1,'mid'),'第一章',()=>{save();render()})}
+{const _ma=ACT.mainAccept;ACT.mainAccept=function(){const r=_ma.apply(this,arguments);try{if(S.main.ch===0)S.main.ss36=0}catch(e){}return r}}
+
+/* ====== 3.0 委託類型擴充：採集委託（gt）、區域圖鑑委託（ex），引導玩家逛完每個區域 ====== */
+{const _g2=ACT.mapGather6;ACT.mapGather6=function(v){const n0=RUN&&RUN.nodes?RUN.nodes.length:0;const r=_g2.apply(this,arguments);try{if(RUN&&RUN.nodes&&RUN.nodes.length>n0){const [a,l]=String(v||'').split('|').map(Number);S.gc36=S.gc36||{};const k=a+'|'+l;S.gc36[k]=(S.gc36[k]||0)+1}}catch(e){}return r}}
+(function(){try{for(const A of AREA36){if(A.hidden)continue;const ref=Q36.find(q=>q.r===A.r&&q.a===A.a)||{};const f=ref.f||'knight',z=ref.z||('Z'+String(A.r+1).padStart(2,'0')),k=A.r+'|'+A.a,
+    ns=MOB36.filter(m=>m.r===A.r&&m.a===A.a&&m.k==='N').length;
+  const add=q=>{if(!V6.QUEST.some(x=>x.id===q.id)){Q36.push(q);V6.QUEST.push(q)}};
+  add({id:'Q39'+A.r+A.a+'g',z,r:A.r,a:A.a,n:`${A.n}：採集補給`,t:'gt',tgt:k,c:3,cond:`雜貨商：「礦石和藥草最近都缺貨，去${A.n}的礦脈或藥草叢採一些吧。」——在 ${A.n} 採集 3 次`,rw:'EXP基準×3、金幣×6、聲望'+f+'+8',rep:'可重接；無每日限制',f,npc:'雜貨商',story:'礦石和藥草最近都缺貨。'});
+  add({id:'Q39'+A.r+A.a+'x',z,r:A.r,a:A.a,n:`${A.n}：魔物圖鑑調查`,t:'ex',tgt:k,c:ns,cond:`公會書記：「幫公會記錄${A.n}的魔物吧，每種至少打倒一隻。」——打倒 ${A.n} 全部 ${ns} 種一般魔物各 1 隻`,rw:'EXP基準×4、金幣×10、聲望'+f+'+15',rep:'一次性',f,npc:'公會書記',story:'公會正在重新整理各地的魔物圖鑑。'})}}catch(e){console.error(e)}})();
+{const _qp=q6Prog;q6Prog=function(q){if(q&&(q.t==='gt'||q.t==='ex')){const st=(S.q6||{})[q.id];if(!st||!st.acc)return 0;const [r,a]=String(q.tgt).split('|').map(Number);
+  if(q.t==='gt')return Math.max(0,Math.min(q.c,((S.gc36||{})[q.tgt]||0)-(st.b||0)));dexInit();return Math.min(q.c,MOB36.filter(m=>m.r===r&&m.a===a&&m.k==='N'&&(S.dex.m[m.id]||0)>0).length)}return _qp.apply(this,arguments)}}
+{const _qa=ACT.q6acc;ACT.q6acc=function(id){const q=V6.QUEST.find(x=>x.id===id);const r=_qa.apply(this,arguments);try{if(q&&q.t==='gt'&&S.q6[id]&&S.q6[id].acc){S.q6[id].b=(S.gc36||{})[q.tgt]||0;save()}}catch(e){}return r}}

@@ -245,6 +245,8 @@ def gen_quests(areas, mobs, mats):
         st = STORY0.get((q['a'], int(q['id'][-1]))) if q['r'] == 0 else None
         if st:
             q['npc'], q['story'] = st
+            if q['t'] == 'it':                                        # 收集委託：故事要對上實際要交的素材
+                q['story'] = f"我需要一些{q['cond'].split('交出 ')[1].split('×')[0]}，幫我帶回來。"
             q['cond'] = f"{st[0]}：「{st[1]}」——{q['cond']}"
     return out
 
