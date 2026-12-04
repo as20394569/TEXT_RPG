@@ -134,7 +134,7 @@ class Srv:
 # 沒有進展就換下一個；統計哪些操作真的推進了探索（寫在結果 info.acts）。
 CANDS = [('runNext', None), ('pickFork', '0'), ('camp', 'go'), ('bossGo', None), ('ev6', '1'), ('evPick', '0'), ('evFight', None),
          ('finish', None), ('tipOk', None), ('storyNext', None), ('storySkip', None), ('closeM', None), ('pickFork', '1'),
-         ('evPick', '1'), ('ev6', '0'), ('towerNext', None), ('retreat', None)]
+         ('evPick', '1'), ('ev6', '0'), ('towerNext', None), ('mapHome6', None), ('retreat', None)]   # mapHome6：3.0 地圖制回城
 class Stuck(Exception): pass
 class P:
     def __init__(self, srv, name, cls='swordsman', sid=None, setup=True):
@@ -521,6 +521,7 @@ DRIVE = """()=>{const now=Date.now(),L=window.__pitL||(window.__pitL={});
   if(MODAL){ACT.closeM();return 'modal'}
   if(B){if(!B.auto&&!(L.auto&&now-L.auto<4000)){L.auto=now;ACT.rtAuto()}return 'battle'}
   if(!RUN)return AUTH.pr?'wait':'done';
+  if(RUN.view&&RUN.view.type==='map'){if((L.f|0)<1&&c('[data-a="mapFight6"]')){L.f=(L.f|0)+1;return 'fight'}if(c('[data-a="mapHome6"]'))return 'home'}   /* 3.0 地圖制：打一隻怪後回城 */
   for(const s of ['[data-a="pickFork"]','[data-a="camp"][data-v="go"]','[data-a="bossGo"]','[data-a="ev6"]','[data-a="evPick"]','[data-a="evFight"]','[data-a="runNext"]','[data-a="finish"]'])if(c('#main '+s))return s;
   return 'idle'}"""
 async def until(pg, js, sec=20, step=300, drive=False):

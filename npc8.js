@@ -280,7 +280,7 @@ NPCBODY.altar.src=function(){const op=openAreas8(),zs=[...new Set(op.map(zOfArea
   const mats=zs.flatMap(z=>(V6.MAT||[]).filter(m=>zoneOf(m.lv)===z)).map(m=>`<span class="subl">◆ ${m.n}：${{採集:'採集點、草藥類委託',怪物:'擊敗魔物',分解:'分解裝備',首領:'區域首領'}[m.src]||m.src}</span>`).join('');
   const bosses=op.map(a=>AREAS[a].boss).filter((v,i,x)=>x.indexOf(v)===i);
   const gems='',uq='';
-  return `<div class="gsec"><b>素材</b>${mats||'<span class="sub">—</span>'}</div><div class="gsec"><b>寶石</b>${gems}<span class="subl">◆ 巴爾德的鑲嵌工坊：魔晶×3＋礦石×2 製作任一種寶石</span><span class="subl">◆ 蜜可的今日特殊商品：每天 1 顆</span><span class="subl">◆ 每日任務三項全部完成：加贈隨機寶石 1 顆</span><span class="sub">魔物不會掉落寶石。</span></div>${uq?`<div class="gsec"><b>首領專屬裝備</b>${uq}</div>`:''}
+  return `<div class="gsec"><b>素材</b>${mats||'<span class="sub">—</span>'}</div><div class="gsec"><b>基礎晶石</b>${gems}<span class="subl">◆ 巴爾德的鑲嵌工坊：魔晶×3＋礦石×2 製作任一種寶石</span><span class="subl">◆ 蜜可的今日特殊商品：每天 1 顆</span><span class="subl">◆ 每日任務三項全部完成：加贈隨機寶石 1 顆</span><span class="sub">上面這 10 種基礎晶石不會由魔物掉落。</span></div><div class="gsec"><b>晶石（3.0.3）</b><span class="subl">◆ 精英 15%、稀有魔物 40%、區域首領 50% 掉落 1 顆；大區首領必掉 1～2 顆</span><span class="subl">◆ 戰魂、魔導、鷹眼、破滅、血月、疾風、穿透、護體 8 種；等級跟掉落地區走</span><span class="subl">◆ 巴爾德的鑲嵌工坊：3 顆同種同級合成高 1 級（最高 20 級）</span></div>${uq?`<div class="gsec"><b>首領專屬裝備</b>${uq}</div>`:''}
     <div class="gsec"><b>食材</b><span class="sub">${NPC8CFG.ing.map(x=>x[1]).join('、')}：擊敗魔物時有機率掉落（精英、首領較高），蜜可的素材區也有賣。</span></div>`};
 /* 圖鑑：魔物依地區篩選並顯示擊敗數；裝備依部位篩選並顯示最高取得品質 */
 let DEXAR8='all',DEXSL8='all';

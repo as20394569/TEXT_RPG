@@ -40,8 +40,8 @@ class Srv(PIT.Srv):
 
 # ---------- 測試資料：用遊戲自己的程式（Node＋jsdom）把角色升到 Lv.30、通過試煉；可選塞滿背包、或做成「已轉職但沒領過入門裝備」 ----------
 FIX_JS = r"""
-const load=require(process.argv[2]);const o=JSON.parse(require('fs').readFileSync(0,'utf8'));
-load().then(({W})=>{W.__o=o;const out=W.eval(`(()=>{const o=window.__o;S=JSON.parse(o.S);EFC=null;B=null;RUN=null;STORY=null;MODAL=null;
+const L=process.argv[2];process.argv[2]=require('path').resolve(require('path').dirname(L),'..');const M=require(L),load=M.load||M;const o=JSON.parse(require('fs').readFileSync(0,'utf8'));
+load().then(R=>{const W=R&&R.W?R.W:R;W.__o=o;const out=W.eval(`(()=>{const o=window.__o;S=JSON.parse(o.S);EFC=null;B=null;RUN=null;STORY=null;MODAL=null;
   S.tut=Object.fromEntries(Object.keys(TIPS).map(k=>[k,1]));while(S.lv<o.lv)gainExp(need(S.lv));B=null;RUN=null;STORY=null;MODAL=null;
   for(let i=0;i<=ADV_ZONE;i++)S.cleared[i]=1;S.trial=1;S.rtSpd=3;
   if(o.pre){S.adv=o.pre;learn(true)}
@@ -51,8 +51,8 @@ load().then(({W})=>{W.__o=o;const out=W.eval(`(()=>{const o=window.__o;S=JSON.pa
 """
 def fixture(srv, aid, **o):
     r = srv.q('SELECT * FROM chars WHERE acc_id=?', (aid,))[0]; S0 = json.loads(r['S'])
-    f = os.path.join(srv.tmp, 'adv_fix.js'); open(f, 'w').write(FIX_JS)
-    p = subprocess.run(['node', f, os.path.join(ROOT, '_load.js')], input=json.dumps(dict(o, S=r['S'], lv=o.get('lv', 30))), capture_output=True, text=True, timeout=120)
+    f = os.path.join(srv.tmp, 'adv_fix.js'); open(f, 'w').write(FIX_JS)   # 載入器：tools/test_v245_server.cjs（原本的 _load.js 是開發機上的暫存檔）
+    p = subprocess.run(['node', f, os.path.join(ROOT, 'tools', 'test_v245_server.cjs')], input=json.dumps(dict(o, S=r['S'], lv=o.get('lv', 30))), capture_output=True, text=True, timeout=120)
     if p.returncode: raise RuntimeError('fixture: ' + p.stderr[-400:])
     S1 = json.loads(p.stdout); U = json.loads(r['ui'] or '{}'); U['AUTO'] = True
     srv.w('UPDATE chars SET S=?, ui=?, lv=?, gold=?, ver=ver+1 WHERE acc_id=?', (p.stdout, json.dumps(U, ensure_ascii=False), int(S1['lv']), int(S1.get('gold') or 0), aid))

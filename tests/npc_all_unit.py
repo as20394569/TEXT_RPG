@@ -24,9 +24,9 @@ async def main():
         rec('莉雅導向主線、討伐委託、大型副本、懸賞；排行榜可返回莉雅', r['qmain'] and r['qboard'] and r['adv'] and r['rank'] and r['rankBack'] and r['guildBounty'], r)
         rec('占星師圖鑑可返回；城鎮快捷入口保留且不顯示返回；艾德溫導向技能配置', r['dex'] and r['dexBack'] and r['quickNoBack'] and r['skill'] and r['quick'], r)
         # 2 商店批量、素材、特殊商品、出售
-        r = await pg.evaluate("""()=>{const o={};const k=potShop('hp'),p=ITEMS[k].price;S.gold=p*5;const n0=S.items[k]||0;ACT.buyN8(k+'|5');o.b5={got:(S.items[k]||0)-n0,gold:S.gold};
+        r = await pg.evaluate("""()=>{const o={};for(const a of ACH)S.ach[a.id]=1;/* 成就先全部標記：3.0 起購買會觸發成就金幣，這裡只驗購買扣款 */const k=potShop('hp'),p=ITEMS[k].price;S.gold=p*5;const n0=S.items[k]||0;ACT.buyN8(k+'|5');o.b5={got:(S.items[k]||0)-n0,gold:S.gold};
           const t=(v)=>{const g=S.gold,c=JSON.stringify(S.items);const r=buyN8(...v);return r.ok===false&&S.gold===g&&JSON.stringify(S.items)===c};S.gold=p*2;o.poor=t([k,5]);S.gold=99999;o.bad=[t([k,0]),t([k,100]),t([k,1.5]),t(['nope',1]),t([matId(zoneOf(S.lv),6),1])].every(Boolean);
-          const m=matId(zoneOf(S.lv),1);o.matP=shopOffer8(m)===Math.round(ITEMS[m].sell*3);const ig='ING01';o.ingP=shopOffer8(ig)===ITEMS[ig].sell*3;
+          const m=matId(shopZones8()[shopZones8().length-1],1);o.matP=shopOffer8(m)===Math.round(ITEMS[m].sell*3);const ig='ING01';o.ingP=shopOffer8(ig)===ITEMS[ig].sell*3;
           S.gold=999999;N8().sp=null;SHTAB='mat';openM('shop');ACT.buySp8('1');ACT.buySp8('1');ACT.buySp8('1');const b=N8().sp.b[1];ACT.buySp8('1');o.sp={b,after:N8().sp.b[1]};
           S.items[m]=4;SHTAB='sell';drawModal();const h=document.querySelector('#modal').innerHTML;o.sellList=h.includes(ITEMS[m].n);const g=S.gold;ACT.shopSellItem(m+'|all');o.sellAll={left:S.items[m]||0,gain:S.gold-g,exp:sellPrice(m)*4};closeM();return o}""")
         rec('批量購買 ×5：扣 5 份金幣、得 5 個', r['b5']['got'] == 5 and r['b5']['gold'] == 0, r['b5'])
@@ -55,7 +55,7 @@ async def main():
         # 5 懸賞
         r = await pg.evaluate("""()=>{const o={};N8().bq=null;BZ8=openAreas8()[0];const off=bqOffers8(BZ8);o.off=off.map(x=>x.t+':'+x.tg);
           ACT.bqAcc8('N');ACT.bqAcc8('N');o.dup=BQ8().act.length===1;ACT.bqAcc8('E');ACT.bqAcc8('B');ACT.bqAcc8('R');o.max=BQ8().act.length===3;
-          const q=BQ8().act[0];startRun(BZ8);RUN.area=BZ8;startBattle(q.tg,'',0);for(let i=0;i<q.n;i++){B.tot=null;spoil()}o.prog=q.p;B=null;RUN=null;
+          const q=BQ8().act[0];startRun(BZ8);RUN.area=BZ8;for(let i=0;i<q.n;i++){startBattle(q.tg,'',0);B.hp=0;B.tot=null;spoil()}o.prog=q.p;   /* 3.0：spoil 每場只結算一次，每次擊殺開新戰鬥 */B=null;RUN=null;
           const g=S.gold;ACT.bqDone8(q.id);o.claim={gold:S.gold-g,exp:q.gold,left:BQ8().act.length};const g2=S.gold;const r2=bqClaim8(q.id);o.again=!r2.ok&&S.gold===g2;
           const q2=BQ8().act[0];const r3=bqClaim8(q2.id);o.notDone=!r3.ok;return o}""")
         rec('懸賞：4 種目標、同目標不可重複、最多 3 份', len(r['off']) == 4 and r['dup'] and r['max'], r)
@@ -78,7 +78,7 @@ async def main():
         # 8 食材掉落、情報
         r = await pg.evaluate("""()=>{const o={};const _r=Math.random;startRun(0);startBattle(AREAS[0].mobs[0],'',0);const n0=NPC8CFG.ing.reduce((a,x)=>a+(S.items[x[0]]||0),0);Math.random=()=>0.01;B.tot=null;spoil();Math.random=_r;o.drop=NPC8CFG.ing.reduce((a,x)=>a+(S.items[x[0]]||0),0)-n0;B=null;RUN=null;
           INTAB='intel';openM('inn');const h=document.querySelector('#modal').innerHTML;const op=openAreas8(),lock=AREAS.map((_,i)=>i).filter(i=>!op.includes(i));o.intel=op.every(i=>h.includes(AREAS[i].n))&&lock.every(i=>!h.includes(AREAS[i].n+'　'));closeM();
-          ALTAB='src';openM('altar');const h2=document.querySelector('#modal').innerHTML;o.src=op.map(a=>AREAS[a].boss).filter(b=>BGEM[b]).every(b=>h2.includes(ITEMS[BGEM[b]].n));
+          ALTAB='src';openM('altar');const h2=document.querySelector('#modal').innerHTML;o.src=h2.includes('基礎晶石')&&h2.includes('晶石（3.0.3）')&&h2.includes('合成高 1 級');   /* 舊的首領專屬寶石 BGEM 已在 v23.1 移除；3.0.3 改列晶石來源 */
           ALTAB='rare';const a1=NPCBODY.altar.rare(),a2=NPCBODY.altar.rare();o.rare=a1===a2&&a1.includes('今日稀有怪預報');openM('altar');ALTAB='event';drawModal();o.event=document.querySelector('#modal').innerHTML.includes('◆');closeM();return o}""")
         rec('食材：戰鬥掉落（候選機率）；旅人情報只列已開放地區；掉落來源用真實資料；稀有怪預報同日一致；事件情報', r['drop'] == 1 and r['intel'] and r['src'] and r['rare'] and r['event'], r)
         # 9 木樁、職業試煉
