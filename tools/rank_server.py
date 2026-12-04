@@ -51,7 +51,7 @@ def maintenance_blocks(path):
                 '/api/xfer', '/api/xfer/get', '/api/submit',
                 '/api/acct/cos/sel', '/api/acct/title/show'):
         return True
-    if path.startswith(('/api/market/', '/api/mail/', '/api/daily/')):
+    if path.startswith(('/api/market/', '/api/mail/', '/api/daily/', '/api/coop/', '/api/field/', '/api/party/')):   # 3.0.3：共鬥房間、野外動態／喊話、組隊候選也在維修時關閉
         # Some read-like market calls expire listings and enqueue returns.
         return True
     if path.startswith('/api/guild/') and path not in ('/api/guild/info', '/api/guild/list'):
@@ -2096,7 +2096,7 @@ def mk_sell(c, me, d):
     total = unit * qty; need(MK_MIN_TOTAL <= total <= MK_MAX_TOTAL, 400, 'bad price')
     fee, tax = mk_fee(total), mk_tax(total)
     need(c.execute("SELECT COUNT(*) n FROM mk_listings WHERE seller=? AND state='open'", (aid,)).fetchone()['n'] < MK_MAX, 409, 'too many listings')
-    need(c.execute('SELECT COUNT(*) n FROM mk_listings WHERE seller=? AND created>?', (aid, now_ms() - 86400000)).fetchone()['n'] < MK_DAY, 409, 'daily listing limit')
+    need(c.execute('SELECT COUNT(*) n FROM mk_listings WHERE seller=? AND created>?', (aid, now_ms() - 86400000)).fetchone()['n'] < (MK_DAY if not MK_NORL else 10 ** 9), 409, 'daily listing limit')   # 測試旗標 MK_NORL 一併關閉每日上架上限（併發測試需要大量上架）
     box = {}
     def pay(S):
         g0 = S.get('gold'); need(type(g0) is int and g0 >= fee, 409, 'not enough gold')

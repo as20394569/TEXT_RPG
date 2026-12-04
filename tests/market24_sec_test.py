@@ -185,10 +185,12 @@ def world():
     return {'gold': gold + pend_gold + sink, 'items': {k: v for k, v in items.items() if v}, 'gears': sorted(gears), 'colbad': colbad}
 BASE = [None]
 def rebase():
-    BASE[0] = world()
+    BASE[0] = world(); BASE[0]['ledger_id'] = (q('SELECT MAX(id) m FROM ledger') or [{'m': 0}])[0]['m'] or 0
 def conserved(name, audit=True):
     w = world(); b = BASE[0]; why = []
-    if w['gold'] != b['gold']: why.append(('gold', b['gold'], w['gold']))
+    # 探索結算（kind='play'）可能合法地產生金幣（例如途中解鎖成就的金幣獎勵），以帳本記錄的增減計入預期值
+    made = sum(r['delta'] for r in q("SELECT delta FROM ledger WHERE kind='play' AND id>?", (b.get('ledger_id', 0),)))
+    if w['gold'] != b['gold'] + made: why.append(('gold', b['gold'], made, w['gold']))
     if w['items'] != b['items']: why.append(('items', {k: (b['items'].get(k), w['items'].get(k)) for k in set(b['items']) | set(w['items']) if b['items'].get(k) != w['items'].get(k)}))
     if w['gears'] != b['gears']: why.append(('gears', len(b['gears']), len(w['gears']), [x for x in set(w['gears']) if w['gears'].count(x) != b['gears'].count(x)][:3], [x for x in set(b['gears']) - set(w['gears'])][:3]))
     mk = [x for x in w['gears'] if '"LUK"' in x]                      # 測試發的裝備每件 JSON 都不同：出現兩次就是複製
@@ -834,9 +836,10 @@ def t_db_guards():
 def t_rate(A, B):
     """12 限流（測試開關關閉）"""
     srv_stop(); srv_start(norl=False)
+    R = U('skRt'); R.fix(lv=20, gold=3000); R.give(items={'MAT011': 60}); rebase()   # v24.6 每日上架上限 20：用新賣家，這裡只測每分鐘限流
     lids = []
     for i in range(10):
-        c, j = A.sell_item('MAT011', 1, 20); lids.append(j.get('listing'))
+        c, j = R.sell_item('MAT011', 1, 20); lids.append(j.get('listing'))
     g0 = B.gold(); v = B.ver(); out = []
     for i in range(60):
         out.append(B.buy(lids[i % 10], 20))
@@ -846,11 +849,11 @@ def t_rate(A, B):
     x = B.claim()
     ok('12 被限流的請求沒有任何效果（claim 用完額度後，正確的領取回 429 rate，待領取原封不動、存檔不變）', all(p[1].get('error') == 'stale' for p in pre) and (x[0], x[1].get('error')) == (429, 'rate')
        and len(q("SELECT 1 FROM mk_pending WHERE acc_id=? AND state='new'", (B.aid,))) == 10 and B.ver() == v + 10, (x[0], x[1].get('error')))
-    rr = [A.sell_item('MAT011', 1, 20) for _ in range(25)]
+    rr = [R.sell_item('MAT011', 1, 20) for _ in range(25)]
     ok('12 sell 連發：超過 30 次（含前面 10 次）後 429 rate，沒有多扣上架費', sum(1 for r in rr if r[1].get('error') == 'rate') >= 5 and all(r[0] in (200, 409, 429) for r in rr), errs(rr)[-6:])
     conserved('限流測試後')
     srv_stop(); srv_start()
-    for u in (A, B):
+    for u in (A, B, R):
         for l in q("SELECT id FROM mk_listings WHERE seller=? AND state='open'", (u.aid,)): u.cancel(l['id'])
         u.claim(); u.claim()
     conserved('限流測試清場後')

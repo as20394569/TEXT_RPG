@@ -70,7 +70,7 @@ try:
     A = U('npA')
     S0 = A.S()
     # ---------- 1. 一次性任務重複領取（支線、一次性討伐委託） ----------
-    A.fix(lv=12, gold=1000, side={'s1': {'prog': 5, 'done': False}}, q6={'Q012': {'acc': 1, 'b': 0}}, z6={'0': {'ex': 20, 'kN': 0, 'kE': 0, 'kB': 0, 'ch': 0, 'ga': 0}})
+    A.fix(lv=12, gold=1000, side={'s1': {'prog': 5, 'done': False}}, q6={'Q3003': {'acc': 1, 'b': 0}}, dex=dict(S0.get('dex') or {}, m={'zwaam': 1}))   # 3.0：一次性委託 Q3003（打倒巨型稻草人），進度＝圖鑑擊殺數
     SIDE = TOWN + [a('fac', 'guild'), a('npcGo', 'q:side')]
     g0 = A.S()['gold']; c, j = A.sync(SIDE + [a('sqDone', 's1')]); S1 = A.S()
     gS = S1['gold']; ok('支線 s1 回報：伺服器發放 80 G（另含首次完成支線的成就獎金）、標記完成', c == 200 and gS >= g0 + 80 and S1['side']['s1']['done'] is True, why(c, j) + (gS - g0,))
@@ -79,12 +79,12 @@ try:
     c, j = A.sync(SIDE + [a('sqDone', 's1')]); ok('再送一次回報（新 bid）：按鈕已不存在 → 整批拒絕、金幣不變', c != 200 and A.S()['gold'] == gS, why(c, j))
     c, j = A.sync(SIDE + [a('sqAccept', 's1'), a('sqDone', 's1')]); ok('已完成的支線不能再接再領', A.S()['gold'] == gS, why(c, j))
     c, j = A.sync(SIDE + [a('sqAccept', 's13')]); ok('未到章節的支線（s13，第 6 章）不能接', 's13' not in A.S()['side'], why(c, j))
-    BOARD = TOWN + [a('fac', 'guild'), a('npcGo', 'q:board'), a('bz6', '0')]
-    g1 = A.S()['gold']; c, j = A.sync(BOARD + [a('q6done', 'Q012')]); S2 = A.S()
-    ok('一次性討伐委託 Q012 回報：發放金幣、標記完成', c == 200 and S2['gold'] > g1 and S2['q6']['Q012'].get('done') == 1, why(c, j) + (S2['gold'] - g1,))
-    g2 = S2['gold']; c, j = A.sync(BOARD + [a('q6acc', 'Q012')]); c2, j2 = A.sync(BOARD + [a('q6done', 'Q012')])
-    ok('一次性討伐委託：不可再接、不可再領', A.S()['gold'] == g2 and not A.S()['q6']['Q012'].get('acc'), (why(c, j), why(c2, j2)))
-    c, j = A.sync(BOARD + [a('q6acc', 'Q011'), a('q6done', 'Q011')]); ok('討伐委託 未達成就回報：拒絕', A.S()['gold'] == g2, why(c, j))
+    BOARD = [a('tab', 'quest'), a('qTab', 'board'), a('bz6', '0')]   # 3.0：討伐委託在任務分頁
+    g1 = A.S()['gold']; c, j = A.sync(BOARD + [a('q6done', 'Q3003')]); S2 = A.S()
+    ok('一次性討伐委託 Q3003 回報：發放金幣、標記完成', c == 200 and S2['gold'] > g1 and S2['q6']['Q3003'].get('done') == 1, why(c, j) + (S2['gold'] - g1,))
+    g2 = S2['gold']; c, j = A.sync(BOARD + [a('q6acc', 'Q3003')]); c2, j2 = A.sync(BOARD + [a('q6done', 'Q3003')])
+    ok('一次性討伐委託：不可再接、不可再領', A.S()['gold'] == g2 and not A.S()['q6']['Q3003'].get('acc'), (why(c, j), why(c2, j2)))
+    c, j = A.sync(BOARD + [a('q6acc', 'Q3000'), a('q6done', 'Q3000')]); ok('討伐委託 未達成就回報：拒絕', A.S()['gold'] == g2, why(c, j))
     # 每日任務：同日重複領取
     DAILY = TOWN + [a('npcGo', 'q:daily')]
     d = A.S()['daily']; d.update(kill=10, got={}); A.fix(daily=d)
