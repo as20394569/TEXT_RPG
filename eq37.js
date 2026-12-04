@@ -92,7 +92,7 @@ function gemSec37(g){const own=Object.keys(S.items||{}).filter(id=>ITEMS[id]&&IT
   try{if(k&&!(B&&B.spoiled&&B.fpart>0&&Math.max(0,B.max-Math.max(0,B.hp)-(B.fpart||0))<B.max*.1)){const n=k==='M'?1+(Math.random()<.5?1:0):(Math.random()<({E:.15,S:.4,B:.5}[k]||0)?1:0);
     for(let i=0;i<n;i++){const t=GM37[Math.floor(Math.random()*GM37.length)][0],id=gmId37(t,Math.min(20,z+1));addItem(id,1);blog(`◆ 掉落晶石 ${ITEMS[id].n}`);try{RUN&&RUN.loot&&RUN.loot.items.push(ITEMS[id].n)}catch(e){}}}}catch(e){}return r}}
 /* ---------- 顯示 ---------- */
-Object.assign(STATN,{thorn:'反傷',regen:'每回合回復 HP',mregen:'每回合回復 MP',mpcut:'技能 MP 消耗 −',pred:'物理減傷',mred:'魔法減傷',ls:'吸血',spd:'行動速度',double:'連擊',block:'格擋',skill:'技能傷害',eva:'迴避',crit:'爆擊',cd:'爆擊傷害',pen:'物理穿透',mpen:'魔法穿透',hpp:'HP',atkp:'物攻',magp:'魔攻'});PCT.add('thorn');
+Object.assign(STATN,{thorn:'反傷',regen:'每回合回復 HP',mregen:'每回合回復 MP',pred:'物理減傷',mred:'魔法減傷',ls:'吸血',spd:'行動速度',double:'連擊',block:'格擋',skill:'技能傷害',eva:'迴避',crit:'爆擊',cd:'爆擊傷害',pen:'物理穿透',mpen:'魔法穿透',hpp:'HP',atkp:'物攻',magp:'魔攻'});PCT.add('thorn');
 const fmt37=(k,v)=>k==='mpcut'?`技能 MP 消耗 −${v}%`:fmt(k,v);
 const prTxt37=p=>`${p.w==='hit'?'攻擊時':'受到攻擊時'} ${p.v}% 使${p.w==='hit'?'敵人':'攻擊者'}${STN37[p.s]||p.s}${p.s==='SILENCE'?'（對首領無效）':'（對首領機率減半）'}`;
 function exTxt37(g){const sp=g&&g.nm?nmSpec37(g.nm):null;if(!sp)return [];const X=exSt37(g);return [...Object.keys(X).map(k=>fmt37(k,X[k])),...sp.pr.map(prTxt37)]}
