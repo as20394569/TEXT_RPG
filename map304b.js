@@ -100,3 +100,4 @@ const NS304=[
   [['琳','兵工廠核心的晶片裡，有老師留下的最後一份設計圖。拜託你，幫我拿回來。']],{type:'item',item:'Pzwehm',c:1,d:'取得兵工廠核心的核心晶片 1 份'},[['旁白','晶片裡的設計圖，是一座小小的風車，旁邊寫著一行字。'],['旁白','「給瑟琳的花園。」'],['琳','……老師一開始，只是想幫太太的花園澆水而已啊。']],{gold:12000,exp:25000,items:{stone:3}}]];
 NS304.forEach(([npc,r,a1,req1,b1,rw1,a2,req2,b2,rw2])=>{const id='bn'+r;NST.push({id:id+'a',npc,fac:'guild',ch:r,n:npc+'的請託',key:'town_bg',a:a1,req:req1,b:b1,rw:rw1},{id:id+'b',npc,fac:'guild',ch:r,pre:id+'a',n:npc+'的心願',key:'town_bg',a:a2,req:req2,b:b2,rw:rw2})})}catch(e){console.error(e)}
 {const _ns=nstState;nstState=function(q){const s=_ns.apply(this,arguments);try{if(s==='new'&&/^bn\da$/.test(q.id)&&!brOk304(+q.id[2]))return 'lock'}catch(e){}return s}}
+try{Object.assign(QNPC36,{'逃兵老兵雷諾':'npc_reno','見習抄寫員米娜':'npc_mina','龍語者諾雅':'npc_noa','灰冠叛徒薩爾':'npc_sal','守墓少女艾莉絲':'npc_iris'});for(const k in QNPC36)if(!NPC[k])NPC[k]=QNPC36[k]}catch(e){}
