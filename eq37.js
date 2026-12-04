@@ -134,8 +134,8 @@ for(const k of Object.keys(ITEMS))if(/^IT\d{3}$/.test(k)&&ITEMS[k].cd)ITEMS[k].c
 for(const k of Object.keys(ITEMS))if(/^IT\d\d1$/.test(k)&&ITEMS[k].use&&ITEMS[k].use.v6==='恢復最大HP'){ITEMS[k].use.v+=10;if(ITEMS[k].d)ITEMS[k].d=ITEMS[k].d.replace(/回復 \d+% HP/,'回復 '+ITEMS[k].use.v+'% HP')}
 
 /* 3.0.3 職業平衡（Lv8～10 普通裝打主線首領：牧師約 80%、法師／遊俠約 15%）：法師、遊俠最大 HP +15%；牧師技能治療量 −20% */
-const CLSHP37={ranger:1.15,mage:1.15};
-{const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{const m=S&&CLSHP37[S.cls];if(m&&s&&s.HP)s.HP=Math.round(s.HP*m)}catch(e){}return s}}
+const CLSHP37={ranger:1.15,mage:1.15};var CLSHP2_37=.15;   /* Lv41 起再 +15%（遠程職業後期首領太脆） */
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{const m=S&&CLSHP37[S.cls]&&(CLSHP37[S.cls]+(S.lv>40?CLSHP2_37:0));if(m&&s&&s.HP)s.HP=Math.round(s.HP*m)}catch(e){}return s}}
 {const _h6=heal6;heal6=function(k,pct,magR,s,ps){if(S&&S.cls==='cleric'){pct*=.8;magR*=.8}return _h6.call(this,k,pct,magR,s,ps)}}
 
 /* ====== 3.0.3 裝備出路 ======

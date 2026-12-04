@@ -441,7 +441,7 @@ function coopCard6(){if(!rule246())return '';if(coopOk6(COOP6)&&!RUN&&!B&&typeof
 ACT.coopF6=function(v){const s=String(v||'');COOPF6=COOPF6||{};if(s[0]==='f')COOPF6.f=+s.slice(1);else if(s[0]==='a'){COOPF6.a=+s.slice(1);COOPF6.t=null}else if(s[0]==='t')COOPF6.t=s.slice(1);render()};
 ACT.coopInv6=function(){if(!COOPF6||!COOPF6.f||!(COOPF6.a>=0)||COOPF6.t==null)return;coopDo6('coop/create',{friend:COOPF6.f,area:COOPF6.a,tgt:COOPF6.t||''})};
 ACT.coopJoin6=function(v){coopDo6('coop/join',{id:+v})};ACT.coopLeave6=function(v){coopDo6('coop/leave',{id:+v})};
-{const _va=vAreas;vAreas=function(){return coopCard6()+_va.apply(this,arguments)}}
+{const _va=vAreas;vAreas=function(){const c=coopCard6(),v=_va.apply(this,arguments);return (COOPR6&&COOPR6.room)||/coopStart/.test(c)?c+v:v+c}}   /* 沒有房間時放在地區列表下面，新手先看到冒險地區 */
 
 /* ============================== v24.6 MMO 地圖制（M1）：區域地圖、看得到出沒魔物、點怪開打 ==============================
    一般區域探索（非副本、非試煉、非共鬥）改成地圖：每區 3～4 個地點，列出出沒魔物，點怪開打，打完回地圖。
@@ -830,7 +830,7 @@ const FLAV36=[['墨史萊姆','沾滿墨水的史萊姆，會噴出黑色黏液'
  ['黑騎士','穿著黑甲的騎士，防禦很強'],['古城騎士','守護古城的亡靈騎士'],['血騎士','嗜血的騎士亡靈'],['幽魂術士','亡靈術士，會用暗魔法'],['幽影','飄忽不定的影子'],['怨靈','充滿怨念的亡魂'],['沼泥','沼澤裡的泥怪'],['咒鎧','被詛咒的空盔甲'],['祭司','神祕的祭司，會詛咒人'],['魔將','守門的魔族將軍'],['惡魔','從深淵來的惡魔'],['小鬼','頑皮又惡毒的小惡魔'],['影犬','裂谷裡的影子獵犬'],['魔眼','漂浮的巨大眼球'],
  ['封印衛士','守護封印的石像衛士'],['檔案管理者','書庫裡的古代管理員'],['鏡蛾','翅膀像鏡子的大飛蛾'],['石像鬼','會飛的石像'],['幼龍','還很小的龍，但已經會噴火'],['飛龍','速度很快的飛龍'],['地龍','披著岩甲的地龍'],['冰龍','吐出寒氣的冰龍'],['龍人','有龍血統的戰士'],['火精','火焰精靈'],['龍蜥','像龍一樣的大蜥蜴']];
 var flav36=n=>{for(const [k,d] of FLAV36)if(n.includes(k))return d;return ''};
-function mobInfo36(id,k){const M=MOBS[id]||{},m=MOB36.find(x=>x.id===id)||{};let sk=[];try{sk=skills6(id,role6Of(id),k==='B'||k==='S'?'B':k==='E'?'E':'N').map(x=>SKM[x]&&SKM[x].n).filter(Boolean).slice(-2)}catch(e){}
+function mobInfo36(id,k){const M=MOBS[id]||{},m=MOB36.find(x=>x.id===id)||{};let sk=[];try{sk=skills6(id,role6Of(id),k==='B'||k==='S'?'B':k==='E'?'E':'N').map(x=>{let al=null;try{al=globalThis.ALT6&&ALT6.of(id).o[String(x).replace(/^v6/,'')]}catch(_){}return al?al[0]:SKM[x]&&SKM[x].n}).filter(Boolean).slice(-2)}catch(e){}   /* 招式名用該魔物在戰鬥中的實際名稱 */
   const gp=k==='N'?GDROP6.N:k==='E'?65:100,loot=(typeof lootTx36==='function'&&LOOT36[id])?lootTx36(id):'',mat=MAT36BY[id];
   const d=m.d&&k!=='N'?m.d:flav36(M.n||'');
   return `<span class="sub">${esc(d)}</span>${sk.length?`<span class="sub">招式：${sk.map(esc).join('、')}</span>`:''}<span class="sub">掉落：${mat?esc(mat.n)+(k==='N'?'（35%）':'')+'、':''}${loot?`裝備 ${gp}%（${loot}）`:''}</span>`}
