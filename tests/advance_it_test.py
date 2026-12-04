@@ -181,7 +181,7 @@ CASES = {   # tag: (基礎職, 進階職, 預期補發, 參數)
     'knight':   ('swordsman', 'knight', ['SHIELD'], {}),                                   # 需要補一面盾
     'assassin': ('ranger', 'assassin', ['DAGGER', 'DAGGER'], {}),                         # 雙持：兩把匕首
     'archmage': ('mage', 'archmage', [], {'run': False}),                                  # 什麼都不用補
-    'templar':  ('cleric', 'templar', ['MACE', 'SHIELD', 'B_HEAVY', 'F_HEAVY'], {'run': False}),   # 武器＋副手＋換甲種
+    'templar':  ('cleric', 'templar', ['MACE', 'SHIELD'], {'run': False}),   # 武器＋副手；3.0.3 防具統一，身上的法袍／布靴照穿，不再補發防具
     'full':     ('swordsman', 'berserker', ['AXE'], {'fill': 100, 'run': False}),          # 背包 100 件
     'fix':      ('ranger', 'assassin', ['DAGGER', 'DAGGER'], {'pre': 'assassin', 'run': False}),   # 舊資料：已轉職、沒有武器 → advFix
 }

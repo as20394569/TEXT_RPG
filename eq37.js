@@ -59,6 +59,8 @@ mkNamed36=function(x,rk){GCTX37=nmKind37(x.id)||rk||'E';try{const r=Math.max(1,r
 {const _bx=ACT.bxEx36;if(_bx)ACT.bxEx36=function(){GCTX37='B';try{return _bx.apply(this,arguments)}finally{GCTX37=null}}}
 {const _mx=ACT.mxCraft36;if(_mx)ACT.mxCraft36=function(){GCTX37='X';try{return _mx.apply(this,arguments)}finally{GCTX37=null}}}
 if(typeof BX36!=='undefined')BX36.n=30;
+/* 新角色與轉職的入門裝備（綁定）不開孔、不帶小效果：入門裝不該有，也讓建角不多消耗亂數 */
+for(const fnm of ['newGame','advGear6']){const f=window[fnm];if(typeof f!=='function')continue;window[fnm]=function(){const g0=GCTX37;GCTX37='X';try{return f.apply(this,arguments)}finally{GCTX37=g0}}}
 /* ---------- 專屬數值、小效果計入屬性 ---------- */
 {const _ga=gearAll;gearAll=function(g){const o=_ga.apply(this,arguments);try{const ad=(k,v)=>o[k]=Math.round(((o[k]||0)+v)*100)/100;const X=exSt37(g);for(const k in X)ad(k,X[k]);if(g.fx37&&g.fx37.k)ad(g.fx37.k,g.fx37.v)}catch(e){}return o}}
 const THORNMAX37=15;

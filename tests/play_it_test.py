@@ -132,7 +132,8 @@ class Srv:
 # ---------------- 玩家 ----------------
 # 探索中可能出現的玩家操作（取自 index.html 的按鈕與 tests/auth_det_test.py 的驅動）。在 'input' 停點依序嘗試，
 # 沒有進展就換下一個；統計哪些操作真的推進了探索（寫在結果 info.acts）。
-CANDS = [('runNext', None), ('pickFork', '0'), ('camp', 'go'), ('bossGo', None), ('ev6', '1'), ('evPick', '0'), ('evFight', None),
+CANDS = [('runNext', None), ('mapFight6', '0|0|0'), ('mapFight6', '0|0|1'), ('pickFork', '0'),   # mapFight6：3.0 地圖制打怪（伺服器分配欄位）
+         ('camp', 'go'), ('bossGo', None), ('ev6', '1'), ('evPick', '0'), ('evFight', None),
          ('finish', None), ('tipOk', None), ('storyNext', None), ('storySkip', None), ('closeM', None), ('pickFork', '1'),
          ('evPick', '1'), ('ev6', '0'), ('towerNext', None), ('mapHome6', None), ('retreat', None)]   # mapHome6：3.0 地圖制回城
 class Stuck(Exception): pass
@@ -204,7 +205,10 @@ class P:
             if until and until(self.k, ch): return ch
             end = ch.get('end'); acts = []; k = self.k + 1
             if end == 'input':
-                nm, v = cands[ptr % len(cands)]; acts = [[nm, v, 0, [1] if nm in ('retreatAsk', 'retreat') else []]]; last_act = nm + ':' + str(v)
+                nm, v = cands[ptr % len(cands)]
+                if getattr(self, 'fights', 0) >= 2 and ('mapHome6', None) in cands: nm, v = 'mapHome6', None   # 3.0 地圖制沒有終點：打兩場後回城結算
+                acts = [[nm, v, 0, [1] if nm in ('retreatAsk', 'retreat') else []]]; last_act = nm + ':' + str(v)
+                if nm == 'mapFight6': self.fights = getattr(self, 'fights', 0) + 1
             elif end == 'confirm':
                 acts = [[a[0], a[1], a[2], [1] * 4] for a in (self.last_acts or [])]
                 k = self.k     # 契約 §5：帶 cq 重送同一段
@@ -583,7 +587,7 @@ async def browser(srv):
         async def c10():
             K = '10 瀏覽器：戰鬥中重新整理→鏡像恢復並播完、無 JS 錯誤'
             v0 = p.row()['ver']
-            await pg.evaluate("()=>{ACT.tab('adv');const b=document.querySelector('#main [data-a=\"startRun\"][data-v=\"0\"]');if(b)b.click();else ACT.startRun('0')}")
+            await pg.evaluate("()=>{window.__pitL={};ACT.tab('adv');const b=document.querySelector('#main [data-a=\"startRun\"][data-v=\"0\"]');if(b)b.click();else ACT.startRun('0')}")   # 重設驅動狀態：地圖上先打一場
             started = await until(pg, "()=>!!AUTH.pr", 20)
             if not started: rec(K, False, {'started': False, 'note': 'AUTH.pr not set after startRun (play12 not active?)'}); return
             inb = await until(pg, "()=>!!(B&&B.rt&&B.rt.t>1)", 90, 300, drive=True)
@@ -674,7 +678,7 @@ def dry(srv):
 
 # ================= 主程式 =================
 def main():
-    sel = set(int(a) if a.isdigit() else a.upper() for a in ARGS) if ARGS else set(range(1, 11)) | {'R1', 'R2', 'R3', 'NM'}
+    sel = set(int(a) if a.isdigit() else a.upper() for a in ARGS) if ARGS else set(range(1, 11)) | {'R1', 'R2', 'R3'}   # NM（惡夢模式）已在 v22.7 關閉，入口拒絕；需要時用參數 NM 單獨跑
     srv = Srv(PORT, 'main')
     try:
         if DRY:
