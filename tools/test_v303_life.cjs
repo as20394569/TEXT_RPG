@@ -22,4 +22,12 @@ const gb=S.gold;ACT.farmBuy37();ok(F.n===4&&F.p.length===4&&S.gold===gb-500,'buy
 ACT.farmSel37('1');ACT.farmPlant37('2');ACT.farmPlant37('3');F.p[2].t0-=1e9;F.p[3].t0-=1e9;F.p[1].t0-=1e9;const n3=(S.items.ING03||0);ACT.farmAll37();ok(F.p.every(p=>!p)&&S.items.ING03===n3+6,'harvest all');
 ok(lifeLv6('h')>1,'farming level rises ('+lifeLv6('h')+')');MODAL={k:'farm37'};ok(MV.farm37().b.includes('種野菜')||MV.farm37().b.includes('種香草'),'farm modal renders plots');MODAL=null;
 S.items.BAIT37=30;const ing=S.items.ING04||0;let k=0;while(k++<30){ACT.fishCast37();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok((S.items.ING04||0)>ing,'common fish also give 河魚 for cooking');
+checkDaily();ok(DAILY.some(d=>d.k==='fish')&&WEEKLY.some(d=>d.k==='farmw'),'daily/weekly include fishing and farming');const df=S.daily.fish||0,wf=wkSt().farmw||0;
+S.items.BAIT37=20;let kk=0;while((S.daily.fish||0)<df+3&&kk++<20){ACT.fishCast37();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok(S.daily.fish>=df+3,'catches count toward the daily');
+const F2=farm37();ACT.farmSel37('0');ACT.farmPlant37('0');F2.p[0].t0-=1e9;ACT.farmHarv37('0');ok(S.daily.farm>=1&&wkSt().farmw===wf+1,'harvest counts toward daily and weekly');
+S.daily.got.fish=false;const g1=S.gold;ACT.dailyGet('fish');ok(S.daily.got.fish&&S.gold===g1+600,'claim fishing daily');
+S.main.ch=4;S.nst=S.nst||{};const t1=NST.find(q=>q.id==='tang1');ok(t1&&nstState(t1)==='new'&&nstFor('fish37').length,'老湯 story is offered at the lakeside');
+const _pl=play;play=function(L,k,t,cb){STORY=null;cb&&cb()};nstStart('tang1');S.items.FS01=3;ok(nstState(t1)==='ready','bring 3 草原溪鯽 → ready');nstEnd('tang1');ok(nstState(t1)==='done'&&!S.items.FS01,'tang1 done, fish handed over');
+ok(nstState(NST.find(q=>q.id==='tang2'))==='new','tang2 unlocks after tang1');for(const id of ['beth1','beth2','beth3']){const q=NST.find(x=>x.id===id);nstStart(id);S.items[q.req.item]=q.req.c;nstEnd(id);ok(nstState(q)==='done','貝絲 story '+id+' completes')}play=_pl;
+MODAL={k:'fish37'};ok(MV.fish37().b.includes('會發光的魚'),'lakeside modal lists 老湯 stories');MODAL=null;
 return {passed:checks.length,checks}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});

@@ -88,3 +88,49 @@ MV.farm37=function(){const F=farm37(),sel=CROP37[F.sel||0],ready=F.p.filter(p=>p
 {const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{const i=h.indexOf('<div class="grid2">'),j=i>=0?h.indexOf('</button></div>',i):-1;if(j>=0){const k=j+9,F=S.farm37,rd=F&&F.p.some(p=>p&&plotLeft37(p)<=0);h=h.slice(0,k)+`<button class="fac" data-a="fac" data-v="farm37"><div class="pt">${art('npc_beth','貝絲','r34','mini')}</div><div><b>農田${rd?' <span class="tag new">!</span>':''}</b><span>種植・收成食材</span></div></button>`+h.slice(k)}}catch(e){}return h}}
 /* 釣魚也產料理食材：釣到普通、少見的魚，另得河魚×1（瑪莎烤魚用） */
 {const _fe=fishEnd37;fishEnd37=function(f,ok){const r=_fe.apply(this,arguments);try{if(ok&&f&&f.i<=1)addItem('ING04',1)}catch(e){}return r}}
+
+/* ====== 3.0.3 每日／每週委託加入生活內容 ====== */
+try{DAILY.push({k:'fish',c:3,n:'釣到 3 條魚',rw:{gold:600,items:{BAIT37:5}}},{k:'farm',c:2,n:'收成 2 次作物',rw:{gold:600,items:{ING05:2}}});
+  WEEKLY.push({k:'fishw',c:25,n:'釣到 25 條魚',rw:{gold:5000,items:{BAIT37:20}}},{k:'farmw',c:15,n:'收成 15 次作物',rw:{gold:5000,items:{stone:3}}})}catch(e){console.error(e)}
+{const _cd=checkDaily;checkDaily=function(){const r=_cd.apply(this,arguments);try{for(const k of ['fish','farm'])if(S.daily&&S.daily[k]==null)S.daily[k]=0}catch(e){}return r}}
+function lifeTick37(dk,wk){try{checkDaily();S.daily[dk]=(S.daily[dk]||0)+1;const W=wkSt();W[wk]=(W[wk]||0)+1}catch(e){}}
+{const _fe=fishEnd37;fishEnd37=function(f,ok){const r=_fe.apply(this,arguments);if(ok)lifeTick37('fish','fishw');return r}}
+{const _fh=farmHarvOne37;farmHarvOne37=function(i){const n=_fh.apply(this,arguments);if(n)lifeTick37('farm','farmw');return n}}
+
+/* ====== 3.0.3 新的鎮上故事：老湯（湖畔）與貝絲（農田） ====== */
+try{NPC['老湯']=NPC['老湯']||'npc_joe';NPC['貝絲']=NPC['貝絲']||'npc_beth';
+NST.push(
+ {id:'tang1',npc:'老湯',fac:'fish37',ch:0,n:'湖邊的空碗',key:'town_bg',
+  a:[['老湯','年輕人，會釣魚嗎？不會也沒關係，我教你。','m'],['老湯','小姑娘，會釣魚嗎？不會也沒關係，我教妳。','f'],['老湯','我每天都在這裡煮一鍋魚湯。煮好了，就倒一碗放在岸邊。'],['{name}','給誰的？'],['老湯','……幫我釣 3 條草原溪鯽吧。湯煮好了，再跟{你|妳}說。']],
+  req:{type:'item',item:'FS01',c:3,d:'在湖畔的晨風小溪釣到草原溪鯽 3 條'},
+  b:[['旁白','鍋裡的湯咕嘟咕嘟冒著泡。老湯盛了兩碗，一碗遞給{你|妳}，一碗放在岸邊。'],['老湯','二十年前，遠征隊出發前一晚，在這裡吃了我的魚湯。'],['老湯','我是隊上的船夫。可是走到霧的邊緣，我怕了，沒有跟進去。'],['老湯','我跟他們說：「回來的時候，湯會是熱的。」……所以我每天都煮。'],['{name}','……很好喝。'],['老湯','是吧。多喝點，冒險的人要吃飽。']],
+  rw:{gold:300,exp:150,items:{BAIT37:10}}},
+ {id:'tang2',npc:'老湯',fac:'fish37',pre:'tang1',ch:1,n:'會發光的魚',key:'town_bg',
+  a:[['老湯','聽說{你|妳}跟那個提燈的丫頭去過迷霧森林了？'],['老湯','霧沼裡有一種「幽光燈籠魚」，靠近霧晶的時候會發光，跟那丫頭的燈一樣。'],['老湯','當年的測霧員，手上也提著同一種燈。……幫我釣一條上來吧，我想再看一次那個光。']],
+  req:{type:'item',item:'FS14',c:1,d:'在霧沼釣到幽光燈籠魚 1 條（稀有）'},
+  b:[['旁白','燈籠魚放進水桶裡，淡藍色的光一閃一閃。'],['老湯','……就是這個顏色。艾琳那丫頭的燈，就是這個顏色。'],['老湯','她說，這種光是霧在「回答」。霧裡的人聽得到外面的聲音。'],['老湯','如果是真的……那他們應該每天都聞得到我的魚湯吧。'],['旁白','老湯把燈籠魚放回湖裡，看著藍光慢慢沉下去。']],
+  rw:{gold:1200,exp:900,items:{BAIT37:20}}},
+ {id:'tang3',npc:'老湯',fac:'fish37',pre:'tang2',ch:3,n:'冰湖的約定',key:'town_bg',
+  a:[['老湯','霜雪山脈的冰湖，有一種魚叫「極光鱗魚」。遠征隊的廚師說，那是全大陸最好吃的魚。'],['老湯','她說，等走出霧，要用極光鱗魚煮一鍋湯給大家喝。'],['老湯','我沒那個膽子進霧裡。可是幫她把魚準備好，這點事我還做得到。']],
+  req:{type:'item',item:'FS34',c:1,d:'在冰湖釣到極光鱗魚 1 條（珍貴）'},
+  b:[['旁白','魚湯的香味飄得很遠。老湯這次盛了二十一碗，一碗一碗排在岸邊。'],['老湯','二十碗給他們，一碗給我。'],['老湯','{name}，{你|妳}要是哪天走進霧裡，幫我跟他們說一聲。'],['老湯','船夫還在等。湯一直是熱的。'],['{name}','我會說的。一定。']],
+  rw:{gold:4000,exp:3000,items:{BAIT37:30}}},
+ {id:'beth1',npc:'貝絲',fac:'farm37',ch:0,n:'磨坊的麥子',key:'town_bg',
+  a:[['貝絲','你好呀！我是貝絲，以前在風車村開磨坊的。','m'],['貝絲','妳好呀！我是貝絲，以前在風車村開磨坊的。','f'],['貝絲','風車廢墟……{你|妳}去過了吧？那裡以前是一整片麥田。'],['貝絲','現在我只剩鎮上這幾塊小田。幫我種 5 束麥穗好不好？我想再磨一次麵粉。']],
+  req:{type:'item',item:'ING05',c:5,d:'在農田種出麥穗 5 束（或在野外取得）'},
+  b:[['旁白','老舊的手搖磨嘎吱嘎吱地轉。白色的麵粉，一點一點落進木盆裡。'],['貝絲','就是這個味道……剛磨好的麵粉，有太陽的味道。'],['貝絲','謝謝{你|妳}！明天我烤麵包，第一個給{你|妳}吃。'],['貝絲','欸嘿，順便幫我宣傳一下，晨星鎮的麵包，可是很好吃的喔！']],
+  rw:{gold:300,exp:150,items:{ING01:3,ING03:3}}},
+ {id:'beth2',npc:'貝絲',fac:'farm37',pre:'beth1',ch:1,n:'爸爸的藥',key:'town_bg',
+  a:[['貝絲','我爸爸最近一直咳嗽。蜜可說，用迷霧森林的草藥熬湯會好一點。'],['貝絲','可是森林的草藥，我們這裡種不太起來……'],['貝絲','{你|妳}幫我帶 4 份森林草藥回來好嗎？田裡種的也可以喔！']],
+  req:{type:'item',item:'MAT022',c:4,d:'取得森林草藥 4 份（農田種植或在迷霧森林採集）'},
+  b:[['旁白','藥湯的味道很苦，貝絲的爸爸喝完，皺著眉頭笑了。'],['貝絲的爸爸','苦死了……不過胸口真的舒服多了。'],['貝絲','爸爸以前是風車村的村長。霧來的那天，他背著我跑了一整晚。'],['貝絲','現在換我照顧他。……{你|妳}也是，要好好照顧自己喔。']],
+  rw:{gold:1200,exp:900,items:{pot2:3}}},
+ {id:'beth3',npc:'貝絲',fac:'farm37',pre:'beth2',ch:2,n:'回到風車村',key:'town_bg',
+  a:[['貝絲','爸爸說，想回風車村看看。'],['貝絲','霧退了，可是田都荒了。我想先在那裡種一種花——晨露草。爸爸說，那是風車村的村花。'],['貝絲','晨露草很難種……要種植很熟練的人才種得起來。{你|妳}能幫我嗎？']],
+  req:{type:'item',item:'MAT017',c:2,d:'取得晨露草 2 份（種植 Lv.10 可在農田種，也能在草原採到）'},
+  b:[['旁白','風車廢墟旁，貝絲和她爸爸跪在土裡，一株一株把晨露草種下去。'],['貝絲的爸爸','明年春天，這裡又會是一片白色的花。'],['貝絲','到時候，我要把磨坊修好。風車會再轉起來的。'],['貝絲','{name}，謝謝{你|妳}。有空的話，常回來看看喔！'],['旁白','風吹過廢墟。斷掉的風車葉片，好像輕輕動了一下。']],
+  rw:{gold:3000,exp:2500,items:{stone:3}}}
+)}catch(e){console.error(e)}
+/* 湖畔、農田入口顯示「有故事」的驚嘆號 */
+{const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{for(const k of ['fish37','farm37'])if(nstFor(k).length)h=h.replace(new RegExp(`(data-v="${k}">[\\s\\S]*?<b>[^<]*)`),'$1 <span class="tag new">!</span>')}catch(e){}return h}}
+for(const k of ['fish37','farm37']){const _m=MV[k];MV[k]=function(){const o=_m.apply(this,arguments);try{if(!S.fx37){const h=nstList(k);if(h)o.b+=h}}catch(e){}return o}}
