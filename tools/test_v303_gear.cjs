@@ -53,6 +53,14 @@ const {load}=require('./test_v245_server.cjs');
  startBattle('zwaab','elite');let got=0;for(let i=0;i<400&&!got;i++){if(B.st)B.st={};proc37(P.hit,B,'');got=B.log.join().indexOf(STN37[ps])>=0?1:0}ok(got,'proc applies '+ps+' in battle');
  /* 晶石掉落 */
  const elite=MOB36.find(m=>m.k==='S'&&m.r===0);if(elite){let n=0;for(let i=0;i<60;i++){startBattle(elite.id,'elite');B.hp=0;const before=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((s,k)=>s+S.items[k],0);spoil();const after=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((s,k)=>s+S.items[k],0);if(after>before)n++}ok(n>8&&n<45,'rare monster drops gems ~40% ('+n+'/60)')}
+ ok(NM36.every(x=>{const sp=nmSpec37(x.id);return sp&&Object.keys(sp.st).length>=1}),'all '+NM36.length+' named items have exclusive stats');
+ ok(new Set(NM36.map(x=>NMD37[x.id])).size===NM36.length,'every named item has a different exclusive profile');
+ /* 全身 % 上限：爆擊上限 25 */
+ B=null;RUN=null;for(const sl of SL6)S.eq[sl]=null;EFC=null;const c0=stats().CRIT;
+ const rg=genGear('STAFF',20,0);rg.af=[];rg.fx37={k:'crit',v:20};rg.sock=['GSC20',null];S.gear.push(rg);S.eq.main=rg.u;EFC=null;
+ ok(gearPct37().crit===20+ITEMS.GSC20.gem6.crit&&Math.abs(stats().CRIT-(c0+25))<0.01,'gear crit '+gearPct37().crit+'% counted only up to the 25% cap (CRIT '+c0+' → '+stats().CRIT+')');
+ CTAB='gear';TAB='char';render();ok(/裝備 % 合計／上限/.test(document.getElementById('app').innerHTML)&&/超出不計/.test(document.getElementById('app').innerHTML),'character gear tab shows totals vs caps and marks the excess');
+ S.eq.main=null;EFC=null;
  ok(BX36.n===30,'boss forge needs 30 materials');
  ok(regPen6(S.lv,S.lv-1)===.6&&regPen6(20,15)===.05,'level-over-zone exp penalty strengthened');
  return {passed:checks.length,checks}})()`);console.log(JSON.stringify(out));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
