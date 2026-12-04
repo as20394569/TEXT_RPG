@@ -204,6 +204,11 @@ def main():
             sells = [x for x in got if x[0] != 'cancel']
             ok(all(x[1] == 200 for x in got if x[0] == 'cancel'), 'market: cancel works ' + str([x for x in got if x[0] == 'cancel'][:2]))
             ok(sum(1 for c, e in sells if c == 200) == 20 and sells[-1] == (409, 'daily listing limit'), 'market: 21st listing within 24 h → daily listing limit ' + str(sells[-3:]))
+            # ---------- 每週貢獻：公會合計（伺服器從正式存檔加總） ----------
+            wk = (int(time.time() * 1000) + 8 * 3600000 - 4 * 86400000) // 604800000
+            put(gw37={'w': wk, 'k': 0, 'b': {'f': 0, 'h': 0, 'd': 0}, 'cl': 0, 'p': 123})
+            s, j = req('guild/create', dict(A, gname='貢獻測試', base=st()['ver'])); ok(s == 200, 'guild create (%s %s)' % (s, j.get('error')))
+            s, j = req('guild/info', A); ok(s == 200 and j['guild'] and j['guild'].get('gw') == 123, 'guild info: weekly contribution total from saved data (%s)' % (j.get('guild') or {}).get('gw'))
             # ---------- 維修模式 ----------
             flags.write_text(json.dumps({'auth': True, 'play': True, 'market': True, 'maintenance': True}), encoding='utf-8')
             blocked = {ep: req(ep, dict(A, area=0, loc=0))[0] for ep in ('coop/list', 'field/loc', 'party/cands')}

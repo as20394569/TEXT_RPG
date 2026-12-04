@@ -2134,6 +2134,16 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "gw_1000",
+   "name": "公會中堅",
+   "category": "挑戰",
+   "condition": "同一週的每週貢獻達到 1000 點",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

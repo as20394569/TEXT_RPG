@@ -452,6 +452,15 @@ def ginfo(c, gid, me_id=None):
         return None
     mem = [dict(pub(r), role=r['role']) for r in c.execute('SELECT m.role, a.* FROM gmembers m JOIN accounts a ON a.id=m.acc_id WHERE m.gid=? ORDER BY m.joined', (gid,))]
     o = {'id': g['id'], 'name': g['name'], 'notice': g['notice'] or '', 'members': mem, 'max': GMAX}
+    try:   # 3.0.4 每週貢獻：從成員正式存檔（伺服器重播結果）加總本週點數，只供顯示
+        wk = (now_ms() + 8 * 3600000 - 4 * 86400000) // 604800000; tot = 0
+        for r in c.execute('SELECT c.S FROM gmembers m JOIN chars c ON c.acc_id=m.acc_id WHERE m.gid=?', (gid,)):
+            gw = (json.loads(r['S'] or '{}') or {}).get('gw37') or {}
+            if isinstance(gw, dict) and gw.get('w') == wk:
+                tot += max(0, min(100000, int(gw.get('p') or 0)))
+        o['gw'] = tot
+    except Exception:
+        pass
     me = next((m for m in mem if m['id'] == me_id), None)
     if me and me['role'] in ('leader', 'officer'):
         o['apps'] = [pub(r) for r in c.execute('SELECT a.* FROM gapps p JOIN accounts a ON a.id=p.acc_id WHERE p.gid=? ORDER BY p.ts', (gid,))]
