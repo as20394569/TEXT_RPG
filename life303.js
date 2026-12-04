@@ -38,7 +38,7 @@ ACT.fishCast37=function(){const a=S.fw37||0;if(S.fx37||!fwOpen37(a))return;if((S
 ACT.fishReel37=function(){const f=S.fx37;if(!f)return;f.turn++;const d=11+Math.floor(Math.random()*8)+2*fishLvB37(),up=Math.round(f.pow*(f.warn?3.2:1)+Math.random()*7);
   f.hp=Math.max(0,f.hp-d);f.t=Math.min(100,f.t+up);f.log=[`收線！魚的體力 -${d}，張力 +${up}${f.warn?'（牠正在掙扎！）':''}`];
   if(f.t>=100)fishEnd37(f,false);else if(f.hp<=0)fishEnd37(f,true);else if(f.turn>=14)fishEnd37(f,false);else fishWarn37(f);save();drawModal()};
-ACT.fishLet37=function(){const f=S.fx37;if(!f)return;f.turn++;const dn=26+Math.floor(Math.random()*6);f.t=Math.max(0,f.t-dn);f.hp=Math.min(f.max,f.hp+3);f.log=[`放線，張力 -${dn}，魚喘了口氣`];
+ACT.fishLet37=function(){const f=S.fx37;if(!f)return;f.turn++;const dn=22+Math.floor(Math.random()*6);f.t=Math.max(0,f.t-dn);f.hp=Math.min(f.max,f.hp+3);f.log=[`放線，張力 -${dn}，魚喘了口氣`];
   if(f.turn>=14)fishEnd37(f,false);else fishWarn37(f);save();drawModal()};
 ACT.fishQuit37=function(){if(!S.fx37)return;S.fx37=null;toast('收起釣竿');save();drawModal()};
 ACT.fishRw37=function(v){const a=+v,st=fishSt37();if(st.rw[a]||!FW37[a]||!FW37[a][1].every((_,i)=>(st.c[fishId37(a,i)]||{}).n))return;st.rw[a]=1;const g=300*(a+1);S.gold+=g;const gid=gmId37(GM37[a%GM37.length][0],Math.min(20,a+2));addItem(gid,1);toast(`收集獎勵：${g} G、${ITEMS[gid].n}`);save();drawModal()};
@@ -134,3 +134,21 @@ NST.push(
 /* 湖畔、農田入口顯示「有故事」的驚嘆號 */
 {const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{for(const k of ['fish37','farm37'])if(nstFor(k).length)h=h.replace(new RegExp(`(data-v="${k}">[\\s\\S]*?<b>[^<]*)`),'$1 <span class="tag new">!</span>')}catch(e){}return h}}
 for(const k of ['fish37','farm37']){const _m=MV[k];MV[k]=function(){const o=_m.apply(this,arguments);try{if(!S.fx37){const h=nstList(k);if(h)o.b+=h}}catch(e){}return o}}
+
+/* ====== 3.0.3 進階料理（瑪莎）：魚＋作物，效果比一般料理強，規則相同（一次一道、下次出發生效、回城或戰敗結束） ====== */
+const ADVR37=[
+ {id:'FD11',n:'晨星魚湯',ings:[['FS01',1],['ING01',1]],fx:{HP:10,MP:10},d:'最大HP、最大MP +10%'},
+ {id:'FD12',n:'香草烤鯉',ings:[['FS03',1],['ING03',1]],fx:{ATK:8,MAG:8},d:'物理、魔法攻擊 +8%'},
+ {id:'FD13',n:'霧沼燉鯰',ings:[['FS11',1],['ING06',1]],fx:{DEF:10,MRES:10},d:'物理、魔法防禦 +10%'},
+ {id:'FD14',n:'冰湖鮭排',ings:[['FS32',1],['ING05',2]],fx:{EXP:10},d:'戰鬥經驗 +10%'},
+ {id:'FD15',n:'晶鱗刺身',ings:[['FS24',1],['ING03',1]],fx:{ATK:12,MAG:12,HP:6},d:'物理、魔法攻擊 +12%、最大HP +6%'},
+ {id:'FD16',n:'晨星錦鯉宴',ings:[['FS05',1],['ING01',1],['ING03',1],['ING05',1]],fx:{HP:10,MP:10,ATK:10,MAG:10,DEF:10,MRES:10,EXP:10},d:'全能力 +10%、戰鬥經驗 +10%'}];
+const advR37=id=>ADVR37.find(x=>x.id===id);
+{const _ck=cook8;cook8=function(id){const R=advR37(id);if(!R)return _ck.apply(this,arguments);const F=FOOD8(),cost=S.lv*NPC8CFG.food.costPerLv*2;if(busy8())return {ok:false,why:'冒險途中不能料理'};if(F.on||F.pend)return {ok:false,why:'已有料理'};
+  if(!R.ings.every(([k,n])=>(S.items[k]|0)>=n))return {ok:false,why:'食材不足'};if(S.gold<cost)return {ok:false,why:`需要 ${cost} G`};for(const [k,n] of R.ings)addItem(k,-n);S.gold-=cost;F.pend=id;try{lifeGain6('c',8)}catch(e){}return {ok:true,R}}}
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{if(!foodActive8())return s;const R=advR37(S.npc.food.on);if(!R)return s;const o=Object.assign({},s),b=typeof lifeFoodB6==='function'?lifeFoodB6():0;
+  for(const k in R.fx){const p=R.fx[k]+b;if(k==='EXP')o.EXP=(o.EXP||0)+p;else if(typeof o[k]==='number')o[k]=Math.round(o[k]*(1+p/100))}return o}catch(e){return s}}}
+{const _ic=NPCBODY.inn.cook;NPCBODY.inn.cook=function(){let h=_ic.apply(this,arguments);try{const F=FOOD8(),cur=F.on||F.pend,cost=S.lv*NPC8CFG.food.costPerLv*2,R=advR37(cur);
+  if(R)h=h.replace('<div class="list">',`<span class="subl">◆ ${F.on?'生效中':'已準備'}：${R.n}（${R.d}）</span><div class="list">`);
+  h+=`<div class="gsec"><b>進階料理</b><span class="sub">用湖畔釣到的魚和農田的作物，效果比一般料理強。規則一樣：一次一道，下次出發生效。</span></div><div class="list">${ADVR37.map(r=>{const ok=!busy8()&&!cur&&r.ings.every(([k,n])=>(S.items[k]|0)>=n)&&S.gold>=cost;
+    return `<div class="item"><span class="grow"><b>${r.n}</b><span class="sub">${r.d}・${r.ings.map(([k,n])=>`${ITEMS[k].n}×${n}（${S.items[k]|0}）`).join('、')}＋${cost} G</span></span><button class="btn sm pri" data-a="cook8" data-v="${r.id}" ${ok?'':'disabled'}>料理</button></div>`}).join('')}</div>`}catch(e){console.error(e)}return h}}

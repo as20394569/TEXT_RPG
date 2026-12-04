@@ -30,4 +30,7 @@ S.main.ch=4;S.nst=S.nst||{};const t1=NST.find(q=>q.id==='tang1');ok(t1&&nstState
 const _pl=play;play=function(L,k,t,cb){STORY=null;cb&&cb()};nstStart('tang1');S.items.FS01=3;ok(nstState(t1)==='ready','bring 3 草原溪鯽 → ready');nstEnd('tang1');ok(nstState(t1)==='done'&&!S.items.FS01,'tang1 done, fish handed over');
 ok(nstState(NST.find(q=>q.id==='tang2'))==='new','tang2 unlocks after tang1');for(const id of ['beth1','beth2','beth3']){const q=NST.find(x=>x.id===id);nstStart(id);S.items[q.req.item]=q.req.c;nstEnd(id);ok(nstState(q)==='done','貝絲 story '+id+' completes')}play=_pl;
 MODAL={k:'fish37'};ok(MV.fish37().b.includes('會發光的魚'),'lakeside modal lists 老湯 stories');MODAL=null;
+RUN=null;B=null;MODAL=null;S.npc=S.npc||{};S.npc.food={pend:null,on:null};S.gold=99999;S.items.FS03=1;S.items.ING03=1;const a0=stats().ATK;ACT.cook8('FD12');ok(S.npc.food.pend==='FD12'&&!S.items.FS03,'cook 香草烤鯉 with a fish and a crop');
+ACT.cook8('FD11');ok(S.npc.food.pend==='FD12','only one dish at a time');TAB='adv';startRun(0);STORY=null;ok(S.npc.food.on==='FD12','dish takes effect on departure');const a1=stats().ATK;ok(a1>=Math.round(a0*1.07),'ATK +8% while active ('+a0+'→'+a1+')');
+MODAL={k:'inn'};const ih=NPCBODY.inn.cook();ok(ih.includes('進階料理')&&ih.includes('晨星錦鯉宴'),'inn lists advanced dishes');MODAL=null;
 return {passed:checks.length,checks}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});
