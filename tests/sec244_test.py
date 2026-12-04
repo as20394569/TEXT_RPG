@@ -115,13 +115,13 @@ try:
         ok('保存的 SMCL／SMGZ=%r：重播不拋錯、不放行非法製作' % (bad,), snap(A) == b and not (j.get('res') or {}).get('err'), info(c, j))
         c, j = run(A, [['a', 'smTab', 'craft', 0, 0], ['a', 'smTab', 'sock', 0, 0], ['a', 'closeM', None, 0, 0]]); ok('　→ 頁面仍可渲染與操作', c == 200 and not (j.get('res') or {}).get('err') and not (j.get('res') or {}).get('bad'), info(c, j))
     ui = json.loads(q('SELECT ui FROM chars WHERE acc_id=?', (A.aid,))[0]['ui'] or '{}'); ui.update(SMCL=None, SMGZ=None, MODAL=None); dbw('UPDATE chars SET ui=? WHERE acc_id=?', (json.dumps(ui), A.aid))
-    # worker 共用：A 選了 Lv.10 之後建立的新角色／缺欄位的舊角色不可沿用 A 的介面狀態
-    c, j = run(A, SM + [['a', 'smTab', 'craft', 0, 0], ['a', 'smCl', '10', 0, 0], ['a', 'smTab', 'sock', 0, 0], ['a', 'smGz', '0', 0, 0]])
+    # worker 共用：A 選了 Lv.5 之後建立的新角色／缺欄位的舊角色不可沿用 A 的介面狀態（3.0 每 5 級一階：Lv.14 預設 Lv.10）
+    c, j = run(A, SM + [['a', 'smTab', 'craft', 0, 0], ['a', 'smCl', '5', 0, 0], ['a', 'smTab', 'sock', 0, 0], ['a', 'smGz', '0', 0, 0]])
     L = mk('sxL'); ui = json.loads(q('SELECT ui FROM chars WHERE acc_id=?', (L.aid,))[0]['ui'] or '{}')
     ok('新角色的介面狀態不沿用上一個帳號（SMCL／SMGZ／SMTAB 為預設）', c == 200 and ui.get('SMCL') is None and ui.get('SMGZ') is None and ui.get('SMTAB') == 'enh', (c, ui.get('SMCL'), ui.get('SMGZ'), ui.get('SMTAB')))
     run(A, SM + [['a', 'smTab', 'craft', 0, 0]]); dbw("UPDATE chars SET ui='{}' WHERE acc_id=?", (L.aid,)); kl = [g for g in S(L)['gear'] if g['u'] == S(L)['eq']['main']][0]['k']
-    b = S(L); c, j = run(L, SM + [['a', 'smTab', 'craft', 0, 0], ['x', 'craft6', kl + '|14', 0, 0]]); a = S(L)
-    ok('缺欄位的舊介面狀態：以預設值重播（預設 Lv.14 製作成功，未沿用他人的 Lv.10）', c == 200 and len(a['gear']) == len(b['gear']) + 1, info(c, j))
+    b = S(L); c, j = run(L, SM + [['a', 'smTab', 'craft', 0, 0], ['x', 'craft6', kl + '|10', 0, 0]]); a = S(L)
+    ok('缺欄位的舊介面狀態：以預設值重播（Lv.14 預設 Lv.10 製作成功，未沿用他人的 Lv.5）', c == 200 and len(a['gear']) == len(b['gear']) + 1, info(c, j))
     # ---- 3. 同一 bid 重送不重複結算 ----
     mu = S(A)['eq']['main']
     for nm, log in [('enh', SM + [['a', 'smTab', 'enh', 0, 0], ['a', 'smSel', str(mu), 0, 0], ['x', 'enh', str(mu), 0, 0]]),
