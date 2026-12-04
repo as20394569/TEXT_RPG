@@ -4696,10 +4696,10 @@ const ACT={
   bgmT(){BGMOFF=!BGMOFF;try{localStorage.setItem(KEY+'_bgm',BGMOFF?'0':'1')}catch(e){}if(BGMOFF)bgm(null);else bgmAuto();drawModal()},
   shakeT(){SHAKEOFF=!SHAKEOFF;try{localStorage.setItem(KEY+'_shake',SHAKEOFF?'0':'1')}catch(e){}document.body.classList.toggle('noshake',SHAKEOFF);drawModal()},
   mute(){MUTE=!MUTE;try{localStorage.setItem(KEY+'_mute',MUTE?'1':'0')}catch(e){}drawModal()},
-  storyNext(){stNext()},storyPick(v){storyPick(+v)},storySkip(){storyEnd()},
+  storyNext(){if(STORY)stNext()},storyPick(v){if(STORY)storyPick(+v)},storySkip(){if(STORY)storyEnd()},   /* 3.0.3：沒有劇情時（殘留按鈕、連點）不動作 */
   copyArt(){const t=$('#artTxt');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('已複製插畫清單'),()=>toast('請長按文字框手動複製'))}catch(e){toast('請長按文字框手動複製')}},
   exportSave(){try{S.lastExport=Date.now()}catch(e){}try{const c=saveCode();$('#saveTxt').value=c;try{navigator.clipboard.writeText(c);toast('存檔碼已複製，請貼到記事本保存')}catch(e){toast('已產生存檔碼，請手動複製')}}catch(e){toast('產生失敗')}},
-  importSave(){const t=$('#saveTxt').value.trim();let o=loadCode(t);if(!o){try{o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!o||!o.cls||!o.attr)o=null}catch(e){o=null}}
+  importSave(){const el=$('#saveTxt');if(!el)return;const t=el.value.trim();let o=loadCode(t);if(!o){try{o=JSON.parse(decodeURIComponent(escape(atob(t))));if(!o||!o.cls||!o.attr)o=null}catch(e){o=null}}
     if(!o){toast('存檔碼無效，請確認是否完整貼上');return}if(IMPOK!==t){IMPOK=t;toast(`讀到「${o.name}」Lv.${o.lv}。會覆蓋目前進度，確定的話再按一次`);return}
     IMPOK=null;S=o;migrate();RUN=null;B=null;checkDaily();save();closeM();TAB='town';render();toast('讀取成功')},
   async accReg(){const n=($('#acN').value||'').trim(),p=$('#acP').value||'';if(!/^[A-Za-z0-9_\u4e00-\u9fff]{3,16}$/.test(n)){toast('帳號要 3～16 字，只能用中文、英文、數字、底線');return}if(p.length<6){toast('密碼至少 6 個字');return}save();
