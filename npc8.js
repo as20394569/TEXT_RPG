@@ -717,7 +717,7 @@ ACT.pet36=function(v){const id=String(v||'');if(id==='none'){S.pet36=null;save()
 
 /* ============================== 3.0：每週挑戰（不靠難度分級：每週換一個副本＋一條特殊規則；第一次通關給保底具名裝備） ============================== */
 const CH36R=[['fury','狂暴週','所有魔物攻擊 +30%'],['armor','鐵壁週','魔物受到的傷害 -20%'],['nopot','禁藥週','不能使用道具'],['blood','嗜血週','魔物攻擊吸血 10%']];
-const week36=()=>Math.floor((Date.now()/86400000+3)/7);
+const week36=()=>typeof abW==='function'?abW()+1:Math.floor((Date.now()/86400000+3)/7);   /* 3.0.4：跟每週誓約同一個週次（台灣時間週一 0 點換週、用伺服器時間）；編號與舊版相同 */
 function ch36Now(){const w=week36(),open=DG.map((_,i)=>i).filter(i=>{try{return !dgNeed7(i).length}catch(e){return false}});const d=open.length?open[w%open.length]:0;return {w,d,rule:CH36R[w%CH36R.length]}}
 ACT.ch36=function(){if(B||RUN||STORY)return;const c=ch36Now();try{if(dgNeed7(c.d).length){toast('這個副本還沒解鎖');return}}catch(e){}if(S.hp<=1){toast('HP 太低，先到旅店休息');return}startDg(c.d,0);if(RUN&&RUN.dg){RUN.ch36={w:c.w,r:c.rule[0]};save();render()}};
 {const _de=dgEnter;dgEnter=function(){const c=RUN&&RUN.ch36;const r=_de.apply(this,arguments);try{if(c&&RUN&&RUN.dg)RUN.ch36=c}catch(e){}return r}}
@@ -727,7 +727,7 @@ ACT.ch36=function(){if(B||RUN||STORY)return;const c=ch36Now();try{if(dgNeed7(c.d
 {const _ui=useItem6;useItem6=function(){if(RUN&&RUN.ch36&&RUN.ch36.r==='nopot'){toast('禁藥週：挑戰中不能使用道具');return false}return _ui.apply(this,arguments)}}
 {const _fi=finish;finish=function(done){try{if(done&&RUN&&RUN.ch36&&RUN.dg){const D=DG[RUN.dg.d];if(D&&RUN.dg.k===D.segs.length-1&&S.ch36w!==RUN.ch36.w){S.ch36w=RUN.ch36.w;const r=D.segs[0],L=NM36.filter(x=>+x.id[2]===r),x=L[Math.floor(Math.random()*L.length)],got=[];
   if(x){const g=mkNamed36(x,'B');if(g.r<3)g.r=3;bagAdd(g);DROPS.push(g);got.push(gearName(g))}give6(zmat6(r,2),10,got);toast(`每週挑戰完成！${got.join('、')}`);try{sys(`${S.name} 完成了本週挑戰「${D.n}」`)}catch(e){}}}}catch(e){}return _fi.apply(this,arguments)}}
-function ch36Panel(){const c=ch36Now(),D=DG[c.d];if(!D)return '';const done=S.ch36w===c.w;return `<div class="panel"><h3>每週挑戰：${c.rule[1]}</h3><div class="gsec"><b>${esc(D.n)}</b><span class="sub">規則：${c.rule[2]}。本週第一次通關：保底史詩以上具名裝備＋魔晶×10。</span>${done?'<span class="tag ok">本週已完成</span>':`<button class="btn pri" data-a="ch36">挑戰</button>`}</div></div>`}
+function ch36Panel(){const c=ch36Now(),D=DG[c.d];if(!D)return '';const done=S.ch36w===c.w;return `<div class="panel"><h3>每週挑戰：${c.rule[1]}</h3><div class="gsec"><b>${esc(D.n)}</b><span class="sub">規則：${c.rule[2]}。本週第一次通關：保底史詩以上具名裝備＋魔晶×10。</span><span class="sub">※ 這是<b>副本</b>的挑戰；野外的「每週誓約」在冒險者公會（莉雅），兩者分開計算、不會疊加。</span>${done?'<span class="tag ok">本週已完成</span>':`<button class="btn pri" data-a="ch36">挑戰</button>`}</div></div>`}
 {const _vb=vBoard6;vBoard6=function(){const h=_vb.apply(this,arguments);return rule246()?h+ch36Panel():h}}
 
 /* ============================== 3.0：終局養成「碎晶共鳴」：滿等後的經驗換成終局印記，印記投資永久屬性（每點 +0.5%，每項最多 50 點） ============================== */
