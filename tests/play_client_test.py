@@ -122,7 +122,7 @@ async def main():
             s2 = reqs('play/step', 2)
             if s1 and s2:
                 gap = s2[0]['tin'] - s1[0]['tout']
-                rec('預取：剩餘可播放 < 600ms 才請求下一段（1000ms 段，約 400ms 後）', 0.25 <= gap <= 0.9, round(gap, 3))
+                rec('預取：門檻 PR_PREFETCH=1300ms 大於 1000ms 段 → 收到一段就立刻預取下一段（經通道往返數百毫秒，避免停格）', 0 <= gap <= 0.25, round(gap, 3))
             rec('503：以同一 k、相同內容退避重送', len(s2) == 2 and s2[0]['b'] == s2[1]['b'] and s2[1]['tin'] - s2[0]['tout'] >= 0.5, [len(s2), s2 and round(s2[-1]['tin'] - s2[0]['tout'], 2)])
             await pg.wait_for_timeout(3500)
             s3 = reqs('play/step', 3); cf = await pg.evaluate("()=>__cf")
