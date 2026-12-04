@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from harness import page, setup_char, ROOT
 N = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 3
 DBG = '--dbg' in sys.argv
-W = subprocess.Popen(['node', os.path.join(ROOT, 'tools', 'sim_worker.js'), ROOT], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd='/home/claude/srvnode')
+W = subprocess.Popen(['node', os.path.join(ROOT, 'tools', 'sim_worker.js'), ROOT], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=ROOT)   # 原本指向開發機上的暫存資料夾；sim_worker 用 tools/jsdom_bundle.js，不需要另外的 node_modules
 print(W.stdout.readline().strip()[:100])
 def job(j):
     W.stdin.write(json.dumps(j) + '\n'); W.stdin.flush(); return json.loads(W.stdout.readline())
@@ -17,6 +17,7 @@ DRIVE = """()=>{const tp=document.querySelector('#tip');if(tp&&!tp.hidden){const
   if(MODAL){ACT.closeM();return 'modal'}
   if(B){if(!B.auto)ACT.rtAuto();return 'battle'}
   if(!RUN)return 'done';const v=RUN.view||{};
+  if(v.type==='map'){if((window.__F|0)<2){const b=document.querySelector('[data-a="mapFight6"]');if(b){window.__F=(window.__F|0)+1;b.click();return 'fight'}}ACT.mapHome6();return 'home'}   /* 3.0 地圖制：打兩隻怪後回城 */
   if(v.type==='fork'){ACT.pickFork(0);return 'fork'}
   if(v.type==='camp'){ACT.camp('go');return 'camp'}
   if(v.type==='gate'){ACT.bossGo();return 'gate'}

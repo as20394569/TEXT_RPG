@@ -1,0 +1,141 @@
+"""3.0.3 真實 HTTP 端對端（暫存合成資料庫、隔離的伺服器程序；取代舊的瀏覽器重播測試中仍適用的部分）。
+地圖打怪 → 回城結算（帳本 kind='play'）→ 城鎮批次：晶石鑲嵌、3 合 1、商店買階段等級裝備、拒絕非階段等級 →
+交易所：晶石可上架、每日上架上限 20 → 維修模式：共鬥／野外／組隊 API 關閉。"""
+from contextlib import closing
+import base64, json, os, pathlib, shutil, socket, sqlite3, subprocess, sys, tempfile, time, urllib.error, urllib.request, uuid
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+checks = []
+def ok(v, label):
+    assert v, label
+    checks.append(label)
+
+def main():
+    with tempfile.TemporaryDirectory(prefix='ao-v303-http-') as tmp:
+        temp = pathlib.Path(tmp)
+        shutil.copyfile(ROOT / 'tools/rank_server.py', temp / 'rank_server.py')
+        flags = temp / 'flags.json'
+        flags.write_text(json.dumps({'auth': True, 'play': True, 'market': True}), encoding='utf-8')
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]
+        database = temp / 'synthetic.db'
+        env = dict(os.environ, RANK_DB=str(database), RANK_GAME_DIR=str(ROOT), RANK_PORT=str(port), RANK_WORKERS='2', RANK_PLAY_SLACK='15000')
+        env.pop('RANK_TEST_MK_NORL', None)
+        proc = subprocess.Popen([sys.executable, str(temp / 'rank_server.py')], cwd=temp, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        base = f'http://127.0.0.1:{port}/api/'
+        def req(ep, body=None):
+            r = urllib.request.Request(base + ep, data=None if body is None else json.dumps(body).encode(), headers={'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(r, timeout=90) as resp:
+                    return resp.status, json.load(resp)
+            except urllib.error.HTTPError as e:
+                return e.code, json.load(e)
+        def db(sql, a=()):
+            with closing(sqlite3.connect(database)) as c:
+                c.row_factory = sqlite3.Row
+                return [dict(x) for x in c.execute(sql, a).fetchall()]
+        def dbw(sql, a=()):
+            with closing(sqlite3.connect(database)) as c:
+                c.execute(sql, a); c.commit()
+        try:
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline:
+                try:
+                    s, cfg = req('config')
+                    if s == 200 and cfg.get('sim'):
+                        break
+                except (OSError, urllib.error.URLError):
+                    pass
+                time.sleep(.25)
+            else:
+                raise AssertionError('server not ready')
+            ok(cfg['gv'] == '3.0.3', 'server reports game version 3.0.3')
+            hh = 0
+            for ch_ in '{}':
+                hh = (hh * 31 + ord(ch_)) & 0xffffffff
+            dg, cs = '0123456789abcdefghijklmnopqrstuvwxyz', ''
+            while hh:
+                hh, rem = divmod(hh, 36); cs = dg[rem] + cs
+            save = 'AO1.' + base64.b64encode(b'{}').decode() + '.' + (cs or '0')
+            s, a = req('acc/register', {'name': 'gear303', 'pw': 'synthetic-only-password', 'data': save}); ok(s == 200, 'register')
+            A = {'name': 'gear303', 'token': a['token'], 'sid': 'sid_g303'}
+            s, ch = req('char/create', dict(A, cname='gear303', cls='mage', sex='m')); ok(s == 200, 'create mage')
+            aid = db('SELECT id FROM accounts WHERE name=?', ('gear303',))[0]['id']
+            def S():
+                return json.loads(db('SELECT S FROM chars WHERE acc_id=?', (aid,))[0]['S'])
+            def put(tab='town', **kw):
+                r = db('SELECT S, ui FROM chars WHERE acc_id=?', (aid,))[0]; s0 = json.loads(r['S']); s0.update(kw)
+                ui = json.loads(r['ui'] or '{}'); ui.update(TAB=tab, MODAL=None, AUTO=True)
+                dbw('UPDATE chars SET S=?, gold=?, ui=? WHERE acc_id=?', (json.dumps(s0, ensure_ascii=False), int(s0.get('gold') or 0), json.dumps(ui), aid))
+            def st():
+                return req('char/state', A)[1]
+            def sync(acts):
+                x = st(); log = [['a', n, v, 0, 0] for n, v in acts]
+                return req('char/sync', dict(A, base=x['ver'], ep=x['ep'], log=log, h='x', gv=x['gv'], bid=uuid.uuid4().hex))
+            # ---------- 地圖打怪 → 回城結算 ----------
+            put('adv', lv=6, gold=1000)
+            s, j = req('play/start', dict(A, base=st()['ver'], gv=cfg['gv'], act=['startRun', 0, 0])); ok(s == 200 and j['chunk']['view']['run'], 'play/start opens the map ' + str((s, j.get('error'))))
+            run, k = j['run'], j['k']
+            time.sleep(1.1)
+            s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[['mapFight6', '0|0|0', 0]], want=300)); k = j['k']
+            ok(s == 200 and j['chunk']['view']['battle'], 'map fight starts')
+            for i in range(40):
+                time.sleep(1.05)
+                s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[], want=2000))
+                if s == 200:
+                    k = j['k']
+                    if not j['chunk']['view']['battle']:
+                        break
+            ok(not j['chunk']['view']['battle'], 'battle ends')
+            time.sleep(1.1)
+            s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[['mapHome6', None, 0]], want=1000))
+            ok(s == 200 and j['chunk']['end'] == 'quiet' and not db('SELECT 1 FROM play_runs WHERE acc_id=?', (aid,)), 'home from the map settles the run (quiet, play_runs cleared)')
+            ok(db("SELECT 1 FROM ledger WHERE acc_id=? AND kind='play'", (aid,)) or S()['gold'] == 1000, 'settlement recorded (or no gold change: monsters drop no gold)')
+            ok(S()['st']['kills'] >= 1, 'kill counted on the server copy')
+            # ---------- 城鎮：晶石鑲嵌與合成 ----------
+            sv = S(); staff = [g for g in sv['gear'] if g['u'] == sv['eq']['main']][0]
+            gear = sv['gear']
+            for g in gear:
+                if g['u'] == staff['u']:
+                    g['sock'] = [None, None]
+            items = dict(sv.get('items') or {}); items.update(GSB01=4, GSH01=1, GSE01=1)
+            put(gear=gear, items=items, gold=5000)
+            SOCK = [['tab', 'town'], ['fac', 'smith'], ['smTab', 'sock'], ['smSel', str(staff['u'])]]
+            s, j = sync(SOCK + [['sockIn', '%d|GSB01' % staff['u']]])
+            g2 = [g for g in S()['gear'] if g['u'] == staff['u']][0]
+            ok(s == 200 and g2['sock'][0] == 'GSB01' and S()['items'].get('GSB01') == 3, 'server: 魔導晶石 socketed into the staff')
+            s, j = sync(SOCK + [['sockIn', '%d|GSH01' % staff['u']]])
+            ok([g for g in S()['gear'] if g['u'] == staff['u']][0]['sock'][1] is None and S()['items'].get('GSH01') == 1, 'server: 護體晶石 refused for a weapon (button not offered)')
+            s, j = sync(SOCK + [['gemMerge37', 'GSB01']])
+            sv = S(); ok(s == 200 and sv['items'].get('GSB02') == 1 and not sv['items'].get('GSB01') and sv['gold'] == 5000 - 150, 'server: 3 → 1 gem merge costs 150 G')
+            # ---------- 商店：階段等級 ----------
+            put(lv=14, gold=100000, cleared={'0': 1}); n0 = len(S()['gear'])
+            SHOP = [['tab', 'town'], ['fac', 'shop'], ['shTab', 'weapon']]
+            s, j = sync(SHOP + [['buyGear', 'STAFF_014']]); ok(len(S()['gear']) == n0, 'shop: Lv.14 (non-tier) gear is not sold')
+            s, j = sync(SHOP + [['buyGear', 'STAFF_010']]); sv = S()
+            ok(s == 200 and len(sv['gear']) == n0 + 1 and sv['gear'][-1]['lv'] == 10 and sv['gear'][-1]['k'] == 'STAFF', 'shop: Lv.14 player buys the Lv.10 tier')
+            # ---------- 交易所：晶石上架、每日上限 ----------
+            put(lv=20, gold=100000, items=dict(S().get('items') or {}, GSA01=30))
+            got = []
+            for i in range(21):
+                if i in (10, 20):   # 同時上架上限 10：先下架（下架仍算進每日次數）
+                    for l in db("SELECT id FROM mk_listings WHERE seller=? AND state='open'", (aid,)):
+                        cr = req('market/cancel', dict(A, id=l['id'], rid=uuid.uuid4().hex)); got.append(('cancel',) + (cr[0], cr[1].get('error')))
+                s, j = req('market/sell', dict(A, kind='item', code='GSA01', qty=1, unit=50, rid=uuid.uuid4().hex, base=st()['ver']))
+                got.append((s, j.get('error')))
+                time.sleep(.05)
+            ok(got[0][0] == 200, 'market: gems (GSA01) are tradable ' + str(got[0]))
+            sells = [x for x in got if x[0] != 'cancel']
+            ok(all(x[1] == 200 for x in got if x[0] == 'cancel'), 'market: cancel works ' + str([x for x in got if x[0] == 'cancel'][:2]))
+            ok(sum(1 for c, e in sells if c == 200) == 20 and sells[-1] == (409, 'daily listing limit'), 'market: 21st listing within 24 h → daily listing limit ' + str(sells[-3:]))
+            # ---------- 維修模式 ----------
+            flags.write_text(json.dumps({'auth': True, 'play': True, 'market': True, 'maintenance': True}), encoding='utf-8')
+            blocked = {ep: req(ep, dict(A, area=0, loc=0))[0] for ep in ('coop/list', 'field/loc', 'party/cands')}
+            ok(all(c == 503 for c in blocked.values()), 'maintenance: co-op / field / party APIs closed ' + str(blocked))
+            print(json.dumps({'status': 'PASS', 'checks': len(checks), 'assertions': checks}, ensure_ascii=False))
+        finally:
+            if proc.poll() is None:
+                proc.terminate(); proc.wait(timeout=15)
+
+if __name__ == '__main__':
+    main()
