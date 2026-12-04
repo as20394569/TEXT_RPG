@@ -217,7 +217,7 @@ const itemReady7=()=>!B||!(B.icd>acOf('p'));
 
 /* ---------- 道具冷卻：自己的行動數 ---------- */
 {const _ui=useItem6;useItem6=function(k,inB){if(inB&&B&&B.rt){const it=ITEMS[k];if(B.icd>acOf('p')){toast(`藥品冷卻中（${B.icd-acOf('p')} 次行動）`);return false}
-    const ic=B.icd;B.icd=-1;const r=_ui.apply(this,arguments);if(r!==false)B.icd=acOf('p')+(it&&it.cd||10)+1;else B.icd=ic;return r}return _ui.apply(this,arguments)}}
+    const ic=B.icd;B.icd=-1;const r=_ui.apply(this,arguments);if(r!==false)B.icd=acOf('p')+(it&&it.cd||5)+1;else B.icd=ic;return r}return _ui.apply(this,arguments)}}
 
 /* ---------- 行動條：開場雙方 0；伏擊時敵人 20% ---------- */
 {const _ri=rtInit;rtInit=function(){_ri.apply(this,arguments);if(!B||!B.rt)return;const amb=!!B.amb7;B.rt.pg=0;B.rt.t=Math.min(B.rt.t,-.4);
@@ -262,11 +262,11 @@ Object.assign(ACT,{
 /* ---------- V7.6.3 自動補給：節省／均衡／安全／自訂／關閉；最低金幣保留（全自動回城補藥用） ----------
    順序：必要防禦（rtAuto 原有判定，成功率不變）→ 蓄力釋放 → 有效治療 → 生命藥 → 魔力藥 → 技能。
    共用道具冷卻沿用 B.icd；生命藥冷卻依模式，魔力藥 10。 */
-const SUP7={'節省':{hp:.3,mp:0,cd:10},'均衡':{hp:.45,mp:.15,cd:10},'安全':{hp:.45,mp:.25,cd:8}};
+const SUP7={'節省':{hp:.3,mp:0,cd:5},'均衡':{hp:.45,mp:.15,cd:5},'安全':{hp:.45,mp:.25,cd:4}};   /* 3.0.3：藥水冷卻減半 */
 const SUP7M=['關閉','節省','均衡','安全','自訂'];
 const supCl7=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d};
-function supCfg7(){const o=(S&&S.sup7)||{},m=SUP7M.includes(o.mode)?o.mode:'節省';if(m==='關閉')return {mode:m,off:1,hp:0,mp:0,cd:10};
-  if(m==='自訂')return {mode:m,hp:supCl7(o.hp,.1,.9,.45),mp:supCl7(o.mp,0,.9,.15),cd:Math.round(supCl7(o.cd,6,10,10))};return Object.assign({mode:m},SUP7[m])}
+function supCfg7(){const o=(S&&S.sup7)||{},m=SUP7M.includes(o.mode)?o.mode:'節省';if(m==='關閉')return {mode:m,off:1,hp:0,mp:0,cd:5};
+  if(m==='自訂')return {mode:m,hp:supCl7(o.hp,.1,.9,.45),mp:supCl7(o.mp,0,.9,.15),cd:Math.round(supCl7(o.cd,3,6,5))};return Object.assign({mode:m},SUP7[m])}
 function supKeep7(){const o=(S&&S.sup7)||{};return o.keep!=null&&isFinite(+o.keep)?Math.max(0,Math.floor(+o.keep)):S.lv*12}
 const healK7=k=>{const x=SK[k];return !!x&&x.act&&(!!x.heal||k==='J04S3'||k==='J11S3'||!!(FX7[k]&&FX7[k].heal))};
 /* 有效治療：缺血量至少達預估治療量 70%，或危急（HP<30%） */
@@ -288,21 +288,21 @@ autoAct=function(){if(!B||B.busy||!B.auto)return;if(B.rt&&(B.rt.pg<100||B.rt.don
     for(const p of ord)if(p&&pAct('item',p)!==false)return}
   for(const k of L.slice(0,-1))if(skUsable7(k))return pAct('skill',k);
   pAct('skill',base)};
-/* 生命藥冷卻依模式（共用冷卻），其餘道具沿用 it.cd（魔力藥 10） */
-{const _ui=useItem6;useItem6=function(k,inB){const r=_ui.apply(this,arguments);try{if(r!==false&&inB&&B&&B.rt&&B.icd>acOf('p')){const C=supCfg7();B.icd=acOf('p')+(potHP7(k)?C.cd:((ITEMS[k]||{}).cd||10))+1}}catch(e){}return r}}
+/* 生命藥冷卻依模式（共用冷卻），其餘道具沿用 it.cd（3.0.3：預設 5） */
+{const _ui=useItem6;useItem6=function(k,inB){const r=_ui.apply(this,arguments);try{if(r!==false&&inB&&B&&B.rt&&B.icd>acOf('p')){const C=supCfg7();B.icd=acOf('p')+(potHP7(k)?C.cd:((ITEMS[k]||{}).cd||5))+1}}catch(e){}return r}}
 function supPanel7(){const C=supCfg7(),o=S.sup7||{},pc=v=>Math.round(v*100),kp=supKeep7();
   return `<div class="panel"><h3>自動補給</h3><p class="sub">自動戰鬥時的喝藥規則。會先防禦大招、先用有效的治療技能，最後才喝藥。</p>
     <div class="row wrap">${SUP7M.map(m=>`<button class="btn grow${C.mode===m?' pri':''}" data-a="supMode" data-v="${m}">${m}</button>`).join('')}</div>
     <p class="sub">${C.off?'不自動喝藥（治療技能仍會在危急時使用）。':`生命藥：HP 低於 ${pc(C.hp)}%（冷卻 ${C.cd} 次行動）・魔力藥：${C.mp?`MP 低於 ${pc(C.mp)}%（冷卻 10 次行動）`:'關閉'}`}</p>
     <p class="sub">兩種藥水共用冷卻。HP 低於 40% 時先喝生命藥水；HP 在 40% 以上、魔力低到放不出技能時，才會先喝魔力藥水。${C.mode==='節省'?'<b>「節省」模式不會自動喝魔力藥水</b>，需要請改用均衡、安全或自訂。':''}</p>
-    ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="6" max="10" value="${C.cd}" style="width:64px"></label></div>`:''}
+    ${C.mode==='自訂'?`<div class="row wrap"><label class="grow">HP%<input id="supHp" type="number" min="10" max="90" value="${pc(C.hp)}" style="width:64px"></label><label class="grow">MP%<input id="supMp" type="number" min="0" max="90" value="${pc(C.mp)}" style="width:64px"></label><label class="grow">生命藥冷卻<input id="supCd" type="number" min="3" max="6" value="${C.cd}" style="width:64px"></label></div>`:''}
     <div class="row" style="margin-top:6px"><label class="grow">最低金幣保留（一鍵補給不會花到低於此數）<input id="supKeep" type="number" min="0" value="${kp}" style="width:96px"></label><button class="btn" data-a="supSet">儲存</button></div>
     ${o.keep==null?`<p class="sub">目前為預設值（等級×12）。</p>`:''}</div>`}
 {const _st=MV.settings;MV.settings=function(){const o=_st.apply(this,arguments);try{o.b=supPanel7()+o.b}catch(e){}return o}}
 ACT.supFill=function(){if(B||RUN){toast('探索或戰鬥中不能補給');return}const n=typeof supRestock8==='function'?supRestock8(supKeep7()):0;toast(n?`補給完成：購入 ${n} 瓶藥水`:'藥水已足夠，或金幣低於保留金額');save();if(MODAL)drawModal();else render()};
 ACT.supMode=function(v){if(!SUP7M.includes(v))return;S.sup7=Object.assign({},S.sup7||{},{mode:v});if(v==='自訂'){const C=supCfg7();Object.assign(S.sup7,{hp:C.hp,mp:C.mp,cd:C.cd})}save();drawModal()};
 ACT.supSet=function(){const g=id=>{const e=document.getElementById(id);return e?e.value:null};const o=Object.assign({},S.sup7||{});
-  if(o.mode==='自訂'){const h=g('supHp'),m=g('supMp'),c=g('supCd');if(h!=null)o.hp=supCl7(h/100,.1,.9,.45);if(m!=null)o.mp=supCl7(m/100,0,.9,.15);if(c!=null)o.cd=Math.round(supCl7(c,6,10,10))}
+  if(o.mode==='自訂'){const h=g('supHp'),m=g('supMp'),c=g('supCd');if(h!=null)o.hp=supCl7(h/100,.1,.9,.45);if(m!=null)o.mp=supCl7(m/100,0,.9,.15);if(c!=null)o.cd=Math.round(supCl7(c,3,6,5))}
   const k=g('supKeep');if(k!=null&&k!==''){o.keep=Math.max(0,Math.floor(+k)||0)}S.sup7=o;save();toast('自動補給已儲存');drawModal()};
 
 /* ---------- v21.6：固有MP回復（零MP基礎技直接命中回最大MP 2%，每次自身行動最多一次；同源回魔取高不疊加；法師／大魔導士／咒術師沿用原機制） ---------- */

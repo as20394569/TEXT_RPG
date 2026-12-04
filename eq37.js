@@ -124,3 +124,6 @@ const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:1,atk:1},{hp:1,atk:1},{hp:
 /* 3.0.3 職業平衡：遊俠、法師技能傷害 ×1.15（模擬全身普通裝打區域首領，兩職業勝率明顯低於劍士、牧師） */
 const CLSK37={ranger:1.15,mage:1.15};
 {const _hf=hitFoe;hitFoe=function(stat,pow,o){try{if(o&&o.skill&&S&&CLSK37[S.cls])pow=pow*CLSK37[S.cls]}catch(e){}return _hf.call(this,stat,pow,o)}}
+
+/* 3.0.3 藥水冷卻減半：生命藥依補給模式（節省／均衡 5、安全 4 次行動）；其餘戰鬥道具冷卻 /2（魔力藥 5、守護藥 8、高階 10） */
+for(const k of Object.keys(ITEMS))if(/^IT\d{3}$/.test(k)&&ITEMS[k].cd)ITEMS[k].cd=Math.ceil(ITEMS[k].cd/2);
