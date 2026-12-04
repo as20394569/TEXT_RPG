@@ -139,6 +139,12 @@ def main():
             fm = sv['farm37']; fm['p'][0]['t0'] -= 10 ** 9; put(farm37=fm)
             s, j = sync(FA + [['farmHarv37', '0']]); sv = S()
             ok(s == 200 and not sv['farm37']['p'][0] and (sv['items'].get('ING01') or 0) >= 3, 'server: harvest a ripe plot (server time)')
+            # ---------- 霧晶兌換（伺服器） ----------
+            sv = S(); items = dict(sv.get('items') or {}); items['MS37'] = 50; put(items=items)
+            ng = len(S()['gear'])
+            s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); sv = S()
+            ok(s == 200 and sv['items'].get('MS37') == 10 and len(sv['gear']) == ng + 1 and sv['gear'][-1].get('mist37') == 1, 'server: 40 shards → a 霧紋 weapon')
+            s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); ok(S()['items'].get('MS37') == 10, 'server: not enough shards → refused (%s)' % s)
             # ---------- 快速賣出 +5／+10（伺服器） ----------
             put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
             s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
