@@ -1,7 +1,7 @@
 /* 3.0.3 生活內容（釣魚）：湖畔入口、水域解鎖、魚餌、拋竿／收線／放線、收集獎勵、釣魚等級。用法：node tools/test_v303_life.cjs . */
 const path=require('path');const {load}=require(path.join(__dirname,'test_v245_server.cjs'));
 (async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
-AUTH.newChar('f','swordsman','m','fi1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;S.ach=S.ach||{};for(const a of ACH)if(/^(lf_|ev_|gr_)/.test(a.id))S.ach[a.id]=1;RUN=null;B=null;MODAL=null;TAB='town';render();
+AUTH.newChar('f','swordsman','m','fi1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;S.intro37={fish37:1,farm37:1,dig37:1};S.ach=S.ach||{};for(const a of ACH)if(/^(lf_|ev_|gr_)/.test(a.id))S.ach[a.id]=1;RUN=null;B=null;MODAL=null;TAB='town';render();
 ok(document.getElementById('app').innerHTML.includes('data-v="fish37"'),'town shows the 湖畔 facility');
 ACT.fac('fish37');ok(MODAL&&MODAL.k==='fish37'&&MV.fish37().b.includes('拋竿'),'湖畔 modal opens');
 ok(fwOpen37(0)&&!fwOpen37(1),'only the first water is open at start');S.cleared[0]=1;ok(fwOpen37(1),'second water opens after zone 1 boss');

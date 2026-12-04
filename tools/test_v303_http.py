@@ -119,7 +119,7 @@ def main():
             s, j = sync(UP + [['up37', '90001']]); ok([g for g in S()['gear'] if g['u'] == 90001][0]['lv'] == 10, 'server: cannot raise past the current tier')
             # ---------- 湖畔釣魚（伺服器） ----------
             sv = S(); items = dict(sv.get('items') or {}); items['BAIT37'] = 2
-            put(items=items, gold=5000, fx37=None, fw37=0)
+            put(items=items, gold=5000, fx37=None, fw37=0, intro37={'fish37': 1, 'farm37': 1, 'dig37': 1})
             FI = [['tab', 'town'], ['fac', 'fish37']]
             s, j = sync(FI + [['fishCast37', None]]); sv = S()
             ok(s == 200 and sv['items'].get('BAIT37') == 1 and sv.get('fx37') and sv['fx37']['hp'] > 0, 'server: cast uses 1 bait and hooks a fish')
