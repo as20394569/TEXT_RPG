@@ -2053,6 +2053,27 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "vw_30",
+   "name": "誓約挑戰者",
+   "category": "挑戰",
+   "condition": "同一週的誓約中取得 30 枚誓約徽章",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "vw_1",
+   "name": "第一次立誓",
+   "category": "挑戰",
+   "condition": "立誓後打倒一隻精英",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
   }
  ]
 }
