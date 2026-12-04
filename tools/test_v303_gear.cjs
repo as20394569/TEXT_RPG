@@ -2,7 +2,7 @@
 /* 3.0.3 裝備改版：防具統一、品質倍率、詞條池、小怪品質上限、具名來源倍率與專屬數值、小效果、鑲嵌孔、晶石、裝備觸發狀態、反傷 */
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
- AUTH.newChar('eq','mage','m','eq303',Date.parse('2026-12-04T08:00:00Z'));STORY=null;RUN=null;B=null;AUTH.ruleVersion='24.6';S.lv=20;S.gold=1e6;
+ AUTH.newChar('eq','mage','m','eq303',Date.parse('2026-12-04T08:00:00Z'));STORY=null;S.ach=S.ach||{};for(const a of ACH)if(/^(lf_|ev_|gr_)/.test(a.id))S.ach[a.id]=1;RUN=null;B=null;AUTH.ruleVersion='24.6';S.lv=20;S.gold=1e6;
  /* ① 防具統一 */
  ok(['H','B','F'].every(p=>['HEAVY','LIGHT','CLOTH'].every(t=>V6.EQ[p+'_'+t].type==='防具')),'all armor types are 防具');
  ok(JSON.stringify(V6.EQ.B_HEAVY.st)===JSON.stringify(V6.EQ.B_CLOTH.st)&&V6.EQ.H_LIGHT.st.hp[9]>0,'same base stats; head has HP too');

@@ -43,3 +43,31 @@ MV.dig37=function(){const D=S.dig37,R=S.relic37||{},own=S.items.MAP37||0;let b=n
 /* 每日／每週 */
 try{DAILY.push({k:'dig',c:1,n:'挖寶 1 次',rw:{gold:500,items:{MAP37:1}}});WEEKLY.push({k:'digw',c:7,n:'挖寶 7 次',rw:{gold:4000,items:{MAP37:3}}})}catch(e){}
 {const _cd=checkDaily;checkDaily=function(){const r=_cd.apply(this,arguments);try{if(S.daily&&S.daily.dig==null)S.daily.dig=0}catch(e){}return r}}
+
+/* ====== 3.0.3 生活與事件成就（長線目標；有獎勵的給金幣／道具，沒有獎勵的是稱號） ====== */
+{const _fh=farmHarvOne37;farmHarvOne37=function(i){const n=_fh.apply(this,arguments);if(n){S.cnt37=S.cnt37||{};S.cnt37.h=(S.cnt37.h||0)+1}return n}}
+{const _dg=ACT.dig37;ACT.dig37=function(v){const D=S.dig37,was=D&&D.done;const r=_dg.apply(this,arguments);try{if(S.dig37&&!was&&S.dig37.done===1){S.cnt37=S.cnt37||{};S.cnt37.d=(S.cnt37.d||0)+1}}catch(e){}return r}}
+{const _up=ACT.up37;ACT.up37=function(u){const g=gearBy(+u),L=g&&g.lv;const r=_up.apply(this,arguments);try{if(g&&g.lv>L){S.cnt37=S.cnt37||{};S.cnt37.u=(S.cnt37.u||0)+1}}catch(e){}return r}}
+const c37=k=>(S.cnt37||{})[k]||0,fishN37=()=>Object.values((S.fish37||{}).c||{}).reduce((t,x)=>t+(x.n||0),0),fishSet37=()=>Object.keys((S.fish37||{}).rw||{}).length,relicSet37=()=>Object.keys(S.relicRw37||{}).length,lifeAll37=L=>LIFE6.every(x=>lifeLv6(x[0])>=L);
+try{ACH.push(
+ {id:'lf_fish1',cat:'生活',n:'第一條魚',d:'在湖畔釣到第一條魚',rw:{items:{BAIT37:5}},c:()=>fishN37()>=1},
+ {id:'lf_fish100',cat:'生活',n:'釣魚好手',d:'累計釣到 100 條魚',rw:{gold:2000},c:()=>fishN37()>=100},
+ {id:'lf_fish500',cat:'生活',n:'湖畔常客',d:'累計釣到 500 條魚',rw:{gold:8000,items:{BAIT37:50}},c:()=>fishN37()>=500},
+ {id:'lf_fishL',cat:'生活',n:'傳說釣手',d:'釣到任何一條傳說的魚',c:()=>FW37.some((_,a)=>((S.fish37||{}).c||{})[fishId37(a,4)])},
+ {id:'lf_fishW',cat:'收集',n:'水域大師',d:'集齊一片水域的 5 種魚並領獎',rw:{gold:1000},c:()=>fishSet37()>=1},
+ {id:'lf_fishW5',cat:'收集',n:'五湖釣客',d:'集齊 5 片水域的魚',c:()=>fishSet37()>=5},
+ {id:'lf_farm1',cat:'生活',n:'第一次收成',d:'在農田收成一次',rw:{items:{ING05:3}},c:()=>c37('h')>=1},
+ {id:'lf_farm100',cat:'生活',n:'勤勞的農夫',d:'累計收成 100 次',rw:{gold:3000},c:()=>c37('h')>=100},
+ {id:'lf_farm8',cat:'生活',n:'大地主',d:'農田擴建到 8 塊',c:()=>((S.farm37||{}).n||0)>=8},
+ {id:'lf_dig1',cat:'生活',n:'第一個寶箱',d:'挖寶找到第一個寶箱',rw:{items:{MAP37:1}},c:()=>c37('d')>=1},
+ {id:'lf_dig50',cat:'生活',n:'尋寶獵人',d:'累計找到 50 個寶箱',rw:{gold:5000,items:{MAP37:3}},c:()=>c37('d')>=50},
+ {id:'lf_relic1',cat:'收集',n:'遺物收藏家',d:'集齊一個地區的古代遺物並領獎',rw:{gold:1500},c:()=>relicSet37()>=1},
+ {id:'lf_relic5',cat:'收集',n:'考古學者',d:'集齊 5 個地區的古代遺物',c:()=>relicSet37()>=5},
+ {id:'ev_mist1',cat:'討伐',n:'破霧初陣',d:'打倒第一隻霧化精英',rw:{items:{MS37:5}},c:()=>((S.rift37||{}).n||0)>=1},
+ {id:'ev_mist100',cat:'討伐',n:'霧之獵人',d:'累計打倒 100 隻霧化精英',rw:{gold:6000,items:{MS37:40}},c:()=>((S.rift37||{}).n||0)>=100},
+ {id:'ev_mist5',cat:'裝備',n:'霧紋行者',d:'同時穿著 5 件霧紋裝備',c:()=>mistN37()>=5},
+ {id:'gr_up1',cat:'裝備',n:'舊愛新歡',d:'第一次升階裝備',rw:{gold:500},c:()=>c37('u')>=1},
+ {id:'gr_up30',cat:'裝備',n:'百鍊',d:'累計升階 30 次',rw:{gold:5000},c:()=>c37('u')>=30},
+ {id:'lf_lv20',cat:'生活',n:'生活達人',d:'任一生活職業達到 Lv.20',rw:{gold:2000},c:()=>LIFE6.some(x=>lifeLv6(x[0])>=20)},
+ {id:'lf_lv30all',cat:'生活',n:'晨星鎮萬事通',d:'所有生活職業都達到 Lv.30',c:()=>lifeAll37(30)}
+)}catch(e){console.error(e)}

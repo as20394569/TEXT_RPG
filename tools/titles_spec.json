@@ -1870,6 +1870,189 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "lf_fish1",
+   "name": "第一條魚",
+   "category": "生活",
+   "condition": "在湖畔釣到第一條魚",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_fish100",
+   "name": "釣魚好手",
+   "category": "生活",
+   "condition": "累計釣到 100 條魚",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_fish500",
+   "name": "湖畔常客",
+   "category": "生活",
+   "condition": "累計釣到 500 條魚",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_farm1",
+   "name": "第一次收成",
+   "category": "生活",
+   "condition": "在農田收成一次",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_farm100",
+   "name": "勤勞的農夫",
+   "category": "生活",
+   "condition": "累計收成 100 次",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_farm8",
+   "name": "大地主",
+   "category": "生活",
+   "condition": "農田擴建到 8 塊",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "lf_dig1",
+   "name": "第一個寶箱",
+   "category": "生活",
+   "condition": "挖寶找到第一個寶箱",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_dig50",
+   "name": "尋寶獵人",
+   "category": "生活",
+   "condition": "累計找到 50 個寶箱",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_relic1",
+   "name": "遺物收藏家",
+   "category": "收集",
+   "condition": "集齊一個地區的古代遺物並領獎",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_relic5",
+   "name": "考古學者",
+   "category": "收集",
+   "condition": "集齊 5 個地區的古代遺物",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "ev_mist1",
+   "name": "破霧初陣",
+   "category": "討伐",
+   "condition": "打倒第一隻霧化精英",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "ev_mist100",
+   "name": "霧之獵人",
+   "category": "討伐",
+   "condition": "累計打倒 100 隻霧化精英",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "ev_mist5",
+   "name": "霧紋行者",
+   "category": "裝備",
+   "condition": "同時穿著 5 件霧紋裝備",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "gr_up1",
+   "name": "舊愛新歡",
+   "category": "裝備",
+   "condition": "第一次升階裝備",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "gr_up30",
+   "name": "百鍊",
+   "category": "裝備",
+   "condition": "累計升階 30 次",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_lv20",
+   "name": "生活達人",
+   "category": "生活",
+   "condition": "任一生活職業達到 Lv.20",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none",
+   "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "lf_lv30all",
+   "name": "晨星鎮萬事通",
+   "category": "生活",
+   "condition": "所有生活職業都達到 Lv.30",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

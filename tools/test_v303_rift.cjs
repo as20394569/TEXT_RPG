@@ -1,7 +1,7 @@
 /* 3.0.3 霧之裂隙：整點位置、霧化精英、碎片掉落、星象台兌換、霧紋傷害、地圖提示。用法：node tools/test_v303_rift.cjs . */
 const path=require('path');const {load}=require(path.join(__dirname,'test_v245_server.cjs'));
 (async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
-AUTH.newChar('r','swordsman','m','rf1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;
+AUTH.newChar('r','swordsman','m','rf1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;S.ach=S.ach||{};for(const a of ACH)if(/^(lf_|ev_|gr_)/.test(a.id))S.ach[a.id]=1;
 const H=3600e3,t0=Date.parse('2026-12-04T04:10:00Z');ok(riftLoc37(0,t0)===riftLoc37(0,t0+40*60e3),'rift stays put within the hour');
 const locs=new Set();for(let h=0;h<48;h++)locs.add(riftLoc37(0,t0+h*H));ok(locs.size===5,'rift visits all 5 zones over two days');
 for(let a=0;a<5;a++){const j=riftLoc37(a);ok(riftSlot37(a,j)>=0,'area '+a+' rift has an elite slot')}
