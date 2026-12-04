@@ -66,4 +66,6 @@ const {load}=require('./test_v245_server.cjs');
  {RUN=null;B=null;MODAL=null;STORY=null;S.items.MAT014=12;const g0=S.gold,pr=sellPrice('MAT014');TAB='bag';BAGTAB='mat';render();const h=document.getElementById('app').innerHTML;ok(h.includes('data-v="MAT014|5"')&&h.includes('data-v="MAT014|10"'),'bag shows quick sell +5 / +10');
   ACT.sellItem('MAT014|10');ok(S.items.MAT014===2&&S.gold>=g0+pr*10,'bag +10 sells ten');render();const h2=document.getElementById('app').innerHTML;ok(!h2.includes('data-v="MAT014|5"'),'+5 hidden when fewer than 5');
   S.items.MAT014=7;const g1=S.gold;ACT.shopSellItem('MAT014|5');ok(S.items.MAT014===2&&S.gold>=g1+pr*5,'shop +5 sells five');ACT.shopSellItem('MAT014|10');ok(S.items.MAT014===2,'shop +10 refused with only 2')}
+ ok(Math.abs(need(18)/(NEEDV2[17]*needMul246(18))-2.3)<.01&&Math.abs(need(17)/(NEEDV2[16]*needMul246(17))-1)<.01&&Math.abs(need(20)/(NEEDV2[19]*needMul246(20))-2.3)<.01,'zone wall: last 3 levels of each zone need ×2.3');
+ {const r0=RUN;RUN={area:1};const f=mkFoe(AREAS[1].boss,'boss');RUN=null;const g=mkFoe(AREAS[1].boss,'boss');RUN=r0;ok(f.rb37&&f.max>g.max*3,'zone main boss gets the wall multiplier on the field map ('+f.max+' vs '+g.max+')')}
  return {passed:checks.length,checks}})()`);console.log(JSON.stringify(out));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

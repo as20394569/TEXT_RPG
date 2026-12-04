@@ -115,3 +115,8 @@ const fxTxt37=f=>!f?'':f.w?prTxt37(f):fmt37(f.k,f.v);
   if(s&&SRC37[s])h+=`<div class="gsec"><span class="sub">${{E:'精英',S:'稀有魔物',B:'區域首領',M:'大區首領'}[s]}裝備：${SRC37[s].a?`數值以 Lv.${stage37(g.lv+SRC37[s].a)} 計算`:`數值 ×${SRC37[s].m}`}</span></div>`}catch(e){}return h}}
 /* 打造清單與圖鑑：顯示專屬數值，移除舊的「對種族減傷」說明（從未生效） */
 for(const x of NM36){const sp=nmSpec37(x.id);x.fx={txt:sp?[...Object.keys(sp.st).map(k=>fmt37(k,sp.st[k])),...sp.pr.map(p=>`${p.w==='hit'?'攻擊時':'受擊時'}${p.v}%${STN37[p.s]||p.s}`)].join('、'):''}}
+
+/* 3.0.3 區域牆：各區主線首領（AREAS[i].boss）倍率。目標：該區 Lv.hi-2～hi，普通裝勝率約 20%、稀有裝約 50%。
+   只套在野外地圖的主線首領（不套迷霧深淵、試煉、副本）。 */
+const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1}];
+{const _mk=mkFoe;mkFoe=function(id,kind){const f=_mk.apply(this,arguments);try{if(RUN&&!RUN.tower&&!RUN.trial&&!RUN.dg&&AREAS[RUN.area]&&AREAS[RUN.area].boss===id){const b=RBM37[RUN.area];if(b){f.hp=f.max=Math.round(f.max*b.hp);f.atk=Math.round(f.atk*b.atk);f.mag=Math.round(f.mag*b.atk);f.rb37=1}}}catch(e){}return f}}
