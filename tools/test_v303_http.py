@@ -131,6 +131,14 @@ def main():
             ok(s == 200 and not sv.get('fx37'), 'server: reel/let actions finish the catch (%s)' % json.dumps((sv.get('fish37') or {}).get('c'), ensure_ascii=False))
             b0 = S()['items'].get('BAIT37'); s, j = sync(FI + [['fishReel37', None]]); ok(not S().get('fx37') and S()['items'].get('BAIT37') == b0, 'server: reel with no fish on the line is refused (%s)' % s)
             s, j = sync(FI + [['bait37', '5']]); ok(s == 200 and S()['items'].get('BAIT37') == b0 + 5, 'server: buy 5 bait')
+            # ---------- 農田（伺服器） ----------
+            put(gold=5000, farm37=None)
+            FA = [['tab', 'town'], ['fac', 'farm37']]
+            s, j = sync(FA + [['farmPlant37', '0']]); sv = S()
+            ok(s == 200 and sv['farm37']['p'][0] and sv['farm37']['p'][0]['out'] == 'ING01' and sv['gold'] == 5000 - 10, 'server: plant 野菜 in plot 1 for 10 G')
+            fm = sv['farm37']; fm['p'][0]['t0'] -= 10 ** 9; put(farm37=fm)
+            s, j = sync(FA + [['farmHarv37', '0']]); sv = S()
+            ok(s == 200 and not sv['farm37']['p'][0] and (sv['items'].get('ING01') or 0) >= 3, 'server: harvest a ripe plot (server time)')
             # ---------- 快速賣出 +5／+10（伺服器） ----------
             put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
             s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
