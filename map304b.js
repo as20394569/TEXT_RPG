@@ -48,3 +48,5 @@ const BRM304={zwbhk:{hp:.75,atk:.8},zwchk:{hp:.8,atk:.8},zwdhm:{hp:1.1,atk:2.6},
 (function(){try{for(let r=0;r<5;r++){const L=(r+1)*10,f=x=>Math.round(x*L/10);
   NMD37['N4'+r+'70']=`HP+${f(113)};DEF+${f(13)};PRED3`;NMD37['N4'+r+'71']=`HP+${f(87)};EVA3;MRES+${f(7)}`;NMD37['N4'+r+'72']=`MP+${f(83)};SPD2;MREGEN1`;NMD37['N4'+r+'73']=`ATK+${f(7)};MAG+${f(7)};SKILL4`;NMD37['N4'+r+'74']=`HP+${f(63)};CRIT2;REGEN1`}
   for(const x of NM36){if(!/^N4\d7\d$/.test(x.id))continue;delete NMS37[x.id];const sp=nmSpec37(x.id);x.fx={txt:sp?[...Object.keys(sp.st).map(k=>fmt37(k,sp.st[k])),...sp.pr.map(p=>`${p.w==='hit'?'攻擊時':'受擊時'}${p.v}%${STN37[p.s]||p.s}`)].join('、'):''}}}catch(e){console.error(e)}})();
+/* 岔路 NPC 頭像（圖到了自動顯示；沒有圖時不顯示） */
+try{Object.assign(QNPC36,{'船夫老湯':'npc_joe','精靈學者菲恩':'npc_fin','矮人療癒師朵拉':'npc_dora','老嚮導伊凡':'npc_ivan','氣象院技師琳':'npc_lin'});for(const k in QNPC36)if(!NPC[k])NPC[k]=QNPC36[k]}catch(e){}
