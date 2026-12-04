@@ -135,3 +135,35 @@ for(const k of Object.keys(ITEMS))if(/^IT\d\d1$/.test(k)&&ITEMS[k].use&&ITEMS[k]
 const CLSHP37={ranger:1.15,mage:1.15};
 {const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{const m=S&&CLSHP37[S.cls];if(m&&s&&s.HP)s.HP=Math.round(s.HP*m)}catch(e){}return s}}
 {const _h6=heal6;heal6=function(k,pct,magR,s,ps){if(S&&S.cls==='cleric'){pct*=.8;magR*=.8}return _h6.call(this,k,pct,magR,s,ps)}}
+
+/* ====== 3.0.3 裝備出路 ======
+   ①升階（工坊「製作・分解」裡的新分頁）：稀有以上的裝備，花金幣＋目標區域強化石，直接升到角色目前的裝備階（每 5 級一階），
+     基礎數值換成新等級；詞條、小效果依等級倍率等比放大；品質、強化、孔、晶石、套裝、專屬數值全部保留。轉職入門裝備不能升階。
+   ②分解稀有以上另得晶石：稀有 50% 1 顆、史詩／傳說 1 顆、神話 2 顆；具名裝備再 +1 顆。晶石等級＝裝備所在大地區＋1。 */
+const UP37={g:40,m:2};   /* 每升一階：金幣 40×目標等級×(1+0.5×(品質-2))、強化石 (2＋品質-2) 個 */
+function upTo37(g){return g&&!g.st&&g.r>=2?gTier6(S.lv):0}
+function upOk37(g){const T=upTo37(g);return T>0&&g.lv<T}
+function upCost37(g){const T=upTo37(g),steps=Math.max(1,Math.round((T-gTier6(g.lv))/5)),q=1+.5*(g.r-2);return {T,steps,gold:Math.round(UP37.g*T*q*steps),id:matId(zoneOf(T),5),m:(UP37.m+g.r-2)*steps}}
+function upApply37(g,T){const a=lvMul(g.lv),b=lvMul(T),k=b/a;
+  for(const f of g.af||[]){if(typeof f.v!=='number')continue;f.v=AINT.has(f.id)?Math.max(1,Math.round(f.v*k)):Math.max(.01,Math.round(f.v*k*100)/100)}
+  if(g.fx37&&typeof g.fx37.v==='number'&&AFLAT37fx(g.fx37.k))g.fx37.v=Math.max(1,Math.round(g.fx37.v*T/Math.max(1,g.lv)));
+  g.lv=T;g.id=tplId(g.k,T);EFC=null}
+function AFLAT37fx(k){return ['hp','mp','atk','mag','def','mres'].includes(k)}
+ACT.up37=function(u){const g=gearBy(+u);if(!upOk37(g)){toast('這件裝備現在不能升階');return}const c=upCost37(g);
+  if(S.gold<c.gold||(S.items[c.id]||0)<c.m){toast('金幣或強化石不足');return}
+  S.gold-=c.gold;addItem(c.id,-c.m);const L0=g.lv;upApply37(g,c.T);try{lifeGain6('s',5*c.steps)}catch(e){}try{SFX.buff()}catch(e){}
+  toast(`${gearName(g)}：Lv.${L0} → Lv.${g.lv}`);save();if(MODAL&&MODAL.k==='smith')drawModal();else render()};
+{const _sm=MV.smith;MV.smith=function(){const want=SMTAB;if(want!=='up37')return _sm.apply(this,arguments);SMTAB='dis';let o;try{o=_sm.apply(this,arguments)}finally{SMTAB='up37'}
+  try{const eqd=Object.values(S.eq),L=S.gear.filter(x=>x.r>=2&&!x.st).sort((a,b)=>upOk37(b)-upOk37(a)||b.r-a.r||a.lv-b.lv);if(SMSEL&&!L.some(x=>x.u===SMSEL))SMSEL=null;if(!SMSEL&&L[0])SMSEL=L[0].u;const g=gearBy(SMSEL);
+    let b=`<div class="gsec"><b>升階</b><span class="sub">稀有以上的裝備可以升到你目前的裝備階（Lv.${gTier6(S.lv)}）。品質、詞條、強化、孔、晶石全部保留，數值換成新等級。</span>`;
+    if(g&&L.some(x=>x.u===g.u)){if(upOk37(g)){const c=upCost37(g),own=S.items[c.id]||0;b+=`<div class="row"><span class="grow"><b class="c${g.r}">${gearName(g)}</b>　Lv.${g.lv} → <b>Lv.${c.T}</b><br><small class="sub">${c.gold} G、${ITEMS[c.id].n}×${c.m}（持有 ${S.gold} G、${own} 個）</small></span><button class="btn pri" data-a="up37" data-v="${g.u}" ${S.gold>=c.gold&&own>=c.m?'':'disabled'}>升階</button></div>`}
+      else b+=`<p class="sub"><b class="c${g.r}">${gearName(g)}</b> 已經是目前的裝備階（Lv.${g.lv}）。</p>`}
+    b+=`</div><div class="list g6pick">${L.map(x=>`<button class="item ${x.u===SMSEL?'on':''}" data-a="smSel" data-v="${x.u}"><span class="ico c${x.r}">${gIco(x.id)}</span><span class="grow"><b class="c${x.r}">${gearName(x)}</b><span class="sub">${RAR[x.r].n}・Lv.${x.lv}${upOk37(x)?`　可升到 Lv.${upTo37(x)}`:''}${eqd.includes(x.u)?'　穿戴中':''}</span></span></button>`).join('')||'<p class="empty">沒有稀有以上的裝備</p>'}</div>`;
+    o.b=o.b.replace(/(<div class="npcgrp">[\s\S]*?<\/div><\/div><\/div>)[\s\S]*(<p class="sub">持有 )/,(m0,a1,a2)=>a1+b+a2).replace('class="on" data-a="smTab" data-v="dis"','class="" data-a="smTab" data-v="dis"')}catch(e){console.error(e)}return o}}
+{const _sm=MV.smith;MV.smith=function(){const o=_sm.apply(this,arguments);try{if(o&&typeof o.b==='string')o.b=o.b.replace(/(data-a="smTab" data-v="dis">[^<]*<\/button>)/,`$1<button class="${SMTAB==='up37'?'on':''}" data-a="smTab" data-v="up37">升階</button>`)}catch(e){}return o}}
+/* 分解：稀有以上另得晶石 */
+let DIS37=[];
+{const _dm=dismantle;dismantle=function(g){const r=_dm.apply(this,arguments);try{if(g&&!g.st&&g.r>=2&&rule246()){let n=g.r>=5?2:g.r>=3?1:(Math.random()<.5?1:0);if(g.nm)n++;const lv=Math.min(20,zoneOf(g.lv)+1);
+  for(let i=0;i<n;i++){const t=GM37[Math.floor(Math.random()*GM37.length)][0],id=gmId37(t,lv);addItem(id,1);DIS37.push(ITEMS[id].n)}}}catch(e){}return r}}
+{const _d=ACT.dis;ACT.dis=function(u){DIS37=[];const r=_d.apply(this,arguments);try{if(DIS37.length)toast('分解另得晶石：'+DIS37.join('、'))}catch(e){}return r}}
+{const _dp=disPrev6;disPrev6=function(g){const s=_dp.apply(this,arguments);try{if(g&&!g.st&&g.r>=2){const n=g.r>=5?2:g.r>=3?1:0;return s+(n||g.nm?`、晶石×${n+(g.nm?1:0)}`:'、50% 晶石×1'+(g.nm?'＋1':''))}}catch(e){}return s}}

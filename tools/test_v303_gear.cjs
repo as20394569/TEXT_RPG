@@ -68,4 +68,13 @@ const {load}=require('./test_v245_server.cjs');
   S.items.MAT014=7;const g1=S.gold;ACT.shopSellItem('MAT014|5');ok(S.items.MAT014===2&&S.gold>=g1+pr*5,'shop +5 sells five');ACT.shopSellItem('MAT014|10');ok(S.items.MAT014===2,'shop +10 refused with only 2')}
  ok(Math.abs(need(18)/(NEEDV2[17]*needMul246(18))-2.3)<.01&&Math.abs(need(17)/(NEEDV2[16]*needMul246(17))-1)<.01&&Math.abs(need(20)/(NEEDV2[19]*needMul246(20))-2.3)<.01,'zone wall: last 3 levels of each zone need ×2.3');
  {const r0=RUN;RUN={area:1};const f=mkFoe(AREAS[1].boss,'boss');RUN=null;const g=mkFoe(AREAS[1].boss,'boss');RUN=r0;ok(f.rb37&&f.max>g.max*3,'zone main boss gets the wall multiplier on the field map ('+f.max+' vs '+g.max+')')}
+ {RUN=null;B=null;MODAL=null;STORY=null;S.lv=18;S.gold=99999;S.items.MAT025=50;S.items.MAT015=50;
+  const g=genGear('SWORD',5,3);bagAdd(g);const af0=JSON.parse(JSON.stringify(g.af)),a0=gearStat(g).atk||gearStat(g).ATK||0;ok(upOk37(g)&&upTo37(g)===15,'rare+ gear Lv5 can be raised to the current tier Lv15');
+  const c=upCost37(g),g0=S.gold,m0=S.items[c.id];ACT.up37(g.u);ok(g.lv===15&&g.id===tplId('SWORD',15)&&g.r===3,'up37 raises level, keeps rarity');ok(S.gold===g0-c.gold&&S.items[c.id]===m0-c.m,'up37 charges gold and zone stones ('+c.gold+'G, '+c.m+')');
+  ok(g.af.length===af0.length&&g.af.every((f,i)=>f.id===af0[i].id&&f.v>=af0[i].v),'affixes kept and scaled up');ok((gearStat(g).atk||gearStat(g).ATK||0)>a0,'base stats rise after raising');
+  ok(!upOk37(g),'cannot raise past the current tier');const cm=genGear('SWORD',5,1);bagAdd(cm);ok(!upOk37(cm),'common/fine gear cannot be raised');
+  const nm=mkNamed36(NM36.find(x=>x.lv<=6&&x.k==='SWORD')||NM36[0],'B');bagAdd(nm);nm.r=3;const nl=nm.lv,na=JSON.stringify(gearAll?0:0);if(upOk37(nm)){ACT.up37(nm.u);ok(nm.lv===15&&nm.nm,'named gear raised keeps its name id')}else ok(nm.lv>=15||nm.r<2,'named gear skipped');
+  MODAL={k:'smith'};SMTAB='up37';const h=MV.smith().b;ok(h.includes('data-v="up37"')&&h.includes('升階'),'smith shows the 升階 tab and list');SMTAB='dis';const h2=MV.smith().b;ok(h2.includes('data-v="up37">升階</button>'),'升階 tab button next to 分解');MODAL=null;
+  const r3=genGear('SWORD',15,3);bagAdd(r3);const gs0=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ACT.dis(r3.u);const gs1=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ok(gs1===gs0+1,'dismantling an epic gives 1 gem');
+  const r1=genGear('SWORD',15,1);bagAdd(r1);ACT.dis(r1.u);const gs2=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ok(gs2===gs1,'dismantling fine gear gives no gem')}
  return {passed:checks.length,checks}})()`);console.log(JSON.stringify(out));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

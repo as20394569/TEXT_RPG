@@ -108,6 +108,15 @@ def main():
             ok([g for g in S()['gear'] if g['u'] == staff['u']][0]['sock'][1] is None and S()['items'].get('GSH01') == 1, 'server: 護體晶石 refused for a weapon (button not offered)')
             s, j = sync(SOCK + [['gemMerge37', 'GSB01']])
             sv = S(); ok(s == 200 and sv['items'].get('GSB02') == 1 and not sv['items'].get('GSB01') and sv['gold'] == 5000 - 150, 'server: 3 → 1 gem merge costs 150 G')
+            # ---------- 升階（伺服器） ----------
+            sv = S(); lv0 = sv['lv']; gear = sv['gear']
+            ug = dict(gear[0]); ug['u'] = 90001; ug['r'] = 3; ug['lv'] = 1; ug['p'] = 0; ug['nm'] = None; ug['st'] = None; ug['lock'] = False
+            gear.append(ug); items = dict(sv.get('items') or {}); items.update(MAT005=40, MAT015=40, MAT025=40)
+            put(gear=gear, items=items, gold=20000, lv=max(lv0, 12))
+            UP = [['tab', 'town'], ['fac', 'smith'], ['smTab', 'up37'], ['smSel', '90001']]
+            s, j = sync(UP + [['up37', '90001']]); g3 = [g for g in S()['gear'] if g['u'] == 90001][0]
+            ok(s == 200 and g3['lv'] == 10 and S()['gold'] < 20000, 'server: 升階 raises an epic item to the current tier (%s)' % g3['lv'])
+            s, j = sync(UP + [['up37', '90001']]); ok([g for g in S()['gear'] if g['u'] == 90001][0]['lv'] == 10, 'server: cannot raise past the current tier')
             # ---------- 快速賣出 +5／+10（伺服器） ----------
             put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
             s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
