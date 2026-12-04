@@ -22,7 +22,7 @@ function tokInit37(){if(!S||S.tok37)return;S.tok37={};try{for(const F of FAC36)S
 {const _rw=q6Rw;q6Rw=function(q,doit){if(!doit)return _rw.apply(this,arguments);let b={};try{tokInit37();b=Object.assign({},S.rep36||{})}catch(e){}const t=_rw.apply(this,arguments);
   try{const a=S.rep36||{};for(const f in a){const d=(a[f]||0)-(b[f]||0);if(d>0)S.tok37[f]=tokOf37(f)+d}}catch(e){}return t}}
 function facGear37(f,tier){const J=jobEq(),T=gTier6(S.lv),kind=FSPEC37[f]||'a';let k;if(kind==='w')k=TYK[J.main];else if(kind==='a')k=['H_','B_','F_'][Math.floor(Math.random()*3)]+ARMK[J.armor];else k=Math.random()<.5?'NECK':'RING';
-  const r=tier===1?2:tier===2?3:(Math.random()<.1?4:3);GCTX37='E';let g;try{g=genGear(k,T,r)}finally{GCTX37=null}g.fac37=f;if(!g.fx37){for(let i=0;i<40&&!g.fx37;i++)g.fx37=rollFx37(k,T)}bagAdd(g);return g}
+  const r=tier===1?2:tier===2?3:(Math.random()<.1?4:3);GCTX37='E';let g;try{g=genGear(k,T,r)}finally{GCTX37=null}g.fac37=f;g.bind=1;if(!g.fx37){for(let i=0;i<40&&!g.fx37;i++)g.fx37=rollFx37(k,T)}bagAdd(g);return g}
 ACT.repBuy37=function(v){const [f,k]=String(v||'').split('|'),F=FAC36.find(x=>x.id===f),it=RSHOP37.find(x=>x.k===k);if(!F||!it)return;tokInit37();
   if(repLv36(repOf36(f))<it.lv){toast(`需要${F.n}聲望「${REPN36[it.lv]}」`);return}if(rsLeft37(f,it)<=0){toast(it.lim?'本週已達購買上限':'已經擁有');return}
   if(tokOf37(f)<it.c){toast(`${F.n}徽記不足`);return}if(it.g&&typeof bagFull==='function'&&bagFull()){toast('背包已滿');return}

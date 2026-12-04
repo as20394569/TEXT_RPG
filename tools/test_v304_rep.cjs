@@ -11,7 +11,7 @@ S.rep36.knight=100;const b0=S.items.BAIT37||0;ACT.repBuy37('knight|bait');ok(S.i
 for(let i=0;i<6;i++)ACT.repBuy37('knight|bait');ok(S.items.BAIT37===b0+50,'weekly limit 5 for bait');
 ACT.repBuy37('knight|gr');ok(tokOf37('knight')===950,'rare gear locked until 尊敬');
 S.rep36.knight=300;const n0=S.gear.length;ACT.repBuy37('knight|gr');const g=S.gear[S.gear.length-1];ok(S.gear.length===n0+1&&g.fac37==='knight'&&g.r>=2&&g.fx37,'尊敬: faction gear, rare, has an effect');
-ok(['頭','身','腳'].includes(V6.EQ[g.k].slot),'knight gear is armor');
+ok(g.bind===1,'faction gear is bound (not tradable)');ok(['頭','身','腳'].includes(V6.EQ[g.k].slot),'knight gear is armor');
 ACT.repBuy37('knight|gr');ACT.repBuy37('knight|gr');ok(S.gear.length===n0+2,'weekly limit 2 for faction gear');
 S.rsw37.w=-99;ACT.repBuy37('knight|gr');ok(S.gear.length===n0+3,'limits reset next week');
 S.rep36.knight=1500;S.tok37.knight=400;ACT.repBuy37('knight|title');ok(S.rtl37.knight===1&&tokOf37('knight')===0,'崇拜: buy the faction title');S.tok37.knight=400;ACT.repBuy37('knight|title');ok(tokOf37('knight')===400,'title only once');

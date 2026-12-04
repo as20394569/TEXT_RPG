@@ -145,6 +145,9 @@ def main():
             s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); sv = S()
             ok(s == 200 and sv['items'].get('MS37') == 10 and len(sv['gear']) == ng + 1 and sv['gear'][-1].get('mist37') == 1, 'server: 40 shards → a 霧紋 weapon')
             s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); ok(S()['items'].get('MS37') == 10, 'server: not enough shards → refused (%s)' % s)
+            mg = S()['gear'][-1]; ok(mg.get('bind') == 1, 'server: 霧紋 gear is bound')
+            put(lv=20)
+            s, j = req('market/sell', dict(A, kind='gear', u=mg['u'], unit=500, rid=uuid.uuid4().hex, base=st()['ver'])); ok(s == 409 and j.get('error') in ('bound', 'market closed', 'market'), 'market: bound 霧紋 gear cannot be listed (%s %s)' % (s, j.get('error')))
             # ---------- 聲望商店（伺服器） ----------
             put(rep36={'knight': 300}, tok37={'knight': 200}, rsw37=None)
             ng = len(S()['gear']); RB = [['tab', 'quest'], ['qTab', 'board']]

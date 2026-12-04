@@ -20,7 +20,7 @@ const mistN37=()=>{try{return Math.min(5,Object.values(S.eq).filter(u=>{const g=
 /* 星象台：裂隙情報＋霧晶兌換 */
 const MSHOP37=[{k:'w',n:'霧紋武器',c:40},{k:'a',n:'霧紋防具',c:25},{k:'j',n:'霧紋飾品',c:30},{k:'g',n:'晶石（隨機種類）',c:8},{k:'s',n:'強化石×3',c:5}];
 function mistGear37(kind){const J=jobEq(),T=gTier6(S.lv);let k;if(kind==='w')k=TYK[J.main];else if(kind==='a')k=['H_','B_','F_'][Math.floor(Math.random()*3)]+ARMK[J.armor];else k=Math.random()<.5?'NECK':'RING';
-  const x=Math.random(),r=x<.05?4:x<.40?3:2;GCTX37='E';let g;try{g=genGear(k,T,r)}finally{GCTX37=null}g.mist37=1;if(!g.fx37){for(let i=0;i<40&&!g.fx37;i++)g.fx37=rollFx37(k,T)}bagAdd(g);return g}
+  const x=Math.random(),r=x<.05?4:x<.40?3:2;GCTX37='E';let g;try{g=genGear(k,T,r)}finally{GCTX37=null}g.mist37=1;g.bind=1;if(!g.fx37){for(let i=0;i<40&&!g.fx37;i++)g.fx37=rollFx37(k,T)}bagAdd(g);return g}
 ACT.mistBuy37=function(v){const it=MSHOP37.find(x=>x.k===v);if(!it)return;if((S.items.MS37||0)<it.c){toast('霧晶碎片不足');return}addItem('MS37',-it.c);let msg;
   if(it.k==='g'){const z=zoneOf(S.lv),id=gmId37(GM37[Math.floor(Math.random()*GM37.length)][0],Math.min(20,z+1));addItem(id,1);msg=ITEMS[id].n}
   else if(it.k==='s'){const id=matId(zoneOf(S.lv),5);addItem(id,3);msg=ITEMS[id].n+'×3'}
