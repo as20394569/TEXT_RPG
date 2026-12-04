@@ -20,3 +20,21 @@ ACT.vowBuy37=function(v){const it=VSHOP37.find(x=>x.k===v);if(!it)return;if((S.i
    <div class="row"><span class="grow">${st.on?'<b style="color:#f0c060">立誓中</b>':'尚未立誓'}　<small class="sub">本週已得 ${st.n} 枚</small></span>${st.on?'<button class="btn sm" data-a="vow37" data-v="off">解除</button>':'<button class="btn sm pri" data-a="vow37" data-v="on">立誓</button>'}</div>
    <span class="sub">持有誓約徽章 ${own} 枚</span>${VSHOP37.map(x=>`<div class="row"><span class="grow">${x.n}　<small class="sub">${x.c} 枚</small></span><button class="btn sm" data-a="vowBuy37" data-v="${x.k}" ${own>=x.c?'':'disabled'}>兌換</button></div>`).join('')}</div>`}catch(e){console.error(e)}return o}}
 try{ACH.push({id:'vw_30',cat:'挑戰',n:'誓約挑戰者',d:'同一週的誓約中取得 30 枚誓約徽章',c:()=>((S.vow37||{}).n||0)>=30},{id:'vw_1',cat:'挑戰',n:'第一次立誓',d:'立誓後打倒一隻精英',rw:{items:{VW37:2}},c:()=>((S.vow37||{}).n||0)>=1})}catch(e){}
+
+/* ====== 3.0.4 寵物養成加深：餵食（魚、作物、魔物素材）＋種族被動（寵物 Lv.10 開啟、Lv.20 加倍） ======
+   餵食：魚 +4（少見以上依等級更多）、作物 +2、魔物素材 +1 經驗；每隻寵物每天最多靠餵食得 60 經驗（約 2 級），升級主要還是跟著打怪。 */
+const PETP37={beast:['CRIT',1,'爆擊率 +1%'],flyer:['SPD',2,'行動速度 +2%'],slime:['REGEN',.5,'每回合回復 HP +0.5%'],plant:['MRES',2,'魔防 +2%'],undead:['LS',1,'吸血 +1%'],construct:['BLOCK',2,'格擋率 +2%'],
+  humanoid:['DROP',3,'掉寶率 +3%'],dragon:['BOSS',3,'對首領傷害 +3%'],elemental:['MPCUT',3,'技能耗魔 -3%'],insect:['DOUBLE',2,'連擊率 +2%'],demon:['PEN',2,'穿透 +2%']};
+const petPv37=(p,lv)=>{const x=PETP37[p.race];return x&&lv>=10?x[1]*(lv>=20?2:1):0};
+{const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{if(!rule246()||!S||!S.pet36||!S.pets36||!S.pets36[S.pet36])return s;const p=pet36(S.pet36);if(!p)return s;const v=petPv37(p,petLv36(S.pets36[S.pet36].x)),x=PETP37[p.race];if(!v||!x)return s;const o=Object.assign({},s);
+  if(x[0]==='MRES')o.MRES=Math.round((o.MRES||0)*(1+v/100));else o[x[0]]=(o[x[0]]||0)+v;return o}catch(e){return s}}}
+function petFood37(cat){const ks=Object.keys(S.items||{}).filter(k=>S.items[k]>0&&(cat==='f'?/^FS\d\d$/.test(k):cat==='c'?/^ING0[1356]$/.test(k):/^Pzw/.test(k)));
+  ks.sort((a,b)=>(ITEMS[a].sell||0)-(ITEMS[b].sell||0));return ks[0]||null}
+const petFx37=k=>/^FS/.test(k)?4+2*((ITEMS[k].fish37||{}).i||0):/^ING/.test(k)?2:1;
+ACT.petFeed37=function(v){const id=S.pet36,o=id&&S.pets36&&S.pets36[id];if(!o){toast('先帶上一隻寵物');return}const k=petFood37(v);if(!k){toast('沒有可以餵的東西');return}
+  const day=typeof twDS==='function'?twDS():'';if(o.fd!==day){o.fd=day;o.fx=0}if(o.fx>=60){toast('今天吃飽了，明天再餵吧');return}if(petLv36(o.x)>=20){toast('已經是最高等級');return}
+  const g=Math.min(petFx37(k),60-o.fx),l0=petLv36(o.x);addItem(k,-1);o.x=(o.x||0)+g;o.fx+=g;toast(`${pet36(id).n} 吃了${ITEMS[k].n}（經驗 +${g}）${petLv36(o.x)>l0?`，升到 Lv.${petLv36(o.x)}！`:''}`);save();render()};
+{const _lp=lifePanel6;lifePanel6=function(){let h=_lp.apply(this,arguments);try{if(!rule246()||!S.pet36||!(S.pets36||{})[S.pet36])return h;const p=pet36(S.pet36),o=S.pets36[S.pet36],lv=petLv36(o.x),x=PETP37[p.race],day=typeof twDS==='function'?twDS():'',fx=o.fd===day?o.fx:0;
+  const sec=`<div class="gsec"><b>${esc(p.n)}　Lv.${lv}</b><span class="sub">經驗 ${(o.x||0)%30}／30・今天餵食 ${fx}／60</span>${x?`<span class="sub">種族被動：${x[2]}${lv>=20?'（Lv.20 加倍）':lv>=10?'':'（Lv.10 開啟）'}</span>`:''}
+    <div class="row"><button class="btn sm" data-a="petFeed37" data-v="f" ${petFood37('f')?'':'disabled'}>餵魚</button><button class="btn sm" data-a="petFeed37" data-v="c" ${petFood37('c')?'':'disabled'}>餵作物</button><button class="btn sm" data-a="petFeed37" data-v="m" ${petFood37('m')?'':'disabled'}>餵素材</button></div></div>`;
+  h=h.replace(/(<h3>寵物 [^<]*<\/h3><p class="sub">[^<]*<\/p>)/,'$1'+sec)}catch(e){}return h}}
