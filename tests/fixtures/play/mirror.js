@@ -54,7 +54,7 @@ process.stdin.on('end', () => {
     for (const j of J.jobs || []) {
       W.__J = j; let r;
       try { r = JSON.parse(JSON.stringify(W.eval(REPLAY))); } catch (e) { r = { error: String(e && e.message || e).slice(0, 300) }; }
-      if (AUTHW) { try { r.open = JSON.parse(JSON.stringify(W.eval(OPEN))); } catch (e) { r.open = { error: String(e && e.message || e).slice(0, 300) }; } }
+      if (AUTHW) { const W2 = build(); W2.__J = j; try { r.open = JSON.parse(JSON.stringify(W2.eval(OPEN))); } catch (e) { r.open = { error: String(e && e.message || e).slice(0, 300) }; } }   // 用乾淨的新視窗，不受上面 REPLAY 殘留狀態影響
       out.res.push(r);
       W = build();    // 每個工作用新視窗，避免狀態殘留
     }

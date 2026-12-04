@@ -132,7 +132,7 @@ class Srv:
 # ---------------- 玩家 ----------------
 # 探索中可能出現的玩家操作（取自 index.html 的按鈕與 tests/auth_det_test.py 的驅動）。在 'input' 停點依序嘗試，
 # 沒有進展就換下一個；統計哪些操作真的推進了探索（寫在結果 info.acts）。
-CANDS = [('runNext', None), ('mapFight6', '0|0|0'), ('mapFight6', '0|0|1'), ('pickFork', '0'),   # mapFight6：3.0 地圖制打怪（伺服器分配欄位）
+CANDS = [('runNext', None)] + [('mapFight6', '0|0|%d' % i) for i in range(6)] + [('pickFork', '0'),   # mapFight6：3.0 地圖制打怪（伺服器分配欄位）
          ('camp', 'go'), ('bossGo', None), ('ev6', '1'), ('evPick', '0'), ('evFight', None),
          ('finish', None), ('tipOk', None), ('storyNext', None), ('storySkip', None), ('closeM', None), ('pickFork', '1'),
          ('evPick', '1'), ('ev6', '0'), ('towerNext', None), ('mapHome6', None), ('retreat', None)]   # mapHome6：3.0 地圖制回城
@@ -206,9 +206,10 @@ class P:
             end = ch.get('end'); acts = []; k = self.k + 1
             if end == 'input':
                 nm, v = cands[ptr % len(cands)]
-                if getattr(self, 'fights', 0) >= 2 and ('mapHome6', None) in cands: nm, v = 'mapHome6', None   # 3.0 地圖制沒有終點：打兩場後回城結算
+                if (getattr(self, 'fights', 0) >= 2 or getattr(self, 'fatt', 0) >= 10) and ('mapHome6', None) in cands: nm, v = 'mapHome6', None   # 3.0 地圖制沒有終點：打兩場（或試了 10 次都搶不到怪）後回城結算
+                if nm == 'mapFight6': self.fatt = getattr(self, 'fatt', 0) + 1
                 acts = [[nm, v, 0, [1] if nm in ('retreatAsk', 'retreat') else []]]; last_act = nm + ':' + str(v)
-                if nm == 'mapFight6': self.fights = getattr(self, 'fights', 0) + 1
+
             elif end == 'confirm':
                 acts = [[a[0], a[1], a[2], [1] * 4] for a in (self.last_acts or [])]
                 k = self.k     # 契約 §5：帶 cq 重送同一段
@@ -219,6 +220,7 @@ class P:
             nch = j['chunk']; self.last_acts = acts
             if j.get('k', k) != k: raise RuntimeError(f'step k mismatch {j.get("k")} != {k}')
             self.k = k; self.chunks[k] = nch; self.vt += nch.get('vt') or 0
+            if end == 'input' and acts and acts[0][0] == 'mapFight6' and (nch.get('view') or {}).get('battle'): self.fights = getattr(self, 'fights', 0) + 1   # 只算真的開打（同一張地圖的怪是全服共用，欄位可能被別的案例打掉）
             if end == 'input':
                 prog = nch.get('end') != 'input' or nch.get('h') != ch.get('h') or nch.get('view') != ch.get('view') or len(nch.get('log') or []) > 1 + len(acts)
                 gate = (nch.get('res') or {}).get('gate')
