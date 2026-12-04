@@ -2,9 +2,9 @@
 const path=require('path');const {load}=require(path.join(__dirname,'test_v245_server.cjs'));
 (async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
 AUTH.newChar('m','swordsman','m','mp1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;
-for(let i=0;i<5;i++){const A=brA304(i);ok(A&&A.a===7,'region '+i+' has a branch zone ('+(A&&A.n)+')');const pre='zw'+'abcde'[i]+'h';
+for(let i=0;i<10;i++){const A=brA304(i);ok(A&&A.a===7,'region '+i+' has a branch zone ('+(A&&A.n)+')');const pre='zw'+'abcdefghij'[i]+'h';
   ok(['a','b','c','k','j','m'].every(s=>MOBS[pre+s]&&MOB36.some(m=>m.id===pre+s)),'region '+i+' branch monsters registered');ok(ITEMS['P'+pre+'a']&&ITEMS['P'+pre+'m'],'region '+i+' monster materials registered');
-  ok(Q36.filter(q=>q.r===i&&q.a===7).length>=4,'region '+i+' branch commissions');ok((NM36SRC[pre+'m']||[]).length>=2&&SETX['SET2'+(i+1)],'region '+i+' branch set gear and set bonus');
+  ok(Q36.filter(q=>q.r===i&&q.a===7).length>=4,'region '+i+' branch commissions');ok((NM36SRC[pre+'m']||[]).length>=2&&SETX['SET'+(21+i)],'region '+i+' branch set gear and set bonus');
   const sl=mapSlots6(i,7);ok(sl.length===32&&sl.filter(x=>x.k==='N').every(x=>x.id)&&sl.find(x=>x.k==='E').id===pre+'k'&&sl.find(x=>x.k==='B').id===pre+'m','region '+i+' field slots match the server layout')}
 ok(!mapLocs6(0).some(x=>x.j===7),'branch hidden before the unlock boss');dexInit();S.dex.m.zwacm=1;const L=mapLocs6(0);ok(L.some(x=>x.j===7&&x.n==='蘆葦濕地'),'branch appears after 盜賊頭目');ok(L.findIndex(x=>x.j===7)<L.findIndex(x=>x.j===4),'branch tab sits before the main-boss zone');
 S.lv=8;S.main={ch:1,step:0,prog:0,acc:false};TAB='adv';startRun(0);STORY=null;ACT.mapLoc6('7');ok(RUN.map.loc===7,'can travel to the branch');const h=mapHtml6();ok(h.includes('蘆葦'),'branch map renders');

@@ -22,7 +22,27 @@ const RG=[
  {r:4,L:'e',n:'失落兵工廠',lo:46,hi:49,need:'zwecm',z:'Z05',f:'knight',feat:'岔路：氣象院造機兵的地下工廠',npc:'氣象院技師琳',
   m:[['a','N','鐵傀儡','rustguard','construct','tank',['thunder'],46,''],['b','N','齒輪蜘蛛','orebeetle','insect','swift',['thunder'],47,''],['c','N','蒸汽騎士','cursearmor','construct','brute',['thunder'],48,''],
      ['k','E','失控機兵','weathergolem','construct','brute',['thunder'],48,'iron'],['j','S','黃金齒輪蟲','orebeetle','insect','tank',['thunder'],49,'plate'],['m','B','兵工廠核心','crystalgolem','construct','caster',['thunder'],49,'ward']],
-  set:['SET25','兵工套裝',50,'物攻+4%','爆擊+3百分點','HP低於30%增傷8%'],mats:['傀儡齒輪','蜘蛛鋼腳','騎士蒸汽閥','機兵核心片','黃金齒輪','核心晶片']}];
+  set:['SET25','兵工套裝',50,'物攻+4%','爆擊+3百分點','HP低於30%增傷8%'],mats:['傀儡齒輪','蜘蛛鋼腳','騎士蒸汽閥','機兵核心片','黃金齒輪','核心晶片']},
+ {r:5,L:'f',n:'斷橋水道',lo:56,hi:59,need:'zwfcm',z:'Z06',f:'ash',feat:'岔路：黑騎士之橋底下的舊水道，逃兵和水鬼都躲在這裡',npc:'逃兵老兵雷諾',
+  m:[['a','N','水道水鬼','waterwraith','undead','caster',['fire'],56,''],['b','N','重盾逃兵','shieldbandit','humanoid','tank',['thunder'],57,''],['c','N','斷橋黑騎','darkknight','humanoid','brute',['thunder'],58,''],
+     ['k','E','收費隊長','tollcaptain','humanoid','brute',['ice'],58,'iron'],['j','S','金幣燈魂','lampghost','undead','caster',['fire'],59,'veil'],['m','B','黑水船長','deserter','undead','brute',['fire'],59,'undying']],
+  set:['SET26','水道套裝',60,'幸運+4','爆傷+8百分點','迴避後下次攻擊增傷8%'],mats:['水鬼淚','逃兵盾片','黑騎鎖甲','隊長徽章','燈魂金幣','船長羅盤']},
+ {r:6,L:'g',n:'禁閉藏書塔',lo:66,hi:69,need:'zwgcm',z:'Z07',f:'knight',feat:'岔路：書庫裡被封起來的高塔，禁書會自己飛',npc:'見習抄寫員米娜',
+  m:[['a','N','禁書蟲','bookworm','insect','swift',['fire'],66,''],['b','N','濺墨史萊姆','inkslime','slime','tank',['thunder'],67,''],['c','N','咒文書頁','pagewraith','undead','caster',['fire'],68,''],
+     ['k','E','封印守衛','sealguard','construct','tank',['thunder'],68,'ward'],['j','S','銀鏡蛾','mirrormoth','insect','caster',['fire'],69,'veil'],['m','B','禁書魔導師','ghostmage','undead','caster',['fire'],69,'veil']],
+  set:['SET27','書塔套裝',70,'智力+4','省魔+3百分點','魔法爆擊後回MP2%，冷卻2次自身行動'],mats:['蛀蝕書角','墨汁核','咒文殘頁','封印蠟','銀鏡鱗粉','禁書封面']},
+ {r:7,L:'h',n:'龍蛋孵化地',lo:76,hi:79,need:'zwhcm',z:'Z08',f:'grove',feat:'岔路：火山口旁的溫暖巢地，幼龍在這裡破殼',npc:'龍語者諾雅',
+  m:[['a','N','破殼幼龍','dragonling','dragon','swift',['ice'],76,''],['b','N','巡巢飛龍','wyvern','dragon','swift',['ice'],77,''],['c','N','岩甲護巢龍','rockdrake','dragon','tank',['ice'],78,''],
+     ['k','E','暴躁母飛龍','wyvern','dragon','brute',['ice'],78,'enrage'],['j','S','金鱗幼龍','dragonling','dragon','swift',['ice'],79,'plate'],['m','B','熔岩母龍','icedragon','dragon','caster',['ice'],79,'swell']],
+  set:['SET28','龍巢套裝',80,'力量+4','爆擊+3百分點','HP低於30%增傷8%'],mats:['龍蛋殼','飛龍翼膜','護巢龍甲','母飛龍爪','金鱗片','母龍心火']},
+ {r:8,L:'i',n:'虛空回廊',lo:86,hi:89,need:'zwicm',z:'Z09',f:'ash',feat:'岔路：裂谷裡通往虛空的長廊，空間會扭曲',npc:'灰冠叛徒薩爾',
+  m:[['a','N','回廊影犬','voidhound','demon','swift',['fire'],86,''],['b','N','虛空小鬼','impling','demon','caster',['fire'],87,''],['c','N','扭曲怨靈','voidwraith','demon','caster',['fire'],88,''],
+     ['k','E','回廊魔將','demon','demon','brute',['fire'],88,'iron'],['j','S','漆黑魔眼','abysseye','demon','caster',['fire'],89,'veil'],['m','B','虛空看門者','gatewarden','demon','tank',['fire'],89,'ward']],
+  set:['SET29','虛空套裝',90,'魔攻+4%','爆傷+8百分點','對中毒敵人增傷8%'],mats:['影犬牙','小鬼角','怨靈殘響','魔將角盔','漆黑晶體','看門者之鑰']},
+ {r:9,L:'j',n:'英雄墓園',lo:96,hi:99,need:'zwjcm',z:'Z10',f:'guild',feat:'岔路：七英雄長眠的墓園，守墓者至今沒有離開',npc:'守墓少女艾莉絲',
+  m:[['a','N','墓園騎士','castleknight','undead','tank',['fire'],96,''],['b','N','守墓石像鬼','gargoyle','construct','swift',['thunder'],97,''],['c','N','英雄幽影','phantom','undead','caster',['fire'],98,''],
+     ['k','E','血誓騎士','bloodknight','undead','brute',['fire'],98,'undying'],['j','S','長明燈魂','lampghost','undead','caster',['fire'],99,'veil'],['m','B','第七英雄的守墓人','darkknight','undead','brute',['fire'],99,'grudge']],
+  set:['SET30','墓園套裝',100,'HP+5%','治療+5%','HP低於30%護盾10%，每場一次'],mats:['騎士殘甲','石像鬼翼','幽影殘光','血誓紋章','長明燈芯','守墓人鑰匙']}];
 const hue=[0,60,120,200,280,320];
 for(const R of RG){const pre='zw'+R.L+'h';
   V6.AREA3.push({id:'A'+String(R.r+1).padStart(2,'0')+'7',r:R.r,a:7,n:R.n,lo:R.lo,hi:R.hi,feat:R.feat,boss:pre+'m',hidden:'',need:R.need,branch:1});
