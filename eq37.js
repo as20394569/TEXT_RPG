@@ -167,3 +167,8 @@ let DIS37=[];
   for(let i=0;i<n;i++){const t=GM37[Math.floor(Math.random()*GM37.length)][0],id=gmId37(t,lv);addItem(id,1);DIS37.push(ITEMS[id].n)}}}catch(e){}return r}}
 {const _d=ACT.dis;ACT.dis=function(u){DIS37=[];const r=_d.apply(this,arguments);try{if(DIS37.length)toast('分解另得晶石：'+DIS37.join('、'))}catch(e){}return r}}
 {const _dp=disPrev6;disPrev6=function(g){const s=_dp.apply(this,arguments);try{if(g&&!g.st&&g.r>=2){const n=g.r>=5?2:g.r>=3?1:0;return s+(n||g.nm?`、晶石×${n+(g.nm?1:0)}`:'、50% 晶石×1'+(g.nm?'＋1':''))}}catch(e){}return s}}
+
+/* 3.0.3 精英強度（模擬：全身普通裝、同等級、有配天賦，單人勝率約 60～70%）：基礎 HP ×2.8、攻擊 ×2.0；第 2 區起精英相對較弱，再乘 EL37 */
+Object.assign(ELITE36,{hp:2.8,atk:2.0});
+const EL37=[{hp:1,atk:1},{hp:1.2,atk:1.2}];
+{const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const had=!!(B&&B.el36);const r=_mf.apply(this,arguments);try{if(B&&B.el36&&!had&&!B.el37){const a=+String(v||'').split('|')[0],x=EL37[Math.min(a,EL37.length-1)];if(x&&(x.hp!==1||x.atk!==1)){B.el37=1;B.max=B.hp=Math.round(B.max*x.hp);B.atk=Math.round(B.atk*x.atk);B.mag=Math.round(B.mag*x.atk)}}}catch(e){}return r}}
