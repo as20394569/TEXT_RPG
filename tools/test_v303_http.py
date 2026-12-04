@@ -145,6 +145,12 @@ def main():
             s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); sv = S()
             ok(s == 200 and sv['items'].get('MS37') == 10 and len(sv['gear']) == ng + 1 and sv['gear'][-1].get('mist37') == 1, 'server: 40 shards → a 霧紋 weapon')
             s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); ok(S()['items'].get('MS37') == 10, 'server: not enough shards → refused (%s)' % s)
+            # ---------- 聲望商店（伺服器） ----------
+            put(rep36={'knight': 300}, tok37={'knight': 200}, rsw37=None)
+            ng = len(S()['gear']); RB = [['tab', 'quest'], ['qTab', 'board']]
+            s, j = sync(RB + [['repBuy37', 'knight|gr']]); sv = S()
+            ok(s == 200 and sv['tok37']['knight'] == 80 and len(sv['gear']) == ng + 1 and sv['gear'][-1].get('fac37') == 'knight', 'server: 120 tokens → knight faction gear (%s)' % s)
+            s, j = sync(RB + [['repBuy37', 'knight|ge']]); ok(S()['tok37']['knight'] == 80, 'server: epic needs 崇敬 → refused (%s)' % s)
             # ---------- 挖寶（伺服器） ----------
             sv = S(); items = dict(sv.get('items') or {}); items['MAP37'] = 2; put(items=items, dig37=None)
             DG = [['tab', 'town'], ['fac', 'dig37']]

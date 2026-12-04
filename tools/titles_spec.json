@@ -2074,6 +2074,66 @@
    "tradable": false,
    "bonus": "none",
    "ach_reward": "見遊戲內"
+  },
+  {
+   "id": "rp_knight",
+   "name": "王都之盾",
+   "category": "收藏",
+   "condition": "在王都騎士團的聲望商店取得稱號（需聲望「崇拜」）",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "rp_guild",
+   "name": "商會貴客",
+   "category": "收藏",
+   "condition": "在自由商會的聲望商店取得稱號（需聲望「崇拜」）",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "rp_grove",
+   "name": "森之友",
+   "category": "收藏",
+   "condition": "在森語者的聲望商店取得稱號（需聲望「崇拜」）",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "rp_forge",
+   "name": "鐵爐名匠",
+   "category": "收藏",
+   "condition": "在鐵爐工會的聲望商店取得稱號（需聲望「崇拜」）",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "rp_ash",
+   "name": "灰冠密使",
+   "category": "收藏",
+   "condition": "在灰冠教團的聲望商店取得稱號（需聲望「崇拜」）",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "rp_all",
+   "name": "五方盟友",
+   "category": "收藏",
+   "condition": "五個勢力的聲望都達到「崇敬」",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

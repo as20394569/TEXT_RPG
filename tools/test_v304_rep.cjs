@@ -1,0 +1,23 @@
+/* 3.0.4 聲望商店：徽記取得、階級解鎖、每週限量、勢力裝備加成、稱號。用法：node tools/test_v304_rep.cjs . */
+const path=require('path');const {load}=require(path.join(__dirname,'test_v245_server.cjs'));
+(async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
+AUTH.newChar('r','swordsman','m','rp1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;S.lv=20;S.ach=S.ach||{};for(const a of ACH)if(/^(lf_|ev_|gr_|vw_)/.test(a.id))S.ach[a.id]=1;
+S.rep36={knight:50};delete S.tok37;tokInit37();ok(tokOf37('knight')===50,'old saves: tokens granted equal to existing reputation');
+const q=V6.QUEST.find(x=>x.id==='Q3002');q6Rw(q,true);ok(repOf36('knight')===70&&tokOf37('knight')===70,'quest reward gives reputation and the same tokens');
+q6Rw(q,false);ok(tokOf37('knight')===70,'preview does not give tokens');
+const h=repPanel36();ok(h.includes('聲望商店')&&h.includes('王都騎士團商店')&&h.includes('data-a="repBuy37"'),'shop shows in the reputation panel');
+S.tok37.knight=1000;ACT.repBuy37('knight|bait');ok(tokOf37('knight')===1000,'陌生 cannot buy (bait needs 友善)');
+S.rep36.knight=100;const b0=S.items.BAIT37||0;ACT.repBuy37('knight|bait');ok(S.items.BAIT37===b0+10&&tokOf37('knight')===990,'友善: buy bait for 10 tokens');
+for(let i=0;i<6;i++)ACT.repBuy37('knight|bait');ok(S.items.BAIT37===b0+50,'weekly limit 5 for bait');
+ACT.repBuy37('knight|gr');ok(tokOf37('knight')===950,'rare gear locked until 尊敬');
+S.rep36.knight=300;const n0=S.gear.length;ACT.repBuy37('knight|gr');const g=S.gear[S.gear.length-1];ok(S.gear.length===n0+1&&g.fac37==='knight'&&g.r>=2&&g.fx37,'尊敬: faction gear, rare, has an effect');
+ok(['頭','身','腳'].includes(V6.EQ[g.k].slot),'knight gear is armor');
+ACT.repBuy37('knight|gr');ACT.repBuy37('knight|gr');ok(S.gear.length===n0+2,'weekly limit 2 for faction gear');
+S.rsw37.w=-99;ACT.repBuy37('knight|gr');ok(S.gear.length===n0+3,'limits reset next week');
+S.rep36.knight=1500;S.tok37.knight=400;ACT.repBuy37('knight|title');ok(S.rtl37.knight===1&&tokOf37('knight')===0,'崇拜: buy the faction title');S.tok37.knight=400;ACT.repBuy37('knight|title');ok(tokOf37('knight')===400,'title only once');
+save();ok(S.ach.rp_knight,'title achievement unlocked');
+S.eq={body:g.u};EFC=null;ok(facN37(0)===1&&facN37(1)===0&&facN37(9)===1,'gear bonus counts in knight regions and the last region only');
+ok(eqInfo6(g).includes('傷害 +2%'),'gear info shows the faction bonus');
+TAB='adv';startRun(0);STORY=null;const e=mapSlots6(0,2).find(x=>x.k==='E');ACT.mapLoc6('2');if(ACT.fieldOk)ACT.fieldOk('0|2|'+e.s+'|961');ACT.mapFight6('0|2|'+e.s);ok(B&&B.fr37===0,'field fight records its region');B=null;RUN=null;
+ok(/repBuy37/.test(AUTH_TOWNECO.source),'server gate allows repBuy37');
+return {passed:checks.length,checks}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});
