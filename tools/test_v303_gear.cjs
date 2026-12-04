@@ -19,10 +19,10 @@ const {load}=require('./test_v245_server.cjs');
  /* ③ 具名來源倍率 */
  const scare=NM36.find(x=>x.lv===4&&MOB36.find(m=>m.id===x.src&&m.k==='B')&&x.k==='STAFF')||NM36.find(x=>x.lv===4&&MOB36.find(m=>m.id===x.src&&m.k==='B'));
  const gs=mkNamed36(scare,'B');gs.r=3;gs.p=0;const base=V6.EQ[gs.k].st,k0=Object.keys(base)[0];
- ok(gs.lv===4&&gearStat(gs)[k0]===Math.round(base[k0][9]*1.25*GBM37),'area boss Lv4 named uses Lv10 stage × quality ('+gearName(gs)+' '+k0+' '+gearStat(gs)[k0]+')');
+ ok(gs.lv===4&&gearStat(gs)[k0]===Math.round(base[k0][9]*1.25*GBM37*tierB37(gTier6(gs.lv))),'area boss Lv4 named uses Lv10 stage × quality ('+gearName(gs)+' '+k0+' '+gearStat(gs)[k0]+')');
  const el=NM36.find(x=>MOB36.find(m=>m.id===x.src&&m.k==='E'));const ge=mkNamed36(el,'E');ge.r=1;ge.p=0;const b2=V6.EQ[ge.k].st,k2=Object.keys(b2)[0];
- ok(gearStat(ge)[k2]===Math.round(b2[k2][stage37(ge.lv)-1]*1.08*1.3*GBM37),'elite named ×1.3');
- const mn=NM36.find(x=>/^MAIN/.test(x.src));if(mn){const gm=mkNamed36(mn,'M');gm.r=0;gm.p=0;const b3=V6.EQ[gm.k].st,k3=Object.keys(b3)[0];ok(gearStat(gm)[k3]===Math.round(b3[k3][stage37(gm.lv+15)-1]*GBM37),'region boss named +15 levels')}
+ ok(gearStat(ge)[k2]===Math.round(b2[k2][stage37(ge.lv)-1]*1.08*1.3*GBM37*tierB37(gTier6(ge.lv))),'elite named ×1.3');
+ const mn=NM36.find(x=>/^MAIN/.test(x.src));if(mn){const gm=mkNamed36(mn,'M');gm.r=0;gm.p=0;const b3=V6.EQ[gm.k].st,k3=Object.keys(b3)[0];ok(gearStat(gm)[k3]===Math.round(b3[k3][stage37(gm.lv+10)-1]*GBM37*tierB37(gTier6(gm.lv))),'region boss named +10 levels')}
  /* 專屬數值 */
  const sh=NM36.find(x=>x.id==='N3002');const gsh=mkNamed36(sh,'B');gsh.r=0;const ex=exSt37(gsh);ok(ex.def===8&&ex.hp===40&&ex.block===5,'exclusive stats N3002 (DEF+8 HP+40 BLOCK5)');
  gsh.r=3;ok(exSt37(gsh).hp===50,'exclusive scaled by quality (史詩 ×1.25)');ok(/專屬數值/.test(eqInfo6(gsh))&&/格擋/.test(eqInfo6(gsh)),'exclusive shown in detail');
@@ -73,7 +73,7 @@ const {load}=require('./test_v245_server.cjs');
   const c=upCost37(g),g0=S.gold,m0=S.items[c.id];ACT.up37(g.u);ok(g.lv===15&&g.id===tplId('SWORD',15)&&g.r===3,'up37 raises level, keeps rarity');ok(S.gold===g0-c.gold&&S.items[c.id]===m0-c.m,'up37 charges gold and zone stones ('+c.gold+'G, '+c.m+')');
   ok(g.af.length===af0.length&&g.af.every((f,i)=>f.id===af0[i].id&&f.v>=af0[i].v),'affixes kept and scaled up');ok((gearStat(g).atk||gearStat(g).ATK||0)>a0,'base stats rise after raising');
   ok(!upOk37(g),'cannot raise past the current tier');S.lv=40;ok(upTo37(g)===15&&!upOk37(g),'raise cap: at most 10 levels above the original (Lv5 → Lv15)');S.lv=18;const cm=genGear('SWORD',5,1);bagAdd(cm);ok(!upOk37(cm),'common/fine gear cannot be raised');
-  const nm=mkNamed36(NM36.find(x=>x.lv<=6&&x.k==='SWORD')||NM36[0],'B');bagAdd(nm);nm.r=3;const nl=nm.lv,na=JSON.stringify(gearAll?0:0);if(upOk37(nm)){ACT.up37(nm.u);ok(nm.lv===15&&nm.nm,'named gear raised keeps its name id')}else ok(nm.lv>=15||nm.r<2,'named gear skipped');
+  const nm=mkNamed36(NM36.find(x=>x.lv<=6&&x.k==='SWORD')||NM36[0],'B');bagAdd(nm);nm.r=3;const nl=nm.lv,na=JSON.stringify(gearAll?0:0);if(upOk37(nm)){const t5=upTo37(nm);ACT.up37(nm.u);ok(nm.lv===t5&&t5<=gTier6(nl+5)&&nm.nm,'named gear raised (cap +5) keeps its name id')}else ok(nm.lv>=15||nm.r<2,'named gear skipped');
   MODAL={k:'smith'};SMTAB='up37';const h=MV.smith().b;ok(h.includes('data-v="up37"')&&h.includes('升階'),'smith shows the 升階 tab and list');SMTAB='dis';const h2=MV.smith().b;ok(h2.includes('data-v="up37">升階</button>'),'升階 tab button next to 分解');MODAL=null;
   const r3=genGear('SWORD',15,3);bagAdd(r3);const gs0=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ACT.dis(r3.u);const gs1=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ok(gs1===gs0+1,'dismantling an epic gives 1 gem');
   const r1=genGear('SWORD',15,1);bagAdd(r1);ACT.dis(r1.u);const gs2=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ok(gs2===gs1,'dismantling fine gear gives no gem')}

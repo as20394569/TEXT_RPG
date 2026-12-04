@@ -26,7 +26,7 @@ pickAff=function(k,exG){const pool=affPool37(k,exG);if(!pool.length)return null;
   return h.replace(/<span class="sub">可能出現：[^<]*<\/span>/,`<span class="sub">可能出現：${pool.map(a=>`${a.n} ${+(a.w/tw*100).toFixed(1)}%`).join('、')}</span>`)}catch(e){return h}}}
 {const _rr=rollRar6;rollRar6=function(rank){const r=_rr.apply(this,arguments);return (!rank||rank==='N')&&rule246()?Math.min(2,r):r}}
 /* ---------- ③ 具名裝：來源倍率、計算等級、專屬數值 ---------- */
-const SRC37={E:{a:0,m:1.3},S:{a:0,m:1.4},B:{a:10,m:1},M:{a:15,m:1}};
+const SRC37={E:{a:0,m:1.3},S:{a:0,m:1.4},B:{a:6,m:1},M:{a:10,m:1}};
 const stage37=L=>L<5?1:Math.min(100,Math.floor(L/5)*5);
 const NMK37={};
 function nmKind37(id){if(id in NMK37)return NMK37[id];const x=NAMED3BY[id];let k=null;if(x){if(/^MAIN/.test(x.src))k='M';else{const m=MOB36.find(y=>y.id===x.src);k=m&&SRC37[m.k]?m.k:null}}return NMK37[id]=k}
@@ -38,8 +38,10 @@ function nmSpec37(id){if(id in NMS37)return NMS37[id];const t=NMD37[id];if(!t)re
   return NMS37[id]=o}
 function exSt37(g){const sp=g&&g.nm?nmSpec37(g.nm):null,o={};if(!sp)return o;const q=(RAR[g.r]||RAR[0]).m;for(const k in sp.st){const v=sp.st[k]*q;o[k]=FLATK37.has(k)?Math.round(v):Math.round(v*10)/10}return o}
 var GBM37=1.3;   /* 全體裝備基礎值倍率：3.0.3 小規模模擬（Lv10 劍士／法師單打鏽蝕守衛）全身普通約 1/10、全身稀有約 1/4 */
-{const _gs=gearStat;gearStat=function(g){const s=g&&g.nm?nmKind37(g.nm):null,X=s&&SRC37[s];if(!X){const o=_gs.apply(this,arguments);if(GBM37!==1&&g&&!g.mx36)for(const k in o)o[k]=Math.round(o[k]*GBM37);return o}gfix(g);const e=V6.EQ[g.k],o={};if(!e)return o;
-  const L=stage37(g.lv+X.a),m=(RAR[g.r]||RAR[0]).m*ENHM(g.p)*X.m*GBM37;for(const k in e.st){const v=e.st[k][L-1];if(v)o[k]=Math.round(v*m)}return o}}
+/* 3.0.4 高等級階差補正：Lv35～50 每 5 級多 +2%（同品質高一階至少 +12%），Lv50 之後維持 ×1.08 */
+const tierB37=L=>1+.004*Math.min(20,Math.max(0,(L||0)-30));
+{const _gs=gearStat;gearStat=function(g){const s=g&&g.nm?nmKind37(g.nm):null,X=s&&SRC37[s];if(!X){const o=_gs.apply(this,arguments);const tb=g?tierB37(gTier6(g.lv)):1;if((GBM37!==1||tb!==1)&&g&&!g.mx36)for(const k in o)o[k]=Math.round(o[k]*GBM37*tb);return o}gfix(g);const e=V6.EQ[g.k],o={};if(!e)return o;
+  const L=stage37(g.lv+X.a),m=(RAR[g.r]||RAR[0]).m*ENHM(g.p)*X.m*GBM37*tierB37(gTier6(g.lv));for(const k in e.st){const v=e.st[k][L-1];if(v)o[k]=Math.round(v*m)}return o}}
 /* ---------- ④ 小怪稀有裝的小效果 ---------- */
 const MAGW37=new Set(['STAFF','WAND','BOOK','HOLY']);
 const isArm37=k=>/^[HBF]_/.test(k);
@@ -143,7 +145,7 @@ const CLSHP37={ranger:1.15,mage:1.15};
 const UP37={g:40,m:2};   /* 每升一階：金幣 40×目標等級×(1+0.5×(品質-2))、強化石 (2＋品質-2) 個 */
 /* 升階上限：每件最多比原本等級高 10 級（約一個地區），避免一套裝備從頭穿到尾 */
 const UPCAP37=10;
-function upTo37(g){if(!g||g.st||g.r<2)return 0;const base=g.lv0!=null?g.lv0:g.lv;return Math.min(gTier6(S.lv),gTier6(base+UPCAP37))}
+function upTo37(g){if(!g||g.st||g.r<2)return 0;const base=g.lv0!=null?g.lv0:g.lv;return Math.min(gTier6(S.lv),gTier6(base+(g.nm?5:UPCAP37)))}   /* 具名裝備本身已高出約 10 級，只能再升 5 級 */
 function upOk37(g){const T=upTo37(g);return T>0&&g.lv<T}
 function upCost37(g){const T=upTo37(g),steps=Math.max(1,Math.round((T-gTier6(g.lv))/5)),q=1+.5*(g.r-2);return {T,steps,gold:Math.round(UP37.g*T*q*steps),id:matId(zoneOf(T),5),m:(UP37.m+g.r-2)*steps}}
 function upApply37(g,T){const a=lvMul(g.lv),b=lvMul(T),k=b/a;
