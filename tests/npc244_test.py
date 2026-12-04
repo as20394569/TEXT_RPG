@@ -9,7 +9,18 @@ P = subprocess.Popen([sys.executable, os.path.join(tmp, 'rank_server.py')], env=
 R = []
 def ok(n, c, i=''):
     c = bool(c); R.append(c); print(('PASS ' if c else 'FAIL ') + n, str(i)[:260], flush=True)
+_GV303 = None
+def _gv303(path, body, port=None):
+    """v24.5 起 play/start 必須帶遊戲版本 gv（伺服器 426 game version）；舊測試沒帶，這裡從 /api/config 取一次補上"""
+    global _GV303
+    if not str(path).endswith('/play/start') or not isinstance(body, dict) or 'gv' in body:
+        return body
+    if _GV303 is None:
+        import json as _j, urllib.request as _u
+        _GV303 = _j.loads(_u.urlopen('http://127.0.0.1:%s/api/config' % (port or PORT), timeout=30).read()).get('gv') or ''
+    return dict(body, gv=_GV303)
 def post(path, body):
+    body = _gv303(path, body)
     c = http.client.HTTPConnection('127.0.0.1', PORT, timeout=90)
     try:
         c.request('POST', path, json.dumps(body), {'Content-Type': 'application/json'}); r = c.getresponse(); return r.status, json.loads(r.read() or b'{}')

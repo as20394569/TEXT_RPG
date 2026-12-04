@@ -55,6 +55,17 @@ def code(o):
 
 # ---------------- 伺服器 ----------------
 IPN = itertools.count(1)
+_GV303 = None
+def _gv303(path, body, port=None):
+    """v24.5 起 play/start 必須帶遊戲版本 gv（伺服器 426 game version）；舊測試沒帶，這裡從 /api/config 取一次補上"""
+    global _GV303
+    if not str(path).endswith('/play/start') or not isinstance(body, dict) or 'gv' in body:
+        return body
+    if _GV303 is None:
+        import json as _j, urllib.request as _u
+        _GV303 = _j.loads(_u.urlopen('http://127.0.0.1:%s/api/config' % port, timeout=30).read()).get('gv') or ''
+    return dict(body, gv=_GV303)
+
 class Srv:
     """暫存資料夾裡的 rank_server.py；flags auth/play/daily 開；RANK_SEED_TEST=1；RANK_WORKERS=1"""
     def __init__(self, port, tag, flags=None, env=None):
@@ -80,6 +91,7 @@ class Srv:
         try: c.request('GET', path); r = c.getresponse(); raw = r.read(); return r.status, json.loads(raw or b'{}'), raw
         finally: c.close()
     def post(self, path, body, ip=None):
+        body = _gv303(path, body, self.port)
         c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=120)
         hd = {'Content-Type': 'application/json'}
         if ip: hd['CF-Connecting-IP'] = ip

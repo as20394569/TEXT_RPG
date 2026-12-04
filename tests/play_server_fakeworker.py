@@ -31,7 +31,7 @@ def op_open(j):
         apply(e); G['log'].append(e)
     bad = os.environ.get('FAKE_BAD_OPEN')
     h = 'bad' if bad and os.path.exists(bad) else h_of()
-    return {'ok': True, 'h': h, 'hcore': h, 'quiet': not G['inrun'], 'vt': 0, 'inRun': bool(G['inrun'])}
+    return {'ok': True, 'h': h, 'hcore': h, 'quiet': not G['inrun'], 'vt': 0, 'inRun': bool(G['inrun']), 'rulesVersion': j.get('rulesVersion') or '24.6'}   # v24.5 起伺服器要求回報實際使用的規則版本
 
 def op_step(j):
     snap = copy.deepcopy(G)

@@ -17,7 +17,18 @@ def h36(j):
 def code(o):
     j = json.dumps(o, ensure_ascii=False, separators=(',', ':'))
     return 'AO1.' + base64.b64encode(j.encode()).decode() + '.' + h36(j)
+_GV303 = None
+def _gv303(path, body, port=None):
+    """v24.5 起 play/start 必須帶遊戲版本 gv（伺服器 426 game version）；舊測試沒帶，這裡從 /api/config 取一次補上"""
+    global _GV303
+    if not str(path).endswith('/play/start') or not isinstance(body, dict) or 'gv' in body:
+        return body
+    if _GV303 is None:
+        import json as _j, urllib.request as _u
+        _GV303 = _j.loads(_u.urlopen('http://127.0.0.1:%s/api/config' % (port or PORT), timeout=30).read()).get('gv') or ''
+    return dict(body, gv=_GV303)
 def post(p, b):
+    b = _gv303(p, b)
     r = urllib.request.Request(API + p, data=json.dumps(b).encode(), headers={'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(r, timeout=60) as x: return x.status, json.loads(x.read())
@@ -94,7 +105,7 @@ try:
     time.sleep(5)
     c, j = post('/api/play/step', A(run=run, k=k + 1, acts=[], want=0)); ok('閒置回收後重建繼續', c == 200 and j['k'] == k + 1, (c, j)); k += 1
     open(BAD, 'w').close(); kill_worker()
-    c, j = post('/api/play/step', A(run=run, k=k + 1, acts=[], want=0)); ok('重建 h 不一致 → 記錄後以紀錄重播的狀態繼續（不再 503 卡住）', c == 200 and j['k'] == k + 1, (c, j)); k += 1
+    c, j = post('/api/play/step', A(run=run, k=k + 1, acts=[], want=0)); ok('重建 h 不一致 → 拒絕（503 replay mismatch，不以不同規則默默繼續；v24.5 起）、段號不前進', c == 503 and j.get('error') == 'replay mismatch', (c, j))
     dbc = sqlite3.connect(tmp + '/game.db')
     ok('mismatch 表有 reopen 紀錄', dbc.execute("SELECT COUNT(*) FROM mismatch WHERE diff LIKE '%reopen%'").fetchone()[0] >= 1)
     os.remove(BAD)
@@ -121,7 +132,9 @@ try:
     s2 = post('/api/char/state', B)[1]
     c, j = post('/api/play/start', dict(B, base=s2['ver'], act=['startRun', None, 0])); ok('worker 釋放後其他角色可開局', c == 200, (c, j))
     open(tmp + '/flags.json', 'w').write('{"auth": true, "daily": true}')
-    c, j = post('/api/play/state', B); ok('play 旗標關閉 → feature off', c == 403, c)
+    c, j = post('/api/play/state', B); ok('play 旗標關閉 → play/state 仍可讀（唯讀查詢，讓玩家看得到進行中的探索）', c == 200, c)
+    s3 = post('/api/char/state', B)[1]
+    c, j = post('/api/play/start', dict(B, base=s3['ver'], act=['startRun', None, 0])); ok('play 旗標關閉 → play/start feature off', c == 403 and j.get('error') == 'feature off', (c, j))
     print('%d/%d' % (sum(R), len(R)))
 finally:
     P.terminate(); subprocess.run(['pkill', '-f', FAKE]); shutil.rmtree(tmp, ignore_errors=True)

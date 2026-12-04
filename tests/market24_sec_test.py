@@ -60,7 +60,18 @@ def raw(path, data, timeout=60):
         return 0, {}
     finally:
         c.close()
+_GV303 = None
+def _gv303(path, body, port=None):
+    """v24.5 起 play/start 必須帶遊戲版本 gv（伺服器 426 game version）；舊測試沒帶，這裡從 /api/config 取一次補上"""
+    global _GV303
+    if not str(path).endswith('/play/start') or not isinstance(body, dict) or 'gv' in body:
+        return body
+    if _GV303 is None:
+        import json as _j, urllib.request as _u
+        _GV303 = _j.loads(_u.urlopen('http://127.0.0.1:%s/api/config' % (port or PORT), timeout=30).read()).get('gv') or ''
+    return dict(body, gv=_GV303)
 def post(path, body):
+    body = _gv303(path, body)
     return raw(path, json.dumps(body))
 def h36(j):
     h = 0; b = j.encode('utf-16-le')
@@ -458,7 +469,7 @@ def t_stale(A, B, C, A2tok):
     bad = []
     for rnd in range(6):
         A.sync([['a', 'tab', 'adv', 0, 0]], rid()); v = A.ver(); gg = A.free_gear()
-        sb = json.dumps(A.b(base=v, act=['startRun', '0', 0], want=0))
+        sb = json.dumps(_gv303('/api/play/start', A.b(base=v, act=['startRun', '0', 0], want=0)))
         res = par([lambda: raw('/api/play/start', sb), req(A, 'sell', kind='item', code='MAT011', qty=1, unit=10 + rnd, rid=rid(), base=v), req(A, 'cancel', id=lid3, rid=rid(), base=v) if rnd == 5 else req(A, 'mine')])
         pr = q('SELECT ver0, S0 FROM play_runs WHERE acc_id=?', (A.aid,)); r = A.row()
         if res[0][0] == 200 and res[1][0] == 200: bad.append(('both', rnd))
