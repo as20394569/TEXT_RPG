@@ -1,0 +1,45 @@
+/* ====== 3.0.3 小遊戲：挖寶（古董商卡爾） ======
+   藏寶圖：野外精英 10%、稀有魔物 30%、霧化精英再 +20%、區域主線首領 50% 掉落；每日委託也會給。
+   玩法：選一個去過的地區 → 5×5 的地，藏著 1 個寶箱、6 個陷阱。有 5 把鏟子；
+   挖到空地會顯示離寶藏多遠（很近 1 步／近 2 步／遠 3～4 步／很遠，上下左右步數），挖到陷阱多損失 1 把鏟子。找到寶箱就開箱；鏟子用完只剩一點安慰獎。
+   寶箱：金幣、晶石、強化石，機率出稀有以上裝備，25% 出該地區的「古代遺物」（5 種收集，集齊領獎）。
+   全部結果由紀錄的動作與種子亂數決定，伺服器重播一致。 */
+const DIG37={w:5,h:5,traps:6,sh:5};
+const digBand37=d=>d<=1?1:d<=2?2:d<=4?3:4,BANDN37=['','很近','近','遠','很遠'];
+const RELIC37=[['晨風石斧','古代牧笛','風車齒輪','褪色的旗幟','野獸王的牙'],['精靈木雕','發光的種子','石環碎片','騎士團靴釘','樹王年輪'],['矮人錘頭','礦工名牌','古老壁畫片','霧晶原石','巨蟲鱗片'],['遠征隊營旗','冰封懷錶','雪巫面具','神殿鐘舌','霜龍鱗'],['氣候齒輪','黑騎士徽','舊肖像框','引擎核心片','澤諾斯的筆記頁'],
+ ['王國運糧單','驛站鈴鐺','空墓碑拓本','灰冠十字','機兵照片'],['抄寫員羽毛筆','封存蠟印','名冊夾頁','時之懷錶','守門人斷筆'],['守燈人提燈','龍鱗路標','骨龍指節','雷鳥羽毛','巨龍的鱗'],['工人名牌','鑽頭碎片','三百年前的錢幣','魔眼結晶','灰白晶石'],['禁衛隊佩劍','誓約盔甲片','碎晶神殿鞋','灰冠王冠','門縫的藍光']];
+const relicId37=(a,i)=>'RL'+a+(i+1);
+(function(){try{ITEMS.MAP37={n:'藏寶圖',d:'標著寶藏位置的舊地圖。到古董商卡爾那裡挖寶',sell:20,mat:1,v6:1};
+  RELIC37.forEach((L,a)=>L.forEach((n,i)=>{ITEMS[relicId37(a,i)]={n,d:`古代遺物（${AREAS[a]?AREAS[a].n:''}）。可收藏、可賣`,sell:150*(a+1),mat:1,v6:1,relic37:{a,i}}}))}catch(e){console.error(e)}})();
+function digOpen37(a){return a===0||!!(S&&S.cleared&&S.cleared[a-1])}
+function digNew37(a){const n=DIG37.w*DIG37.h,cells=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+  return {a,t:cells[0],tr:cells.slice(1,1+DIG37.traps),dug:{},sh:DIG37.sh,done:0}}
+const digDist37=(x,y)=>Math.abs(x%DIG37.w-y%DIG37.w)+Math.abs(Math.floor(x/DIG37.w)-Math.floor(y/DIG37.w));
+function digChest37(a){const out=[],z=a,g=Math.round((150+Math.random()*150)*(a+1));S.gold+=g;out.push(g+' G');
+  const st=matId(z,5),ns=1+Math.floor(Math.random()*3);addItem(st,ns);out.push(ITEMS[st].n+'×'+ns);
+  if(Math.random()<.6){const id=gmId37(GM37[Math.floor(Math.random()*GM37.length)][0],Math.min(20,z+1));addItem(id,1);out.push(ITEMS[id].n)}
+  if(Math.random()<.2){const T=gTier6(Math.min(S.lv,ZN6[a]?ZN6[a].hi:S.lv)),ks=DROP_EQK.filter(k=>{try{return eqGenOk6(k,T)}catch(e){return true}}),k=ks[Math.floor(Math.random()*ks.length)]||'SWORD',r=Math.random()<.15?3:2;GCTX37='E';let gg;try{gg=genGear(k,T,r)}finally{GCTX37=null}bagAdd(gg);out.push(RAR[gg.r].n+' '+gearName(gg))}
+  if(Math.random()<.25){const own=RELIC37[a].map((_,i)=>relicId37(a,i)),miss=own.filter(id=>!((S.relic37||{})[id])),pool=miss.length?miss:own,id=pool[Math.floor(Math.random()*pool.length)];addItem(id,1);S.relic37=S.relic37||{};S.relic37[id]=1;out.push('古代遺物「'+ITEMS[id].n+'」')}
+  return out}
+ACT.digStart37=function(v){const a=+v;if(S.dig37||!digOpen37(a)||!(a>=0&&a<10))return;if((S.items.MAP37||0)<1){toast('沒有藏寶圖');return}addItem('MAP37',-1);S.dig37=digNew37(a);save();drawModal()};
+ACT.dig37=function(v){const D=S.dig37,i=+v;if(!D||D.done||!(i>=0&&i<DIG37.w*DIG37.h)||D.dug[i]!=null)return;D.sh--;
+  if(i===D.t){D.dug[i]='T';D.done=1;D.res=digChest37(D.a);try{lifeTick37('dig','digw')}catch(e){}try{SFX.buff()}catch(e){}toast('挖到寶箱了！')}
+  else if(D.tr.includes(i)){D.dug[i]='X';D.sh--;toast('陷阱！多損失 1 把鏟子')}
+  else D.dug[i]=digBand37(digDist37(i,D.t));
+  if(!D.done&&D.sh<=0){D.done=2;const g=30*(D.a+1);S.gold+=g;D.res=[g+' G（安慰獎）'];try{lifeTick37('dig','digw')}catch(e){}toast('鏟子用完了……')}save();drawModal()};
+ACT.digEnd37=function(){if(!S.dig37||!S.dig37.done)return;S.dig37=null;drawModal()};
+ACT.relicRw37=function(v){const a=+v,R=S.relic37||{};S.relicRw37=S.relicRw37||{};if(S.relicRw37[a]||!RELIC37[a]||!RELIC37[a].every((_,i)=>R[relicId37(a,i)]))return;S.relicRw37[a]=1;const g=1000*(a+1);S.gold+=g;addItem('MS37',10+5*a);toast(`遺物收集獎勵：${g} G、霧晶碎片×${10+5*a}`);save();drawModal()};
+MV.dig37=function(){const D=S.dig37,R=S.relic37||{},own=S.items.MAP37||0;let b=npcSay('npc_karl','古董商卡爾',D?'挖開的地會告訴你離寶藏多遠：很近（1 步）、近（2 步）、遠（3～4 步）、很遠。小心陷阱！':'有藏寶圖嗎？挖到的東西，我都收。');
+  if(D){const cell=i=>{const v=D.dug[i];if(v==null&&D.done&&i===D.t)return `<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px dashed #f0c060;opacity:.55;font-size:18px">💰</div>`;if(v==null)return `<button class="btn" style="aspect-ratio:1;padding:0;font-size:18px" data-a="dig37" data-v="${i}" ${D.done?'disabled':''}>·</button>`;
+      const t=v==='T'?'💰':v==='X'?'💥':BANDN37[v],c=v==='T'?'#f0c060':v==='X'?'#ff6b5b':v<=1?'#ff7a5b':v<=2?'#f0c060':v<=3?'#7fb0d0':'#6a7a8a';return `<div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.06);font-size:${v==='T'||v==='X'?18:13}px;font-weight:700;color:${c}">${t}</div>`};
+    b+=`<div class="gsec"><b>${AREAS[D.a].n}的藏寶地</b><span class="sub">剩下鏟子 ${Math.max(0,D.sh)} 把</span><div style="display:grid;grid-template-columns:repeat(${DIG37.w},1fr);gap:6px;margin:8px 0">${[...Array(DIG37.w*DIG37.h).keys()].map(cell).join('')}</div>
+      ${D.done?`<p><b>${D.done===1?'寶箱裡有：':'沒找到寶藏。'}</b>${(D.res||[]).join('、')}</p><button class="btn pri" data-a="digEnd37">收好東西</button>`:''}</div>`}
+  else{b+=`<div class="gsec"><b>挖寶</b><span class="sub">藏寶圖 ${own} 張。野外精英、稀有魔物、霧化精英、主線首領會掉；每日委託也會給。選一個去過的地區開挖：</span><div class="row wrap">${AREAS.slice(0,10).map((A,i)=>digOpen37(i)?`<button class="btn sm" data-a="digStart37" data-v="${i}" ${own?'':'disabled'}>${A.n}</button>`:'').join('')}</div></div>
+    <div class="gsec"><b>古代遺物</b>${RELIC37.map((L,a)=>digOpen37(a)?`<div class="row"><span class="grow">${AREAS[a].n}　<small class="sub">${L.map((n,i)=>R[relicId37(a,i)]?n:'？？？').join('・')}</small></span>${(S.relicRw37||{})[a]?'<span class="tag ok">已領</span>':L.every((_,i)=>R[relicId37(a,i)])?`<button class="btn sm pri" data-a="relicRw37" data-v="${a}">領獎</button>`:''}</div>`:'').join('')}</div>`}
+  return {t:'古董商',b}};
+{const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{const i=h.indexOf('<div class="grid2">'),j=i>=0?h.indexOf('</button></div>',i):-1;if(j>=0){const k=j+9;h=h.slice(0,k)+`<button class="fac" data-a="fac" data-v="dig37"><div class="pt">${art('npc_karl','卡爾','r34','mini')}</div><div><b>古董商${S.dig37?' <span class="tag new">!</span>':''}</b><span>挖寶・古代遺物</span></div></button>`+h.slice(k)}}catch(e){}return h}}
+/* 藏寶圖掉落 */
+{const _sp=spoil;spoil=function(){let p=0;try{if(B&&!B.mapDone37&&rule246()){const m=MOB36.find(y=>y.id===B.id);if(m)p=({E:.1,S:.3,B:0}[m.k]||0);if(B.mist37)p+=.2;if(B.kind==='boss'&&AREAS.some(a=>a.boss===B.id))p=.5}}catch(e){}const r=_sp.apply(this,arguments);try{if(p>0&&B&&!B.mapDone37){B.mapDone37=1;if(Math.random()<p){addItem('MAP37',1);blog('🗺 掉落藏寶圖')}}}catch(e){}return r}}
+/* 每日／每週 */
+try{DAILY.push({k:'dig',c:1,n:'挖寶 1 次',rw:{gold:500,items:{MAP37:1}}});WEEKLY.push({k:'digw',c:7,n:'挖寶 7 次',rw:{gold:4000,items:{MAP37:3}}})}catch(e){}
+{const _cd=checkDaily;checkDaily=function(){const r=_cd.apply(this,arguments);try{if(S.daily&&S.daily.dig==null)S.daily.dig=0}catch(e){}return r}}

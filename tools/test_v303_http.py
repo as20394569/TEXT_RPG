@@ -145,6 +145,14 @@ def main():
             s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); sv = S()
             ok(s == 200 and sv['items'].get('MS37') == 10 and len(sv['gear']) == ng + 1 and sv['gear'][-1].get('mist37') == 1, 'server: 40 shards → a 霧紋 weapon')
             s, j = sync([['tab', 'town'], ['fac', 'altar'], ['mistBuy37', 'w']]); ok(S()['items'].get('MS37') == 10, 'server: not enough shards → refused (%s)' % s)
+            # ---------- 挖寶（伺服器） ----------
+            sv = S(); items = dict(sv.get('items') or {}); items['MAP37'] = 2; put(items=items, dig37=None)
+            DG = [['tab', 'town'], ['fac', 'dig37']]
+            s, j = sync(DG + [['digStart37', '0']]); sv = S()
+            ok(s == 200 and sv.get('dig37') and sv['items'].get('MAP37') == 1 and sv['dig37']['sh'] == 5, 'server: start a dig with a treasure map')
+            t = sv['dig37']['t']; s, j = sync(DG + [['dig37', str(t)]]); sv = S()
+            ok(s == 200 and sv['dig37']['done'] == 1 and sv['dig37']['dug'][str(t)] == 'T', 'server: digging the chest cell opens the chest')
+            s, j = sync(DG + [['digEnd37', None]]); ok(s == 200 and not S().get('dig37'), 'server: close the dig')
             # ---------- 快速賣出 +5／+10（伺服器） ----------
             put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
             s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
