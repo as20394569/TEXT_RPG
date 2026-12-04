@@ -2,7 +2,7 @@
 
 python3 tools/db_reset.py [--db 路徑] plan                         乾跑：列出每張表會保留／清除的筆數，不寫入
 python3 tools/db_reset.py [--db 路徑] snapshot [--out 檔.json]     列出早期玩家名單（不寫入）
-python3 tools/db_reset.py [--db 路徑] apply --confirm RESET-YYYYMMDD [--logout-all] [--no-vacuum]
+python3 tools/db_reset.py [--db 路徑] apply --confirm RESET-YYYYMMDD [--logout-all] [--no-vacuum] [--keep-guilds]
                                                                   備份 → 完整性檢查 → 早期玩家快照 → 清除進度 → 發放補償 → reset_epoch+1
 python3 tools/db_reset.py [--db 路徑] restore <備份檔>              以備份覆蓋 game.db（目前的庫另存 game.db.before-restore-<時間>）
 python3 tools/db_reset.py [--db 路徑] verify [--expect 備份檔]      檢查重置結果；--expect 時逐表比對筆數（還原後驗證用）
@@ -348,6 +348,12 @@ def main(argv):
     p = dbpath(args)
     if not args:
         print(__doc__); return 1
+    if flag(args, '--keep-guilds'):                  # 3.0 起：保留公會（公會、成員、申請不清除）
+        for t in ('gapps', 'gmembers', 'guilds'):
+            if t in ORDER:
+                ORDER.remove(t)
+            RESET.pop(t, None)
+            KEEP[t] = '公會保留（--keep-guilds）'
     m = args.pop(0)
     f = {'plan': cmd_plan, 'snapshot': cmd_snapshot, 'apply': cmd_apply, 'restore': cmd_restore, 'verify': cmd_verify}.get(m)
     if not f:
