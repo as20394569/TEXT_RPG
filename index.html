@@ -4646,7 +4646,7 @@ const ACT={
   bagTab(v){BAGTAB=v;render()},gearF(v){BAGF=v;render()},gearR(v){S.bagf.r=+v;render()},gearS(v){S.bagf.sort=v;render()},gearT(v){S.bagf[v]=S.bagf[v]?0:1;render()},qTab(v){QTAB=v;render()},
   useItem(k){if(RUN&&B)return;const it=ITEMS[k],s=stats();if(it.use.hp&&S.hp>=s.HP||it.use.mp&&S.mp>=s.MP){toast('已經是滿的');return}
     addItem(k,-1);if(it.use.hp)S.hp=Math.min(s.HP,S.hp+it.use.hp);if(it.use.mp)S.mp=Math.min(s.MP,S.mp+it.use.mp);save();render()},
-  sellItem(k,n){const r=sellItemDo(k,n);if(!r.ok){if(r.why)toast(r.why);return}save();render()},
+  sellItem(k,n){if(typeof k==='string'&&k.includes('|')){const [a,c]=k.split('|');k=a;n=c==='5'?5:c==='10'?10:1}const r=sellItemDo(k,n);if(!r.ok){if(r.why)toast(r.why);return}save();render()},
   unequip(sl){S.eq[sl]=null;save();closeM();render()},
   sellAll(v){const mx=+v||1,eqd=Object.values(S.eq),L=S.gear.filter(g=>g.r<=mx&&!g.lock&&!eqd.includes(g.u)&&!g.sh&&!g.sp);if(!L.length){toast('沒有可販售的裝備');return}const sum=L.reduce((a,g)=>a+gearSell(g),0);if(!confirm(`販售 ${L.length} 件${mx>=2?'稀有以下':'普通、精良'}裝備，共 ${sum} G？（閃耀與稀有詞綴裝備會保留）`))return;const ids=new Set(L.map(g=>g.u));S.gear=S.gear.filter(g=>!ids.has(g.u));S.gold+=sum;toast(`販售 ${L.length} 件，獲得 ${sum} G`);save();render()},
   sellGear(u){const g=gearBy(+u);S.gold+=gearSell(g);S.gear=S.gear.filter(x=>x.u!==g.u);toast(`出售獲得 ${gearSell(g)} G`);save();closeM();render()},

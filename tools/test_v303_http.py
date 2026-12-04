@@ -108,6 +108,13 @@ def main():
             ok([g for g in S()['gear'] if g['u'] == staff['u']][0]['sock'][1] is None and S()['items'].get('GSH01') == 1, 'server: 護體晶石 refused for a weapon (button not offered)')
             s, j = sync(SOCK + [['gemMerge37', 'GSB01']])
             sv = S(); ok(s == 200 and sv['items'].get('GSB02') == 1 and not sv['items'].get('GSB01') and sv['gold'] == 5000 - 150, 'server: 3 → 1 gem merge costs 150 G')
+            # ---------- 快速賣出 +5／+10（伺服器） ----------
+            put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
+            s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
+            ok(s == 200 and sv['items'].get('MAT014') == 2 and sv['gold'] > g0, 'server: shop quick sell +10 (%s, %s)' % (sv['items'].get('MAT014'), sv['gold'] - g0))
+            put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
+            s, j = sync([['tab', 'bag'], ['bagTab', 'mat'], ['sellItem', 'MAT014|5']]); sv = S()
+            ok(s == 200 and sv['items'].get('MAT014') == 7 and sv['gold'] > g0, 'server: bag quick sell +5 (%s)' % sv['items'].get('MAT014'))
             # ---------- 商店：階段等級 ----------
             put(lv=14, gold=100000, cleared={'0': 1}); n0 = len(S()['gear'])
             SHOP = [['tab', 'town'], ['fac', 'shop'], ['shTab', 'weapon']]

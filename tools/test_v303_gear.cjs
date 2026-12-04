@@ -63,4 +63,7 @@ const {load}=require('./test_v245_server.cjs');
  S.eq.main=null;EFC=null;
  ok(BX36.n===30,'boss forge needs 30 materials');
  ok(regPen6(S.lv,S.lv-1)===.6&&regPen6(20,15)===.05,'level-over-zone exp penalty strengthened');
+ {RUN=null;B=null;MODAL=null;STORY=null;S.items.MAT014=12;const g0=S.gold,pr=sellPrice('MAT014');TAB='bag';BAGTAB='mat';render();const h=document.getElementById('app').innerHTML;ok(h.includes('data-v="MAT014|5"')&&h.includes('data-v="MAT014|10"'),'bag shows quick sell +5 / +10');
+  ACT.sellItem('MAT014|10');ok(S.items.MAT014===2&&S.gold>=g0+pr*10,'bag +10 sells ten');render();const h2=document.getElementById('app').innerHTML;ok(!h2.includes('data-v="MAT014|5"'),'+5 hidden when fewer than 5');
+  S.items.MAT014=7;const g1=S.gold;ACT.shopSellItem('MAT014|5');ok(S.items.MAT014===2&&S.gold>=g1+pr*5,'shop +5 sells five');ACT.shopSellItem('MAT014|10');ok(S.items.MAT014===2,'shop +10 refused with only 2')}
  return {passed:checks.length,checks}})()`);console.log(JSON.stringify(out));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
