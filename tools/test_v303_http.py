@@ -117,6 +117,20 @@ def main():
             s, j = sync(UP + [['up37', '90001']]); g3 = [g for g in S()['gear'] if g['u'] == 90001][0]
             ok(s == 200 and g3['lv'] == 10 and S()['gold'] < 20000, 'server: 升階 raises an epic item to the current tier (%s)' % g3['lv'])
             s, j = sync(UP + [['up37', '90001']]); ok([g for g in S()['gear'] if g['u'] == 90001][0]['lv'] == 10, 'server: cannot raise past the current tier')
+            # ---------- 湖畔釣魚（伺服器） ----------
+            sv = S(); items = dict(sv.get('items') or {}); items['BAIT37'] = 2
+            put(items=items, gold=5000, fx37=None, fw37=0)
+            FI = [['tab', 'town'], ['fac', 'fish37']]
+            s, j = sync(FI + [['fishCast37', None]]); sv = S()
+            ok(s == 200 and sv['items'].get('BAIT37') == 1 and sv.get('fx37') and sv['fx37']['hp'] > 0, 'server: cast uses 1 bait and hooks a fish')
+            for k in range(16):
+                if not S().get('fx37'):
+                    break
+                s, j = sync(FI + [['fishLet37' if k % 2 else 'fishReel37', None]])
+            sv = S()
+            ok(s == 200 and not sv.get('fx37'), 'server: reel/let actions finish the catch (%s)' % json.dumps((sv.get('fish37') or {}).get('c'), ensure_ascii=False))
+            b0 = S()['items'].get('BAIT37'); s, j = sync(FI + [['fishReel37', None]]); ok(not S().get('fx37') and S()['items'].get('BAIT37') == b0, 'server: reel with no fish on the line is refused (%s)' % s)
+            s, j = sync(FI + [['bait37', '5']]); ok(s == 200 and S()['items'].get('BAIT37') == b0 + 5, 'server: buy 5 bait')
             # ---------- 快速賣出 +5／+10（伺服器） ----------
             put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
             s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
