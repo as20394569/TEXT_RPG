@@ -60,7 +60,7 @@ ACT.shZone8=v=>{SHZ8=/^\d$/.test(String(v))?+v:null;if(MODAL)drawModal();else re
 /* 每次從城鎮走進商店：區域回到預設（最高已解鎖區域） */
 {const _fac=ACT.fac;ACT.fac=function(v){if(v==='shop')SHZ8=null;return _fac.apply(this,arguments)}}
 /* 商店裝備：選定區域的普通裝備，等級＝min(角色等級, 該區等級上限)；類型須為目前職業可用，且通過最低生成等級 */
-const shopGearLv8=z=>{const Z=ZN6[z];return Math.max(1,Math.min(S.lv,Z?Z.hi:100))};
+const shopGearLv8=z=>{const Z=ZN6[z];return gTier6(Math.max(1,Math.min(S.lv,Z?Z.hi:100)))};   /* 3.0.3：商店賣階段等級（Lv14→Lv10），和實際拿到的裝備一致 */
 const shopGearKs8=()=>{try{return craftKs6()}catch(e){return []}};
 const shopGearOk8=(k,lv)=>Number.isInteger(lv)&&shopGearKs8().includes(k)&&eqGenOk6(k,lv)&&shopZones8().some(z=>shopGearLv8(z)===lv);
 /* 可購買的品項與單價（只有這裡列出的才能購買）：已解鎖區域的消耗品與素材、食材 */

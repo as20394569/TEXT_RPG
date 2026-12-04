@@ -68,11 +68,12 @@ try:
     it = dict(S0.get('items') or {}); it.update({mid(0, 1): 20, mid(0, 3): 20, mid(0, 4): 20, mid(1, 1): 20, mid(1, 3): 20, mid(1, 4): 20})
     A.fix(lv=14, gold=50000, items=it, cleared={})
     g0 = len(gear()); i0 = items()
-    c, j = run(SM + [['a', 'smTab', 'craft', 0, 0], ['a', 'smCl', '10', 0, 0], ['x', 'craft6', k + '|10', 0, 0]])
+    c, j = run(SM + [['a', 'smTab', 'craft', 0, 0], ['x', 'craft6', k + '|10', 0, 0]])   # 3.0：每 5 級一階，Lv.14 的預設製作等級＝Lv.10
     G = gear(); i1 = items(); new = [g for g in G if g['lv'] == 10 and g['k'] == k]
-    ok('Lv.14 選 Lv.10：伺服器製作成功，扣草原礦石 4、獸材 2', c == 200 and len(G) == g0 + 1 and new and i1[mid(0, 1)] == 16 and i1[mid(0, 4)] == 18 and i1[mid(1, 1)] == 20, (c, j.get('error'), (j.get('res') or {}).get('gate'), len(G) - g0, i1.get(mid(0, 1)), z2))
-    c, j = run(SM + [['a', 'smTab', 'craft', 0, 0], ['a', 'smCl', '14', 0, 0], ['x', 'craft6', k + '|14', 0, 0]]); i2 = items()   # 選擇會保留：先按「目前等級」
-    ok('Lv.14 預設等級：製作 Lv.14，扣森林素材', c == 200 and len(gear()) == g0 + 2 and i2[mid(1, 1)] == 16 and i2[mid(1, 4)] == 18, (c, j.get('error'), i2.get(mid(1, 1))))
+    ok('Lv.14 預設 Lv.10（每 5 級一階）：伺服器製作成功，扣草原礦石 4、獸材 2', c == 200 and len(G) == g0 + 1 and new and i1[mid(0, 1)] == 16 and i1[mid(0, 4)] == 18 and i1[mid(1, 1)] == 20, (c, j.get('error'), (j.get('res') or {}).get('gate'), len(G) - g0, i1.get(mid(0, 1)), z2))
+    A.fix(lv=15); c, j = run(SM + [['a', 'smTab', 'craft', 0, 0], ['x', 'craft6', k + '|15', 0, 0]]); i2 = items()   # 升到 Lv.15 才有下一階（Lv.15，森林素材）
+    ok('Lv.15：製作 Lv.15，扣森林素材', c == 200 and len(gear()) == g0 + 2 and i2[mid(1, 1)] == 16 and i2[mid(1, 4)] == 18, (c, j.get('error'), i2.get(mid(1, 1))))
+    A.fix(lv=14)
     for nm, v, pre in [('高於角色等級', k + '|15', []), ('Lv.100', k + '|100', []), ('未選該等級卻送出（畫面按鈕不符）', k + '|12', []), ('小數', k + '|10.5', [['a', 'smCl', '10', 0, 0]]), ('他職類型', 'STAFF|10', [['a', 'smCl', '10', 0, 0]]),
                        ('進階專屬武器', 'AXE|30', []), ('偽造等級選擇 smCl=99', k + '|99', [['a', 'smCl', '99', 0, 0]]), ('不存在類型', 'ZZZ|10', [])]:
         gb = len(gear()); ib = items(); gd = A.st()['gold']

@@ -65,6 +65,9 @@ try:
     js = open(os.path.join(ROOT, 'npc8.js'), encoding='utf8').read(); import re
     FEE = json.loads(re.search(r"fee:(\[\[.*?\]\])\}", js, re.S).group(1)); OUT = json.loads(re.search(r"brew:\{batch:\[1,5,10\],out:(\[[^\]]*\])", js).group(1))
     GEMP = int(re.search(r"gemPrice:(\d+)", js).group(1))
+    V6 = json.loads(open(os.path.join(ROOT, 'v6data.js'), encoding='utf8').read().split('const V6=', 1)[1].strip().rstrip(';'))
+    # v24.6 生活職業：製藥等級每級減少製作費 1%（brewInfo8）；這幾項只驗原價扣款，所以把生活職業經驗歸零
+    NOLIFE = {}
     A = U('shA')
     S0 = json.loads(A.st()['S']); k = [g for g in S0['gear'] if g['u'] == S0['eq']['main']][0]['k']
     def fresh(n):   # 每段換新帳號：同步頻率上限是每帳號 120 次／60 秒
@@ -99,12 +102,12 @@ try:
     it = mats(); it[mid(1, 2)] = 1; A.fix(items=it, gold=50000); s0 = snap(); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 1) + '|1', 0, 0]]); ok('素材不足：拒絕、不扣任何東西', snap() == s0 and c != 200, why(c, j))
     it = mats(); it[mid(1, 2)] = 9; A.fix(items=it, gold=50000); s0 = snap(); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 1) + '|5', 0, 0]]); ok('批次 ×5 素材只夠 4 次：整批拒絕（不會做 4 次）', snap() == s0 and c != 200, why(c, j))
     it = mats(); it[mid(1, 3)] = 0; A.fix(items=it, gold=50000); s0 = snap(); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 3) + '|1', 0, 0]]); ok('第二種素材（魔晶）不足：草藥與金幣都不扣', snap() == s0 and c != 200, why(c, j))
-    A.fix(items=mats(), gold=FEE[1][0] - 1); s0 = snap(); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 1) + '|1', 0, 0]]); ok('金幣不足：素材不扣', snap() == s0 and c != 200, why(c, j))
-    A.fix(items=mats(), gold=FEE[1][0]); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 1) + '|1', 0, 0]]); s = SV(); ok('金幣剛好：成功、金幣歸 0', c == 200 and s['gold'] == 0 and s['items'].get(cid(1, 1)) == OUT[1], why(c, j))
+    A.fix(items=mats(), gold=FEE[1][0] - 1, life=NOLIFE); s0 = snap(); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 1) + '|1', 0, 0]]); ok('金幣不足：素材、金幣都不扣、沒有成品（無效動作只提示，不整批拒絕）', snap() == s0, why(c, j))
+    A.fix(items=mats(), gold=FEE[1][0], life=NOLIFE); c, j = run(tab('brew') + [['a', 'brew8', cid(1, 1) + '|1', 0, 0]]); s = SV(); ok('金幣剛好：成功、金幣歸 0', c == 200 and s['gold'] == 0 and s['items'].get(cid(1, 1)) == OUT[1], why(c, j))
     # 重複請求：同一批（同 bid、同 base）重送
-    A.fix(items=mats(), gold=50000); st = A.st(); body = A.b(base=st['ver'], ep=st['ep'], log=tab('brew') + [['a', 'brew8', cid(1, 1) + '|10', 0, 0]], h='x', gv=st['gv'], bid='sh244-dup')
+    A.fix(items=mats(), gold=50000, life=NOLIFE); st = A.st(); body = A.b(base=st['ver'], ep=st['ep'], log=tab('brew') + [['a', 'brew8', cid(1, 1) + '|10', 0, 0]], h='x', gv=st['gv'], bid='sh244-dup')
     c1, j1 = post('/api/char/sync', body); s1 = snap(); c2, j2 = post('/api/char/sync', body); c3, j3 = post('/api/char/sync', dict(body, bid='sh244-dup2')); s = SV()
-    ok('重複請求：同一 bid 重送不重複製作；換 bid 重播舊批次 → stale', c1 == 200 and c2 == 200 and j2.get('dup') and c3 == 409 and j3.get('error') == 'stale' and snap() == s1 and s['items'].get(cid(1, 1)) == 10 * OUT[1] and s['items'][mid(1, 2)] == 20 and s['gold'] == 50000 - 10 * FEE[1][0], (c1, c2, j2.get('dup'), c3, j3.get('error')))
+    ok('重複請求：同一 bid 重送不重複製作；換 bid 重播舊批次 → stale', c1 == 200 and c2 == 200 and j2.get('dup') and c3 == 409 and j3.get('error') == 'stale' and snap() == s1 and s['items'].get(cid(1, 1)) == 10 * OUT[1] and s['items'][mid(1, 2)] == 20 and s['gold'] == 50000 - 10 * FEE[1][0], (c1, c2, j2.get('dup'), c3, j3.get('error'), s['gold']))
 
     # ================= 商店區域：道具／素材 =================
     fresh('shB')
@@ -112,8 +115,8 @@ try:
     PR = lambda z: 20 * (z + 1) ** 2
     c, j = run(tab('item') + [['a', 'buyN8', cid(1, 1) + '|5', 0, 0]]); s = SV(); ok('道具：預設森林，生命藥 ×5', c == 200 and s['items'].get(cid(1, 1)) == 5 and s['gold'] == 100000 - 5 * PR(1), why(c, j))
     c, j = run(tab('item', 0) + [['a', 'buyN8', cid(0, 2) + '|10', 0, 0]]); s = SV(); ok('道具：Lv.14 仍可選草原買草原魔力藥 ×10（低等區不消失）', c == 200 and s['items'].get(cid(0, 2)) == 10 and s['gold'] == 100000 - 5 * PR(1) - 10 * PR(0), why(c, j))
-    g0 = SV()['gold']; c, j = run(tab('mat', 1) + [['a', 'buyN8', mid(1, 2) + '|5', 0, 0], ['a', 'shZone8', '0', 0, 0], ['a', 'buyN8', mid(0, 5) + '|1', 0, 0], ['a', 'buyN8', 'ING01|1', 0, 0]]); s = SV()
-    ok('素材：森林草藥 ×5（賣價×3）＋草原強化石 ×1＋食材', c == 200 and s['items'].get(mid(1, 2)) == 5 and s['items'].get(mid(0, 5)) == 1 and s['items'].get('ING01') == 1 and g0 - s['gold'] == 5 * 60 + 75 + 24, why(c, j) + (g0 - s['gold'],))
+    g0 = SV()['gold']; c, j = run(tab('mat', 1) + [['a', 'buyN8', mid(1, 2) + '|5', 0, 0], ['a', 'shZone8', '0', 0, 0], ['a', 'buyN8', mid(0, 4) + '|1', 0, 0], ['a', 'buyN8', 'ING01|1', 0, 0]]); s = SV()
+    ok('素材：森林草藥 ×5（賣價×3）＋草原魔物素材 ×1＋食材（3.0 起商店不賣強化石，只能分解取得）', c == 200 and s['items'].get(mid(1, 2)) == 5 and s['items'].get(mid(0, 4)) == 1 and s['items'].get('ING01') == 1 and g0 - s['gold'] == 5 * 60 + 60 + 24, why(c, j) + (g0 - s['gold'],))
     for nm, pre, a, v in [('未解鎖區域道具（峽谷）', tab('item'), 'buyN8', cid(2, 1) + '|1'), ('偽造選區後買未解鎖道具', tab('item', 2), 'buyN8', cid(2, 1) + '|1'), ('古城道具', tab('item', 9), 'buyN8', cid(9, 1) + '|1'), ('未解鎖區域素材', tab('mat', 2), 'buyN8', mid(2, 5) + '|1'),
                           ('畫面在森林卻買草原道具', tab('item', 1), 'buyN8', cid(0, 1) + '|1'), ('首領印記', tab('mat', 0), 'buyN8', mid(0, 6) + '|1'), ('寶石', tab('mat'), 'buyN8', 'GEM01|1'), ('舊制寶石', tab('mat'), 'buyN8', 'gem_r|1'), ('不存在 ID', tab('item'), 'buyN8', 'IT999|1'),
                           ('負數', tab('item'), 'buyN8', cid(1, 1) + '|-1'), ('小數', tab('item'), 'buyN8', cid(1, 1) + '|1.5'), ('非批次數量 3', tab('item'), 'buyN8', cid(1, 1) + '|3'), ('超大數量', tab('item'), 'buyN8', cid(1, 1) + '|99999999'), ('數量 99', tab('item'), 'buyN8', cid(1, 1) + '|99'),
@@ -125,7 +128,7 @@ try:
     fresh('shC')
     A.fix(lv=14, gold=100000, items={}, cleared={'0': 1}); n0 = len(SV()['gear'])
     T = lambda kk, lv: '%s_%03d' % (kk, lv)
-    c, j = run(tab('weapon') + [['a', 'buyGear', T(k, 14), 0, 0]]); G = SV()['gear']; ok('裝備：預設森林＝Lv.14（min(14,20)）普通裝備', c == 200 and len(G) == n0 + 1 and G[-1]['lv'] == 14 and G[-1]['r'] == 0 and G[-1]['k'] == k, why(c, j))
+    c, j = run(tab('weapon') + [['a', 'buyGear', T(k, 10), 0, 0]]); G = SV()['gear']; ok('裝備：預設森林＝Lv.10（min(14,20)＝14，3.0 每 5 級一階 → Lv.10）普通裝備', c == 200 and len(G) == n0 + 1 and G[-1]['lv'] == 10 and G[-1]['r'] == 0 and G[-1]['k'] == k, why(c, j))
     c, j = run(tab('weapon', 0) + [['a', 'buyGear', T(k, 10), 0, 0]]); G = SV()['gear']; ok('裝備：選草原＝Lv.10（min(14,10)）', c == 200 and len(G) == n0 + 2 and G[-1]['lv'] == 10 and G[-1]['r'] == 0, why(c, j))
     c, j = run(tab('armor', 0) + [['a', 'buyGear', 'RING_010', 0, 0]]); G = SV()['gear']; ok('防具分頁：草原戒指 Lv.10', c == 200 and len(G) == n0 + 3 and G[-1]['k'] == 'RING' and G[-1]['lv'] == 10, why(c, j))
     for nm, pre, v in [('高於角色等級 Lv.15', tab('weapon'), T(k, 15)), ('森林上限 Lv.20', tab('weapon'), T(k, 20)), ('非商店等級 Lv.12', tab('weapon'), T(k, 12)), ('畫面在草原卻買 Lv.14', tab('weapon', 0), T(k, 14)), ('未解鎖區域 Lv.30', tab('weapon', 2), T(k, 30)), ('Lv.100', tab('weapon', 9), T(k, 100)),
@@ -148,7 +151,7 @@ try:
     # ================= 等級矩陣（伺服器端抽查） =================
     fresh('shE')
     for lv, cl, top in [(1, 0, 0), (10, 0, 0), (11, 1, 1), (14, 1, 1), (20, 1, 1), (29, 2, 2), (30, 2, 2), (50, 4, 4), (50, 1, 1), (100, 9, 9), (100, 3, 3)]:
-        A.fix(lv=lv, gold=10 ** 7, items={}, cleared={str(i): 1 for i in range(cl)}, gear=[g for g in SV()['gear'] if g['u'] in SV()['eq'].values()]); L = min(lv, (top + 1) * 10); n0 = len(SV()['gear'])
+        A.fix(lv=lv, gold=10 ** 7, items={}, cleared={str(i): 1 for i in range(cl)}, gear=[g for g in SV()['gear'] if g['u'] in SV()['eq'].values()]); L = min(lv, (top + 1) * 10); L = 1 if L < 5 else L // 5 * 5; n0 = len(SV()['gear'])   # 3.0：每 5 級一階
         log = tab('item') + [['a', 'buyN8', cid(top, 1) + '|1', 0, 0], ['a', 'shZone8', '0', 0, 0], ['a', 'buyN8', cid(0, 4) + '|1', 0, 0], ['a', 'shTab', 'weapon', 0, 0], ['a', 'shZone8', str(top), 0, 0], ['a', 'buyGear', T(k, L), 0, 0]]
         c, j = run(log); s = SV(); good = c == 200 and s['items'].get(cid(top, 1)) == 1 and s['items'].get(cid(0, 4)) == 1 and len(s['gear']) == n0 + 1 and s['gear'][-1]['lv'] == L
         bad = True

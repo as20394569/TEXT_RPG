@@ -234,8 +234,10 @@ const inscCost=g=>({g:0,s:0,d:0});
 const craftCost=(k,lv)=>({ore:matId(zoneOf(lv),1),beast:matId(zoneOf(lv),4),g:Math.round(basePrice(lv)*slotPm(k)*.5)});
 /* v24.3 製作等級與寶石素材區域可選：裝備等級＝該類裝備最低生成等級～角色等級；寶石素材＝已解鎖區域。由下方 ACT 重新驗證（伺服器重播同一段程式） */
 const craftKs6=()=>{const J=jobEq();return [TYK[J.main],...(['空','占用'].includes(J.off)?[]:[TYK[J.off]]),...((typeof MAINALT!=='undefined'&&MAINALT[J.job])||[]),...((typeof OFFALT!=='undefined'&&OFFALT[J.job])||[]),'H_'+ARMK[J.armor],'B_'+ARMK[J.armor],'F_'+ARMK[J.armor],'NECK','RING'].filter((v,i,a)=>v&&a.indexOf(v)===i)};
-const craftLvOk6=(k,lv)=>Number.isInteger(lv)&&lv>=eqMin6(k)&&lv<=S.lv&&eqGenOk6(k,lv);
-const craftLv6=k=>{const lo=eqMin6(k),hi=Math.min(100,S.lv);let l=SMCL==null?hi:Math.round(+SMCL);if(!(l<=hi))l=hi;if(!(l>=lo))l=lo;return l};
+/* 3.0.3：裝備等級每 5 級一階（genGear 會把 Lv14 做成 Lv10），製作／首領裝備／商店只能選階段等級，避免付 Lv14 的價錢拿到 Lv10 */
+const gTier6=L=>L<5?1:Math.floor(L/5)*5,gTierUp6=L=>L<=1?1:Math.ceil(L/5)*5;
+const craftLvOk6=(k,lv)=>Number.isInteger(lv)&&lv>=eqMin6(k)&&lv<=S.lv&&eqGenOk6(k,lv)&&lv===gTier6(lv);
+const craftLv6=k=>{const lo=eqMin6(k),hi=Math.min(100,S.lv);let l=SMCL==null?hi:Math.round(+SMCL);if(!(l<=hi))l=hi;if(!(l>=lo))l=lo;l=gTier6(l);if(l<lo)l=gTierUp6(lo);return l};
 const gemZones6=()=>{const o=[];for(let z=0;z<10;z++){let ok=z===0;try{ok=areaOpen6(z)}catch(e){}if(ok)o.push(z)}return o};
 const gemHave6=z=>Math.min(Math.floor((S.items[matId(z,3)]||0)/3),Math.floor((S.items[matId(z,1)]||0)/2));
 const gemZone6=()=>{const zs=gemZones6();if(SMGZ!=null&&zs.includes(+SMGZ))return +SMGZ;for(let i=zs.length-1;i>=0;i--)if(gemHave6(zs[i])>0)return zs[i];return zs[zs.length-1]||0};
@@ -252,7 +254,7 @@ const bcZones6=()=>gemZones6().filter(z=>z*10+1<=S.lv);
 const bcOk6=(k,lv)=>Object.prototype.hasOwnProperty.call(V6.EQ,k)&&craftKs6().includes(k)&&craftLvOk6(k,lv)&&gemZones6().includes(zoneOf(lv));
 const bcLv6=k=>{const zs=bcZones6(),lo=eqMin6(k),hi=Math.min(100,S.lv);let l=SMBL==null?NaN:Math.round(+SMBL);
   if(!(l>=1&&l<=hi&&zs.includes(zoneOf(l)))){let z=zs.length?zs[zs.length-1]:0;for(let i=zs.length-1;i>=0;i--)if((S.items[matId(zs[i],6)]||0)>0){z=zs[i];break}l=Math.min(hi,z*10+10)}
-  if(l<lo)l=lo;return l};
+  if(l<lo)l=lo;l=gTier6(l);if(l<lo)l=gTierUp6(lo);return l};
 const bcOdds6=()=>{const tw=BCW6.reduce((a,b)=>a+b,0);return BCW6.map((w,i)=>w>0?`${RAR[i].n} ${+(w/tw*100).toFixed(2)}%`:'').filter(Boolean).join('、')};
 const bcRow6=(id,n,src)=>{const h=S.items[id]||0;return `<span class="sub">${ITEMS[id].n}：需要 ${n}・持有 ${h}${h<n?`・<b style="color:#e8794a">缺少 ${n-h}</b>`:''}　<small>來源：${src}</small></span>`};
 const needRow6=(id,n,z)=>{const h=S.items[id]||0;return `<span class="sub">${ITEMS[id].n}：需要 ${n}・持有 ${h}${h<n?`・<b style="color:#e8794a">缺少 ${n-h}</b>`:''}　<small>來源：${zoneN6(z)}的魔物</small></span>`};
@@ -390,16 +392,16 @@ Object.assign(MV,{
     else if(SMTAB==='sock'){const gc=gemCost();b=g?`<div class="gsec"><b class="c${g.r}">${gearName(g)}</b>${(g.sock||[]).length?g.sock.map((gm,i)=>`<div class="row"><span class="grow">孔 ${i+1}：${gm?ITEMS[gm].n+'（'+ITEMS[gm].d.replace('鑲嵌：','')+'）':'空'}</span>${gm?`<button class="btn sm" data-a="sockOut" data-v="${g.u}|${i}">拆除 ${Math.round(gBase(g)*.2)} G</button>`:''}</div>`).join(''):'<span class="sub">稀有 1 孔、傳說以上 2 孔</span>'}</div>`:'';
       b+=`<div class="gsec"><b>寶石</b>${V6.GEM.map(x=>`<div class="row"><span class="grow">${x.n}　<small class="sub">${x.fx}　持有 ${own(x.id)}</small></span>${g&&(g.sock||[]).includes(null)&&!(g.sock||[]).includes(x.id)&&own(x.id)?`<button class="btn sm pri" data-a="sockIn" data-v="${g.u}|${x.id}">鑲上</button>`:''}<button class="btn sm" data-a="gemMake" data-v="${x.id}|${gc.z}" ${own(gc.cr)>=3&&own(gc.ore)>=2?'':'disabled'}>製作</button></div>`).join('')}<span class="sub">製作一顆需要魔晶×3、礦石×2。寶石效果不分區域，選一個已解鎖區域的素材來做：</span><div class="fchips">${gemZones6().map(z=>`<button class="${gc.z===z?'on':''}" data-a="smGz" data-v="${z}">${zoneN6(z)}（魔晶 ${own(matId(z,3))}・礦石 ${own(matId(z,1))}）</button>`).join('')}</div>${needRow6(gc.cr,3,gc.z)}${needRow6(gc.ore,2,gc.z)}</div>`+list('smSel',x=>(x.sock||[]).length)}
     else if(SMTAB==='craft'){const ks=craftKs6();if(!ks.includes(SMCK))SMCK=ks[0];const lo=eqMin6(SMCK),hi=Math.min(100,S.lv),can=hi>=lo,L=craftLv6(SMCK),c=craftCost(SMCK,L),z=zoneOf(L);
-      const lb=(t,v)=>{v=Math.max(lo,Math.min(hi,v));return `<button class="btn sm" data-a="smCl" data-v="${v}" ${can&&v!==L?'':'disabled'}>${t}</button>`};
+      const lb=(t,v)=>{v=gTier6(Math.max(lo,Math.min(hi,v)));if(v<lo)v=gTierUp6(lo);return `<button class="btn sm" data-a="smCl" data-v="${v}" ${can&&v!==L?'':'disabled'}>${t}</button>`};
       b=`<div class="gsec"><b>製作 Lv.${L} 裝備</b><span class="sub">品質照一般魔物掉落的機率抽。可以選擇較低的裝備等級，用手上已有的素材製作。</span><div class="fchips">${ks.map(k=>`<button class="${SMCK===k?'on':''}" data-a="smCk" data-v="${k}">${tplName(k,craftLv6(k))}</button>`).join('')}</div>
-        ${can?`<div class="row"><span class="grow">裝備等級 <b>Lv.${L}</b>　<small class="sub">可選 Lv.${lo}～${hi}・素材區域：${zoneN6(z)}</small></span></div><div class="row">${lb('最低',lo)}${z>0&&z*10>=lo?lb('上一區素材',z*10):''}${lb('−10',L-10)}${lb('−1',L-1)}${lb('＋1',L+1)}${lb('＋10',L+10)}${lb('目前等級',hi)}</div>
+        ${can?`<div class="row"><span class="grow">裝備等級 <b>Lv.${L}</b>　<small class="sub">可選 Lv.${gTierUp6(lo)}～${gTier6(hi)}（每 5 級一階）・素材區域：${zoneN6(z)}</small></span></div><div class="row">${lb('最低',lo)}${z>0&&z*10>=lo?lb('上一區素材',z*10):''}${lb('−10',L-10)}${lb('−5',L-5)}${lb('＋5',L+5)}${lb('＋10',L+10)}${lb('目前等級',hi)}</div>
         <span class="sub">成品：<b>${tplName(SMCK,L)}</b>（Lv.${L}）</span>${needRow6(c.ore,4,z)}${needRow6(c.beast,2,z)}<span class="sub">金幣：需要 ${c.g} G・持有 ${S.gold} G${S.gold<c.g?`・<b style="color:#e8794a">缺少 ${c.g-S.gold} G</b>`:''}</span>`:`<span class="sub">這類裝備 Lv.${lo} 起才能製作（目前 Lv.${S.lv}）</span>`}<span class="sub">品質機率：${craftOdds6()}</span><button class="btn pri big" data-a="craft6" data-v="${SMCK}|${L}" ${can&&own(c.ore)>=4&&own(c.beast)>=2&&S.gold>=c.g?'':'disabled'}>製作</button></div>`}
-    else if(SMTAB==='bcraft'){const ks=craftKs6();if(!ks.includes(SMCK))SMCK=ks[0];const L=bcLv6(SMCK),ok=bcOk6(SMCK,L),c=bcCost6(SMCK,L),z=c.z,zs=bcZones6(),zlo=Math.max(z*10+1,eqMin6(SMCK)),zhi=Math.min(z*10+10,S.lv,100);
-      const lb=(t,v)=>{v=Math.max(zlo,Math.min(zhi,v));return `<button class="btn sm" data-a="smBl" data-v="${v}" ${ok?'':'disabled'}>${t}</button>`};
-      const zl=zz=>Math.max(eqMin6(SMCK),Math.min(zz*10+10,S.lv,100));
+    else if(SMTAB==='bcraft'){const ks=craftKs6();if(!ks.includes(SMCK))SMCK=ks[0];const L=bcLv6(SMCK),ok=bcOk6(SMCK,L),c=bcCost6(SMCK,L),z=c.z,zs=bcZones6(),zlo=gTierUp6(Math.max(z*10+1,eqMin6(SMCK))),zhi=gTier6(Math.min(z*10+10,S.lv,100));
+      const lb=(t,v)=>{v=gTier6(Math.max(zlo,Math.min(zhi,v)));return `<button class="btn sm" data-a="smBl" data-v="${v}" ${ok?'':'disabled'}>${t}</button>`};
+      const zl=zz=>gTier6(Math.max(eqMin6(SMCK),Math.min(zz*10+10,S.lv,100)));
       b=`<div class="gsec"><b>首領裝備製作</b><span class="sub">用同一區的首領印記製作裝備：品質至少稀有，強化 +0，可以交易。品質是抽的，不保證傳說或神話。</span><div class="fchips">${ks.map(k=>`<button class="${SMCK===k?'on':''}" data-a="smCk" data-v="${k}">${tplName(k,bcLv6(k))}</button>`).join('')}</div>
         <div class="fchips">${zs.map(zz=>`<button class="${zz===z?'on':''}" data-a="smBl" data-v="${zl(zz)}" ${bcOk6(SMCK,zl(zz))?'':'disabled'}>${zoneN6(zz)}<small>　印記 ${S.items[matId(zz,6)]||0}</small></button>`).join('')}</div>
-        ${ok?`<div class="row"><span class="grow">裝備等級 <b>Lv.${L}</b>　<small class="sub">${zoneN6(z)}可選 Lv.${zlo}～${zhi}</small></span></div><div class="row">${lb('該區最低',zlo)}${lb('−1',L-1)}${lb('＋1',L+1)}${lb('該區最高',zhi)}</div>
+        ${ok?`<div class="row"><span class="grow">裝備等級 <b>Lv.${L}</b>　<small class="sub">${zoneN6(z)}可選 Lv.${zlo}～${zhi}</small></span></div><div class="row">${lb('該區最低',zlo)}${lb('−5',L-5)}${lb('＋5',L+5)}${lb('該區最高',zhi)}</div>
         <span class="sub">成品：<b>${tplName(SMCK,L)}</b>（Lv.${L}）</span>${bcRow6(c.mark,BCN6.mark,zoneN6(z)+'的首領、強敵')}${bcRow6(c.ore,BCN6.ore,zoneN6(z)+'的採集點')}${bcRow6(c.beast,BCN6.beast,zoneN6(z)+'的魔物')}<span class="sub">金幣：需要 ${c.g} G・持有 ${S.gold} G${S.gold<c.g?`・<b style="color:#e8794a">缺少 ${c.g-S.gold} G</b>`:''}</span>`:`<span class="sub">${S.lv<eqMin6(SMCK)?`這類裝備 Lv.${eqMin6(SMCK)} 起才能製作（目前 Lv.${S.lv}）`:`${zoneN6(z)}還沒開放，或這類裝備在這一區不能製作`}</span>`}<span class="sub">品質機率：${bcOdds6()}</span>${S.gear.length>=100?'<span class="sub"><b style="color:#e8794a">背包已滿</b></span>':''}<button class="btn pri big" data-a="bcraft6" data-v="${SMCK}|${L}" ${ok&&own(c.mark)>=BCN6.mark&&own(c.ore)>=BCN6.ore&&own(c.beast)>=BCN6.beast&&S.gold>=c.g&&S.gear.length<100?'':'disabled'}>製作首領裝備</button></div>`}
     else if(SMTAB==='mx36'||SMTAB==='bx36'){b=smX36(SMTAB)}
     else if(SMTAB==='order'){b=typeof vOrders8==='function'?vOrders8():''}
