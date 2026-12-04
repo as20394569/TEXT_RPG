@@ -78,44 +78,45 @@ try:
         except Exception: pass
     A = U('bcA')
     S0 = A.S(); k = [g for g in S0['gear'] if g['u'] == S0['eq']['main']][0]['k']; PM = 1.5
-    A.fix(lv=14, gold=500000, items=mats([0, 1]), cleared={'0': 1})
+    MK = 30   # v24.5 起首領裝備製作要 30 個印記（BCN6.mark）
+    A.fix(lv=20, gold=500000, items=mats([0, 1], 100), cleared={'0': 1})   # 3.0：裝備每 5 級一階，森林可選 Lv.15／20
     # ---- 合法製作 ----
-    s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '14', 0, 0], ['x', 'bcraft6', k + '|14', 0, 0]]); S1 = A.S(); new = [g for g in S1['gear'] if g['lv'] == 14 and g['k'] == k]
-    ok('合法：Lv.14 預設（森林）製作成功，扣印記 10、礦石 8、獸材 4、金幣', c == 200 and len(S1['gear']) == s0[2] + 1 and new and S1['items'][mid(1, 6)] == 30 and S1['items'][mid(1, 1)] == 32 and S1['items'][mid(1, 4)] == 36 and S1['items'][mid(0, 6)] == 40 and S1['gold'] == s0[1] - fee(14, PM), (c, j.get('error'), (j.get('res') or {}).get('gate'), len(S1['gear']) - s0[2], S1['items'], s0[1] - S1['gold'], fee(14, PM)))
+    s0 = A.snap(); c, j = A.run(SM + [['x', 'bcraft6', k + '|20', 0, 0]]); S1 = A.S(); new = [g for g in S1['gear'] if g['lv'] == 20 and g['k'] == k]
+    ok('合法：Lv.20 預設（森林）製作成功，扣印記 30、礦石 8、獸材 4、金幣', c == 200 and len(S1['gear']) == s0[2] + 1 and new and S1['items'][mid(1, 6)] == 100 - MK and S1['items'][mid(1, 1)] == 92 and S1['items'][mid(1, 4)] == 96 and S1['items'][mid(0, 6)] == 100 and S1['gold'] == s0[1] - fee(20, PM), (c, j.get('error'), (j.get('res') or {}).get('gate'), len(S1['gear']) - s0[2], S1['items'], s0[1] - S1['gold'], fee(20, PM)))
     g = new[0] if new else {}
     ok('成品：稀有以上、強化 +0、不綁定、非入門裝、未鎖定', g.get('r', 0) >= 2 and g.get('p') == 0 and not g.get('bind') and not g.get('st') and not g.get('lock'), g)
-    ok('成品：詞條、孔數符合品質', len(g.get('af') or []) >= 2 and len(g.get('sock') or []) == (2 if g.get('r', 0) >= 4 else 1) and bool(g.get('my')) == (g.get('r') == 5), g)
+    ok('成品：詞條符合品質、孔數 0～2（3.0.3 起掉落時隨機開孔）', len(g.get('af') or []) >= 2 and len(g.get('sock') or []) in (0, 1, 2) and bool(g.get('my')) == (g.get('r') == 5), g)
     ok('成品：標記為製作品（不能交每週訂單）', g.get('craft8') == 1, g)
     s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '10', 0, 0], ['x', 'bcraft6', k + '|10', 0, 0]]); S1 = A.S()
-    ok('合法：改選草原 Lv.10，扣草原素材', c == 200 and len(S1['gear']) == s0[2] + 1 and S1['items'][mid(0, 6)] == 30 and S1['items'][mid(0, 1)] == 32 and S1['items'][mid(0, 4)] == 36 and S1['items'][mid(1, 6)] == 30 and S1['gold'] == s0[1] - fee(10, PM), (c, j.get('error'), (j.get('res') or {}).get('gate'), S1['items']))
-    s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '14', 0, 0], ['a', 'smBl', '13', 0, 0], ['a', 'smBl', '12', 0, 0], ['x', 'bcraft6', k + '|12', 0, 0]])
-    ok('合法：選該區內其他等級 Lv.12', c == 200 and A.snap()[2] == s0[2] + 1 and A.S()['items'][mid(1, 6)] == 20, (c, j.get('error'), (j.get('res') or {}).get('gate')))
+    ok('合法：改選草原 Lv.10，扣草原素材', c == 200 and len(S1['gear']) == s0[2] + 1 and S1['items'][mid(0, 6)] == 100 - MK and S1['items'][mid(0, 1)] == 92 and S1['items'][mid(0, 4)] == 96 and S1['items'][mid(1, 6)] == 100 - MK and S1['gold'] == s0[1] - fee(10, PM), (c, j.get('error'), (j.get('res') or {}).get('gate'), S1['items']))
+    s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '20', 0, 0], ['a', 'smBl', '15', 0, 0], ['x', 'bcraft6', k + '|15', 0, 0]])
+    ok('合法：選該區內其他等級 Lv.15', c == 200 and A.snap()[2] == s0[2] + 1 and A.S()['items'][mid(1, 6)] == 100 - 2 * MK, (c, j.get('error'), (j.get('res') or {}).get('gate')))
     # ---- 偽造：失敗不扣資源 ----
     def rej(nm, v, pre=(), u=None):
         u = u or A; s0 = u.snap(); c, j = u.run(SM + list(pre) + [['x', 'bcraft6', v, 0, 0]])
         gate = (j.get('res') or {}).get('gate') or []
         ok('偽造拒絕：' + nm, u.snap() == s0, (c, j.get('error'), gate, v))
         return [x for x in gate if not x.startswith('bcraft6:')]
-    rej('超過角色等級 Lv.15', k + '|15', [['a', 'smBl', '14', 0, 0]]); rej('超過角色等級（偽造選擇）', k + '|15', [['a', 'smBl', '15', 0, 0]]); rej('Lv.100', k + '|100', [['a', 'smBl', '100', 0, 0]])
-    rej('畫面未選該等級卻送出', k + '|13', [['a', 'smBl', '14', 0, 0]]); rej('小數', k + '|10.5', [['a', 'smBl', '10', 0, 0]]); rej('負數', k + '|-10', [['a', 'smBl', '-10', 0, 0]]); rej('零', k + '|0', [['a', 'smBl', '0', 0, 0]])
+    rej('超過角色等級 Lv.25', k + '|25', [['a', 'smBl', '20', 0, 0]]); rej('超過角色等級（偽造選擇）', k + '|25', [['a', 'smBl', '25', 0, 0]]); rej('非階段等級 Lv.17', k + '|17', [['a', 'smBl', '17', 0, 0]]); rej('Lv.100', k + '|100', [['a', 'smBl', '100', 0, 0]])
+    rej('畫面未選該等級卻送出', k + '|15', [['a', 'smBl', '20', 0, 0]]); rej('小數', k + '|10.5', [['a', 'smBl', '10', 0, 0]]); rej('負數', k + '|-10', [['a', 'smBl', '-10', 0, 0]]); rej('零', k + '|0', [['a', 'smBl', '0', 0, 0]])
     rej('非數字', k + '|abc', [['a', 'smBl', 'abc', 0, 0]]); rej('缺等級', k, [['a', 'smBl', '14', 0, 0]]); rej('空值', '', [['a', 'smBl', '14', 0, 0]]); rej('數值型別', 10, [['a', 'smBl', '10', 0, 0]]); rej('null', None, [['a', 'smBl', '14', 0, 0]]); rej('多一段', k + '|10|9', [['a', 'smBl', '10', 0, 0]])
     rej('不存在類型', 'ZZZ|10', [['a', 'smBl', '10', 0, 0]]); rej('他職類型 STAFF', 'STAFF|10', [['a', 'smBl', '10', 0, 0]]); rej('他職類型（偽造選類型）', 'BOW|10', [['a', 'smCk', 'BOW', 0, 0], ['a', 'smBl', '10', 0, 0]])
     rej('未轉職專屬武器 AXE|30', 'AXE|30', [['a', 'smBl', '14', 0, 0]]); rej('未轉職專屬武器（偽造選類型）', 'AXE|14', [['a', 'smCk', 'AXE', 0, 0]])
     # 等級不在該區：只剩草原素材，要求森林等級
-    A.fix(items=mats([0])); rej('只有草原素材卻要求森林等級 Lv.11', k + '|11', [['a', 'smBl', '11', 0, 0]]); rej('只有草原素材卻要求 Lv.14', k + '|14', [['a', 'smBl', '14', 0, 0]])
+    A.fix(items=mats([0])); rej('只有草原素材卻要求森林等級 Lv.15', k + '|15', [['a', 'smBl', '15', 0, 0]]); rej('只有草原素材卻要求 Lv.20', k + '|20', [['a', 'smBl', '20', 0, 0]])
     # 區域未解鎖
-    A.fix(items=mats([0, 1]), cleared={}); rej('未解鎖區域（森林，未通關草原）', k + '|14', [['a', 'smBl', '14', 0, 0]]); rej('未解鎖區域直接送出', k + '|11', [['a', 'smBl', '10', 0, 0]])
+    A.fix(items=mats([0, 1]), cleared={}); rej('未解鎖區域（森林，未通關草原）', k + '|20', [['a', 'smBl', '20', 0, 0]]); rej('未解鎖區域直接送出', k + '|15', [['a', 'smBl', '10', 0, 0]])
     s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '10', 0, 0], ['x', 'bcraft6', k + '|10', 0, 0]]); ok('未解鎖森林時預設為草原 Lv.10，可製作', c == 200 and A.snap()[2] == s0[2] + 1, (c, j.get('error'), (j.get('res') or {}).get('gate')))
     # ---- 資源不足 ----
     A.fix(cleared={'0': 1})
-    for nm, it, gold in [('印記 9', dict(mats([1]), **{mid(1, 6): 9}), 500000), ('礦石 7', dict(mats([1]), **{mid(1, 1): 7}), 500000), ('獸材 3', dict(mats([1]), **{mid(1, 4): 3}), 500000), ('金幣差 1', mats([1]), fee(14, PM) - 1), ('完全沒有素材', {}, 500000)]:
-        A.fix(items=it, gold=gold); rej('資源不足：' + nm, k + '|14', [['a', 'smBl', '14', 0, 0]])
-    A.fix(items={mid(1, 6): 10, mid(1, 1): 8, mid(1, 4): 4}, gold=fee(14, PM)); s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '14', 0, 0], ['x', 'bcraft6', k + '|14', 0, 0]]); S1 = A.S()
+    for nm, it, gold in [('印記差 1', dict(mats([1]), **{mid(1, 6): MK - 1}), 500000), ('礦石 7', dict(mats([1]), **{mid(1, 1): 7}), 500000), ('獸材 3', dict(mats([1]), **{mid(1, 4): 3}), 500000), ('金幣差 1', mats([1]), fee(20, PM) - 1), ('完全沒有素材', {}, 500000)]:
+        A.fix(items=it, gold=gold); rej('資源不足：' + nm, k + '|20', [['a', 'smBl', '20', 0, 0]])
+    A.fix(items={mid(1, 6): MK, mid(1, 1): 8, mid(1, 4): 4}, gold=fee(20, PM)); s0 = A.snap(); c, j = A.run(SM + [['a', 'smBl', '20', 0, 0], ['x', 'bcraft6', k + '|20', 0, 0]]); S1 = A.S()
     ok('資源剛好足夠：成功，金幣與素材歸零', c == 200 and len(S1['gear']) == s0[2] + 1 and S1['gold'] == 0 and not any(S1['items'].get(mid(1, t)) for t in (1, 4, 6)), (c, j.get('error'), S1['gold'], S1['items']))
     # ---- 重複請求：同一批（同 bid）重送 ----
-    A.fix(items=mats([1]), gold=500000); body = A.body(SM + [['a', 'smBl', '14', 0, 0], ['x', 'bcraft6', k + '|14', 0, 0]], 'bc244-dup'); s0 = A.snap()
+    A.fix(items=mats([1]), gold=500000); body = A.body(SM + [['a', 'smBl', '20', 0, 0], ['x', 'bcraft6', k + '|20', 0, 0]], 'bc244-dup'); s0 = A.snap()
     c1, j1 = post('/api/char/sync', body); s1 = A.snap(); c2, j2 = post('/api/char/sync', body); s2 = A.snap(); c3, j3 = post('/api/char/sync', dict(body, base=A.st()['ver'])); s3 = A.snap()
-    ok('重複請求：第一次成功', c1 == 200 and s1[2] == s0[2] + 1 and s1[0][mid(1, 6)] == 30, (c1, j1.get('error')))
+    ok('重複請求：第一次成功', c1 == 200 and s1[2] == s0[2] + 1 and s1[0][mid(1, 6)] == 40 - MK, (c1, j1.get('error')))
     ok('重複請求：同 bid 重送不再製作、不再扣資源', s2 == s1 and s3 == s1, (c2, j2.get('error'), c3, j3.get('error'), s2[2] - s1[2], s3[2] - s1[2]))
     # ---- 成品可上架市場 ----
     A.fix(lv=20); S1 = A.S(); gm = [x for x in S1['gear'] if x.get('craft8') and x['u'] not in S1['eq'].values()][-1]; st = A.st()
@@ -128,7 +129,7 @@ try:
     # ---- 品質分布（伺服器擲骰，每批 20 件）----
     cnt = [0] * 6; tot = 0; bad = 0; sets = 0
     for i in range(15):
-        A.fix(items=mats([0], 200), gold=10 ** 7, gear=[x for x in A.S()['gear'] if x['u'] in A.S()['eq'].values()], gbox=[])
+        A.fix(items=mats([0], 20 * MK), gold=10 ** 7, gear=[x for x in A.S()['gear'] if x['u'] in A.S()['eq'].values()], gbox=[])
         n0 = len(A.S()['gear']); c, j = A.run(SM + [['a', 'smBl', '10', 0, 0]] + [['x', 'bcraft6', k + '|10', 0, 0]] * 20); S1 = A.S()
         ng = [x for x in S1['gear'] if x.get('craft8')]
         if c != 200 or len(ng) != 20 or S1['items'].get(mid(0, 6), 0) != 0: bad += 1
@@ -156,7 +157,7 @@ try:
     rej('Lv.29 專屬武器（已轉職）', 'AXE|29', PRE + [['a', 'smBl', '29', 0, 0]], B); rej('Lv.21 專屬武器（已轉職）', 'AXE|21', PRE + [['a', 'smBl', '21', 0, 0]], B); rej('Lv.1 專屬武器', 'AXE|1', PRE + [['a', 'smBl', '1', 0, 0]], B)
     rej('他系專屬武器 DAGGER|30', 'DAGGER|30', [['a', 'smCk', 'DAGGER', 0, 0], ['a', 'smBl', '30', 0, 0]], B)
     s0 = B.snap(); c, j = B.run(SM + PRE + [['a', 'smBl', '30', 0, 0], ['x', 'bcraft6', 'AXE|30', 0, 0]]); S1 = B.S()
-    ok('已轉職：Lv.30 專屬武器可製作，扣礦坑素材', c == 200 and any(x['k'] == 'AXE' and x['lv'] == 30 and x['r'] >= 2 for x in S1['gear']) and S1['items'][mid(2, 6)] == 30, (c, j.get('error'), (j.get('res') or {}).get('gate')))
+    ok('已轉職：Lv.30 專屬武器可製作，扣礦坑素材', c == 200 and any(x['k'] == 'AXE' and x['lv'] == 30 and x['r'] >= 2 for x in S1['gear']) and S1['items'][mid(2, 6)] == 40 - MK, (c, j.get('error'), (j.get('res') or {}).get('gate')))
     ok('沒有生成低於 Lv.30 的專屬武器', not any(x['k'] in ('AXE', 'DAGGER', 'WAND', 'BOOK', 'MACE') and x['lv'] < 30 and x.get('craft8') for x in S1['gear']))
     C0 = U('bcC'); C0.fix(lv=50, gold=10 ** 7, items=mats([4]), cleared={str(i): 1 for i in range(5)})
     rej('未轉職 Lv.50：AXE|50', 'AXE|50', [['a', 'smBl', '50', 0, 0]], C0); rej('未轉職 Lv.50：偽造選類型 AXE', 'AXE|50', [['a', 'smCk', 'AXE', 0, 0]], C0); rej('未轉職 Lv.50：MACE|30', 'MACE|30', [['a', 'smBl', '50', 0, 0]], C0)
