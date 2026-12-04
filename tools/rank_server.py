@@ -1859,6 +1859,14 @@ MK_ITEMS = {   # 可交易物品白名單 code → (名稱, cat)；不在表內�
     'GEM09': ("靈晶", 'gem'), 'GEM10': ("生命晶", 'gem'), 'ING01': ("野菜", 'mat'), 'ING02': ("生肉", 'mat'),
     'ING03': ("香草", 'mat'), 'ING04': ("河魚", 'mat'), 'ING05': ("麥穗", 'mat'), 'ING06': ("野菇", 'mat'),
 }
+# 3.0.3：防具統一（重甲／輕甲／布甲都是「防具」，所有職業可穿；與 eq37.js canUseType 相同）
+_ARM303 = [p + '_' + t for p in ('H', 'B', 'F') for t in ('HEAVY', 'LIGHT', 'CLOTH')]
+for _j in MK_JOBS:
+    MK_JOBS[_j] = [k for k in _ARM303] + [k for k in MK_JOBS[_j] if k not in _ARM303]
+# 3.0.3：晶石 8 種 × 20 級（eq37.js GM37；id＝GS＋種類＋兩位數等級）
+for _t, _n in (('A', '戰魂晶石'), ('B', '魔導晶石'), ('C', '鷹眼晶石'), ('D', '破滅晶石'), ('E', '血月晶石'), ('F', '疾風晶石'), ('G', '穿透晶石'), ('H', '護體晶石')):
+    for _lv in range(1, 21):
+        MK_ITEMS['GS%s%02d' % (_t, _lv)] = ('%s Lv%d' % (_n, _lv), 'gem')
 def _mk30():
     """3.0 新增可交易：魔物素材 MAT3、珍稀草藥 MAT0z7、地區料理 IT0z5、地區秘藥 IT0z6（從 v6data.js 讀取）"""
     try:

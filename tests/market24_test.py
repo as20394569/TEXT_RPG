@@ -234,7 +234,8 @@ def main():
     # ---- 到期 ----
     c, j = A.sell_gear(uOK2, 500); L5 = j.get('listing'); c, j = A.sell_gear(uOK3, 800); L6 = j.get('listing')
     c, j = E.mk('search', set=True); c2, j2 = E.mk('search', myth=True); c3, j3 = E.mk('search', wear=True); c4, j4 = E.mk('search', r=5, lvMin=25, lvMax=40); c5, j5 = B.mk('search', wear=True)
-    ok('search 篩選：套裝、神話、可穿戴（依職業與等級）、等級與稀有度', [x['id'] for x in j['list']] == [L5] and [x['id'] for x in j2['list']] == [L6] and j3['total'] == 0 and [x['id'] for x in j4['list']] == [L6] and [x['id'] for x in j5['list']] == [L5]
+    J3WANT = [L5] if E.S().get('lv', 0) >= 18 else []   # 3.0.3：防具所有職業都能穿，只看等級
+    ok('search 篩選：套裝、神話、可穿戴（依職業與等級）、等級與稀有度', [x['id'] for x in j['list']] == [L5] and [x['id'] for x in j2['list']] == [L6] and [x['id'] for x in j3['list']] == J3WANT and [x['id'] for x in j4['list']] == [L6] and [x['id'] for x in j5['list']] == [L5]
        and j['list'][0]['set'] == 'SET01' and j2['list'][0]['myth'] == 'MY05' and j['list'][0]['cat'] == 'armor', (j, j2, j3, j4, j5))
     past = int(time.time() * 1000) - 1000
     dbw('UPDATE mk_listings SET expires=? WHERE id=?', (past, L5))
@@ -336,8 +337,8 @@ def main():
     w0 = mine(Y)                                    # 遊俠 Lv.35 未轉職：只有輕甲
     Y.fix(adv='assassin'); w1 = mine(Y)             # 刺客 Lv.35：匕首 Lv.30＋輕甲；Lv.38 匕首等級不足
     Y.fix(lv=29); w2 = mine(Y)                      # 刺客 Lv.29：全部等級不足
-    Y.fix(lv=35); w3 = mine(Z)                      # 劍士 Lv.35：都不能穿
-    ok('v24.1 wear 篩選：職業類型＋等級 ≤ 自己＋專屬類型需已轉職（S.adv）', LD and LD38 and LR and w0 == {LR} and w1 == {LD, LR} and w2 == set() and w3 == set(), (LD, LD38, LR, w0, w1, w2, w3))
+    Y.fix(lv=35); w3 = mine(Z)                      # 劍士 Lv.35：3.0.3 防具統一後輕甲也能穿（匕首仍不行）
+    ok('v24.1 wear 篩選：職業類型＋等級 ≤ 自己＋專屬類型需已轉職（S.adv）', LD and LD38 and LR and w0 == {LR} and w1 == {LD, LR} and w2 == set() and w3 == {LR}, (LD, LD38, LR, w0, w1, w2, w3))
     lst = {x['id']: x for x in Z.mk('search', lvMin=30, lvMax=38)[1].get('list', [])}
     ok('v24.1 掛單欄位：lv、r、set、myth、名稱含強化值', LR in lst and lst[LR]['lv'] == 30 and lst[LR]['r'] == 5 and lst[LR]['set'] == 'SET05' and lst[LR]['myth'] == 'MY03' and '+12' in lst[LR]['n'] and lst[LR]['item'] == dict(rich, u=uR), lst.get(LR))
     c, j = Z.buy(LD, 300); pz = j.get('pending'); c2, j2 = Z.claim([pz]); zg = [g for g in Z.S()['gear'] if g.get('id') == 'DAGGER_030']
