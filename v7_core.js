@@ -265,7 +265,7 @@ Object.assign(ACT,{
 const SUP7={'節省':{hp:.3,mp:0,cd:5},'均衡':{hp:.45,mp:.15,cd:5},'安全':{hp:.45,mp:.25,cd:4}};   /* 3.0.3：藥水冷卻減半 */
 const SUP7M=['關閉','節省','均衡','安全','自訂'];
 const supCl7=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.min(b,Math.max(a,v)):d};
-function supCfg7(){const o=(S&&S.sup7)||{},m=SUP7M.includes(o.mode)?o.mode:'節省';if(m==='關閉')return {mode:m,off:1,hp:0,mp:0,cd:5};
+function supCfg7(){const o=(S&&S.sup7)||{},m=SUP7M.includes(o.mode)?o.mode:'均衡';   /* 3.0.3：預設改均衡（HP 低於 45% 喝） */if(m==='關閉')return {mode:m,off:1,hp:0,mp:0,cd:5};
   if(m==='自訂')return {mode:m,hp:supCl7(o.hp,.1,.9,.45),mp:supCl7(o.mp,0,.9,.15),cd:Math.round(supCl7(o.cd,3,6,5))};return Object.assign({mode:m},SUP7[m])}
 function supKeep7(){const o=(S&&S.sup7)||{};return o.keep!=null&&isFinite(+o.keep)?Math.max(0,Math.floor(+o.keep)):S.lv*12}
 const healK7=k=>{const x=SK[k];return !!x&&x.act&&(!!x.heal||k==='J04S3'||k==='J11S3'||!!(FX7[k]&&FX7[k].heal))};

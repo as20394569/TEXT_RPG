@@ -12,8 +12,8 @@ INIT = """(bt)=>{window.BT2=eval(bt);window.DEC=(o)=>{BT2({pas:o.pas||[],not:o.n
 async def main():
     async with page(seed=3) as pg:
         await setup_char(pg, 'swordsman', 'knight', 60, 3); await pg.evaluate(INIT, BATTLE)
-        T = [('預設＝節省：HP35% 不喝', {'hp': .35, 'mp': .5}, None),
-             ('預設＝節省：HP25% 喝生命藥', {'hp': .25, 'mp': .5}, 'hp'),
+        T = [('預設＝均衡（3.0.3）：HP50% 不喝', {'hp': .50, 'mp': .5}, None),
+             ('預設＝均衡（3.0.3）：HP40% 喝生命藥', {'hp': .25, 'mp': .5}, 'hp'),
              ('節省：MP 0% 不喝魔力藥', {'sup': {'mode': '節省'}, 'hp': .9, 'mp': 0}, None),
              ('均衡：HP40% 喝生命藥', {'sup': {'mode': '均衡'}, 'hp': .40, 'mp': .5}, 'hp'),
              ('均衡：MP10% 喝魔力藥', {'sup': {'mode': '均衡'}, 'hp': .9, 'mp': .10}, 'mp'),
@@ -30,7 +30,7 @@ async def main():
         r = await pg.evaluate("""()=>{const o={};for(const m of ['節省','均衡','安全','關閉']){S.sup7={mode:m};o[m]=supCfg7()}S.sup7={mode:'自訂',hp:2,mp:-1,cd:3};o.clamp=supCfg7();S.sup7={mode:'亂寫'};o.bad=supCfg7();S.sup7=null;o.none=supCfg7();return o}""")
         ok = r['節省']['hp'] == .3 and r['節省']['mp'] == 0 and r['節省']['cd'] == 5 and r['均衡']['hp'] == .45 and r['均衡']['mp'] == .15 and r['均衡']['cd'] == 5 and r['安全']['mp'] == .25 and r['安全']['cd'] == 4 and r['關閉'].get('off') == 1
         rec('四種模式參數符合規格', ok, r)
-        rec('自訂範圍限制（HP 10–90%、MP 0–90%、冷卻 3–6，3.0.3）與無效模式回到節省', r['clamp']['hp'] == .9 and r['clamp']['mp'] == 0 and r['clamp']['cd'] == 3 and r['bad']['mode'] == '節省' and r['none']['mode'] == '節省', r)
+        rec('自訂範圍限制（HP 10–90%、MP 0–90%、冷卻 3–6，3.0.3）與無效模式回到均衡', r['clamp']['hp'] == .9 and r['clamp']['mp'] == 0 and r['clamp']['cd'] == 3 and r['bad']['mode'] == '均衡' and r['none']['mode'] == '均衡', r)
         # 冷卻：生命藥依模式、魔力藥 10，共用 B.icd
         r = await pg.evaluate("""()=>{const out={};for(const m of ['節省','安全']){BT2({pas:[]});S.sup7={mode:m};addItem(potShop('hp'),3);addItem(potShop('mp'),3);S.hp=1;B.icd=-1;B.acP=0;useItem6(potShop('hp'),true);out[m+'_hp']=B.icd-B.acP;
           const blocked=useItem6(potShop('mp'),true)===false;out[m+'_shared']=blocked;B.icd=-1;S.mp=0;useItem6(potShop('mp'),true);out[m+'_mp']=B.icd-B.acP}return out}""")

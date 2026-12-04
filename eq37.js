@@ -121,9 +121,12 @@ for(const x of NM36){const sp=nmSpec37(x.id);x.fx={txt:sp?[...Object.keys(sp.st)
 const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1}];
 {const _mk=mkFoe;mkFoe=function(id,kind){const f=_mk.apply(this,arguments);try{if(RUN&&!RUN.tower&&!RUN.trial&&!RUN.dg&&AREAS[RUN.area]&&AREAS[RUN.area].boss===id){const b=RBM37[RUN.area];if(b){f.hp=f.max=Math.round(f.max*b.hp);f.atk=Math.round(f.atk*b.atk);f.mag=Math.round(f.mag*b.atk);f.rb37=1}}}catch(e){}return f}}
 
-/* 3.0.3 職業平衡：遊俠、法師技能傷害 ×1.15（模擬全身普通裝打區域首領，兩職業勝率明顯低於劍士、牧師） */
-const CLSK37={ranger:1.15,mage:1.15};
+/* 3.0.3 職業平衡：遊俠、法師技能傷害 ×1.25（模擬全身普通裝打區域首領，兩職業勝率明顯低於劍士、牧師） */
+const CLSK37={ranger:1.25,mage:1.25};
 {const _hf=hitFoe;hitFoe=function(stat,pow,o){try{if(o&&o.skill&&S&&CLSK37[S.cls])pow=pow*CLSK37[S.cls]}catch(e){}return _hf.call(this,stat,pow,o)}}
 
 /* 3.0.3 藥水冷卻減半：生命藥依補給模式（節省／均衡 5、安全 4 次行動）；其餘戰鬥道具冷卻 /2（魔力藥 5、守護藥 8、高階 10） */
 for(const k of Object.keys(ITEMS))if(/^IT\d{3}$/.test(k)&&ITEMS[k].cd)ITEMS[k].cd=Math.ceil(ITEMS[k].cd/2);
+
+/* 3.0.3 生命藥（IT0x1／IT101）回復量 +10 百分點：草原 20%→30%、森林 22%→32%…（預設補給改均衡，HP 低於 45% 就喝） */
+for(const k of Object.keys(ITEMS))if(/^IT\d\d1$/.test(k)&&ITEMS[k].use&&ITEMS[k].use.v6==='恢復最大HP'){ITEMS[k].use.v+=10;if(ITEMS[k].d)ITEMS[k].d=ITEMS[k].d.replace(/回復 \d+% HP/,'回復 '+ITEMS[k].use.v+'% HP')}
