@@ -2626,6 +2626,7 @@ def coop_partner_dmg(aid, snap):
         return '%d|%d' % (int(json.loads(r['dmg']).get(str(other), 0)), 1 if str(other) in json.loads(r['dead']) else 0)   # 3.0.2：附帶隊友是否倒下（首領只會攻擊還站著的人）
 # ---------- v24.6 MMO 野外：全服共用的魔物實體（伺服器只記狀態；怪物種類與等級由遊戲依格位決定） ----------
 FIELD_LAYOUT = {j: 'N' * 27 + ('EE' if j >= 4 else 'E') + 'SB' + 'GG' for j in range(6)}   # GG＝礦脈、藥草叢（全服共用，採完 10 分鐘重生）
+FIELD_LAYOUT[7] = 'N' * 27 + 'E' + 'SB' + 'GG'                         # 3.0.4：地點 7＝岔路區域（map304b.js FIELDLAY6[7]）
 FIELD_LAYOUT[6] = 'W'                                                # 地點 6＝世界首領（每 2 小時輪到一個大地區，出現 30 分鐘，全服一起打）
 WB_PERIOD, WB_OPEN, WB_PARTY = 7200000, 1800000, 20
 FIELD_GATHER_USES = 3

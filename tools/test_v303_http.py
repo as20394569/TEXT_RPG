@@ -153,6 +153,24 @@ def main():
             t = sv['dig37']['t']; s, j = sync(DG + [['dig37', str(t)]]); sv = S()
             ok(s == 200 and sv['dig37']['done'] == 1 and sv['dig37']['dug'][str(t)] == 'T', 'server: digging the chest cell opens the chest')
             s, j = sync(DG + [['digEnd37', None]]); ok(s == 200 and not S().get('dig37'), 'server: close the dig')
+            # ---------- 岔路區域（地點 7）野外戰鬥（伺服器） ----------
+            sv = S(); dx = sv.get('dex') or {'m': {}, 'g': {}}; dx.setdefault('m', {})['zwacm'] = 1
+            put('adv', lv=8, dex=dx, cleared={}, main={'ch': 1, 'step': 0, 'prog': 0, 'acc': False})
+            s, j = req('play/start', dict(A, base=st()['ver'], gv=cfg['gv'], act=['startRun', 0, 0])); run, k = j['run'], j['k']
+            time.sleep(1.1)
+            s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[['mapLoc6', '7', 0], ['mapFight6', '0|7|0', 0]], want=300))
+            ok(s == 200 and j['chunk']['view']['battle'], 'server: branch zone (loc 7) field fight starts ' + str((s, j.get('error'))))
+            k = j.get('k', k)
+            for i in range(40):
+                time.sleep(1.05)
+                s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[], want=2000))
+                if s == 200:
+                    k = j['k']
+                    if not j['chunk']['view']['battle']:
+                        break
+            time.sleep(1.1)
+            s, j = req('play/step', dict(A, run=run, k=k + 1, acts=[['mapHome6', None, 0]], want=1000))
+            ok(s == 200 and ((S().get('dex') or {}).get('m') or {}).get('zwaha', 0) >= 1, 'server: branch monster kill recorded')
             # ---------- 快速賣出 +5／+10（伺服器） ----------
             put(gold=1000, items={'MAT014': 12}); g0 = S()['gold']
             s, j = sync([['tab', 'town'], ['fac', 'shop'], ['shTab', 'sell'], ['shopSellItem', 'MAT014|10']]); sv = S()
