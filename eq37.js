@@ -118,7 +118,7 @@ for(const x of NM36){const sp=nmSpec37(x.id);x.fx={txt:sp?[...Object.keys(sp.st)
 
 /* 3.0.3 區域牆：各區主線首領（AREAS[i].boss）倍率。目標：該區 Lv.hi-2～hi，普通裝勝率約 20%、稀有裝約 50%。
    只套在野外地圖的主線首領（不套迷霧深淵、試煉、副本）。 */
-const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:3.7,atk:2.75},{hp:4.4,atk:4.0},{hp:4.2,atk:3.8},   /* 第 3～5 區：普通裝約 15～30%、稀有裝約 65～80%（Lv28～50，有天賦） */{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1}];
+const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:3.7,atk:2.75},{hp:4.4,atk:4.0},{hp:4.2,atk:3.8},{hp:3.5,atk:4.8},{hp:3.6,atk:3.8},{hp:3,atk:5},{hp:3.4,atk:4.8},{hp:1.8,atk:4.0}];   /* 第 3～10 區已驗證（Lv31 起用轉職職業模擬）：普通裝約 25～40% */
 {const _mk=mkFoe;mkFoe=function(id,kind){const f=_mk.apply(this,arguments);try{if(RUN&&!RUN.tower&&!RUN.trial&&!RUN.dg&&AREAS[RUN.area]&&AREAS[RUN.area].boss===id){const b=RBM37[RUN.area];if(b){f.hp=f.max=Math.round(f.max*b.hp);f.atk=Math.round(f.atk*b.atk);f.mag=Math.round(f.mag*b.atk);f.rb37=1}}}catch(e){}return f}}
 
 /* 3.0.3 職業平衡：遊俠、法師技能傷害 ×1.25（模擬全身普通裝打區域首領，兩職業勝率明顯低於劍士、牧師） */
@@ -141,13 +141,15 @@ const CLSHP37={ranger:1.15,mage:1.15};
      基礎數值換成新等級；詞條、小效果依等級倍率等比放大；品質、強化、孔、晶石、套裝、專屬數值全部保留。轉職入門裝備不能升階。
    ②分解稀有以上另得晶石：稀有 50% 1 顆、史詩／傳說 1 顆、神話 2 顆；具名裝備再 +1 顆。晶石等級＝裝備所在大地區＋1。 */
 const UP37={g:40,m:2};   /* 每升一階：金幣 40×目標等級×(1+0.5×(品質-2))、強化石 (2＋品質-2) 個 */
-function upTo37(g){return g&&!g.st&&g.r>=2?gTier6(S.lv):0}
+/* 升階上限：每件最多比原本等級高 10 級（約一個地區），避免一套裝備從頭穿到尾 */
+const UPCAP37=10;
+function upTo37(g){if(!g||g.st||g.r<2)return 0;const base=g.lv0!=null?g.lv0:g.lv;return Math.min(gTier6(S.lv),gTier6(base+UPCAP37))}
 function upOk37(g){const T=upTo37(g);return T>0&&g.lv<T}
 function upCost37(g){const T=upTo37(g),steps=Math.max(1,Math.round((T-gTier6(g.lv))/5)),q=1+.5*(g.r-2);return {T,steps,gold:Math.round(UP37.g*T*q*steps),id:matId(zoneOf(T),5),m:(UP37.m+g.r-2)*steps}}
 function upApply37(g,T){const a=lvMul(g.lv),b=lvMul(T),k=b/a;
   for(const f of g.af||[]){if(typeof f.v!=='number')continue;f.v=AINT.has(f.id)?Math.max(1,Math.round(f.v*k)):Math.max(.01,Math.round(f.v*k*100)/100)}
   if(g.fx37&&typeof g.fx37.v==='number'&&AFLAT37fx(g.fx37.k))g.fx37.v=Math.max(1,Math.round(g.fx37.v*T/Math.max(1,g.lv)));
-  g.lv=T;g.id=tplId(g.k,T);EFC=null}
+  if(g.lv0==null)g.lv0=g.lv;g.lv=T;g.id=tplId(g.k,T);EFC=null}
 function AFLAT37fx(k){return ['hp','mp','atk','mag','def','mres'].includes(k)}
 ACT.up37=function(u){const g=gearBy(+u);if(!upOk37(g)){toast('這件裝備現在不能升階');return}const c=upCost37(g);
   if(S.gold<c.gold||(S.items[c.id]||0)<c.m){toast('金幣或強化石不足');return}
@@ -155,9 +157,9 @@ ACT.up37=function(u){const g=gearBy(+u);if(!upOk37(g)){toast('這件裝備現在
   toast(`${gearName(g)}：Lv.${L0} → Lv.${g.lv}`);save();if(MODAL&&MODAL.k==='smith')drawModal();else render()};
 {const _sm=MV.smith;MV.smith=function(){const want=SMTAB;if(want!=='up37')return _sm.apply(this,arguments);SMTAB='dis';let o;try{o=_sm.apply(this,arguments)}finally{SMTAB='up37'}
   try{const eqd=Object.values(S.eq),L=S.gear.filter(x=>x.r>=2&&!x.st).sort((a,b)=>upOk37(b)-upOk37(a)||b.r-a.r||a.lv-b.lv);if(SMSEL&&!L.some(x=>x.u===SMSEL))SMSEL=null;if(!SMSEL&&L[0])SMSEL=L[0].u;const g=gearBy(SMSEL);
-    let b=`<div class="gsec"><b>升階</b><span class="sub">稀有以上的裝備可以升到你目前的裝備階（Lv.${gTier6(S.lv)}）。品質、詞條、強化、孔、晶石全部保留，數值換成新等級。</span>`;
+    let b=`<div class="gsec"><b>升階</b><span class="sub">稀有以上的裝備可以升到你目前的裝備階（Lv.${gTier6(S.lv)}），但每件最多比原本等級高 10 級。品質、詞條、強化、孔、晶石全部保留，數值換成新等級。</span>`;
     if(g&&L.some(x=>x.u===g.u)){if(upOk37(g)){const c=upCost37(g),own=S.items[c.id]||0;b+=`<div class="row"><span class="grow"><b class="c${g.r}">${gearName(g)}</b>　Lv.${g.lv} → <b>Lv.${c.T}</b><br><small class="sub">${c.gold} G、${ITEMS[c.id].n}×${c.m}（持有 ${S.gold} G、${own} 個）</small></span><button class="btn pri" data-a="up37" data-v="${g.u}" ${S.gold>=c.gold&&own>=c.m?'':'disabled'}>升階</button></div>`}
-      else b+=`<p class="sub"><b class="c${g.r}">${gearName(g)}</b> 已經是目前的裝備階（Lv.${g.lv}）。</p>`}
+      else b+=`<p class="sub"><b class="c${g.r}">${gearName(g)}</b> ${upTo37(g)<gTier6(S.lv)?`已達升階上限（原本 Lv.${g.lv0!=null?g.lv0:g.lv}，最多升到 Lv.${upTo37(g)}）`:`已經是目前的裝備階（Lv.${g.lv}）`}。</p>`}
     b+=`</div><div class="list g6pick">${L.map(x=>`<button class="item ${x.u===SMSEL?'on':''}" data-a="smSel" data-v="${x.u}"><span class="ico c${x.r}">${gIco(x.id)}</span><span class="grow"><b class="c${x.r}">${gearName(x)}</b><span class="sub">${RAR[x.r].n}・Lv.${x.lv}${upOk37(x)?`　可升到 Lv.${upTo37(x)}`:''}${eqd.includes(x.u)?'　穿戴中':''}</span></span></button>`).join('')||'<p class="empty">沒有稀有以上的裝備</p>'}</div>`;
     o.b=o.b.replace(/(<div class="npcgrp">[\s\S]*?<\/div><\/div><\/div>)[\s\S]*(<p class="sub">持有 )/,(m0,a1,a2)=>a1+b+a2).replace('class="on" data-a="smTab" data-v="dis"','class="" data-a="smTab" data-v="dis"')}catch(e){console.error(e)}return o}}
 {const _sm=MV.smith;MV.smith=function(){const o=_sm.apply(this,arguments);try{if(o&&typeof o.b==='string')o.b=o.b.replace(/(data-a="smTab" data-v="dis">[^<]*<\/button>)/,`$1<button class="${SMTAB==='up37'?'on':''}" data-a="smTab" data-v="up37">升階</button>`)}catch(e){}return o}}
@@ -170,5 +172,5 @@ let DIS37=[];
 
 /* 3.0.3 精英強度（模擬：全身普通裝、同等級、有配天賦，單人勝率約 60～70%）：基礎 HP ×2.8、攻擊 ×2.0；第 2 區起精英相對較弱，再乘 EL37 */
 Object.assign(ELITE36,{hp:2.8,atk:2.0});
-const EL37=[{hp:1,atk:1},{hp:1.2,atk:1.2}];
+const EL37=[{hp:1,atk:1},{hp:1.2,atk:1.2},{hp:1.2,atk:1.2},{hp:1.25,atk:1.3},{hp:1.25,atk:1.3},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7}];   /* Lv31 起用轉職職業模擬 */
 {const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const had=!!(B&&B.el36);const r=_mf.apply(this,arguments);try{if(B&&B.el36&&!had&&!B.el37){const a=+String(v||'').split('|')[0],x=EL37[Math.min(a,EL37.length-1)];if(x&&(x.hp!==1||x.atk!==1)){B.el37=1;B.max=B.hp=Math.round(B.max*x.hp);B.atk=Math.round(B.atk*x.atk);B.mag=Math.round(B.mag*x.atk)}}}catch(e){}return r}}
