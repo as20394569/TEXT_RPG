@@ -118,7 +118,7 @@ for(const x of NM36){const sp=nmSpec37(x.id);x.fx={txt:sp?[...Object.keys(sp.st)
 
 /* 3.0.3 區域牆：各區主線首領（AREAS[i].boss）倍率。目標：該區 Lv.hi-2～hi，普通裝勝率約 20%、稀有裝約 50%。
    只套在野外地圖的主線首領（不套迷霧深淵、試煉、副本）。 */
-const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1}];
+const RBM37=[{hp:1.45,atk:1.15},{hp:3.6,atk:2.15},{hp:3.7,atk:2.75},{hp:4.4,atk:4.0},{hp:4.2,atk:3.8},   /* 第 3～5 區：普通裝約 15～30%、稀有裝約 65～80%（Lv28～50，有天賦） */{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1},{hp:1,atk:1}];
 {const _mk=mkFoe;mkFoe=function(id,kind){const f=_mk.apply(this,arguments);try{if(RUN&&!RUN.tower&&!RUN.trial&&!RUN.dg&&AREAS[RUN.area]&&AREAS[RUN.area].boss===id){const b=RBM37[RUN.area];if(b){f.hp=f.max=Math.round(f.max*b.hp);f.atk=Math.round(f.atk*b.atk);f.mag=Math.round(f.mag*b.atk);f.rb37=1}}}catch(e){}return f}}
 
 /* 3.0.3 職業平衡：遊俠、法師技能傷害 ×1.25（模擬全身普通裝打區域首領，兩職業勝率明顯低於劍士、牧師） */
