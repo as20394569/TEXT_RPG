@@ -174,5 +174,5 @@ let DIS37=[];
 
 /* 3.0.3 精英強度（模擬：全身普通裝、同等級、有配天賦，單人勝率約 60～70%）：基礎 HP ×2.8、攻擊 ×2.0；第 2 區起精英相對較弱，再乘 EL37 */
 Object.assign(ELITE36,{hp:2.8,atk:2.0});
-const EL37=[{hp:1,atk:1},{hp:1.2,atk:1.2},{hp:1.2,atk:1.2},{hp:1.25,atk:1.3},{hp:1.25,atk:1.3},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7},{hp:1.6,atk:1.7}];   /* Lv31 起用轉職職業模擬 */
+const EL37=[{hp:1,atk:1},{hp:1.2,atk:1.2},{hp:1.2,atk:1.2},{hp:1.25,atk:1.3},{hp:1.25,atk:1.3},{hp:1.6,atk:1.7},{hp:1.8,atk:1.9},{hp:1.6,atk:1.7},{hp:1.8,atk:1.9},{hp:1.6,atk:1.7}];   /* Lv31 起用轉職職業模擬；3.0.4：第 7、9 區精英略強（原本約 90%） */
 {const _mf=ACT.mapFight6;ACT.mapFight6=function(v){const had=!!(B&&B.el36);const r=_mf.apply(this,arguments);try{if(B&&B.el36&&!had&&!B.el37){const a=+String(v||'').split('|')[0],x=EL37[Math.min(a,EL37.length-1)];if(x&&(x.hp!==1||x.atk!==1)){B.el37=1;B.max=B.hp=Math.round(B.max*x.hp);B.atk=Math.round(B.atk*x.atk);B.mag=Math.round(B.mag*x.atk)}}}catch(e){}return r}}
