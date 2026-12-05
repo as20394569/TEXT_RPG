@@ -16,3 +16,4 @@ upTo37=function(g){if(!g||g.st||g.r<2||g.my)return 0;return Math.min(gTier6(S.lv
 {const _mg=MV.gear;MV.gear=function(u){const r=_mg.apply(this,arguments);try{const g=gearBy(u);if(r&&r.b&&g&&(g.my||g.nm)){const on=exAct37(g),cap=exBase37(g)+EXWIN37;
   const note=on?`<p class="sub">◆ 專屬效果${g.my?'與神話效果':''}到角色 Lv.${cap} 為止；之後暫停（升階不延長）${g.my?'；神話裝備不能升階':''}</p>`:`<p class="sub" style="color:#e8794a">◆ 專屬效果${g.my?'與神話效果':''}已暫停：角色超過 Lv.${cap}</p>`;
   r.b=r.b.replace('<div class="row wrap">',note+'<div class="row wrap">')}}catch(e){}return r}}
+{const _sm=MV.smith;MV.smith=function(){const o=_sm.apply(this,arguments);try{if(o&&typeof o.b==='string')o.b=o.b.replace('但每件最多比原本等級高 10 級。','但每件最多比原本等級高 5 級（一階）；神話裝備不能升階；具名裝的專屬數值只到原始等級＋5，升階不延長。')}catch(e){}return o}}

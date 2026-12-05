@@ -13,4 +13,5 @@ S.lv=26;const h=MV.gear(g.u).b;ok(h.includes('已暫停'),'gear window explains 
 const e=genGear(k,20,3);bagAdd(e);S.lv=30;ok(upOk37(e)&&upTo37(e)===25,'non-myth epic: upgrade capped at +5 (to Lv25)');
 const nx=V6.NAMED3.find(x=>x.lv>=10&&x.lv<=20&&NMD37[x.id]);const n=genGear(nx.k,nx.lv,2,true);n.nm=nx.id;S.lv=nx.lv;const a=Object.keys(exSt37(n)).length;S.lv=nx.lv+6;ok(a>0&&Object.keys(exSt37(n)).length===0,'named exclusive stats pause after item Lv+5');
 n.lv0=nx.lv;n.lv=nx.lv+5;ok(Object.keys(exSt37(n)).length===0,'upgrading does not extend the exclusive window');
+MODAL={k:'smith'};SMTAB='up37';const hs=MV.smith().b;MODAL=null;ok(hs.includes('最多比原本等級高 5 級')&&!hs.includes('高 10 級'),'smith text matches the +5 cap');
 return {passed:checks.length,checks}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});
