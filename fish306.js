@@ -70,6 +70,17 @@ let FTAB37='fish';ACT.fTab37=function(v){FTAB37=String(v);drawModal()};
 {const _mv=MV.fish37;MV.fish37=function(){const o=_mv.apply(this,arguments);try{const st=fSt37(),a=S.fw37||0,f=S.fx37;
   if(f){o.b=o.b.replace(/第 (\d+)／14 回合/,`第 $1／${f.tl||14} 回合`).replace(/張力 (\d+)／100/,`張力 $1／${f.cap||100}`).replace('<button class="btn" data-a="fishQuit37">','<button class="btn grow" data-a="fishJerk37">抖竿</button><button class="btn" data-a="fishQuit37">');
     if(f.lord)o.b=o.b.replace(/上鉤的是…… <b class="[^"]*">[^<]*<\/b>（[^）]*）/,`上鉤的是…… <b class="c4">${FLORD37[f.a]}</b>（水域之主）`);
+    {const hp=f.hp/f.max,tn=f.t/(f.cap||100),x=Math.round(18+hp*60),sc=f.lord?2.2:1+f.i*.15;const sky=['linear-gradient(#f6c38b,#9fd3e6)','linear-gradient(#8fd0f5,#5fb2df)','linear-gradient(#f39a6b,#7b6fb0)','linear-gradient(#1b2347,#2c3e75)'][fSlot37()];
+     const wx=fWea37(f.a),fx=wx===1?'<div style="position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 6px,rgba(255,255,255,.25) 6px 7px);opacity:.6"></div>':wx===2?'<div style="position:absolute;inset:0;background:rgba(230,235,245,.35)"></div>':'';
+     const scene=`<style>@keyframes fbob{0%,100%{transform:translateY(0)}50%{transform:translateY(${f.warn?'-7px':'-3px'})}}@keyframes fswim{0%,100%{transform:translateX(0) scale(${sc})}50%{transform:translateX(${f.warn?'-14px':'-5px'}) scale(${sc})}}</style>
+      <div style="position:relative;height:150px;border-radius:12px;overflow:hidden;background:${sky};margin:4px 0">${fx}
+       <div style="position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(#3d8fb8,#1d4f73)"></div>
+       <div style="position:absolute;left:6%;bottom:52%;font-size:34px">🧍</div>
+       <svg style="position:absolute;inset:0" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M12 30 Q ${(12+x)/2} ${30+(1-tn)*28} ${x} 44" stroke="${tn>=.7?'#ff6b5b':'#f5f0e0'}" stroke-width="${tn>=.7?1.1:.6}" fill="none"/></svg>
+       <div style="position:absolute;left:${x}%;top:36%;font-size:16px;animation:fbob ${f.warn?.35:1.2}s infinite">🔴</div>
+       <div style="position:absolute;left:${Math.min(88,x+4)}%;top:62%;font-size:26px;animation:fswim ${f.warn?.4:1.6}s infinite;filter:${f.lord?'drop-shadow(0 0 6px #ffd76a)':'brightness(.25)'}">${f.lord?'🐋':f.i>=3?'🐠':'🐟'}</div>
+       <div style="position:absolute;right:6px;top:6px;font-size:11px;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:8px">${FWX37[fSlot37()]}・${FWW37[wx]}</div></div>`;
+     o.b=o.b.replace(/(<span class="sub">魚的體力)/,scene+'$1')}
     o.b=o.b.replace('<p class="sub">魚稍微安靜下來了。</p>',`<p class="sub">魚稍微安靜下來了。現在<b>抖竿</b>效果最好。${f.per?`（這條魚${FPER37[f.per]}）`:''}</p>`);return o}
   const tabs=`<div class="tabs">${[['fish','釣魚'],['gear','釣具'],['dex','圖鑑星等']].map(([k,n])=>`<button class="${FTAB37===k?'on':''}" data-a="fTab37" data-v="${k}">${n}</button>`).join('')}</div>`;
   const cond=`<span class="sub">現在：${FWX37[fSlot37()]}・${FWW37[fWea37(a)]}　水域熟練度 Lv.${fMastL37(st.m[a])}${fMastL37(st.m[a])>=5?'（星光餌可能引出水域之主）':'（Lv.5 起可能遇到水域之主）'}</span>`;

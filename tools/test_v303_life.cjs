@@ -16,10 +16,10 @@ S.items.BAIT37=1;ACT.fishCast37();ok(S.fx37&&MV.fish37().b.includes('收線'),'m
 MODAL=null;TAB='town';render();ok(document.getElementById('app').innerHTML.includes('data-v="farm37"'),'town shows the 農田 facility');
 const F=farm37();ok(F.n===3&&F.p.length===3,'farm starts with 3 plots');S.gold=100000;ACT.farmSel37('0');ACT.farmPlant37('0');ok(F.p[0]&&F.p[0].out==='ING01'&&S.gold===100000-10,'plant 野菜 for 10 G');
 ACT.farmHarv37('0');ok(F.p[0],'cannot harvest before ripe');ACT.farmWater37('0');ok(!F.p[0].w,'cannot water before half grown');
-F.p[0].t0-=F.p[0].ms*.6;ACT.farmWater37('0');ok(F.p[0].w===1,'water after half grown');F.p[0].t0-=F.p[0].ms;const i0=S.items.ING01||0;ACT.farmHarv37('0');ok(!F.p[0]&&S.items.ING01===i0+4,'harvest ripe crop: 3 + 1 for watering');
+F.p[0].t0-=F.p[0].ms*.6;ACT.farmWater37('0');ok(F.p[0].w===1,'water after half grown');F.p[0].t0-=F.p[0].ms;const i0=S.items.ING01||0;ACT.farmHarv37('0');ok(!F.p[0]&&S.items.ING01>=i0+4&&S.items.ING01<=i0+8,'harvest ripe crop: 3 + 1 for watering (+ 3.0.7 quality/season/soil bonus)');
 ACT.farmSel37('5');ACT.farmPlant37('1');ok(!F.p[1],'珍稀草藥 locked until 種植 Lv10');ACT.farmSel37('4');ACT.farmPlant37('1');ok(F.p[1]&&/^MAT0[0-9]2$/.test(F.p[1].out),'地區草藥 gives the zone herb ('+F.p[1].out+')');
 const gb=S.gold;ACT.farmBuy37();ok(F.n===4&&F.p.length===4&&S.gold===gb-500,'buy a 4th plot for 500 G');
-ACT.farmSel37('1');ACT.farmPlant37('2');ACT.farmPlant37('3');F.p[2].t0-=1e9;F.p[3].t0-=1e9;F.p[1].t0-=1e9;const n3=(S.items.ING03||0);ACT.farmAll37();ok(F.p.every(p=>!p)&&S.items.ING03===n3+6,'harvest all');
+ACT.farmSel37('1');ACT.farmPlant37('2');ACT.farmPlant37('3');F.p[2].t0-=1e9;F.p[3].t0-=1e9;F.p[1].t0-=1e9;const n3=(S.items.ING03||0);ACT.farmAll37();ok(F.p.every(p=>!p)&&S.items.ING03>=n3+6&&S.items.ING03<=n3+14,'harvest all');
 ok(lifeLv6('h')>1,'farming level rises ('+lifeLv6('h')+')');MODAL={k:'farm37'};ok(MV.farm37().b.includes('種野菜')||MV.farm37().b.includes('種香草'),'farm modal renders plots');MODAL=null;
 S.items.BAIT37=30;const ing=S.items.ING04||0;let k=0;while(k++<30){ACT.fishCast37();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok((S.items.ING04||0)>ing,'common fish also give 河魚 for cooking');
 checkDaily();ok(DAILY.some(d=>d.k==='fish')&&WEEKLY.some(d=>d.k==='farmw'),'daily/weekly include fishing and farming');const df=S.daily.fish||0,wf=wkSt().farmw||0;

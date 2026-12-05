@@ -2244,6 +2244,66 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "fm_hyb6",
+   "name": "育種家",
+   "category": "生活",
+   "condition": "種出全部 6 種雜交作物",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "fm_ord50",
+   "name": "鎮上的好農夫",
+   "category": "生活",
+   "condition": "完成 50 張農場訂單",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "fm_top30",
+   "name": "極品農場",
+   "category": "生活",
+   "condition": "收成 30 次極品作物",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "dg_lg1",
+   "name": "傳說的發現",
+   "category": "生活",
+   "condition": "挖到一件傳說遺物",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "dg_deep",
+   "name": "深入遺跡",
+   "category": "生活",
+   "condition": "挖到遺跡第 3 層",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "dg_mus60",
+   "name": "考古學家",
+   "category": "生活",
+   "condition": "博物館收藏 60 件",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }
