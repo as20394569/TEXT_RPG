@@ -2304,6 +2304,36 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "ck_10",
+   "name": "創意廚師",
+   "category": "生活",
+   "condition": "發現 10 道創意料理",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "ck_30",
+   "name": "料理之神",
+   "category": "生活",
+   "condition": "發現全部 30 道創意料理",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "ck_cus50",
+   "name": "旅店的招牌",
+   "category": "生活",
+   "condition": "招待 50 位客人",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }
