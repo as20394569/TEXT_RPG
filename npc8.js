@@ -901,7 +901,7 @@ vIdle=function(){if(S.idle&&S.idle.v!==36){const c=idleCalc();return `<div class
     <p class="sub">預估每小時：擊倒約 ${kh}・經驗約 ${xh}・素材約 ${Math.round(kh*.0875)}・效率 ${Math.round(eff*100)}%${eff<.6?'（等級偏低，效率差）':''}</p>
     <button class="btn pri big" data-a="idleStart">在「${esc(A3.n)}」開始自動掛機</button></div>`};
 ACT.idleSel=function(v){v=String(v);if(v[0]==='r'){IDLE36.r=+v.slice(1);IDLE36.j=0}else if(v[0]==='j')IDLE36.j=+v.slice(1);render()};
-ACT.idleStart=function(){if(S.idle)return;if(RUN){toast('冒險途中不能開始掛機');return}const R=idleOpenR36();if(IDLE36.r==null||!R.includes(IDLE36.r))IDLE36.r=R[R.length-1];
+ACT.idleStart=function(){if(S.idle)return;if(RUN||B){toast('探索或戰鬥中不能開始掛機');return}const R=idleOpenR36();if(IDLE36.r==null||!R.includes(IDLE36.r))IDLE36.r=R[R.length-1];
   const Ls=idleLocs36(IDLE36.r);if(!Ls.some(L=>L.j===IDLE36.j))IDLE36.j=(Ls[0]||{j:0}).j;S.idle={v:36,r:IDLE36.r,j:IDLE36.j,start:Date.now()};save();toast(`開始在 ${area36(IDLE36.r,IDLE36.j).n} 自動掛機`);render()};
 {const _st=idleSettle;idleSettle=function(){if(!(S.idle&&S.idle.v===36))return _st.apply(this,arguments);const c=idleCalc36();if(!c)return;const lv0=S.lv,gs=[],mats={};S.idle=null;gainExp(c.exp);
   const M=c.mobs.length?c.mobs:[null],nMat=idleRoll(c.kills,.0875,9999);for(let i=0;i<nMat;i++){const m=M[Math.floor(Math.random()*M.length)],t=m&&MAT36BY[m.id];if(t){addItem(t.id,1);mats[t.id]=(mats[t.id]||0)+1}}
