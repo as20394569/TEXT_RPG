@@ -19,3 +19,5 @@
     const it2=r%2===0?fishId37(r,[1,0,0,0,1,0,0,0,0,0][r]):relicId37(r,0),req2={type:'item',item:it2,c:1,d:`交出 ${itn(it2)} 1 個`+(r%2===0?'（湖畔釣魚）':'（古董商挖寶）')};
     NST.push({id:id+'a',npc,fac:'guild',ch:r,n:npc+'的往事',key:'town_bg',a:[[npc,s1],[npc,s2],[npc,useKill?`那附近有一隻${mn(el)}在作亂，可以幫我處理掉嗎？`:`可以幫我帶一些${itn(mt)}回來嗎？我想確認一件事。`]],req:req1,b:[['旁白',`${npc}安靜地聽你說完，點了點頭。`],[npc,s3]],rw:{gold:GA[r],exp:XA[r]}},
       {id:id+'b',npc,fac:'guild',ch:r,pre:id+'a',n:npc+'的真相',key:'town_bg',a:[[npc,s4]],req:req2,b:[['旁白',`${npc}把${itn(it2)}捧在手心，看了很久。`],[npc,'謝謝你。這段故事，我會一直記著。']],rw:{gold:GA[r]*2,exp:XA[r]*2,items:{stone:3}}})})}catch(e){console.error(e)}})();
+/* 頭像（圖還沒交時照舊顯示文字頭像：qNpcIco36 會先查 ARTSET） */
+try{Object.assign(QNPC36,{'稻草人匠托比':'npc_toby','吟遊詩人席恩':'npc_sean','礦工遺孀瑪格':'npc_mag','獵人布蘭':'npc_bran','前要塞文書歐德':'npc_odd','灰冠脫離者茵':'npc_yin','盲眼守書人薩拉':'npc_sara','龍鱗工匠葛雷':'npc_grey','歸來的斥候凱':'npc_kai','誓約鐘守艾芙':'npc_eve'});for(const k in QNPC36)if(!NPC[k])NPC[k]=QNPC36[k]}catch(e){}
