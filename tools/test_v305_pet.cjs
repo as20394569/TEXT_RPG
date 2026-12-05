@@ -38,6 +38,7 @@ ACT.pp37Rel(0);ok(S.pbox37.length===0&&S.items.PCN37>=1,'release gives pet snack
 S.items.PEG37=1;drawModal();ACT.pp37Egg();ok(!S.items.PEG37,'mystery egg hatches');
 /* 主線被動、餵食超過 Lv.20 */
 S.pet36=ids[0];S.pets36[ids[0]].fd=null;S.items.FS01=5;const x0=S.pets36[ids[0]].x;MODAL=null;TAB='bag';render();ACT.petFeed37('f');ok(S.pets36[ids[0]].x>x0,'feeding still works past Lv.20');
+{const lo=PETS36.find(p=>!S.pets36[p.id]).id;S.pets36[lo]={x:0};S.pet36=lo;S.items.FS01=3;render();ACT.petFeed37('f');ok(S.pets36[lo].x>0,'feeding a low-level pet works (load order)')}
 ok(AUTH_TOWNECO.test('pb37Mv')&&AUTH_TOWNECO.test('pbr37Go')&&AUTH_TOWNECO.test('pp37Book'),'server gate covers pet actions');
 openM('pet37');for(const t of ['pets','team','tower','breed','help']){ACT.pp37Tab(t);drawModal();ok(document.getElementById('modal').innerHTML.includes('寵物小屋'),'tab '+t+' renders')}
 MODAL=null;TAB='town';render();ok(document.getElementById('app').innerHTML.includes('data-v="pet37"'),'town shows 寵物小屋');

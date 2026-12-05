@@ -2204,6 +2204,46 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "fs_lord1",
+   "name": "水域之主",
+   "category": "生活",
+   "condition": "釣到一隻水域之主",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "fs_lord10",
+   "name": "十水之王",
+   "category": "生活",
+   "condition": "釣到全部 10 隻水域之主",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "fs_star150",
+   "name": "垂釣宗師",
+   "category": "生活",
+   "condition": "魚種圖鑑星等達到 150",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "fs_gear",
+   "name": "頂級釣具",
+   "category": "生活",
+   "condition": "三種釣具都升到星鋼",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

@@ -39,6 +39,7 @@ visit('L50 town',town);
 for(const t of ['adv','bag','quest'])visit('L50 tab '+t,()=>{town();TAB=t});
 for(const q of ['main','board','story','side','daily'])visit('L50 quest '+q,()=>{town();TAB='quest';QTAB=q});
 for(const id of PETS36.slice(0,4).map(p=>p.id))S.pets36=Object.assign(S.pets36||{},{[id]:{x:1200}});S.pt37=PETS36.slice(0,3).map(p=>p.id);S.items.PB37=2;S.items.PEG37=1;S.items.PCN37=3;
+for(const t of ['fish','gear','dex'])visit('L50 fish '+t,()=>{town();ACT.fac('fish37');FTAB37=t});
 for(const t of ['pets','team','tower','breed','help'])visit('L50 pet '+t,()=>{town();ACT.fac('pet37');PTAB37=t});
 for(const f of ['guild','smith','shop','inn','altar','temple','fish37','farm37','dig37','pet37'])visit('L50 fac '+f,()=>{town();ACT.fac(f)});
 for(const t of ['up37','sock','enh','dis','mx36','bx36'])visit('L50 smith '+t,()=>{town();ACT.fac('smith');SMTAB=t;SMSEL=S.gear[S.gear.length-1].u});
