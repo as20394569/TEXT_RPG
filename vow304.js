@@ -2,15 +2,17 @@
    不靠難度分級，用規則變化：每週一條誓約規則，玩家在城裡自己決定要不要立誓。
    立誓期間的野外戰鬥（一般、精英、稀有、首領，不含霧淵、試煉、副本）套用規則；打倒精英／稀有／首領多拿「誓約徽章」。
    徽章在公會兌換晶石、藏寶圖、強化石、魚餌；一週累積 30 枚可領稱號。週次用霧淵的週（abW），伺服器重播一致。 */
-const VOWS37=[{k:'nopot',n:'禁藥誓約',d:'戰鬥中不能使用道具'},{k:'rage',n:'狂暴誓約',d:'敵人攻擊 +25%'},{k:'tough',n:'堅韌誓約',d:'敵人 HP +40%'},{k:'frail',n:'孤注誓約',d:'自己的最大 HP -30%'}];
-const vowNow37=()=>VOWS37[((typeof abW==='function'?abW():0)%VOWS37.length+VOWS37.length)%VOWS37.length];
+const VOWS37=[{k:'nopot',n:'禁藥誓約',d:'戰鬥中不能使用道具'},{k:'rage',n:'狂暴誓約',d:'敵人攻擊 +25%'},{k:'tough',n:'堅韌誓約',d:'敵人 HP +40%'},{k:'frail',n:'孤注誓約',d:'自己的最大 HP -30%'},{k:'swift',n:'迅捷誓約',d:'敵人行動速度 +20%'},{k:'curse',n:'詛咒誓約',d:'自己每次行動損失最大 HP 2%（不會因此倒下）'}];
+const VOWW37=2970;   /* 3.0.4：第 5、6 條從這一週起加入輪替；之前的週維持原本 4 條的順序（本週規則不會中途改變） */
+const vowNow37=()=>{const w=typeof abW==='function'?abW():0,n=w<VOWW37?4:VOWS37.length;return VOWS37[(w%n+n)%n]};
 function vowSt37(){const w=typeof abW==='function'?abW():0;S.vow37=S.vow37||{on:0,w,n:0};if(S.vow37.w!==w){S.vow37.w=w;S.vow37.n=0;S.vow37.on=0}return S.vow37}
 const vowOn37=()=>{try{return !!(S&&S.vow37&&S.vow37.on&&S.vow37.w===abW()&&rule246()&&RUN&&!RUN.tower&&!RUN.trial&&!RUN.dg&&!RUN.coop&&!RUN.iso)}catch(e){return false}};
 ACT.vow37=function(v){if(RUN||B){toast('出發前才能立誓或解除');return}const st=vowSt37();st.on=v==='on'?1:0;toast(st.on?`立下「${vowNow37().n}」`:'解除誓約');save();drawModal()};
-{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);try{if(B&&vowOn37()&&!B.vow37){B.vow37=1;const k=vowNow37().k;if(k==='rage'){B.atk=Math.round(B.atk*1.25);B.mag=Math.round(B.mag*1.25)}else if(k==='tough'){B.max=B.hp=Math.round(B.max*1.4)}}}catch(e){}return r}}
+{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);try{if(B&&vowOn37()&&!B.vow37){B.vow37=1;const k=vowNow37().k;if(k==='rage'){B.atk=Math.round(B.atk*1.25);B.mag=Math.round(B.mag*1.25)}else if(k==='tough'){B.max=B.hp=Math.round(B.max*1.4)}else if(k==='swift'&&B.ft6){B.ft6=Math.max(2,B.ft6/1.2);for(const f of (B.adds||[]))if(f&&f.ft6)f.ft6=Math.max(2,f.ft6/1.2)}}}catch(e){}return r}}
 {const _ui=useItem6;useItem6=function(k,inB){if(inB&&B&&B.vow37&&vowNow37().k==='nopot'){try{toast('禁藥誓約：戰鬥中不能用道具')}catch(e){}return false}return _ui.apply(this,arguments)}}
 {const _st=stats;stats=function(){const s=_st.apply(this,arguments);try{if(vowOn37()&&vowNow37().k==='frail'&&s&&s.HP){const o=Object.assign({},s);o.HP=Math.round(s.HP*.7);return o}}catch(e){}return s}}
 {const _sp=spoil;spoil=function(){let n=0;try{if(B&&B.vow37&&!B.vowDone37){const m=MOB36.find(y=>y.id===B.id);n=m?({E:1,S:2,B:3}[m.k]||0):0;if(B.kind==='boss'&&AREAS.some(a=>a.boss===B.id))n=5}}catch(e){}const r=_sp.apply(this,arguments);try{if(n&&B&&!B.vowDone37){B.vowDone37=1;addItem('VW37',n);vowSt37().n+=n;blog(`🎖 誓約徽章 +${n}`)}}catch(e){}return r}}
+{const _pp=pPre7;pPre7=function(){try{if(B&&B.vow37&&B.rt&&B.preAc!==acOf('p')&&vowNow37().k==='curse'&&S.hp>1){const H=stats().HP;S.hp=Math.max(1,S.hp-Math.max(1,Math.round(H*.02)))}}catch(e){}return _pp.apply(this,arguments)}}
 (function(){try{ITEMS.VW37={n:'誓約徽章',d:'立下每週誓約時打倒精英、稀有、首領取得。在公會兌換',sell:0,mat:1,v6:1}}catch(e){}})();
 const VSHOP37=[{k:'g',n:'晶石（隨機種類）',c:6},{k:'m',n:'藏寶圖',c:8},{k:'s',n:'強化石×3',c:4},{k:'b',n:'魚餌×10',c:2}];
 ACT.vowBuy37=function(v){const it=VSHOP37.find(x=>x.k===v);if(!it)return;if((S.items.VW37||0)<it.c){toast('誓約徽章不足');return}addItem('VW37',-it.c);let m='';
