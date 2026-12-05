@@ -3,7 +3,7 @@
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  ok((V6.STYLE||[]).length===9&&V6.STYLE.every(y=>y.id&&y.n&&y.ch&&/^#[0-9a-f]{6}$/i.test(y.col)&&y.d),'9 styles with name, badge char, color, description');
- ok(V6.SET.length===20&&V6.SET.every(s=>STYX[s.sty]),'all 20 sets tagged with a valid style');
+ ok(V6.SET.length===30&&V6.SET.every(s=>STYX[s.sty]),'all 30 sets (incl. 3.0.4 branch sets) tagged with a valid style');
  ok(V6.MYTH.length===8&&V6.MYTH.every(m=>STYX[m.sty]),'all 8 mythics tagged with a valid style');
  ok(V6.STYLE.every(y=>V6.SET.some(s=>s.sty===y.id)),'every style has at least one set');
  /* 4 件效果相同的套裝必須同流派 */

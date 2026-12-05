@@ -342,7 +342,7 @@ const lifeGatherB6=()=>Math.floor(lifeLv6('g')/10),lifeEnhB6=()=>Math.floor(life
 {const _c=cook8;cook8=function(id){const r=_c(id);try{if(r&&r.ok)lifeGain6('c',30)}catch(e){}return r}}
 /* 鍛造：成功扣到金幣才算一次（失敗或檢查不過不給經驗） */
 for(const [a,f] of [['craft6',()=>{const g=S.gear[S.gear.length-1];return 15+3*zoneOf(g?g.lv:S.lv)}],['bcraft6',()=>{const g=S.gear[S.gear.length-1];return 50+5*zoneOf(g?g.lv:S.lv)}],['enh',()=>4]]){
-  const o=ACT[a];if(typeof o!=='function')continue;ACT[a]=function(){const g0=S.gold,n0=S.gear.length;const r=o.apply(this,arguments);try{if(S.gold<g0&&(a==='enh'||S.gear.length>n0))lifeGain6('s',f())}catch(e){}return r}}
+  const o=ACT[a];if(typeof o!=='function')continue;ACT[a]=function(){const g0=S.gold,n0=S.gear.length;const r=o.apply(this,arguments);try{if(a==='enh'?S.gold<g0:S.gear.length>n0)lifeGain6('s',f())}catch(e){}return r}}
 function lifePanel6(){if(!rule246())return '';return `<div class="panel"><h3>生活職業</h3>${LIFE6.map(([k,n,ch,how,perk])=>{const o=lifeLvOf6(lifeExp6(k)),pct=o.need?Math.floor(o.x*100/o.need):100;
   return `<div class="gsec"><b><span class="styb" style="--sc:#d9ae4c"><i>${ch}</i></span>${n}　Lv.${o.L}${o.L>=LIFE_MAX6?'（已滿）':''}</b><div class="lifebar"><i style="width:${pct}%"></i></div><span class="sub">${o.need?`${o.x}／${o.need}・`:''}來源：${how}</span><span class="sub">加成：${perk}（目前 ${k==='g'?'+'+lifeGatherB6():k==='a'?'-'+(o.L>1?o.L:0)+'%':k==='s'?'+'+lifeEnhB6():'+'+lifeFoodB6()+'%'}）</span></div>`}).join('')}</div>`}
 (()=>{const st=document.createElement('style');st.textContent='.lifebar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:4px 0 2px;overflow:hidden}.lifebar i{display:block;height:100%;background:var(--gold,#d9ae4c)}';document.head.appendChild(st)})();

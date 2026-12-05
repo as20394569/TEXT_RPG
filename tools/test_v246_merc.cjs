@@ -3,10 +3,10 @@
 const {load}=require('./test_v245_server.cjs');
 (async()=>{const W=await load();const out=W.eval(`(()=>{const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n)}
  const now=Date.parse('2026-12-02T06:40:00Z');AUTH.newChar('merc','swordsman','m','merc246',now);STORY=null;RUN=null;B=null;
- AUTH.ruleVersion='24.6';const n6={},n5={};for(const L of [9,10,25,26,40,60,70,99])n6[L]=need(L);AUTH.ruleVersion='24.5';for(const L of [9,10,25,26,40,60,70,99])n5[L]=need(L);
- ok(n6[9]===n5[9]*2&&n6[10]===n5[10]*4&&n6[25]===n5[25]*4,'3.0: Lv.1-9 x2, Lv.10-25 x4');
+ AUTH.ruleVersion='24.6';const n6={},n5={};for(const L of [9,10,25,26,40,60,70,99])n6[L]=Math.round(need(L)/wallMul303(L));AUTH.ruleVersion='24.5';for(const L of [9,10,25,26,40,60,70,99])n5[L]=need(L);
+ ok(n6[9]===n5[9]*2&&n6[10]===n5[10]*4&&n6[25]===n5[25]*4,'3.0: Lv.1-9 x2, Lv.10-25 x4 (before 3.0.3 wall multiplier)');
  ok(n6[40]===n5[40]*12&&n6[60]===n5[60]*20&&n6[70]===n5[70]*24&&n6[99]===n5[99]*24,'3.0: Lv.40 x12, Lv.60 x20, Lv.70+ x24');
- const L68=(()=>{let a=0,b=0;for(let l=1;l<68;l++){AUTH.ruleVersion='24.5';a+=need(l);AUTH.ruleVersion='24.6';b+=need(l)}return b/a})();ok(L68>16&&L68<20,'total EXP to Lv.68 about x18 ('+L68.toFixed(2)+')');
+ const L68=(()=>{let a=0,b=0;for(let l=1;l<68;l++){AUTH.ruleVersion='24.5';a+=need(l);AUTH.ruleVersion='24.6';b+=need(l)/wallMul303(l)}return b/a})();ok(L68>16&&L68<20,'total EXP to Lv.68 about x18 ('+L68.toFixed(2)+')');
  S.lv=40;S.main.ch=3;S.flags.galeBack=1;S.party='luna';AUTH.ruleVersion='24.5';const l5=mkAlly();AUTH.ruleVersion='24.6';const l6=mkAlly();
  ok(l5.pw>0&&Math.abs(l6.pw/l5.pw-0.6)<1e-9&&l6.heal===l5.heal&&l6.merc,'Luna 24.6: damage 60% of old, healing unchanged');
  S.party='gale';AUTH.ruleVersion='24.5';const g5=mkAlly();AUTH.ruleVersion='24.6';const g6=mkAlly();

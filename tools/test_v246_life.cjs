@@ -15,7 +15,7 @@ const {load}=require('./test_v245_server.cjs');
  const R=NPC8CFG.recipes[0];S.items[R.ing]=5;const rc=cook8(R.id);ok(rc.ok&&S.life.c===30,'cooking gives 30 EXP');
  S.life.c=L50;ok(lifeFoodB6()===5,'cooking Lv.50: food +5%');
  /* 鍛造 */
- const k=craftKs6()[0],c=craftCost(k,S.lv);S.items[c.ore]=20;S.items[c.beast]=20;const g0=S.gear.length;ACT.craft6(k+'|'+S.lv);ok(S.gear.length===g0+1&&S.life.s>0,'gear crafting gives EXP ('+(S.life.s||0)+')');
+ const k=craftKs6()[0],c=craftCost(k,S.lv);S.items[c.ore]=20;S.items[c.beast]=20;S.gold=Math.max(S.gold,c.g||0);const g0=S.gear.length;ACT.craft6(k+'|'+S.lv);ok(S.gear.length===g0+1&&S.life.s>0,'gear crafting gives EXP ('+(S.life.s||0)+')');
  const s0=S.life.s;ACT.craft6('BAD|1');ok(S.life.s===s0,'failed craft: no EXP');
  const g=S.gear[S.gear.length-1];g.p=9;const e0=enhRate(g);S.life.s=L50;ok(e0<95&&enhRate(g)===e0+5,'smithing Lv.50: enhance +5 points ('+e0+'→'+enhRate(g)+')');
  /* 專屬配方 */
