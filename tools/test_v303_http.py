@@ -115,8 +115,8 @@ def main():
             put(gear=gear, items=items, gold=20000, lv=max(lv0, 12))
             UP = [['tab', 'town'], ['fac', 'smith'], ['smTab', 'up37'], ['smSel', '90001']]
             s, j = sync(UP + [['up37', '90001']]); g3 = [g for g in S()['gear'] if g['u'] == 90001][0]
-            ok(s == 200 and g3['lv'] == 10 and S()['gold'] < 20000, 'server: 升階 raises an epic item to the current tier (%s)' % g3['lv'])
-            s, j = sync(UP + [['up37', '90001']]); ok([g for g in S()['gear'] if g['u'] == 90001][0]['lv'] == 10, 'server: cannot raise past the current tier')
+            ok(s == 200 and g3['lv'] == 5 and S()['gold'] < 20000, 'server: 升階 raises an epic item by one tier at most (3.0.4 cap +5: %s)' % g3['lv'])
+            s, j = sync(UP + [['up37', '90001']]); ok([g for g in S()['gear'] if g['u'] == 90001][0]['lv'] == 5, 'server: cannot raise past the +5 cap')
             # ---------- 湖畔釣魚（伺服器） ----------
             sv = S(); items = dict(sv.get('items') or {}); items['BAIT37'] = 2
             put(items=items, gold=5000, fx37=None, fw37=0, intro37={'fish37': 1, 'farm37': 1, 'dig37': 1})

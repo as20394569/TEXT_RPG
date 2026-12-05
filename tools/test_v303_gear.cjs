@@ -24,9 +24,9 @@ const {load}=require('./test_v245_server.cjs');
  ok(gearStat(ge)[k2]===Math.round(b2[k2][stage37(ge.lv)-1]*1.08*1.3*GBM37*tierB37(gTier6(ge.lv))),'elite named ×1.3');
  const mn=NM36.find(x=>/^MAIN/.test(x.src));if(mn){const gm=mkNamed36(mn,'M');gm.r=0;gm.p=0;const b3=V6.EQ[gm.k].st,k3=Object.keys(b3)[0];ok(gearStat(gm)[k3]===Math.round(b3[k3][stage37(gm.lv+10)-1]*GBM37*tierB37(gTier6(gm.lv))),'region boss named +10 levels')}
  /* 專屬數值 */
- const sh=NM36.find(x=>x.id==='N3002');const gsh=mkNamed36(sh,'B');gsh.r=0;const ex=exSt37(gsh);ok(ex.def===8&&ex.hp===40&&ex.block===5,'exclusive stats N3002 (DEF+8 HP+40 BLOCK5)');
+ const sh=NM36.find(x=>x.id==='N3002');const gsh=mkNamed36(sh,'B');gsh.r=0;const _lv=S.lv;S.lv=gsh.lv;const ex=exSt37(gsh);ok(ex.def===8&&ex.hp===40&&ex.block===5,'exclusive stats N3002 (DEF+8 HP+40 BLOCK5)');
  gsh.r=3;ok(exSt37(gsh).hp===50,'exclusive scaled by quality (史詩 ×1.25)');ok(/專屬數值/.test(eqInfo6(gsh))&&/格擋/.test(eqInfo6(gsh)),'exclusive shown in detail');
- ok(gearAll(gsh).block>=6,'exclusive counted in gearAll');
+ ok(gearAll(gsh).block>=6,'exclusive counted in gearAll');S.lv=_lv;
  /* 小效果 */
  let fx=0,fl=0;for(let i=0;i<2000;i++){const g=genGear('SWORD',10,2);if(g.fx37){fx++;if(g.fx37.k&&['hp','mp','atk','mag','def','mres'].includes(g.fx37.k))fl++}}
  ok(fx>400&&fx<600,'rare mob gear ~25% small effect ('+fx+'/2000)');ok(fl/fx>.5&&fl/fx<.7,'~60% of small effects are flat ('+fl+'/'+fx+')');
@@ -48,7 +48,7 @@ const {load}=require('./test_v245_server.cjs');
  /* 狀態觸發、反傷 */
  const sw=NM36.find(x=>x.k==='STAFF'&&/hit:/.test(NMD37[x.id]||''));const pv=+(/hit:[A-Z]+?(\\d+)/.exec(NMD37[sw.id])[1]),ps=/hit:([A-Z]+?)\\d/.exec(NMD37[sw.id])[1];const gw=mkNamed36(sw,'B');gw.lv=1;S.gear.push(gw);
  const ar=NM36.find(x=>x.id==='N3099');const ga=mkNamed36(ar,'M');ga.lv=1;S.gear.push(ga);
- S.eq.main=gw.u;S.eq[slotsOfType(ga.k)[0]]=ga.u;EFC=null;const P=procs37();ok(P.hit[ps]===pv,'hit proc collected from equipped named ('+gearName(gw)+')');
+ S.eq.main=gw.u;S.eq[slotsOfType(ga.k)[0]]=ga.u;S.lv=5;EFC=null;const P=procs37();ok(P.hit[ps]===pv,'hit proc collected from equipped named ('+gearName(gw)+')');
  ok(stats().THORN>=8,'thorn works ('+stats().THORN+')');
  startBattle('zwaab','elite');let got=0;for(let i=0;i<400&&!got;i++){if(B.st)B.st={};proc37(P.hit,B,'');got=B.log.join().indexOf(STN37[ps])>=0?1:0}ok(got,'proc applies '+ps+' in battle');
  /* 晶石掉落 */
@@ -69,10 +69,10 @@ const {load}=require('./test_v245_server.cjs');
  ok(Math.abs(need(18)/(NEEDV2[17]*needMul246(18))-2.3)<.01&&Math.abs(need(17)/(NEEDV2[16]*needMul246(17))-1)<.01&&Math.abs(need(20)/(NEEDV2[19]*needMul246(20))-2.3)<.01,'zone wall: last 3 levels of each zone need ×2.3');
  {const r0=RUN;RUN={area:1};const f=mkFoe(AREAS[1].boss,'boss');RUN=null;const g=mkFoe(AREAS[1].boss,'boss');RUN=r0;ok(f.rb37&&f.max>g.max*3,'zone main boss gets the wall multiplier on the field map ('+f.max+' vs '+g.max+')')}
  {RUN=null;B=null;MODAL=null;STORY=null;S.lv=18;S.gold=99999;S.items.MAT025=50;S.items.MAT015=50;
-  const g=genGear('SWORD',5,3);bagAdd(g);const af0=JSON.parse(JSON.stringify(g.af)),a0=gearStat(g).atk||gearStat(g).ATK||0;ok(upOk37(g)&&upTo37(g)===15,'rare+ gear Lv5 can be raised to the current tier Lv15');
-  const c=upCost37(g),g0=S.gold,m0=S.items[c.id];ACT.up37(g.u);ok(g.lv===15&&g.id===tplId('SWORD',15)&&g.r===3,'up37 raises level, keeps rarity');ok(S.gold===g0-c.gold&&S.items[c.id]===m0-c.m,'up37 charges gold and zone stones ('+c.gold+'G, '+c.m+')');
+  const g=genGear('SWORD',5,3);bagAdd(g);const af0=JSON.parse(JSON.stringify(g.af)),a0=gearStat(g).atk||gearStat(g).ATK||0;ok(upOk37(g)&&upTo37(g)===10,'rare+ gear Lv5 can be raised one tier (3.0.4 cap +5 → Lv10)');
+  const c=upCost37(g),g0=S.gold,m0=S.items[c.id];ACT.up37(g.u);ok(g.lv===10&&g.id===tplId('SWORD',10)&&g.r===3,'up37 raises level, keeps rarity');ok(S.gold===g0-c.gold&&S.items[c.id]===m0-c.m,'up37 charges gold and zone stones ('+c.gold+'G, '+c.m+')');
   ok(g.af.length===af0.length&&g.af.every((f,i)=>f.id===af0[i].id&&f.v>=af0[i].v),'affixes kept and scaled up');ok((gearStat(g).atk||gearStat(g).ATK||0)>a0,'base stats rise after raising');
-  ok(!upOk37(g),'cannot raise past the current tier');S.lv=40;ok(upTo37(g)===15&&!upOk37(g),'raise cap: at most 10 levels above the original (Lv5 → Lv15)');S.lv=18;const cm=genGear('SWORD',5,1);bagAdd(cm);ok(!upOk37(cm),'common/fine gear cannot be raised');
+  ok(!upOk37(g),'cannot raise past the cap');S.lv=40;ok(upTo37(g)===10&&!upOk37(g),'raise cap: at most 5 levels above the original (Lv5 → Lv10)');S.lv=18;const cm=genGear('SWORD',5,1);bagAdd(cm);ok(!upOk37(cm),'common/fine gear cannot be raised');
   const nm=mkNamed36(NM36.find(x=>x.lv<=6&&x.k==='SWORD')||NM36[0],'B');bagAdd(nm);nm.r=3;const nl=nm.lv,na=JSON.stringify(gearAll?0:0);if(upOk37(nm)){const t5=upTo37(nm);ACT.up37(nm.u);ok(nm.lv===t5&&t5<=gTier6(nl+5)&&nm.nm,'named gear raised (cap +5) keeps its name id')}else ok(nm.lv>=15||nm.r<2,'named gear skipped');
   MODAL={k:'smith'};SMTAB='up37';const h=MV.smith().b;ok(h.includes('data-v="up37"')&&h.includes('升階'),'smith shows the 升階 tab and list');SMTAB='dis';const h2=MV.smith().b;ok(h2.includes('data-v="up37">升階</button>'),'升階 tab button next to 分解');MODAL=null;
   const r3=genGear('SWORD',15,3);bagAdd(r3);const gs0=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ACT.dis(r3.u);const gs1=Object.keys(S.items).filter(k=>/^GS/.test(k)).reduce((t,k)=>t+S.items[k],0);ok(gs1===gs0+1,'dismantling an epic gives 1 gem');
