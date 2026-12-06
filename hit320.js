@@ -2,7 +2,7 @@
    ① 傷害數字依「佔對方最大血量的比例」放大：小傷害小字，重擊大字，一刀砍掉兩成以上會震一下
    ② 連擊計數：2.4 秒內連續打中，左上角顯示 N COMBO，被打中或停手就歸零
    ③ 擊破精英／首領：白光（「擊破」字樣原本就有）
-   ④ 首領的 WARNING 與精英登場：顯示牠的特性與「什麼打法有效」 */
+   ④ 首領的 WARNING 與精英登場：顯示牠的特性名稱 */
 (function(){try{const st=document.createElement('style');st.textContent=`
 #rtb .pop.big2{animation:rtpop 1s cubic-bezier(.2,.8,.3,1) forwards,popThud .18s ease-out}
 @keyframes popThud{0%{scale:1.6}100%{scale:1}}
@@ -29,6 +29,6 @@ function hit320Combo(add){const x=$('#xfield');if(!x)return;let el=x.querySelect
   if(fx.by==='foe'&&fx.d>0)hit320Combo(0)}}catch(e){}return r}}
 {const _v=vRT;vRT=function(){HIT320.n=0;return _v.apply(this,arguments)}}
 
-function mechTip320(){try{const k=B&&(B.trait||(B.m&&B.m.mech));const T=k&&((typeof ETRAIT!=='undefined'&&ETRAIT[k])||(typeof BTRAIT!=='undefined'&&BTRAIT[k]));return T?esc(T.n)+(T.tip?'｜有效：'+esc(T.tip):''):''}catch(e){return ''}}
+function mechTip320(){try{const k=B&&(B.trait||(B.m&&B.m.mech));const T=k&&((typeof ETRAIT!=='undefined'&&ETRAIT[k])||(typeof BTRAIT!=='undefined'&&BTRAIT[k]));return T?esc(T.n):''}catch(e){return ''}}
 {const _s=rtStamp;rtStamp=function(t,cls,sub){if(sub==='WARNING'&&B&&B.kind==='boss'){const m=mechTip320();if(m)sub='WARNING　'+m}return _s.call(this,t,cls,sub)}}
 {const _fr=rtFrame;rtFrame=function(){const r=_fr.apply(this,arguments);try{if(B&&B.rt&&B.kind==='elite'&&HIT320.e!==B&&B.rt.t>-1.2){HIT320.e=B;const m=mechTip320();rtStamp(esc(B.m.n),'cy','精英'+(m?'　'+m:''))}}catch(e){}return r}}

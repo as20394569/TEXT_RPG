@@ -19,3 +19,11 @@ function lvupShow32(){const q=LVUP32.q;LVUP32.q=null;if(!q||lvupQuiet32())return
   const r=_g.apply(this,arguments);
   try{if(S.lv>l0&&a){const b=stats(),q=LVUP32.q;let tal=0;for(let L=l0+1;L<=S.lv;L++)if(L%5===0&&L<=100)tal++;
     LVUP32.q={l0:q?q.l0:l0,l1:S.lv,a:q?q.a:a,b,pts:(q?q.pts:0)+S.pts-p0,sp:(q?q.sp:0)+S.sp-s0,tal:(q?q.tal:0)+tal};LV_CT32(LVUP32.t);LVUP32.t=LV_ST32(lvupShow32,450)}}catch(e){}return r}}
+/* 3.2.3 屬性分配預覽：每個屬性旁邊顯示「再加 1 點會多多少」（暫時加 1 算完立刻還原，不存檔） */
+const APV32={ATK:['物攻',0],PEN:['物穿',1],HP:['HP',0],DEF:['物防',0],MRES:['魔抗',0],REGEN:['回血',1],MP:['MP',0],MAG:['魔攻',0],MPCUT:['省 MP',1],EVA:['迴避',1],SPD:['速度',1],CRIT:['爆擊',1],CD:['爆傷',1],DOUBLE:['連擊',1]};
+(function(){try{const st=document.createElement('style');st.textContent='.apv32{display:block;font-size:11px;color:#7dffb5;margin-top:1px;letter-spacing:.02em}';document.head.appendChild(st)}catch(e){}})();
+function apvPaint32(){try{if(!S||!S.attr||typeof CTAB==='undefined'||CTAB!=='attr')return;const bs=document.querySelectorAll('#app [data-a="addPt"]');if(!bs.length)return;const a=stats();
+  bs.forEach(btn=>{const k=btn.dataset.v;if(!(k in S.attr))return;const row=btn.closest('.item,.row,div');if(!row||row.querySelector('.apv32'))return;let b;S.attr[k]++;try{b=stats()}finally{S.attr[k]--}
+    const t=Object.keys(APV32).filter(x=>typeof b[x]==='number'&&Math.abs(b[x]-a[x])>1e-9).map(x=>`${APV32[x][0]} +${APV32[x][1]?(+(b[x]-a[x]).toFixed(2))+'%':Math.round(b[x]-a[x])}`).join('　');
+    if(!t)return;const tgt=row.querySelector('small,.sub')||row.firstElementChild;if(!tgt)return;const sp=document.createElement('span');sp.className='apv32';sp.textContent='每 +1：'+t;tgt.appendChild(sp)})}catch(e){}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);apvPaint32();return r}}

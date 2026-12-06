@@ -5,7 +5,7 @@ AUTH.newChar('d','swordsman','m','dg1',Date.parse('2026-12-04T04:00:00Z'));STORY
 ok(document.getElementById('app').innerHTML.includes('data-v="dig37"'),'town shows the 古董商 facility');
 ACT.digStart37('0');ok(!S.dig37,'no map → cannot dig');S.items.MAP37=60;ACT.digStart37('1');ok(!S.dig37,'unvisited region refused');
 ACT.digStart37('0');const D=S.dig37;ok(D&&S.items.MAP37===59&&D.sh===5&&D.tr.length===6&&!D.tr.includes(D.t),'start: map used, 5 shovels, 1 chest + 6 traps');
-const e=[...Array(25).keys()].find(i=>i!==D.t&&!D.tr.includes(i));ACT.dig37(String(e));ok(D.dug[e]===digBand37(digDist37(e,D.t))&&D.sh===4,'empty cell shows how far the chest is');
+const e=[...Array(25).keys()].find(i=>i!==D.t&&!D.tr.includes(i)&&i!==D.rn);ACT.dig37(String(e));ok(D.dug[e]===digBand37(digDist37(e,D.t))&&D.sh===4,'empty cell shows how far the chest is');
 const tr=D.tr[0];ACT.dig37(String(tr));ok(D.dug[tr]==='X'&&D.sh===2,'trap costs an extra shovel');ACT.dig37(String(e));ok(D.sh===2,'same cell cannot be dug twice');
 const g0=S.gold;ACT.dig37(String(D.t));ok(D.done===1&&S.gold>g0&&D.res.length>=2,'chest found → rewards ('+D.res.join('、')+')');ACT.dig37('0');ok(D.sh===1,'no digging after the end');ACT.digEnd37();ok(!S.dig37,'close the dig');
 let found=0,cons=0,n=40;for(let k=0;k<n;k++){ACT.digStart37('0');const X=S.dig37;let g=0;while(!X.done&&g++<20){const c=[...Array(25).keys()].filter(i=>X.dug[i]==null);let best=c[0],bs=-1;for(const i of c){let fit=true;for(const k2 in X.dug){const v=X.dug[k2];if(typeof v==='number'&&digBand37(digDist37(+k2,i))!==v)fit=false}if(fit){best=i;break}}ACT.dig37(String(best))}if(X.done===1)found++;else cons++;ACT.digEnd37()}
