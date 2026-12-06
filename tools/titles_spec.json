@@ -2364,6 +2364,26 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "ex_1",
+   "name": "第一次遠征",
+   "category": "收藏",
+   "condition": "完成一次成功的遠征",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "ex_50",
+   "name": "遠征隊長",
+   "category": "收藏",
+   "condition": "成功完成 50 次遠征",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }
