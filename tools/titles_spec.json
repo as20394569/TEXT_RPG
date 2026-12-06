@@ -2384,6 +2384,36 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "gc_all",
+   "name": "委託達人",
+   "category": "挑戰",
+   "condition": "同一週完成委託板全部 5 張委託",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "gr_gold",
+   "name": "金階冒險者",
+   "category": "挑戰",
+   "condition": "公會階級達到金階",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "gr_max",
+   "name": "傳說冒險者",
+   "category": "挑戰",
+   "condition": "公會階級達到傳說",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

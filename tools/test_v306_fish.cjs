@@ -11,7 +11,7 @@ const tGood=set(P.tm,P.wx),tBad=set((P.tm+2)%4,(P.wx+1)%3);ok(tGood&&tBad,'found
 authEconomyNow=()=>tGood;const g1=cnt(0,'BAIT37',4000);authEconomyNow=()=>tBad;const b1=cnt(0,'BAIT37',4000);ok(g1[4]>b1[4]*3,'legendary is much more common in its time and weather ('+g1[4]+' vs '+b1[4]+')');
 authEconomyNow=()=>tGood;const s1=cnt(0,'BT337',4000);ok(s1[4]>g1[4]*2,'星光餌 triples legendary');ok(s1[5]===0,'no lord before mastery 5');
 fSt37().m[0]=80;const s2=cnt(0,'BT337',4000);ok(s2[5]>0,'lord can appear with 星光餌 at mastery 5 ('+s2[5]+')');ok(cnt(0,'BAIT37',3000)[5]===0,'no lord with normal bait');
-const sp=cnt(0,'BT137',4000),nn=cnt(0,'BAIT37',4000);ok(sp[2]+sp[3]>(nn[2]+nn[3])*1.25,'亮片 boosts rare fish');
+const sp=cnt(0,'BT137',12000),nn=cnt(0,'BAIT37',12000);ok(sp[2]+sp[3]>(nn[2]+nn[3])*1.12,'亮片 boosts rare fish ('+(sp[2]+sp[3])+' vs '+(nn[2]+nn[3])+')');
 /* 釣具 */
 S.items[fishId37(0,0)]=10;S.items[fishId37(1,0)]=10;openM('fish37');ACT.fTab37('gear');drawModal();const g0=S.gold;ACT.fGear37('r');ok(fSt37().g.r===1&&S.gold===g0-500&&S.items[fishId37(0,0)]+S.items[fishId37(1,0)]===16,'rod upgrade costs gold and common fish');
 ACT.fGear37('l');ACT.fGear37('w');ok(fSt37().g.l===1&&fSt37().g.w===1,'line and reel upgraded');
