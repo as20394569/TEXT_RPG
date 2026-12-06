@@ -27,3 +27,23 @@ function apvPaint32(){try{if(!S||!S.attr||typeof CTAB==='undefined'||CTAB!=='att
     const t=Object.keys(APV32).filter(x=>typeof b[x]==='number'&&Math.abs(b[x]-a[x])>1e-9).map(x=>`${APV32[x][0]} +${APV32[x][1]?(+(b[x]-a[x]).toFixed(2))+'%':Math.round(b[x]-a[x])}`).join('　');
     if(!t)return;const tgt=row.querySelector('small,.sub')||row.firstElementChild;if(!tgt)return;const sp=document.createElement('span');sp.className='apv32';sp.textContent='每 +1：'+t;tgt.appendChild(sp)})}catch(e){}}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);apvPaint32();return r}}
+/* 3.2.10 天賦畫面：分支投入點數與門檻進度、節點用圓點表示等級、可以點的節點會發光、未解鎖的上鎖、節點之間有連線、剛投入的節點閃一下 */
+(function(){try{const st=document.createElement('style');st.textContent=`
+.tal-c32{display:flex;flex-direction:column;gap:6px;position:relative}
+.tal-c32 .tbar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin:2px 4px 2px}.tal-c32 .tbar i{display:block;height:100%;background:linear-gradient(90deg,#d9ae4c,#ffe08a)}
+.tal-c32 .tpt{font-size:10px;text-align:center;opacity:.8}
+.tal-c32 .tal-n{position:relative}
+.tal-c32 .tal-n+.tal-n::before{content:'';position:absolute;left:50%;top:-7px;width:2px;height:7px;margin-left:-1px;background:rgba(217,174,76,.35)}
+.tal-c32 .tal-n.on+.tal-n.on::before{background:#ffd76a;box-shadow:0 0 4px #ffd76a}
+.tal-c32 .tal-n small.pip{border:0!important;width:auto!important;height:auto!important;border-radius:0!important;background:none!important;box-shadow:none!important;display:flex;gap:3px;justify-content:center;align-items:center;margin-top:2px;font-size:9px;opacity:1}.tal-c32 .tal-n .pip i{display:inline-block;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18)}.tal-c32 .tal-n .pip i.f{background:#ffd76a;box-shadow:0 0 3px #ffd76a}
+.tal-c32 .tal-n.can{animation:talG 1.4s ease-in-out infinite}
+.tal-c32 .tal-n.lock{opacity:.45}.tal-c32 .tal-n.lock>span::before{content:'🔒';font-size:9px;margin-right:2px}
+.tal-c32 .tal-n.up{animation:talU .6s ease-out}
+@keyframes talG{0%,100%{box-shadow:0 0 0 0 rgba(255,215,106,0)}50%{box-shadow:0 0 8px 1px rgba(255,215,106,.55)}}
+@keyframes talU{0%{transform:scale(1.25);background:rgba(255,224,138,.6)}100%{transform:scale(1)}}`;document.head.appendChild(st)}catch(e){}})();
+let TALUP32=null;
+{const _a=ACT.talUp;if(typeof _a==='function')ACT.talUp=function(v){const n0=(S.tal||{})[v]||0;const r=_a.apply(this,arguments);if(((S.tal||{})[v]||0)>n0)TALUP32=v;return r}}
+{const _t=talTab6;talTab6=function(){let h=_t.apply(this,arguments);try{const T=TALS();if(!T.length)return h;const br=[...new Set(T.map(t=>t.br))];
+  const col=b=>{const p=talBrPts6(b),goal=p<6?6:p<ULT_PTS6?ULT_PTS6:null;return `<div class="tal-c32"><b class="tal-h">${esc(b)}</b><div class="tpt">已投入 ${p} 點${goal?`・${goal===6?'第 5 層':'終極'}還差 ${goal-p}`:'・全部解鎖'}</div><div class="tbar"><i style="width:${Math.min(100,p/ULT_PTS6*100)}%"></i></div>${T.filter(t=>t.br===b).map(t=>{const n=(S.tal||{})[t.id]||0,can=talCan6(t),lock=!n&&/^未解鎖/.test(talWhy6(t));
+    return `<button class="tal-n ${talUlt6(t)?'ult':''} ${n?'on':''} ${can?'can':''} ${lock?'lock':''} ${TALSEL===t.id?'sel':''} ${TALUP32===t.id?'up':''}" data-a="talSel" data-v="${t.id}"><span>${talUlt6(t)?'★':''}${esc(t.n)}</span><small class="pip">${'<i class="f"></i>'.repeat(n)}${'<i></i>'.repeat(Math.max(0,t.max-n))}${S.lv<t.lv?`<span style="margin-left:3px">Lv${t.lv}</span>`:''}</small></button>`}).join('')}</div>`};
+  h=h.replace(/<div class="tal-g">(?:<div class="tal-c">[\s\S]*?<\/div>)+<\/div>/,`<div class="tal-g">${br.map(col).join('')}</div>`);TALUP32=null}catch(e){}return h}}
