@@ -1,7 +1,8 @@
 /* ====== 3.2.0 打擊感加強（只改畫面，不動數值；必須在 auth10.js 之前載入，畫面用的亂數才會走原生亂數） ======
    ① 傷害數字依「佔對方最大血量的比例」放大：小傷害小字，重擊大字，一刀砍掉兩成以上會震一下
    ② 連擊計數：2.4 秒內連續打中，左上角顯示 N COMBO，被打中或停手就歸零
-   ③ 擊破精英／首領：白光＋「擊破」大字 */
+   ③ 擊破精英／首領：白光（「擊破」字樣原本就有）
+   ④ 首領的 WARNING 與精英登場：顯示牠的特性與「什麼打法有效」 */
 (function(){try{const st=document.createElement('style');st.textContent=`
 #rtb .pop.big2{animation:rtpop 1s cubic-bezier(.2,.8,.3,1) forwards,popThud .18s ease-out}
 @keyframes popThud{0%{scale:1.6}100%{scale:1}}
@@ -22,8 +23,12 @@ function hit320Combo(add){const x=$('#xfield');if(!x)return;let el=x.querySelect
   HIT320.tm=setTimeout(()=>{HIT320.n=0;const e=$('#xfield .xcombo');if(e)e.classList.add('off')},2400)}
 {const _f=rtFx;rtFx=function(){const fx=B&&B.fx,big=B&&(B.kind==='boss'||B.kind==='elite'),hp0=B&&B.hp;const r=_f.apply(this,arguments);try{if(fx&&B){
   if(fx.by==='me'&&fx.d>0){const n=fx.hl&&fx.hl.length>1?fx.hl.length:1;setTimeout(()=>{try{if(B)hit320Combo(n)}catch(e){}},Math.max(0,(r|0)-120));
-    if(big&&B.hp<=0&&HIT320.k!==B){HIT320.k=B;setTimeout(()=>{try{rtFlash('rgba(255,255,255,.85)');rtStamp('擊破','red',esc(B.name||''))}catch(e){}},r|0)}}
+    if(big&&B.hp<=0&&HIT320.k!==B){HIT320.k=B;setTimeout(()=>{try{rtFlash('rgba(255,255,255,.85)')}catch(e){}},r|0)}}
   if(fx.by==='me'&&fx.hl&&fx.hl.length>1&&typeof PFX!=='undefined'&&PFX.kit&&!PFX.kit.reduce()){const K=PFX.kit,n=fx.hl.length,iv=Math.min(110,Math.round(720/n)),dl=Math.max(0,(r|0)-n*iv),col=fx.cr?'#ffe27a':'#dff0ff';
     for(let i=0;i<n;i++)setTimeout(()=>{try{if(!B)return;K.run();K.locate();const F=K.F,a=(i%2?1:-1)*.6;K.spark([F[0]+(Math.random()-.5)*.08,F[1]+(Math.random()-.5)*.08],col,.08,6,.16);K.emit({x:F[0],y:F[1],n:8,a0:a-.15,a1:a+.15,s0:.8,s1:1.4,l0:.1,l1:.18,z0:.004,z1:.007,c:['#ffffff',col],drag:6})}catch(e){}},dl+i*iv)}
   if(fx.by==='foe'&&fx.d>0)hit320Combo(0)}}catch(e){}return r}}
 {const _v=vRT;vRT=function(){HIT320.n=0;return _v.apply(this,arguments)}}
+
+function mechTip320(){try{const k=B&&(B.trait||(B.m&&B.m.mech));const T=k&&((typeof ETRAIT!=='undefined'&&ETRAIT[k])||(typeof BTRAIT!=='undefined'&&BTRAIT[k]));return T?esc(T.n)+(T.tip?'｜有效：'+esc(T.tip):''):''}catch(e){return ''}}
+{const _s=rtStamp;rtStamp=function(t,cls,sub){if(sub==='WARNING'&&B&&B.kind==='boss'){const m=mechTip320();if(m)sub='WARNING　'+m}return _s.call(this,t,cls,sub)}}
+{const _fr=rtFrame;rtFrame=function(){const r=_fr.apply(this,arguments);try{if(B&&B.rt&&B.kind==='elite'&&HIT320.e!==B&&B.rt.t>-1.2){HIT320.e=B;const m=mechTip320();rtStamp(esc(B.m.n),'cy','精英'+(m?'　'+m:''))}}catch(e){}return r}}
