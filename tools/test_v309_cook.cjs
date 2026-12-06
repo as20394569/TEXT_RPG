@@ -3,7 +3,7 @@ const path=require('path');const {load}=require(path.join(__dirname,'test_v245_s
 (async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
 AUTH.newChar('k','swordsman','m','kit1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;RUN=null;B=null;S.lv=30;S.gold=1e5;
 ok(new Set(KRCP37.map(r=>kitKey37(r[2]))).size===30,'30 recipes, all combos unique');ok(KRCP37.every(r=>r[2].every(k=>k<KING37.length)),'recipe ingredients valid');
-KING37.forEach(id=>S.items[id]=20);openM('inn');ACT.inTab('kit');drawModal();let h=document.getElementById('modal').innerHTML;ok(h.includes('開火')&&h.includes('🥬')&&h.includes('料理圖鑑'),'kitchen renders pot, shelf, book');
+KING37.forEach(id=>S.items[id]=20);openM('inn');ACT.inTab('kit');drawModal();let h=document.getElementById('modal').innerHTML;NPCTABS.inn=[['旅店',[['rest','休息'],['cook','料理'],['intel','旅人情報']]]];drawModal();h=document.getElementById('modal').innerHTML;ok(h.includes('創意廚房'),'kitchen tab survives tab reset');ok(h.includes('開火')&&h.includes('🥬')&&h.includes('料理圖鑑'),'kitchen renders pot, shelf, book');
 ACT.kit37Sel(0);ACT.kit37Sel(0);ACT.kit37Sel(2);ACT.kit37Sel(3);ok(KSEL37.length===3,'3 slots max');const n0=S.items.ING01;ACT.kit37Cook();ok(S.items.CK370===1&&S.items.ING01===n0-2&&kit37().b[0],'田園沙拉 discovered');
 ACT.kit37Sel(3);ACT.kit37Sel(3);ACT.kit37Sel(3);ACT.kit37Cook();ok(S.items.CKX37===1,'wrong combo makes dark dish');
 S.life=S.life||{};S.life.c=0;ACT.kit37Sel(6);ACT.kit37Sel(7);ACT.kit37Sel(10);ACT.kit37Cook();ok(!kit37().b[24]&&S.items.CKX37===2,'tier 5 needs chef level');
