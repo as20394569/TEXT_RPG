@@ -2434,6 +2434,36 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "lf_fishL",
+   "name": "傳說釣手",
+   "category": "生活",
+   "condition": "釣到任何一條傳說的魚",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "lf_fishW",
+   "name": "水域大師",
+   "category": "收集",
+   "condition": "集齊一片水域的 5 種魚並領獎",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "lf_fishW5",
+   "name": "五湖釣客",
+   "category": "收集",
+   "condition": "集齊 5 片水域的魚",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

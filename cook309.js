@@ -9,8 +9,9 @@ const KRCP37=[['田園沙拉','🥗',[0,0,2],1],['香煎肉排','🍖',[1,1,2],1
  ['精靈宴','🎂',[6,7,10],5],['龍騎士全餐','🍛',[1,8,11],5],['星夜火鍋','🍜',[3,9,11],5],['王宮花園盤','🌺',[6,10,10],5],['七彩冰淇淋','🍨',[9,10,11],5],['蒼藍誓約料理','💠',[7,9,10],5]];
 const KTIERLV37=[0,1,6,12,18,25];/* 第 t 級料理：廚師等級 ≥ 這個才能做出來 */
 const KCUS37=['旅人艾琳','鐵匠學徒','吟遊詩人','巡邏兵','貴族小姐','矮人商隊','魔法學院生','漁村老爺爺','騎士團長','神秘的旅客'];
+const KPAY37=[0,150,300,600,1000,1600];/* 客人付的錢（依料理星級；料理本身賣店價很低，避免買食材→做菜→賣錢無限賺） */
 const KRW37=[[5,3000],[10,6000],[20,15000],[30,40000]];
-(function(){try{KRCP37.forEach((r,i)=>{ITEMS['CK37'+i]={n:r[0],d:`創意料理（第 ${r[3]} 級）。可以賣錢或交給瑪莎旅店的客人`,sell:40*r[3]*r[3]+20,mat:1,v6:1}});ITEMS.CKX37={n:'黑暗料理',d:'失敗的料理……看起來不太能吃',sell:1,mat:1,v6:1};
+(function(){try{KRCP37.forEach((r,i)=>{ITEMS['CK37'+i]={n:r[0],d:`創意料理（第 ${r[3]} 級）。可以賣錢或交給瑪莎旅店的客人`,sell:[0,10,15,20,70,150][r[3]],mat:1,v6:1}});ITEMS.CKX37={n:'黑暗料理',d:'失敗的料理……看起來不太能吃',sell:1,mat:1,v6:1};
  ACH.push({id:'ck_10',cat:'生活',n:'創意廚師',d:'發現 10 道創意料理',c:()=>kitN37()>=10},{id:'ck_30',cat:'生活',n:'料理之神',d:'發現全部 30 道創意料理',rw:{gold:20000},c:()=>kitN37()>=30},
   {id:'ck_cus50',cat:'生活',n:'旅店的招牌',d:'招待 50 位客人',c:()=>((S.ck37||{}).cs||0)>=50});
  NPCTABS.inn[0][1].splice(2,0,['kit','創意廚房'])}catch(e){}})();
@@ -29,7 +30,7 @@ ACT.kit37Cook=function(){const sel=KSEL37.slice();KSEL37=[];if(sel.length!==3||b
 function kitCus37(){const day=twDS(),R=prng37(hs37((S.name||'')+'|kit|'+day)),L=lifeLv6('c'),pool=KRCP37.map((_,i)=>i).filter(i=>L>=KTIERLV37[KRCP37[i][3]]);const out=[];
   for(let j=0;j<3&&pool.length;j++){const i=pool.splice(Math.floor(R()*pool.length),1)[0];out.push({i,who:KCUS37[Math.floor(R()*KCUS37.length)]})}return {day,L:out}}
 ACT.kit37Serve=function(v){const j=+v,O=kitCus37(),o=O.L[j],C=kit37();if(!o)return;C.cd=C.cd&&C.cd.day===O.day?C.cd:{day:O.day,done:[]};if(C.cd.done.includes(j))return;
-  if((S.items['CK37'+o.i]||0)<1){toast('還沒有這道料理');return}addItem('CK37'+o.i,-1);C.cd.done.push(j);C.cs=(C.cs||0)+1;const g=ITEMS['CK37'+o.i].sell*3;S.gold+=g;try{lifeGain6('c',10)}catch(e){}toast(`${o.who}：太好吃了！（+${g} G）`);save();drawModal()};
+  if((S.items['CK37'+o.i]||0)<1){toast('還沒有這道料理');return}addItem('CK37'+o.i,-1);C.cd.done.push(j);C.cs=(C.cs||0)+1;const g=KPAY37[KRCP37[o.i][3]];S.gold+=g;try{lifeGain6('c',10)}catch(e){}toast(`${o.who}：太好吃了！（+${g} G）`);save();drawModal()};
 ACT.kit37Rw=function(v){const j=+v,R=KRW37[j],C=kit37();C.rw=C.rw||{};if(!R||C.rw[j]||kitN37()<R[0])return;C.rw[j]=1;S.gold+=R[1];toast(`料理圖鑑獎勵 +${R[1]} G`);save();drawModal()};
 /* ---------- 畫面 ---------- */
 NPCBODY.inn.kit=function(){const C=kit37(),L=lifeLv6('c'),last=C.last;
@@ -44,7 +45,7 @@ NPCBODY.inn.kit=function(){const C=kit37(),L=lifeLv6('c'),last=C.last;
   const shelf=`<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px">${KING37.map((id,k)=>{const n=(S.items[id]||0)-KSEL37.filter(x=>x===k).length;return `<button class="btn" style="padding:4px 0;display:flex;flex-direction:column;align-items:center" data-a="kit37Sel" data-v="${k}" ${n>0&&!full?'':'disabled'}><span style="font-size:22px">${KICO37[k]}</span><small>${ITEMS[id].n}</small><small class="sub">${Math.max(0,n)}</small></button>`}).join('')}</div>`;
   const res=last?`<div class="gsec" style="text-align:center">${last.x?`<div style="font-size:40px">🌫️</div><b>黑暗料理</b><span class="sub">${last.why}</span>`:`<div style="font-size:44px">${KRCP37[last.i][1]}</div><b>${last.nw?'🎉 新發現！':''}${KRCP37[last.i][0]} ×${last.n}</b>`}</div>`:'';
   const O=kitCus37(),done=C.cd&&C.cd.day===O.day?C.cd.done:[];
-  const cus=`<div class="gsec"><b>今天的客人</b><span class="sub">交出點的料理，付 3 倍價錢。已招待 ${C.cs||0} 位。</span><div class="list">${O.L.map((o,j)=>{const r=KRCP37[o.i],have=S.items['CK37'+o.i]||0;return `<div class="item"><span style="font-size:26px;margin-right:6px">${C.b[o.i]?r[1]:'❔'}</span><span class="grow"><b>${o.who}</b>　<small class="sub">想吃「${r[0]}」（持有 ${have}）</small></span>${done.includes(j)?'<small class="sub">已招待</small>':`<button class="btn sm" data-a="kit37Serve" data-v="${j}" ${have?'':'disabled'}>上菜</button>`}</div>`}).join('')||'<span class="sub">廚藝再高一點，客人就會上門。</span>'}</div></div>`;
+  const cus=`<div class="gsec"><b>今天的客人</b><span class="sub">交出點的料理，依料理星級付錢（★1 150 G ～ ★5 1600 G）。已招待 ${C.cs||0} 位。</span><div class="list">${O.L.map((o,j)=>{const r=KRCP37[o.i],have=S.items['CK37'+o.i]||0;return `<div class="item"><span style="font-size:26px;margin-right:6px">${C.b[o.i]?r[1]:'❔'}</span><span class="grow"><b>${o.who}</b>　<small class="sub">想吃「${r[0]}」（持有 ${have}）</small></span>${done.includes(j)?'<small class="sub">已招待</small>':`<button class="btn sm" data-a="kit37Serve" data-v="${j}" ${have?'':'disabled'}>上菜</button>`}</div>`}).join('')||'<span class="sub">廚藝再高一點，客人就會上門。</span>'}</div></div>`;
   const book=`<div class="gsec"><b>料理圖鑑 ${kitN37()}／30</b><span class="sub">廚藝（料理）等級 ${L}。等級越高，越多食材線索會亮起；第 4、5 級料理要用雜交作物。</span>
     <div class="row wrap">${KRW37.map((x,j)=>(C.rw||{})[j]?`<span class="tag ok">${x[0]} 道 ✓</span>`:`<button class="btn sm" data-a="kit37Rw" data-v="${j}" ${kitN37()>=x[0]?'':'disabled'}>${x[0]} 道：${x[1]} G</button>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px">${KRCP37.map((r,i)=>{const g=C.b[i],h=kitHint37(i),lock=L<KTIERLV37[r[3]];return `<div style="padding:6px;border-radius:8px;text-align:center;background:${g?'rgba(255,230,160,.12)':'rgba(255,255,255,.04)'}"><div style="font-size:26px;${g?'':'filter:grayscale(1) brightness(.4)'}">${r[1]}</div><small><b>${g?r[0]:'？？？'}</b></small><div style="font-size:14px">${r[2].map((k,q)=>q<h?KICO37[k]:'❔').join('')}</div><small class="sub">${'★'.repeat(r[3])}${lock?`・廚藝 ${KTIERLV37[r[3]]}`:''}</small></div>`}).join('')}</div></div>`;

@@ -9,7 +9,8 @@ ACT.kit37Sel(3);ACT.kit37Sel(3);ACT.kit37Sel(3);ACT.kit37Cook();ok(S.items.CKX37
 S.life=S.life||{};S.life.c=0;ACT.kit37Sel(6);ACT.kit37Sel(7);ACT.kit37Sel(10);ACT.kit37Cook();ok(!kit37().b[24]&&S.items.CKX37===2,'tier 5 needs chef level');
 S.life.c=1e5;ok(lifeLv6('c')>=25,'chef level up');ACT.kit37Sel(6);ACT.kit37Sel(7);ACT.kit37Sel(10);ACT.kit37Cook();ok(kit37().b[24]&&S.items.CK3724===2,'tier 5 dish at high level (x2)');
 ok(kitHint37(25)>=1&&kitHint37(24)===3,'hints from chef level');
-const O=kitCus37();ok(O.L.length===3,'3 customers');const o=O.L[0];S.items['CK37'+o.i]=1;const g0=S.gold;ACT.kit37Serve(0);ok(S.gold===g0+ITEMS['CK37'+o.i].sell*3&&kit37().cs===1,'serve customer pays x3');ACT.kit37Serve(0);ok(kit37().cs===1,'same customer once');
+const O=kitCus37();ok(O.L.length===3,'3 customers');const o=O.L[0];S.items['CK37'+o.i]=1;const g0=S.gold;ACT.kit37Serve(0);ok(S.gold===g0+KPAY37[KRCP37[o.i][3]]&&kit37().cs===1,'serve customer pays by tier');ACT.kit37Serve(0);ok(kit37().cs===1,'same customer once');
 for(let i=0;i<5;i++)kit37().b[i]=1;const g1=S.gold;ACT.kit37Rw(0);ok(S.gold===g1+3000,'book reward at 5');
 drawModal();ok(document.getElementById('modal').innerHTML.includes('今天的客人'),'re-render');ok(AUTH_TOWNECO.test('kit37Cook'),'server gate');
+ok(KRCP37.every((r,i)=>{if(r[3]>3)return true;const cost=r[2].reduce((t,k)=>t+(shopOffer8(KING37[k])||99),0);return ITEMS['CK37'+i].sell*2<cost}),'no buy-cook-sell loop for shop ingredients');
 return {passed:checks.length}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});
