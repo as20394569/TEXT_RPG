@@ -103,7 +103,7 @@ ACT.pb37Mv=function(v){const B=S.pb37;if(!B||B.end)return;const me=B.a[B.ai],tg=
   if(!B.end&&B.a[B.ai].hp<=0){const j=pbAlive37(B.a);if(j<0){B.end=2;lg.push('全部倒下了……')}else{B.ai=j;lg.push(`換上 ${B.a[j].n}`)}}
   B.turn++;if(!B.end&&B.turn>60){B.end=2;lg.push('時間到，判定落敗')}B.log=lg.concat(B.log).slice(0,14);if(B.end)pbEnd37(B);save();drawModal()};
 function pbEnd37(B){const win=B.end===1,ex=win?(B.kind==='tw'?14+Math.floor(B.f/2):10):3,m=[];
-  for(const u of B.a){const o=S.pets36[u.id];if(!o||petLv37(o.x)>=50)continue;const l0=petLv37(o.x);o.x=(o.x||0)+ex;if(petLv37(o.x)>l0)m.push(`${u.n} 升到 Lv.${petLv37(o.x)}`)}
+  for(const u of B.a){const o=S.pets36[u.id];if(!o||petLv37(o.x)>=50)continue;const l0=petLv37(o.x);o.x=(o.x||0)+Math.round(ex*(1+Math.min(100,o.af||0)/500));if(petLv37(o.x)>l0)m.push(`${u.n} 升到 Lv.${petLv37(o.x)}`)}
   if(win&&B.kind==='tw'&&B.f===(S.ptw37||0)+1){S.ptw37=B.f;const r=ptwRw37(B.f);S.gold+=r.gold;m.push(r.gold+' G');if(r.book){addItem('PB37',1);m.push('技能書')}if(r.egg){addItem('PEG37',1);m.push('神秘寵物蛋')}}
   if(win&&B.kind==='pr'){addItem('PCN37',1);m.push('寵物點心')}
   B.rw=`${win?'勝利':'落敗'}：寵物經驗 +${ex}${m.length?'，'+m.join('、'):''}`;S.pwin37=(S.pwin37||0)+(win?1:0)}
