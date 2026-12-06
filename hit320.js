@@ -23,5 +23,7 @@ function hit320Combo(add){const x=$('#xfield');if(!x)return;let el=x.querySelect
 {const _f=rtFx;rtFx=function(){const fx=B&&B.fx,big=B&&(B.kind==='boss'||B.kind==='elite'),hp0=B&&B.hp;const r=_f.apply(this,arguments);try{if(fx&&B){
   if(fx.by==='me'&&fx.d>0){const n=fx.hl&&fx.hl.length>1?fx.hl.length:1;setTimeout(()=>{try{if(B)hit320Combo(n)}catch(e){}},Math.max(0,(r|0)-120));
     if(big&&B.hp<=0&&HIT320.k!==B){HIT320.k=B;setTimeout(()=>{try{rtFlash('rgba(255,255,255,.85)');rtStamp('擊破','red',esc(B.name||''))}catch(e){}},r|0)}}
+  if(fx.by==='me'&&fx.hl&&fx.hl.length>1&&typeof PFX!=='undefined'&&PFX.kit&&!PFX.kit.reduce()){const K=PFX.kit,n=fx.hl.length,iv=Math.min(110,Math.round(720/n)),dl=Math.max(0,(r|0)-n*iv),col=fx.cr?'#ffe27a':'#dff0ff';
+    for(let i=0;i<n;i++)setTimeout(()=>{try{if(!B)return;K.run();K.locate();const F=K.F,a=(i%2?1:-1)*.6;K.spark([F[0]+(Math.random()-.5)*.08,F[1]+(Math.random()-.5)*.08],col,.08,6,.16);K.emit({x:F[0],y:F[1],n:8,a0:a-.15,a1:a+.15,s0:.8,s1:1.4,l0:.1,l1:.18,z0:.004,z1:.007,c:['#ffffff',col],drag:6})}catch(e){}},dl+i*iv)}
   if(fx.by==='foe'&&fx.d>0)hit320Combo(0)}}catch(e){}return r}}
 {const _v=vRT;vRT=function(){HIT320.n=0;return _v.apply(this,arguments)}}

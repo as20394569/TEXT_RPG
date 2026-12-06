@@ -587,8 +587,23 @@ function particles(side,str,cr,dead,fxn,w){const K=PFX.kit;if(!K||K.reduce())ret
     if(w==='heavy'||w==='ult'||lo>=1)fog([T[0]-dir*.02,gy-.02],'rgba(225,210,180,.75)',{R:.05+P*.04,n:6,rise:.03,life:.7,a:.55})}
   /* 暴擊：金色火花＋金色衝擊環（不再整片白閃，避免蓋住魔物與預告） */
   if(cr){shock(T,'#ffe27a',.3,.4);spark(T,'#ffe27a',.24,14,.3);later(40,()=>spark(T,'#ffffff',.16,8,.22))}
-  if(w==='ult'&&!SET.rm){shock(T,'#fff6d8',.4,.5);later(50,()=>shock(T,COLS.holy,.28,.45))}
+  if(w==='ult'&&!SET.rm){shock(T,'#fff6d8',.3,.45)}
   if(dead){phys(T,'chunk',8,{spd:[.5,1.2],sz:[.008,.016],life:[.9,1.3],dir:-PI/2+dir*.4,spread:1});phys(T,'smoke',7,{dir:-PI/2,spread:PI,spd:[.05,.25],sz:[.03,.05],life:[.9,1.4],a:.5});later(250,()=>{fog([T[0],gy-.04],'rgba(220,210,190,.8)',{R:.1,n:8,rise:.04});flash(T,'#ffffff',.16,.35)})}}
+/* 3.2.0 技能餘韻：命中後依屬性／武器留下 0.6～1.2 秒的殘留效果，招式不再一閃就沒；大招的衝擊環改成屬性色 */
+function aftermath(c,str,cr,dead){const K=PFX.kit;if(!K||K.reduce()||SET.rm||!c||!c.sk||c.w==='soft')return;const {F,emit,fog,flames,crystals,auraUp,twinkle,swirl,spark,shock,later,column}=K;
+  const lo=SET.q==='low'?.5:SET.q==='med'?.8:1,big=c.w==='ult'||c.w==='heavy',P=Math.min(1,(big?.75:.45)+str*.4)*lo,col=COLS[c.el]||COLS[c.wp]||'#ffffff',up=-Math.PI/2;
+  if(c.w==='ult')shock(F,col,.34,.5);
+  const rise=(cs,n,l,sp)=>emit({x:F[0],y:F[1]+.04,n:Math.round(n*P),a0:up-.6,a1:up+.6,s0:.08,s1:sp||.35,l0:l*.6,l1:l,z0:.003,z1:.007,c:cs,drag:1.2,grow:-.4});
+  switch(c.el){
+    case 'fire':flames(F,col,{n:Math.round(5+6*P),life:big?1:.7,sp:.08});for(let i=0;i<3;i++)later(120+i*160,()=>rise(['#ffd27a','#ff8a2a','#ff5a1a'],10,.9));if(big)fog(F,'rgba(255,120,40,.45)',{R:.08,n:6,rise:.05,life:1,a:.45});break;
+    case 'ice':crystals(F,col,{n:big?7:5,life:big?1:.75,sp:.13});later(140,()=>twinkle(F,'#e8fbff',Math.round(6+8*P),{life:1.1,sx:.12,sy:.12}));fog(F,'rgba(200,240,255,.5)',{R:.07,n:6,rise:.01,life:.9,a:.4});break;
+    case 'thunder':for(let i=0;i<(big?5:3);i++)later(90+i*130,()=>spark([F[0]+(Math.random()-.5)*.12,F[1]+(Math.random()-.5)*.12],'#fff3a0',.1+.06*P,6,.18));break;
+    case 'holy':auraUp(F,col,{life:big?1.1:.8,w:big?.13:.1});later(100,()=>twinkle(F,'#fff6c8',Math.round(6+8*P),{life:1.2,sx:.1,sy:.14}));if(big)later(60,()=>column(F,col,{life:.7,w:.07}));break;
+    case 'shadow':case 'poison':{const cc=c.el==='poison'?'rgba(140,220,90,.5)':'rgba(120,60,200,.55)';swirl(F,col,{life:big?1:.75,R:.12});fog(F,cc,{R:.08,n:7,rise:.02,life:1.1,a:.5});later(150,()=>emit({x:F[0],y:F[1]-.05,n:Math.round(10*P),a0:up+Math.PI-.5,a1:up+Math.PI+.5,s0:.05,s1:.2,l0:.5,l1:.9,z0:.003,z1:.006,c:[col,'#2a1040'],drag:1}));break}
+    case 'arcane':twinkle(F,col,Math.round(6+8*P),{life:1,sx:.12,sy:.12});swirl(F,col,{life:.7,R:.1});break;
+    default:if(c.wp==='axe'||c.wp==='hammer'||c.wp==='great'||c.wp==='shield'){fog([F[0],F[1]+.1],'rgba(220,200,170,.6)',{R:.07+.04*P,n:7,rise:.03,life:.9,a:.5});if(big)later(80,()=>shock([F[0],F[1]+.08],col,.24,.45))}
+      else if(c.wp==='bow')later(80,()=>twinkle(F,col,Math.round(4+5*P),{life:.7,sx:.08,sy:.08}));
+      else later(60,()=>spark(F,col,.12+.08*P,8,.25))}}
 /* ---------- 命中（取代 PFX.impact）：停頓、受擊、震動、粒子、音效同一時刻 ---------- */
 let CUR=null,CURF=null;const SYNC=[];
 function impactSnd(c,str,cr,dead,hs){const sk=!!c.sk,pr=cr||c.w==='ult'?4:c.w==='heavy'?3:2;
@@ -608,7 +623,7 @@ if(typeof PFX!=='undefined'&&PFX.impact){
   PFX.impact=function(side,str,cr,dead,fxn){if(FXOFF())return;str=cl(+str||.3,.15,1);const n=pnow();
     const fb=typeof B!=='undefined'&&B?B.id:'';
     const c=side==='foe'?(CUR&&n-CUR.t0<3000?CUR:{w:'normal',wp:wpOf(null),el:'',fam:famOf(fb)}):(CURF&&n-CURF.t0<3000?CURF:{w:'light',fam:famOf(fb)});
-    const hs=hsMs(c.w,cr,dead,str);particles(side,str,cr,dead,fxn,c.w);
+    const hs=hsMs(c.w,cr,dead,str);particles(side,str,cr,dead,fxn,c.w);if(side==='foe')try{aftermath(c,str,cr,dead)}catch(e){}
     if(side==='foe')impactSnd(c,str,cr,dead,hs);else{sx('hurt',{prio:3,p:str,v:.95});if(c.el)sx('el_'+c.el,{prio:2,v:.5,p:str});if(c.w==='heavy'||cr)sx('low',{prio:3,p:.6,v:.8});if(c.w==='heavy')duck(3,240)}
     present(side,c,hs,str,cr,dead);
     try{const a=E.a;if(a&&SYNC.length<200)SYNC.push({side,w:c.w,cr:!!cr,hs,vis:+n.toFixed(1),aud:+a.currentTime.toFixed(4),lat:+(((a.baseLatency||0)+(a.outputLatency||0))*1000).toFixed(1)})}catch(e){}
