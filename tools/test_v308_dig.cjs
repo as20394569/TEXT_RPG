@@ -3,7 +3,7 @@ const path=require('path');const {load}=require(path.join(__dirname,'test_v245_s
 (async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
 AUTH.newChar('d','swordsman','m','dig1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;RUN=null;B=null;S.lv=30;S.gold=1e6;S.items.MAP37=10;S.cleared={'0':1,'1':1};
 openM('dig37');ACT.dgTab37('dig');drawModal();ACT.digStart37(0);const D=S.dig37;ok(D&&D.L===1&&D.sh===5&&D.rn!=null&&D.rn!==D.t&&!D.tr.includes(D.rn),'layer 1: same 5 shovels, plus a rune stone');
-drawModal();ok(document.getElementById('modal').innerHTML.includes('🗿')&&document.getElementById('modal').innerHTML.includes('⛏️'),'dig board renders with tiles');
+drawModal();ok(document.getElementById('modal').innerHTML.includes('🗿')&&document.getElementById('modal').querySelectorAll('.dg32 button.c').length===25,'dig board renders with tiles');
 ACT.dig37(D.rn);ok(/石碑/.test(D.rnT)&&D.sh===4,'rune tells the row or column of the treasure');
 const sh0=D.sh;ACT.dig37(D.t);ok(D.done===1&&D.res.length>0,'find the chest');drawModal();ok(document.getElementById('modal').innerHTML.includes('digDeep37'),'offer to dig deeper');
 ACT.digDeep37();const D2=S.dig37;ok(D2.L===2&&D2.sh===sh0-1+1&&D2.tr.length>6,'layer 2: shovels carried down (+1), more traps');
