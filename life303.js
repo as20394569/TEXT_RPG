@@ -43,7 +43,7 @@ ACT.fishLet37=function(){const f=S.fx37;if(!f)return;f.turn++;const dn=22+Math.f
   if(f.turn>=14)fishEnd37(f,false);else fishWarn37(f);save();drawModal()};
 ACT.fishQuit37=function(){if(!S.fx37)return;S.fx37=null;toast('收起釣竿');save();drawModal()};
 ACT.fishRw37=function(v){const a=+v,st=fishSt37();if(st.rw[a]||!FW37[a]||!FW37[a][1].every((_,i)=>(st.c[fishId37(a,i)]||{}).n))return;st.rw[a]=1;const g=300*(a+1);S.gold+=g;const gid=gmId37(GM37[a%GM37.length][0],Math.min(20,a+2));addItem(gid,1);toast(`收集獎勵：${g} G、${ITEMS[gid].n}`);save();drawModal()};
-MV.fish37=function(){const st=fishSt37(),a=S.fw37||0,f=S.fx37,own=k=>S.items[k]||0,L=FW37[a][1];let b=npcSay('npc_joe','老湯',f?'穩住，看張力！':'釣魚嘛，急不得。看準時機收線就對了。');
+MV.fish37=function(){const st=fishSt37(),a=S.fw37||0,f=S.fx37,own=k=>S.items[k]||0,L=FW37[a][1];let b=npcSay('npc_tang','老湯',f?'穩住，看張力！':'釣魚嘛，急不得。看準時機收線就對了。');
   if(f){const n=ITEMS[fid37(f)].n,tier=FT37[f.i];const bar=(v,c)=>`<div style="height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,v))}%;background:${c}"></div></div>`;
     b+=`<div class="gsec"><b>${FW37[a][0]}</b><span class="sub">上鉤的是…… <b class="${tier[2]}">${(st.c[fid37(f)]||{}).n?n:'？？？'}</b>（${tier[0]}）　第 ${f.turn+1}／14 回合</span>
       <span class="sub">魚的體力 ${f.hp}／${f.max}</span>${bar(f.hp/f.max*100,'#6cc06c')}<span class="sub">張力 ${f.t}／100${f.t>=70?'　<b style="color:#ff7a6b">快斷了！</b>':''}</span>${bar(f.t,f.t>=70?'#ff6b5b':'#f0c060')}
@@ -54,7 +54,7 @@ MV.fish37=function(){const st=fishSt37(),a=S.fw37||0,f=S.fx37,own=k=>S.items[k]|
     <div class="gsec"><b>魚種圖鑑</b>${L.map((n,i)=>{const r=st.c[fishId37(a,i)];return `<div class="row"><span class="grow"><b class="${FT37[i][2]}">${r?n:'？？？'}</b>　<small class="sub">${FT37[i][0]}${r?`・釣過 ${r.n} 次・最大 ${r.max} cm・賣 ${ITEMS[fishId37(a,i)].sell} G`:''}</small></span></div>`}).join('')}
     ${st.rw[a]?'<p class="sub">這片水域的收集獎勵已經領過了。</p>':L.every((_,i)=>(st.c[fishId37(a,i)]||{}).n)?`<button class="btn pri" data-a="fishRw37" data-v="${a}">領取收集獎勵（${300*(a+1)} G＋晶石）</button>`:'<p class="sub">5 種魚全部釣過，可以領收集獎勵。</p>'}</div>`}
   return {t:'湖畔',b}};
-{const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{const i=h.indexOf('<div class="grid2">'),j=i>=0?h.indexOf('</button></div>',i):-1;if(j>=0){const k=j+9;h=h.slice(0,k)+`<button class="fac" data-a="fac" data-v="fish37"><div class="pt">${art('npc_joe','老湯','r34','mini')}</div><div><b>湖畔${S.fx37?' <span class="tag new">!</span>':''}</b><span>釣魚・魚種圖鑑</span></div></button>`+h.slice(k)}}catch(e){}return h}}
+{const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{const i=h.indexOf('<div class="grid2">'),j=i>=0?h.indexOf('</button></div>',i):-1;if(j>=0){const k=j+9;h=h.slice(0,k)+`<button class="fac" data-a="fac" data-v="fish37"><div class="pt">${art('npc_tang','老湯','r34','mini')}</div><div><b>湖畔${S.fx37?' <span class="tag new">!</span>':''}</b><span>釣魚・魚種圖鑑</span></div></button>`+h.slice(k)}}catch(e){}return h}}
 
 /* ====== 3.0.3 生活內容：農田（磨坊主人貝絲） ======
    一開始 3 塊田，最多 8 塊（加購）。選作物 → 種下（付種子錢）→ 等現實時間成熟 → 收成。
@@ -99,7 +99,7 @@ function lifeTick37(dk,wk){try{checkDaily();S.daily[dk]=(S.daily[dk]||0)+1;const
 {const _fh=farmHarvOne37;farmHarvOne37=function(i){const n=_fh.apply(this,arguments);if(n)lifeTick37('farm','farmw');return n}}
 
 /* ====== 3.0.3 新的鎮上故事：老湯（湖畔）與貝絲（農田） ====== */
-try{NPC['老湯']=NPC['老湯']||'npc_joe';NPC['貝絲']=NPC['貝絲']||'npc_beth';
+try{NPC['老湯']='npc_tang';NPC['貝絲']=NPC['貝絲']||'npc_beth';
 NST.push(
  {id:'tang1',npc:'老湯',fac:'fish37',ch:0,n:'湖邊的空碗',key:'town_bg',
   a:[['老湯','年輕人，會釣魚嗎？不會也沒關係，我教你。','m'],['老湯','小姑娘，會釣魚嗎？不會也沒關係，我教妳。','f'],['老湯','我每天都在這裡煮一鍋魚湯。煮好了，就倒一碗放在岸邊。'],['{name}','給誰的？'],['老湯','……幫我釣 3 條草原溪鯽吧。湯煮好了，再跟{你|妳}說。']],

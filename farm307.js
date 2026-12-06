@@ -22,7 +22,7 @@ const FQ37=['普通','良','優','極品'],FQC37=['c0','c1','c2','c3'];
 {const _fh=farmHarvOne37;farmHarvOne37=function(i){const F=farm37(),p=F.p[i];if(!p||plotLeft37(p)>0)return _fh.apply(this,arguments);const c=CROP37[p.c]||CROP37[0];
   const nb=[i-1,i+1].map(j=>F.p[j]).filter(q=>q&&plotLeft37(q)<=0&&q.c!==p.c);
   const n=_fh.apply(this,arguments);if(!n)return n;let ex=0;const sl=soil37(i),sea=CSEA37[p.c]!=null&&CSEA37[p.c]===fSea37();
-  if(sl>=80)ex++;if(sea)ex++;const sc=sl/100*.5+(p.w?.2:0)+(sea?.2:0)+Math.random()*.3,q=sc>=.9?3:sc>=.7?2:sc>=.45?1:0;ex+=q===3?2:q===2?1:0;
+  if(sl>=80)ex++;if(sea)ex++;const sc=sl/100*.5+(p.w?.2:0)+(sea?.2:0)+Math.min(.18,(p.cr||0)*.06)+Math.random()*.3,q=sc>=.9?3:sc>=.7?2:sc>=.45?1:0;ex+=q===3?2:q===2?1:0;
   if(ex)addItem(p.out,ex);F.s=F.s||[];F.s[i]=Math.max(0,sl-8);F.qc=F.qc||[0,0,0,0];F.qc[q]++;F.lastQ=[c.n,q,n+ex];if(c.hy!=null){F.hy=F.hy||{};F.hy[c.hy]=1;if(Math.random()<.2)addItem(c.seed,1)}
   for(const o of nb){const k=HYB37.findIndex(h=>(h.a===p.c&&h.b===o.c)||(h.b===p.c&&h.a===o.c));if(k>=0&&Math.random()<.1){addItem('HS37'+k,1);F.hyN=(F.hyN||0)+1;toast(`🌟 花粉交錯，得到「${HYB37[k].n}種子」！`)}}
   return n+ex}}

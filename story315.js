@@ -1,6 +1,6 @@
 /* ====== 3.1.5 人物故事：貝絲、古董商卡爾、老湯、瑪莎各 3 章，跟著寵物、挖寶、釣魚、創意料理的進度解鎖 ======
    沿用 NST 人物故事系統；新的條件類型 fn：看系統進度（不扣東西）。 */
-(function(){try{Object.assign(NPC,{'貝絲':'npc_beth','卡爾':'npc_karl','老湯':'npc_joe'});
+(function(){try{Object.assign(NPC,{'貝絲':'npc_beth','卡爾':'npc_karl','老湯':'npc_tang'});
 const T=(f,d)=>{try{return f()}catch(e){return d}};
 const add=q=>{if(!NST.some(x=>x.id===q.id))NST.push(q)};
 /* ---- 貝絲：寵物小屋 ---- */
