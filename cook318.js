@@ -8,7 +8,8 @@ const KJREQ37=[{d:'使用河魚',f:i=>KRCP37[i][2].includes(3)},{d:'使用生肉
   {d:'使用香草',f:i=>KRCP37[i][2].includes(2)},{d:'使用野菜',f:i=>KRCP37[i][2].includes(0)}];
 const KJRK37=[[60,'銅牌',{gold:2000}],[110,'銀牌',{gold:6000,ftk:2}],[170,'金牌',{gold:15000,ftk:5}]];
 function kjTheme37(){const w=typeof abW==='function'?abW():0,R=prng37(hs37((S.name||'')+'|kj|'+w)),pool=KJREQ37.map((_,j)=>j),out=[];for(let s=0;s<3;s++)out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);return {w,L:out}}
-const kjScore37=(i,ok)=>KRCP37[i][3]*15+kMast37(i)*8+(ok?10:0);
+/* 3.2.3：不符合題目的料理只算 35%（舊版只差 10 分，全部不符合題目也能拿金牌） */
+const kjScore37=(i,ok)=>ok?KRCP37[i][3]*15+kMast37(i)*8+10:Math.round((KRCP37[i][3]*15+kMast37(i)*8)*.35);
 let KJSEL37=null;
 function kjPick37(){const T=kjTheme37(),have=KRCP37.map((_,i)=>i).filter(i=>(S.items['CK37'+i]||0)>0),used={},sel=[];
   T.L.forEach((rq,s)=>{const want=KJSEL37&&KJSEL37.w===T.w?KJSEL37.s[s]:null;let pick=null;
@@ -32,7 +33,7 @@ try{ACH.push({id:'ck_m10',cat:'生活',n:'招牌菜大師',d:'10 道料理達到
 {const _k=NPCBODY.inn.kit;NPCBODY.inn.kit=function(){let h=_k.apply(this,arguments);try{const C=kit37(),{T,sel}=kjPick37(),done=(C.kj||{}).w===T.w;
   const slot=(s)=>{const rq=KJREQ37[T.L[s]],i=sel[s],ok=i!=null&&rq.f(i);return `<div style="flex:1;text-align:center;padding:6px 4px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid ${ok?'#7ad07a':'#555'}"><small><b>${rq.d}</b></small><div style="font-size:30px;height:40px">${i!=null?KRCP37[i][1]:'🍽️'}</div><small>${i!=null?KRCP37[i][0]:'沒有料理'}</small><br><small class="sub">${i!=null?kjScore37(i,ok)+' 分'+(ok?' ✓':''):''}</small>${!done&&i!=null?`<br><button class="btn sm" style="font-size:11px;padding:1px 6px" data-a="kjCycle37" data-v="${s}">換一道</button>`:''}</div>`};
   const tot=sel.reduce((t,i,s)=>t+(i==null?0:kjScore37(i,KJREQ37[T.L[s]].f(i))),0);
-  const judge=`<div class="gsec"><b>🏅 每週美食評鑑</b><span class="sub">交出 3 道料理，符合題目各 +10 分；料理星級 ×15、精通每階 +8。銅 60／銀 110／金 170 分。每週一次，料理會被吃掉。</span>
+  const judge=`<div class="gsec"><b>🏅 每週美食評鑑</b><span class="sub">交出 3 道料理，料理星級 ×15、精通每階 +8；符合題目再 +10 分，不符合題目只算 35%。銅 60／銀 110／金 170 分。每週一次，料理會被吃掉。</span>
     <div style="display:flex;gap:6px;margin:6px 0">${[0,1,2].map(slot).join('')}</div>
     ${done?`<div style="text-align:center"><b>本週成績：${C.kj.sc} 分　${C.kj.rk>=0?KJRK37[C.kj.rk][1]:'未得獎'}</b></div>`:`<div class="row"><span class="grow">預估 <b style="color:#f0c060">${tot}</b> 分${KJRK37.filter(x=>tot>=x[0]).length?'（'+KJRK37.filter(x=>tot>=x[0]).pop()[1]+'）':''}</span><button class="btn pri" data-a="kjGo37" data-v="1" ${sel.some(x=>x==null)?'disabled':''}>參加評鑑</button></div>`}</div>`;
   h=h.replace('<div class="gsec"><b>料理圖鑑',judge+'<div class="gsec"><b>料理圖鑑');
