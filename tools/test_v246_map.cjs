@@ -6,7 +6,7 @@ const {load}=require('./test_v245_server.cjs');
  ok(FIELDLAY6.join()===[0,1,2,3,4,5].map(j=>'N'.repeat(27)+(j>=4?'EE':'E')+'SB'+'GG').concat('W').concat('N'.repeat(27)+'ESBGG').join(),'layout matches the server (3.0.4: + branch zone 7)');
  ok(V6.AREA3.length===70&&V6.MOB3.length===790&&new Set(V6.MOB3.map(m=>m.n)).size===790&&V6.MOB3.every(m=>MOBS[m.id]&&MVAR[m.id]),'3.0.4: 70 areas (10 hidden, 10 branch), 790 unique monsters registered');
  startRun(0);ok(RUN&&RUN.map&&RUN.view.type==='map'&&RUN.nodes.length===0,'24.6: area run opens the map');
- const Z=ZN6[0],L=mapLocs6(0);ok(L.length===5&&L[0].slots.length===32&&L[4].slots.filter(x=>x.k==='E').length===2&&L[0].slots[28].k==='S'&&L[0].slots[29].k==='B'&&!L[0].slots[29].main&&L[4].slots[30].main,'5 areas with fixed slots (area boss, main boss in area 5)');
+ const Z=ZN6[0],L=mapLocs6(0).filter(x=>x.j!==6);ok(L.length===5&&L[0].slots.length===32&&L[4].slots.filter(x=>x.k==='E').length===2&&L[0].slots[28].k==='S'&&L[0].slots[29].k==='B'&&!L[0].slots[29].main&&L[4].slots[30].main,'5 areas with fixed slots (area boss, main boss in area 5)');
  const ids0=L[0].slots.filter(x=>x.k==='N').map(x=>x.id),sp=[...new Set(ids0)];ok(sp.every(id=>ids0.filter(x=>x===id).length>=3),'same-species packs: each species has several instances ('+sp.map(id=>ids0.filter(x=>x===id).length).join('/')+')');
  ok(L[0].slots[0].lv===1&&L[4].slots[0].lv===9&&L[0].slots[28].lv===4,'levels: area 1 Lv1–2, area 5 Lv9–10, rare = area max+2');
  let h=vRun();RUN.map.loc=4;const h2=vRun();RUN.map.loc=0;ok(/data-a="mapFight6" data-v="0\\|0\\|0"/.test(h)&&/稀有/.test(h2)&&/精英/.test(h2),'map lists every monster instance with kind tags');

@@ -2464,6 +2464,26 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "ck_m10",
+   "name": "招牌菜大師",
+   "category": "生活",
+   "condition": "10 道料理達到金牌精通",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "ck_judge",
+   "name": "評鑑金牌",
+   "category": "生活",
+   "condition": "在美食評鑑拿到金牌",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }
