@@ -41,6 +41,7 @@ for(const q of ['main','board','story','side','daily'])visit('L50 quest '+q,()=>
 for(const id of PETS36.slice(0,4).map(p=>p.id))S.pets36=Object.assign(S.pets36||{},{[id]:{x:1200}});S.pt37=PETS36.slice(0,3).map(p=>p.id);S.items.PB37=2;S.items.PEG37=1;S.items.PCN37=3;
 for(const t of ['field','ws','ord','dex'])visit('L50 farm '+t,()=>{town();ACT.fac('farm37');FRT37=t});
 visit('L50 quest board expedition',()=>{town();TAB='quest';QTAB='board';EXM37=0});
+visit('L50 handbook',()=>{town();openM('book37')});
 visit('L50 inn kitchen',()=>{town();STORY=null;openM('inn');INTAB='kit'});
 for(const t of ['dig','tool','mus'])visit('L50 dig '+t,()=>{town();ACT.fac('dig37');DGT37=t});
 for(const t of ['fish','gear','dex'])visit('L50 fish '+t,()=>{town();ACT.fac('fish37');FTAB37=t});

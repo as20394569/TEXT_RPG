@@ -2414,6 +2414,26 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "bk_50",
+   "name": "半本手冊",
+   "category": "收藏",
+   "condition": "冒險手冊完成度 50%",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "bk_100",
+   "name": "完美的冒險者",
+   "category": "收藏",
+   "condition": "冒險手冊完成度 100%",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }

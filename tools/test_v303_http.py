@@ -49,7 +49,7 @@ def main():
                 time.sleep(.25)
             else:
                 raise AssertionError('server not ready')
-            ok(cfg['gv'] == '3.1.3', 'server reports game version 3.0.8')
+            ok(cfg['gv'] == '3.1.4', 'server reports game version 3.0.8')
             hh = 0
             for ch_ in '{}':
                 hh = (hh * 31 + ord(ch_)) & 0xffffffff
