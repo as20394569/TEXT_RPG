@@ -17,7 +17,8 @@ const FW37=[['微風草原・晨風小溪',['草原溪鯽','斑紋泥鰍','金�
  ['地下裂谷・深淵河',['虛空魚','魔眼鯰','深淵鰻','灰晶蝦','深淵古魚']],
  ['古城・護城湖',['古城鯉','誓約鱸','碎晶魚','蒼藍鱗魚','霧之門守魚']]];
 const FT37=[['普通',50,'c0'],['少見',28,'c1'],['稀有',14,'c2'],['珍貴',6,'c3'],['傳說',2,'c4']];
-const fishId37=(a,i)=>'FS'+a+(i+1);
+const fishId37=(a,i)=>i<6?'FS'+a+(i+1):'FN'+a+(i-5);   /* 3.2.5：第 7～12 種（限定時段／天氣的新魚）用 FN 開頭 */
+const fid37=f=>fishId37(f.a,f.sp!=null?f.sp:f.i);
 const BAIT37={id:'BAIT37',n:'魚餌',price:12};
 (function(){try{ITEMS.BAIT37={n:'魚餌',d:'釣魚用。在湖畔向老湯購買',price:BAIT37.price,sell:2,mat:1,v6:1};
   FW37.forEach(([w,L],a)=>L.forEach((n,i)=>{ITEMS[fishId37(a,i)]={n,d:`${FT37[i][0]}的魚（${w}）`,sell:Math.round((6+6*a)*[1,2,4,9,25][i]),mat:1,v6:1,fish37:{a,i}}}))}catch(e){console.error(e)}})();
@@ -28,9 +29,9 @@ function fishSt37(){S.fish37=S.fish37||{c:{},rw:{}};return S.fish37}
 function fishPick37(a){const b=fishLvB37(),w=FT37.map((t,i)=>t[1]*(i>=2?1+.15*b:1));let x=Math.random()*w.reduce((s,v)=>s+v,0);for(let i=0;i<5;i++){x-=w[i];if(x<0)return i}return 0}
 function fishNew37(a){const i=fishPick37(a),hp=30+18*i+4*a;return {a,i,hp,max:hp,pow:14+5*i,t:25,turn:0,warn:false,log:['浮標一沉——上鉤了！']}}
 function fishWarn37(f){f.warn=Math.random()<(.3+.05*f.i)}
-function fishEnd37(f,ok){const st=fishSt37(),id=fishId37(f.a,f.i),n=ITEMS[id].n;S.fx37=null;
+function fishEnd37(f,ok){const st=fishSt37(),id=fid37(f),n=ITEMS[id].n;S.fx37=null;
   if(!ok){toast(f.t>=100?`線斷了，${n}跑掉了`:`${n}掙脫了`);try{lifeGain6('f',1)}catch(e){}return}
-  const cm=Math.round((12+f.i*14+f.a*3)*(.8+Math.random()*.5)),rec=st.c[id]||{n:0,max:0},nw=!rec.n;rec.n++;if(cm>rec.max)rec.max=cm;st.c[id]=rec;addItem(id,1);
+  const cm=Math.round((12+f.i*14+f.a*3)*(.8+Math.random()*.5)),rec=st.c[id]||{n:0,max:0},nw=!rec.n;rec.n++;if(cm>rec.max)rec.max=cm;st.c[id]=rec;addItem(id,1);st.lc={id,cm};
   try{lifeGain6('f',4+4*f.i)}catch(e){}try{SFX.buff()}catch(e){}toast(`釣到了 ${n}（${cm} cm）${nw?'　新紀錄！':''}`)}
 ACT.fishW37=function(v){const a=+v;if(!(a>=0&&a<FW37.length)||!fwOpen37(a)||S.fx37)return;S.fw37=a;drawModal()};
 ACT.bait37=function(v){const n=+v===10?10:5,c=n*BAIT37.price;if(S.gold<c){toast('金幣不足');return}S.gold-=c;addItem('BAIT37',n);toast(`買了魚餌×${n}`);save();drawModal()};
@@ -43,8 +44,8 @@ ACT.fishLet37=function(){const f=S.fx37;if(!f)return;f.turn++;const dn=22+Math.f
 ACT.fishQuit37=function(){if(!S.fx37)return;S.fx37=null;toast('收起釣竿');save();drawModal()};
 ACT.fishRw37=function(v){const a=+v,st=fishSt37();if(st.rw[a]||!FW37[a]||!FW37[a][1].every((_,i)=>(st.c[fishId37(a,i)]||{}).n))return;st.rw[a]=1;const g=300*(a+1);S.gold+=g;const gid=gmId37(GM37[a%GM37.length][0],Math.min(20,a+2));addItem(gid,1);toast(`收集獎勵：${g} G、${ITEMS[gid].n}`);save();drawModal()};
 MV.fish37=function(){const st=fishSt37(),a=S.fw37||0,f=S.fx37,own=k=>S.items[k]||0,L=FW37[a][1];let b=npcSay('npc_joe','老湯',f?'穩住，看張力！':'釣魚嘛，急不得。看準時機收線就對了。');
-  if(f){const n=ITEMS[fishId37(f.a,f.i)].n,tier=FT37[f.i];const bar=(v,c)=>`<div style="height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,v))}%;background:${c}"></div></div>`;
-    b+=`<div class="gsec"><b>${FW37[a][0]}</b><span class="sub">上鉤的是…… <b class="${tier[2]}">${(st.c[fishId37(f.a,f.i)]||{}).n?n:'？？？'}</b>（${tier[0]}）　第 ${f.turn+1}／14 回合</span>
+  if(f){const n=ITEMS[fid37(f)].n,tier=FT37[f.i];const bar=(v,c)=>`<div style="height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden"><div style="height:100%;width:${Math.max(0,Math.min(100,v))}%;background:${c}"></div></div>`;
+    b+=`<div class="gsec"><b>${FW37[a][0]}</b><span class="sub">上鉤的是…… <b class="${tier[2]}">${(st.c[fid37(f)]||{}).n?n:'？？？'}</b>（${tier[0]}）　第 ${f.turn+1}／14 回合</span>
       <span class="sub">魚的體力 ${f.hp}／${f.max}</span>${bar(f.hp/f.max*100,'#6cc06c')}<span class="sub">張力 ${f.t}／100${f.t>=70?'　<b style="color:#ff7a6b">快斷了！</b>':''}</span>${bar(f.t,f.t>=70?'#ff6b5b':'#f0c060')}
       ${f.warn?'<p><b style="color:#ff9a5b">魚在拚命掙扎！現在收線，張力會暴增。</b></p>':'<p class="sub">魚稍微安靜下來了。</p>'}<p class="sub">${(f.log||[]).join('')}</p>
       <div class="row"><button class="btn pri grow" data-a="fishReel37">收線</button><button class="btn grow" data-a="fishLet37">放線</button><button class="btn" data-a="fishQuit37">放棄</button></div></div>`}

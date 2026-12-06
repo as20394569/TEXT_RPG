@@ -49,7 +49,7 @@ def main():
                 time.sleep(.25)
             else:
                 raise AssertionError('server not ready')
-            ok(cfg['gv'] == '3.2.4', 'server reports game version 3.0.8')
+            ok(cfg['gv'] == '3.2.5', 'server reports game version 3.0.8')
             hh = 0
             for ch_ in '{}':
                 hh = (hh * 31 + ord(ch_)) & 0xffffffff
@@ -123,6 +123,13 @@ def main():
             FI = [['tab', 'town'], ['fac', 'fish37']]
             s, j = sync(FI + [['fishCast37', None]]); sv = S()
             ok(s == 200 and sv['items'].get('BAIT37') == 1 and sv.get('fx37') and sv['fx37']['hp'] > 0, 'server: cast uses 1 bait and hooks a fish')
+            for k in range(6):   # 3.2.5：先等浮標整個沉下去再拉竿
+                f = S().get('fx37') or {}
+                if f.get('ph') not in ('wait',):
+                    break
+                s, j = sync(FI + [['fishWait37', None]])
+            if (S().get('fx37') or {}).get('ph') == 'bite':
+                s, j = sync(FI + [['fishHook37', None]])
             for k in range(16):
                 if not S().get('fx37'):
                     break

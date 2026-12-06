@@ -15,15 +15,15 @@ const RCOL32=['#cfd6e6','#7dffb5','#6ab8ff','#c99aff','#ffd76a','#ffb347'];
 function catchShow32(o){if(lifeQuiet32())return;const old=document.getElementById('catch32');if(old)old.remove();const c=RCOL32[o.i]||'#fff';
   const d=document.createElement('div');d.id='catch32';d.style.setProperty('--rc',c);
   d.innerHTML=`<div class="cd"><div class="sp"></div><div class="hd">${o.lord?'水域之主':'釣到了'}</div>
-   ${o.id&&typeof ARTSET!=='undefined'&&ARTSET&&ARTSET.has('item_'+o.id)?`<img src="art/item_${o.id}.webp" alt="" style="width:120px;height:120px;object-fit:contain;filter:drop-shadow(0 0 10px var(--rc));animation:cFlop 1.1s ease-in-out infinite">`:`<svg viewBox="-20 -12 40 24"><path d="M-14 0 Q -4 -8 8 -3.5 Q 13 0 8 3.5 Q -4 8 -14 0 Z" fill="${c}"/><path d="M8 0 L16 -7 L14.5 0 L16 7 Z" fill="${c}" opacity=".85"/><circle cx="-9" cy="-1.2" r="1.3" fill="#123"/><path d="M-2 -5 Q 2 0 -2 5" stroke="rgba(0,0,0,.25)" fill="none" stroke-width=".8"/></svg>`}
+   ${o.id&&typeof ARTSET!=='undefined'&&ARTSET&&ARTSET.has('item_'+o.id)?`<img src="art/item_${o.id}.webp" alt="" style="width:120px;height:120px;object-fit:contain;filter:${o.sh?'hue-rotate(150deg) saturate(1.5) ':''}drop-shadow(0 0 10px var(--rc));animation:cFlop 1.1s ease-in-out infinite">`:`<svg viewBox="-20 -12 40 24"><path d="M-14 0 Q -4 -8 8 -3.5 Q 13 0 8 3.5 Q -4 8 -14 0 Z" fill="${c}"/><path d="M8 0 L16 -7 L14.5 0 L16 7 Z" fill="${c}" opacity=".85"/><circle cx="-9" cy="-1.2" r="1.3" fill="#123"/><path d="M-2 -5 Q 2 0 -2 5" stroke="rgba(0,0,0,.25)" fill="none" stroke-width=".8"/></svg>`}
    <div class="nm">${esc(o.n)}</div><div class="cm"><b>${o.cm}</b> cm　<span style="color:${c}">${esc(o.r)}</span></div>
-   ${o.nw?'<span class="tg">新紀錄</span>':''}${o.gold?'<span class="tg">金冠</span>':''}<div style="margin-top:8px;font-size:11px;color:#7f97ad">點一下關閉</div></div>`;
+   ${o.sh?'<span class="tg">✨ 異色</span>':''}${o.nw?'<span class="tg">新紀錄</span>':''}${o.gold?'<span class="tg">金冠</span>':''}<div style="margin-top:8px;font-size:11px;color:#7f97ad">點一下關閉</div></div>`;
   d.onclick=()=>d.remove();document.body.appendChild(d);LF_ST32(()=>{if(d.isConnected)d.remove()},2600)}
 {const _fe=fishEnd37;fishEnd37=function(f,ok){if(!ok||!f||lifeQuiet32())return _fe.apply(this,arguments);let msg='';const _t=toast;toast=function(m){msg=String(m);return _t.apply(this,arguments)};
   let r;try{r=_fe.apply(this,arguments)}finally{toast=_t}
-  try{const m=/（(\d+) cm）/.exec(msg);if(m){const cm=+m[1],id=fishId37(f.a,f.i),it=ITEMS[id];let base=0;try{base=fBase37(f.a,f.i)}catch(e){}
+  try{const st=typeof fSt37==='function'?fSt37():fishSt37(),lc=st.lc,m=/（(\d+) cm）/.exec(msg);if(lc||m){const id=lc?lc.id:fid37(f),cm=lc?lc.cm:+m[1],it=ITEMS[id];let base=0;try{base=typeof fBaseS37==='function'?fBaseS37(f.a,f.sp!=null?f.sp:f.i):fBase37(f.a,f.i)}catch(e){}
     const lord=f.i===5,n=lord&&typeof FLORD37!=='undefined'?FLORD37[f.a]:(it?it.n:'');const rn=lord?'水域之主':(typeof FT37!=='undefined'&&FT37[f.i]?FT37[f.i][0]:'');
-    catchShow32({id,i:f.i,n,cm,r:rn,lord,nw:/新紀錄/.test(msg),gold:base>0&&cm>=Math.round(base*1.25)})}}catch(e){}return r}}
+    catchShow32({id,i:f.i,n,cm,r:rn,lord,sh:!!(lc&&lc.sh),nw:/新紀錄/.test(msg),gold:base>0&&cm>=Math.round(base*1.25)})}}catch(e){}return r}}
 
 /* 魚種圖鑑：有圖就在名字前面放小圖 */
 {const _mv=MV.fish37;MV.fish37=function(){const o=_mv.apply(this,arguments);try{if(typeof ARTSET!=='undefined'&&ARTSET&&ARTSET.size&&o&&typeof o.b==='string'){const L=typeof FW37!=='undefined'?FW37:[];

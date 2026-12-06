@@ -1,18 +1,18 @@
 /* 3.0.3 生活內容（釣魚）：湖畔入口、水域解鎖、魚餌、拋竿／收線／放線、收集獎勵、釣魚等級。用法：node tools/test_v303_life.cjs . */
 const path=require('path');const {load}=require(path.join(__dirname,'test_v245_server.cjs'));
-(async()=>{const W=await load();const r=W.eval(`(()=>{const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
+(async()=>{const W=await load();const r=W.eval(`(()=>{const fHookT=()=>{let g=0;while(S.fx37&&S.fx37.ph==='wait'&&g++<10)ACT.fishWait37();if(S.fx37&&S.fx37.ph==='bite')ACT.fishHook37()};const checks=[],ok=(c,m)=>{if(!c)throw new Error(m);checks.push(m)};
 AUTH.newChar('f','swordsman','m','fi1',Date.parse('2026-12-04T04:00:00Z'));STORY=null;S.intro37={fish37:1,farm37:1,dig37:1};S.ach=S.ach||{};for(const a of ACH)if(/^(lf_|ev_|gr_)/.test(a.id))S.ach[a.id]=1;RUN=null;B=null;MODAL=null;TAB='town';render();
 ok(document.getElementById('app').innerHTML.includes('data-v="fish37"'),'town shows the 湖畔 facility');
 ACT.fac('fish37');ok(MODAL&&MODAL.k==='fish37'&&MV.fish37().b.includes('拋竿'),'湖畔 modal opens');
 ok(fwOpen37(0)&&!fwOpen37(1),'only the first water is open at start');S.cleared[0]=1;ok(fwOpen37(1),'second water opens after zone 1 boss');
 S.gold=100000;ACT.bait37('10');ok(S.items.BAIT37===10&&S.gold===100000-10*BAIT37.price,'buy 10 bait');
-const sim=(smart,n)=>{let got=0,tiers=[0,0,0,0,0];S.items.BAIT37=n;for(let k=0;k<n;k++){ACT.fishCast37();let g=0;while(S.fx37&&g++<30){const f=S.fx37;tiers[f.i]+=0;if(smart&&(f.warn||f.t>=62))ACT.fishLet37();else ACT.fishReel37()}}return got};
+const sim=(smart,n)=>{let got=0,tiers=[0,0,0,0,0];S.items.BAIT37=n;for(let k=0;k<n;k++){ACT.fishCast37();fHookT();let g=0;while(S.fx37&&g++<30){const f=S.fx37;tiers[f.i]+=0;if(smart&&(f.warn||f.t>=62))ACT.fishLet37();else ACT.fishReel37()}}return got};
 const c0=Object.values(fishSt37().c).reduce((t,x)=>t+x.n,0);sim(false,40);const c1=Object.values(fishSt37().c).reduce((t,x)=>t+x.n,0);sim(true,40);const c2=Object.values(fishSt37().c).reduce((t,x)=>t+x.n,0);
 const dumb=(c1-c0)/40,smart=(c2-c1)/40;ok(smart>dumb+.2&&dumb<.5&&smart>=.5&&smart<=.96,'reading the tension matters (always reel '+Math.round(dumb*100)+'%, smart '+Math.round(smart*100)+'%)');
 ok(lifeLv6('f')>1,'fishing level rises ('+lifeLv6('f')+')');
 const st=fishSt37();for(let i=0;i<5;i++)st.c[fishId37(0,i)]=st.c[fishId37(0,i)]||{n:1,max:10};S.fw37=0;const g0=S.gold;ACT.fishRw37('0');ok(st.rw[0]&&S.gold===g0+300,'water 1 collection reward');ACT.fishRw37('0');ok(S.gold===g0+300,'reward only once');
 ok(ITEMS.FS05&&ITEMS.FS05.sell>ITEMS.FS01.sell*10,'legendary fish sell far above common');
-S.items.BAIT37=1;ACT.fishCast37();ok(S.fx37&&MV.fish37().b.includes('收線'),'minigame shows reel/let buttons');ACT.fishQuit37();ok(!S.fx37,'quit fishing');
+S.items.BAIT37=1;ACT.fishCast37();fHookT();ok(S.fx37&&MV.fish37().b.includes('收線'),'minigame shows reel/let buttons');ACT.fishQuit37();ok(!S.fx37,'quit fishing');
 MODAL=null;TAB='town';render();ok(document.getElementById('app').innerHTML.includes('data-v="farm37"'),'town shows the 農田 facility');
 const F=farm37();ok(F.n===3&&F.p.length===3,'farm starts with 3 plots');S.gold=100000;ACT.farmSel37('0');ACT.farmPlant37('0');ok(F.p[0]&&F.p[0].out==='ING01'&&S.gold===100000-10,'plant 野菜 for 10 G');
 ACT.farmHarv37('0');ok(F.p[0],'cannot harvest before ripe');ACT.farmWater37('0');ok(!F.p[0].w,'cannot water before half grown');
@@ -21,9 +21,9 @@ ACT.farmSel37('5');ACT.farmPlant37('1');ok(!F.p[1],'珍稀草藥 locked until �
 const gb=S.gold;ACT.farmBuy37();ok(F.n===4&&F.p.length===4&&S.gold===gb-500,'buy a 4th plot for 500 G');
 ACT.farmSel37('1');ACT.farmPlant37('2');ACT.farmPlant37('3');F.p[2].t0-=1e9;F.p[3].t0-=1e9;F.p[1].t0-=1e9;const n3=(S.items.ING03||0);ACT.farmAll37();ok(F.p.every(p=>!p)&&S.items.ING03>=n3+6&&S.items.ING03<=n3+14,'harvest all');
 ok(lifeLv6('h')>1,'farming level rises ('+lifeLv6('h')+')');MODAL={k:'farm37'};ok(MV.farm37().b.includes('種野菜')||MV.farm37().b.includes('種香草'),'farm modal renders plots');MODAL=null;
-S.items.BAIT37=30;const ing=S.items.ING04||0;let k=0;while(k++<30){ACT.fishCast37();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok((S.items.ING04||0)>ing,'common fish also give 河魚 for cooking');
+S.items.BAIT37=30;const ing=S.items.ING04||0;let k=0;while(k++<30){ACT.fishCast37();fHookT();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok((S.items.ING04||0)>ing,'common fish also give 河魚 for cooking');
 checkDaily();ok(DAILY.some(d=>d.k==='fish')&&WEEKLY.some(d=>d.k==='farmw'),'daily/weekly include fishing and farming');const df=S.daily.fish||0,wf=wkSt().farmw||0;
-S.items.BAIT37=20;let kk=0;while((S.daily.fish||0)<df+3&&kk++<20){ACT.fishCast37();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok(S.daily.fish>=df+3,'catches count toward the daily');
+S.items.BAIT37=20;let kk=0;while((S.daily.fish||0)<df+3&&kk++<20){ACT.fishCast37();fHookT();let g=0;while(S.fx37&&g++<30){const f=S.fx37;if(f.warn||f.t>=62)ACT.fishLet37();else ACT.fishReel37()}}ok(S.daily.fish>=df+3,'catches count toward the daily');
 const F2=farm37();ACT.farmSel37('0');ACT.farmPlant37('0');F2.p[0].t0-=1e9;ACT.farmHarv37('0');ok(S.daily.farm>=1&&wkSt().farmw===wf+1,'harvest counts toward daily and weekly');
 S.daily.got.fish=false;const g1=S.gold;ACT.dailyGet('fish');ok(S.daily.got.fish&&S.gold===g1+600,'claim fishing daily');
 S.main.ch=4;S.nst=S.nst||{};const t1=NST.find(q=>q.id==='tang1');ok(t1&&nstState(t1)==='new'&&nstFor('fish37').length,'老湯 story is offered at the lakeside');
