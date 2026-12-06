@@ -2334,6 +2334,36 @@
    "source": "ach",
    "tradable": false,
    "bonus": "none"
+  },
+  {
+   "id": "vw_side",
+   "name": "雙重誓約",
+   "category": "挑戰",
+   "condition": "帶著副誓取得 20 枚以上的週徽章",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "vw_road",
+   "name": "誓約之路的盡頭",
+   "category": "挑戰",
+   "condition": "同一週走完誓約之路（80 枚）",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
+   "id": "vw_master",
+   "name": "誓約宗師",
+   "category": "挑戰",
+   "condition": "6 條誓約都達到精通 ★1",
+   "hidden": false,
+   "source": "ach",
+   "tradable": false,
+   "bonus": "none"
   }
  ]
 }
