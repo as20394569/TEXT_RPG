@@ -221,7 +221,7 @@ if(typeof SFX!=='undefined')Object.assign(SFX,{
    主旋律「蒼藍誓約」（5, 1 2 3 … 的上行六度動機＋模進），登入／城鎮／首領／最終首領／古城／勝利／任務 皆為其變奏
    記譜：旋律為八分音符一格，級數 1～7（# b 升降，' 高八度，, 低八度），- 延長，. 休止；和弦每小節一個（/ 分成前後半）
    ================================================================================= */
-const MODES={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],hmin:[0,2,3,5,7,8,11],dor:[0,2,3,5,7,9,10],mix:[0,2,4,5,7,9,10],phr:[0,1,3,5,7,8,10]};
+const MODES={maj:[0,2,4,5,7,9,11],min:[0,2,3,5,7,8,10],hmin:[0,2,3,5,7,8,11],dor:[0,2,3,5,7,9,10],mix:[0,2,4,5,7,9,10],phr:[0,1,3,5,7,8,10],lyd:[0,2,4,6,7,9,11]};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 /* ---------- 樂器 ---------- */
 const INS={
@@ -374,7 +374,69 @@ const SCORE={
     mel:[{i:'tpt',v:.32},{i:'horn',o:-1,v:.24}],acc:[{p:'pad',i:'str',c:60,v:.2},{p:'bass',i:'cello',c:36,v:.3}],
     perc:[{i:'timp',pat:'x.......x.......x.x.x.xxxxxxxxxxX'+'.'.repeat(31),v:.3},{i:'cym',pat:'.'.repeat(32)+'x'+'.'.repeat(31),v:.5}]},
   defeat:{t:'戰敗短樂章',kr:57,mode:'hmin',bpm:64,g:.65,once:1,ch:"1/5 1 1",
-    n:"5 - 4 - 3 - 7, - | 1 - - - - - - - | . . . . . . . .",mel:[{i:'oboe',v:.3}],acc:[{p:'pad',i:'str',c:55,v:.2},{p:'bass',i:'cello',c:33,v:.28},{p:'arp8',i:'harp',c:52,v:.08}],perc:[{i:'tam',pat:'x'+'.'.repeat(47),v:.2}]}};
+    n:"5 - 4 - 3 - 7, - | 1 - - - - - - - | . . . . . . . .",mel:[{i:'oboe',v:.3}],acc:[{p:'pad',i:'str',c:55,v:.2},{p:'bass',i:'cello',c:33,v:.28},{p:'arp8',i:'harp',c:52,v:.08}],perc:[{i:'tam',pat:'x'+'.'.repeat(47),v:.2}]},
+  /* ===== 3.2.0 新曲：岔路區域 10 首、小遊戲 6 首、世界首領、各地區首領 10 首 ===== */
+  z_0:{t:'岔路 蘆葦濕地',kr:62,mode:'dor',bpm:96,beats:3,g:.55,ch:"1 4 1 5 1 3 4/5 1",
+    n:"5 - - 6 5 3 | 2 - - 3 4 - | 5 - 3 2 1 - | 2 - - - . . | 5 - - 6 7 1' | 2' - 1' 7 6 - | 5 - 4 3 2 - | 1 - - - . .",
+    mel:[{i:'oboe',v:.3},{i:'flute',o:1,v:.1}],acc:[{p:'arp8',i:'harp',c:60,v:.18},{p:'pad',i:'str',c:55,v:.12},{p:'bass',i:'cello',c:38,v:.26}],perc:[{i:'tri',pat:'......x.....',v:.3}]},
+  z_1:{t:'岔路 螢光洞穴',kr:60,mode:'lyd',bpm:76,g:.55,ch:"1 2 1 2 6 2 5 1",
+    n:"1 - 2 - 3 - 4 - | 5 - - - 3 - . . | 6 - 5 - 4 - 3 - | 2 - - - - - . . | 1' - 7 - 5 - 4 - | 3 - 4 - 5 - 7 - | 6 - 5 4 2 - 3 - | 1 - - - - - . .",
+    mel:[{i:'cel',o:1,v:.22},{i:'flute',v:.16}],acc:[{p:'arp16',i:'glock',c:72,v:.05},{p:'pad',i:'str',c:55,v:.18},{p:'bass',i:'cello',c:36,v:.26}],perc:[{i:'sus',pat:'.'.repeat(112)+'x'+'.'.repeat(15),v:.4}]},
+  z_2:{t:'岔路 地下溫泉',kr:65,mode:'maj',bpm:84,g:.55,ch:"1 1 4 5 4 1 2/5 1",
+    n:"3 - 2 1 3 - 5 - | 6 - 5 - 3 - - - | 4 - 3 2 4 - 6 - | 5 - - - - - . . | 1' - 6 - 5 - 3 - | 4 - 3 - 2 - 1 - | 2 - 3 - 5 - 2 - | 1 - - - - - . .",
+    mel:[{i:'clar',v:.3},{i:'flute',o:1,v:.08}],acc:[{p:'arp8',i:'harp',c:62,v:.2},{p:'pad',i:'str',c:57,v:.13},{p:'bass2',i:'cello',c:41,v:.24}],perc:[]},
+  z_3:{t:'岔路 極光冰原',kr:61,mode:'min',bpm:70,g:.55,ch:"1 4 3 5 1 6 4/5 1",
+    n:"1 - - 5 4 - 3 - | 4 - 5 - 6 - - - | 5 - - 3 2 - 1 - | 7, - - - - - . . | 1 - - 3 5 - 1' - | 7 - 6 - 5 - 4 - | 3 - 2 - 7, - 2 - | 1 - - - - - . .",
+    mel:[{i:'flute',o:1,v:.3},{i:'vln',v:.1}],acc:[{p:'arp8',i:'glock',c:73,v:.07},{p:'pad',i:'choir',c:61,v:.12},{p:'pad',i:'str',c:55,v:.14},{p:'bass',i:'cello',c:37,v:.24}],perc:[{i:'sus',pat:'.'.repeat(48)+'x'+'.'.repeat(15),v:.45}]},
+  z_4:{t:'岔路 失落兵工廠',kr:57,mode:'hmin',bpm:108,g:.5,ch:"1 1 4 5 6 4 7/5 1",
+    n:"1 - 1 . 3 - 1 . | 4 - 3 - 2 - 7, - | 1 - 1 . 3 - 5 . | 4 - - - 3 - . . | 6 - 5 - 4 - 3 - | 4 - 3 - 2 - 1 - | 7, - 1 - 2 - 4 - | 1 - - - - - . .",
+    mel:[{i:'horn',v:.34},{i:'cello',o:-1,v:.14}],acc:[{p:'pulse8',i:'str',c:50,v:.14},{p:'boct8',i:'cello',c:33,v:.28}],perc:[{i:'metal',pat:'x...x.x.x...x.x.',v:.3},{i:'timp',pat:'x.......x.......',v:.26},{i:'sn',pat:'....x.......x...',v:.1}]},
+  z_5:{t:'岔路 斷橋水道',kr:64,mode:'dor',bpm:96,g:.55,ch:"1 4 7 5 1 7 4/5 1",
+    n:"5 - 6 - 7 - 1' - | 6 - 5 - 4 - 3 - | 4 - 5 - 6 - 4 - | 5 - - - - - . . | 3 - 4 - 5 - 6 - | 7 - 1' - 2' - 7 - | 1' - 7 - 6 - 5 - | 1' - - - - - . .",
+    mel:[{i:'flute',v:.3},{i:'clar',o:-1,v:.12}],acc:[{p:'arp16',i:'harp',c:60,v:.14},{p:'pad',i:'str',c:55,v:.14},{p:'bass',i:'cello',c:40,v:.26}],perc:[{i:'bd',pat:'x.......x.......',v:.12}]},
+  z_6:{t:'岔路 禁閉藏書塔',kr:59,mode:'hmin',bpm:70,g:.55,ch:"1 5 1 5 6 4 4/5 1",
+    n:"5 - - 4 3 - 2 - | 3 - - 1 7, - - - | 1 - - 2 3 - 4 - | 5 - - - - - . . | 6 - 5 - 4 - 3 - | 4 - 3 - 2 - 1 - | 2 - - 3 7, - - . | 1 - - - - - . .",
+    mel:[{i:'cel',o:1,v:.2},{i:'clar',v:.22}],acc:[{p:'arp16',i:'harp',c:55,v:.1},{p:'pad',i:'str',c:55,v:.18},{p:'bass',i:'cello',c:35,v:.26}],perc:[{i:'tam',pat:'x'+'.'.repeat(127),v:.2}]},
+  z_7:{t:'岔路 龍蛋孵化地',kr:62,mode:'mix',bpm:90,g:.55,ch:"1 1 4 5 4 1 7/5 1",
+    n:"1 - 3 - 5 - 6 - | 5 - - 4 3 - - - | 4 - 6 - 1' - 7 - | 5 - - - - - . . | 1' - 7 - 6 - 5 - | 4 - 5 - 6 - 7 - | 1' - 5 - 3 - 2 - | 1 - - - - - . .",
+    mel:[{i:'horn',v:.32},{i:'vln',o:1,v:.12}],acc:[{p:'pad',i:'choir',c:57,v:.13},{p:'arp8',i:'harp',c:62,v:.16},{p:'bass2',i:'cello',c:38,v:.26}],perc:[{i:'timp',pat:'x...............',v:.2}]},
+  z_8:{t:'岔路 虛空回廊',kr:58,mode:'phr',bpm:66,g:.6,ch:"1 2 1 2 4 2 7 1",
+    n:"1 - - 2 1 - - . | 7, - - 1 2 - - . | 3 - - 2 1 - 2 - | 1 - - - - - . . | 4 - - 3 2 - - . | 3 - 2 - 1 - 7, - | 1 - - 2 7, - - . | 1 - - - - - . .",
+    mel:[{i:'choir',v:.28},{i:'cello',o:-1,v:.18}],acc:[{p:'pulse16',i:'str',c:46,v:.07},{p:'pad',i:'str',c:58,v:.12},{p:'bass',i:'cello',c:34,v:.28}],perc:[{i:'tam',pat:'x'+'.'.repeat(63),v:.28},{i:'metal',pat:'.'.repeat(40)+'x'+'.'.repeat(23),v:.2}]},
+  z_9:{t:'岔路 英雄墓園',kr:55,mode:'hmin',bpm:66,g:.55,ch:"1 6 4 5 1 4 4/5 1",
+    n:"3 - - 2 1 - 5, - | 6, - 7, - 1 - - - | 2 - - 3 4 - 3 - | 2 - - - - - . . | 5 - - 4 3 - 1 - | 6 - 5 - 4 - 3 - | 2 - 1 - 7, - 2 - | 1 - - - - - . .",
+    mel:[{i:'vln',o:1,v:.26},{i:'cello',v:.2}],acc:[{p:'pad',i:'str',c:55,v:.18},{p:'pad',i:'choir',c:60,v:.08},{p:'bass',i:'cello',c:31,v:.26}],perc:[{i:'timp',pat:'x...............',v:.18}]},
+  m_fish:{t:'小遊戲 湖畔釣魚',kr:67,mode:'maj',bpm:80,beats:3,g:.55,ch:"1 1 4 1 1 6 2/5 1",
+    n:"3 - - 2 1 - | 2 - 3 - 5 - | 6 - - 5 3 - | 5 - - - . . | 3 - - 2 1 - | 6, - 1 - 2 - | 3 - 2 - 7, - | 1 - - - . .",
+    mel:[{i:'flute',v:.3}],acc:[{p:'arp8',i:'harp',c:62,v:.2},{p:'pad',i:'str',c:57,v:.1},{p:'bass',i:'cello',c:43,v:.22}],perc:[{i:'tri',pat:'x...........',v:.25}]},
+  m_farm:{t:'小遊戲 田園農場',kr:65,mode:'maj',bpm:116,g:.85,ch:"1 4 2 5 1 4 5 1",
+    n:"1 1 3 5 1' - 5 - | 6 6 5 4 3 - - . | 2 2 4 6 5 - 3 - | 2 - - - 5, - . . | 1 1 3 5 1' - 5 - | 6 6 5 4 3 - 1 - | 2 - 3 4 3 - 2 - | 1 - - - - - . .",
+    mel:[{i:'oboe',v:.28},{i:'clar',o:-1,v:.12}],acc:[{p:'pizz4',i:'pizz',c:41,v:.32},{p:'arp8',i:'harp',c:65,v:.13},{p:'pad',i:'str',c:57,v:.08}],perc:[{i:'tri',pat:'....x.......x...',v:.3},{i:'bd',pat:'x.......x.......',v:.12}]},
+  m_dig:{t:'小遊戲 遺跡挖寶',kr:62,mode:'dor',bpm:104,g:.65,ch:"1 7 1 4 4 7 4/5 1",
+    n:"1 . 1 2 3 - 1 . | 4 . 3 2 1 - 7, . | 1 . 1 2 3 - 5 . | 4 - - - 3 - . . | 5 . 4 3 4 - 2 . | 3 . 2 1 2 - 7, . | 1 . 2 3 4 - 2 . | 1 - - - - - . .",
+    mel:[{i:'clar',v:.3},{i:'pizz',o:1,v:.14}],acc:[{p:'pizz4',i:'pizz',c:38,v:.3},{p:'pad',i:'str',c:55,v:.1}],perc:[{i:'metal',pat:'....x.......x...',v:.16},{i:'bd',pat:'x.....x.........',v:.14}]},
+  m_kit:{t:'小遊戲 創意廚房',kr:70,mode:'maj',bpm:128,g:.75,ch:"1 5 1 5 1 5 4/5 1",
+    n:"5 . 5 . 6 5 3 . | 4 . 4 . 5 4 2 . | 3 . 3 . 4 3 1 . | 2 - - - 5, . . . | 5 . 5 . 6 5 3 . | 4 . 4 . 5 4 2 . | 3 . 1' . 7 . 2 . | 1 - - - - - . .",
+    mel:[{i:'flute',v:.28},{i:'glock',v:.08}],acc:[{p:'pizz4',i:'pizz',c:46,v:.32},{p:'pulse8',i:'pizz',c:58,v:.1}],perc:[{i:'sn',pat:'....x.......x...',v:.07},{i:'tri',pat:'..x...x...x...x.',v:.18}]},
+  m_pet:{t:'小遊戲 寵物小屋',kr:72,mode:'maj',bpm:100,g:.8,ch:"1 4 2 5 1 4 5 1",
+    n:"1 - 3 - 5 - 3 - | 4 - 6 - 5 - - - | 4 - 3 - 2 - 6, - | 7, - 2 - 5 - - - | 1 - 3 - 5 - 3 - | 4 - 6 - 1' - 6 - | 5 - 3 - 2 - 7, - | 1 - - - - - . .",
+    mel:[{i:'glock',v:.22},{i:'flute',o:-1,v:.18}],acc:[{p:'arp8',i:'harp',c:62,v:.16},{p:'pizz4',i:'pizz',c:48,v:.24}],perc:[{i:'tri',pat:'........x.......',v:.3}]},
+  m_petb:{t:'小遊戲 寵物對戰',kr:64,mode:'mix',bpm:146,g:.65,ch:"1 7 1 5 4 7 4/5 1",
+    n:"1 - 1 2 3 - 5 - | 7 - 6 5 4 - 2 - | 3 - 3 4 5 - 1' - | 7 - - - 5 - . . | 1' - 7 6 5 - 4 3 | 4 - 5 6 7 - 5 - | 6 - 5 4 2 - 7, - | 1 - - - - - . .",
+    mel:[{i:'tpt',v:.28},{i:'vln',o:1,v:.12}],acc:[{p:'pulse16',i:'str',c:52,v:.14},{p:'boct8',i:'cello',c:40,v:.28}],perc:[{i:'sn',pat:'....x.......x..x',v:.16},{i:'bd',pat:'x.......x.x.....',v:.28},{i:'cym',pat:'x'+'.'.repeat(127),v:.35}]},
+  wboss:{t:'世界首領（含第二階段）',kr:60,mode:'hmin',bpm:140,g:.5,ch:"1 4 6 5 1 6 4/5 1",
+    n:"1 - - 1 5 - - 3 | 4 - 3 - 2 - 7, - | 1 - - 1 6 - - 5 | 5 - - - - - . . | 1' - 7 6 5 - 4 3 | 4 - 5 6 5 - 3 - | 2 - 1 7, 2 - 5 - | 1 - - - - - . .",
+    mel:[{i:'choir',v:.26},{i:'horn',v:.34},{i:'tpt',o:1,v:.18,ph:2}],
+    acc:[{p:'pulse16',i:'str',c:51,v:.17},{p:'bdrive',i:'cello',c:36,v:.32},{p:'pad',i:'choir',c:58,v:.16,ph:2}],
+    perc:[{i:'timp',pat:'x.......x.x.x...',v:.42},{i:'bd',pat:'x.....x.x.......',v:.36},{i:'sn',pat:'....x.......x.xx',v:.2},{i:'cym',pat:'x'+'.'.repeat(63),v:.45},{i:'tam',pat:'x'+'.'.repeat(255),v:.35,ph:2}]}};
+/* 各地區首領：取該地區主題旋律改成戰鬥調式＋首領配器（主題動機一聽就知道是哪一區），血量一半進第二階段 */
+[['r_plain','hmin',150,'horn'],['r_forest','dor',144,'vln'],['r_mine','hmin',148,'horn'],['r_snow','min',138,'vln'],['r_castle','hmin',156,'tpt'],
+ ['r_road','hmin',150,'horn'],['r_archive','hmin',140,'vln'],['r_dragon','mix',150,'horn'],['r_rift','phr',136,'choir'],['r_oldcastle','hmin',146,'horn']].forEach(([r,mode,bpm,lead],i)=>{const R=SCORE[r];if(!R)return;
+  SCORE['bs_'+i]={t:'首領戰 '+R.t.replace(/^地區 \d+ /,'').replace(/（.*）/,''),kr:R.kr,mode,bpm,g:.5,ch:R.ch,n:R.n,
+    mel:[{i:lead,v:.38},{i:lead==='tpt'?'horn':'tpt',o:lead==='tpt'?-1:1,v:.18,ph:2}],
+    acc:[{p:'pulse16',i:'str',c:50,v:.16},{p:i%2?'bdrive':'boct8',i:'cello',c:37,v:.32},{p:'pad',i:'str',c:58,v:.09,x1:1},{p:'pad',i:'choir',c:60,v:.18,ph:2}],
+    perc:[{i:'timp',pat:i%2?'x.......x.x.....':'x...x...x.......',v:.4},{i:'sn',pat:'....x.......x...',v:.2},{i:'bd',pat:'x.....x.x.......',v:.34},{i:'cym',pat:'x'+'.'.repeat(63),v:.42,ph:2},{i:'sn',pat:'..x...x...x..xxx',v:.12,ph:2}].concat(r==='r_mine'?[{i:'metal',pat:'..x.......x.....',v:.25}]:r==='r_rift'||r==='r_archive'?[{i:'tam',pat:'x'+'.'.repeat(127),v:.3}]:[])}});
+
 const REGION_ORDER=['r_plain','r_forest','r_mine','r_snow','r_castle','r_road','r_archive','r_dragon','r_rift','r_oldcastle'];
 const FINALB=new Set(['castleguard','elderdragon_final','abysslord']);
 /* ---------- 播放器：預排程（lookahead）、循環接點、淡入淡出、首領階段、短樂章 ---------- */
@@ -411,8 +473,12 @@ MUS.stinger=function(n){if(FXOFF())return;if(SET.style==='retro'){try{(n==='vict
 MUS.hit=function(){const a=A();if(!a||!a.__fx)return;const X=a.__fx,t=a.currentTime+.02;playPerc(a,X.mus,X.mrv,'timp',t,.5,73.4);playPerc(a,X.mus,X.mrv,'cym',t,.35);[50,57,62,65].forEach(m=>playNote(a,X.mus,X.mrv,'tpt',t,mtof(m),.32,.08,.4))};
 /* 場景 → 曲目 */
 function sceneName(){try{if(typeof S==='undefined'||!S)return 'login';
-  if(typeof B!=='undefined'&&B){if(B.kind==='boss'||B.id==='shadow')return FINALB.has(B.id)||(typeof RUN!=='undefined'&&RUN&&RUN.area===9&&B.kind==='boss')?'final':'boss';if(B.kind==='elite'||B.nm||B.mut)return 'elite';return 'battle'}
-  if(typeof RUN!=='undefined'&&RUN){if(RUN.tower||RUN.dg||RUN.trial)return 'dungeon';return REGION_ORDER[cl(RUN.area|0,0,9)]}
+  const RA=typeof RUN!=='undefined'&&RUN&&Number.isInteger(RUN.area)?cl(RUN.area,0,9):null;
+  if(typeof B!=='undefined'&&B){if(B.wb36)return 'wboss';if(B.kind==='boss'||B.id==='shadow'){if(FINALB.has(B.id)||(RA===9&&B.kind==='boss'))return 'final';return RA!=null&&!RUN.tower&&!RUN.trial&&SCORE['bs_'+RA]?'bs_'+RA:'boss'}if(B.kind==='elite'||B.nm||B.mut)return 'elite';return 'battle'}
+  /* 3.2.0 小遊戲各有自己的曲子 */
+  const M=typeof MODAL!=='undefined'&&MODAL&&MODAL.k;if(M){if(M==='fish37')return 'm_fish';if(M==='farm37')return 'm_farm';if(M==='dig37')return 'm_dig';
+    if(M==='inn'&&typeof INTAB!=='undefined'&&INTAB==='kit')return 'm_kit';if(M==='pet37')return (S.pb37&&!S.pb37.end)?'m_petb':'m_pet'}
+  if(typeof RUN!=='undefined'&&RUN){if(RUN.tower||RUN.dg||RUN.trial)return 'dungeon';if(RUN.map&&RUN.map.loc===7&&SCORE['z_'+RA])return 'z_'+RA;return REGION_ORDER[RA|0]}
   return 'town'}catch(e){return 'town'}}
 /* 舊 8-bit 曲的排程器：只在「復古」風格且曲名存在時執行（避免與新曲名混用時出錯） */
 if(typeof bgmTick==='function'){const _bt=bgmTick;bgmTick=function(){try{if(SET.style!=='retro'||typeof BGM==='undefined'||!BGM[BGMCUR]){if(typeof BGMTIMER!=='undefined'&&BGMTIMER&&SET.style!=='retro'){clearInterval(BGMTIMER);BGMTIMER=null}return}}catch(e){return}return _bt.apply(this,arguments)}}
@@ -666,3 +732,6 @@ W.FXAU={SET,applySet,sx,L,SCORE,MUS,compile,SYNC,SXLOG,VM,famOf,wOf,wpOf,elOf,hs
   coverage(){const ks=Object.keys(SK);const act=ks.filter(k=>SK[k].act),pas=ks.filter(k=>!SK[k].act);const o={total:ks.length,active:act.length,passive:pas.length,recipe:0,noRecipe:[],byW:{},byWp:{},byEl:{}};
     act.forEach(k=>{const r=W.FX7V&&W.FX7V.recipe(k);if(r&&r.s&&r.v)o.recipe++;else o.noRecipe.push(k);const w=wOf(k,{d:1}),wp=wpOf(k),el=elOf(k)||'phys';o.byW[w]=(o.byW[w]||0)+1;o.byWp[wp]=(o.byWp[wp]||0)+1;o.byEl[el]=(o.byEl[el]||0)+1});return o}};
 })();
+
+/* 3.2.0：開關視窗（小遊戲）時也換曲 */
+try{if(typeof drawModal==='function'&&typeof bgmAuto==='function'){const _dm=drawModal;drawModal=function(){const r=_dm.apply(this,arguments);try{bgmAuto()}catch(e){}return r}}}catch(e){}
