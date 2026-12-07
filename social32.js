@@ -119,6 +119,9 @@ function bubble(){if(quiet())return;let el=document.getElementById('chat32');
   el.hidden=false;el.innerHTML=`💬${n?`<span class="bd32">${n>99?'99+':n}</span>`:''}`}
 ACT.onlChat32=function(){const tr=ONL.tr&&ONL.tr.state==='req'&&!ONL.tr.mine_req;ACT.onlOpen(tr?'trade':(ONL.unread?'dm':'world'));_st(()=>{const l=document.querySelector('#onlLog');if(l)l.scrollTop=l.scrollHeight},30)};
 _si(bubble,1500);
+/* 3.2.15：手機切回遊戲時立刻重連（不用等退避計時） */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||quiet())return;try{if(ONL.st==='offline'){ONL.err=0;if(ONL.wake)ONL.wake()}
+  if(typeof AUTH!=='undefined'&&AUTH.on&&(AUTH.st==='offline'||AUTH.fail)){AUTH.fail=0;AUTH.retryAt=0}}catch(e){}});
 /* 登入後查一次有沒有進行中的交易（對方在你離線時發出邀請） */
 let _chk=0;_si(()=>{if(quiet()||_chk||typeof ACC==='undefined'||!ACC||!ACC.tk||ONL.st!=='ok'||!onlOn('market'))return;_chk=1;trLoad()},5000);
 /* ---------- 樣式 ---------- */

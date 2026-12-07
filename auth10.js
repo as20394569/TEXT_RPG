@@ -183,6 +183,7 @@ async function authBoot(){if(AUTH.booting||AUTH.worker)return;AUTH.booting=1;con
         for(const id in AUTH.T){const t=AUTH.T[id];t.h=AUTH_ST(()=>{if(!AUTH.T[id])return;delete AUTH.T[id];authRec(['t',+id,authNow()]);authLogic(t.fn,null,t.a)},t.ms||0)}
         if(B&&B.rt){RTK.lt=performance.now();RTK.acc=0;RTK.raf=requestAnimationFrame(rtLoop)}try{render()}catch(e){}toast('已還原上次的進度')}}
     if(!restored)authBatchStart();
+    if(!restored&&!RUN&&!B&&!STORY&&!MODAL&&TAB!=='town')try{ACT.tab('town')}catch(e){}   /* 3.2.15：重新進入遊戲一律回城鎮（伺服器保存的畫面可能停在很久以前的任務頁） */
     authStore();authSessMark();setTimeout(authDailyCheck,3000)}
   catch(e){AUTH.st='offline'}finally{AUTH.booting=0;authBar()}}
 async function authSend(){if(AUTH.infl||!AUTH.q.length)return;const b=AUTH.q[0];AUTH.infl=1;
