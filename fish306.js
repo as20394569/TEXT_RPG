@@ -24,14 +24,14 @@ const fTi37=i=>i<6?i:[1,1,2,2,3,4][i-6];
 const fNSp37=()=>typeof FNEW37!=='undefined'?12:6;   /* 3.2.5：每片水域 12 種（含水域之主） */
 const fStars37=st=>{let s=0;for(let a=0;a<FW37.length;a++)for(let i=0;i<fNSp37();i++){const r=st.c[fishId37(a,i)];if(!r||!r.n)continue;s++;const b=typeof fBaseS37==='function'?fBaseS37(a,i):fBase37(a,i);if(r.max>=Math.round(b*1.15))s++;if(r.max>=Math.round(b*1.25))s++}return s};
 const fBase37=(a,i)=>i===5?Math.round((12+4*14+a*3)*1.8):12+i*14+a*3;
-const FSTRW37=[[30,'金幣 3000',{gold:3000}],[60,'星光餌 ×5',{items:{BT337:5}}],[100,'晶石 ×2＋金幣 8000',{gold:8000,gem:2}],[150,'稱號「垂釣宗師」＋金幣 20000',{gold:20000}],
-  [200,'星光餌 ×10＋金幣 30000',{gold:30000,items:{BT337:10}}],[260,'晶石 ×4＋金幣 45000',{gold:45000,gem:4}],[320,'星光餌 ×20＋金幣 70000',{gold:70000,items:{BT337:20}}],[360,'晶石 ×8＋金幣 120000',{gold:120000,gem:8}]];
+const FSTRW37=[[30,'金幣 1500',{gold:1500}],[60,'星光餌 ×5',{items:{BT337:5}}],[100,'晶石 ×2＋金幣 4000',{gold:4000,gem:2}],[150,'稱號「垂釣宗師」＋金幣 10000',{gold:10000}],
+  [200,'星光餌 ×10＋金幣 15000',{gold:15000,items:{BT337:10}}],[260,'晶石 ×4＋金幣 22500',{gold:22500,gem:4}],[320,'星光餌 ×20＋金幣 35000',{gold:35000,items:{BT337:20}}],[360,'晶石 ×8＋金幣 60000',{gold:60000,gem:8}]];
 (function(){try{if(FT37.length<6)FT37.push(['水域之主',0,'c4']);
  ITEMS.BT137={n:'亮片假餌',d:'稀有以上的魚上鉤機率 ×1.5。釣魚 Lv.10 起向老湯購買',sell:5,mat:1,v6:1};ITEMS.BT237={n:'活蝦',d:'少見、稀有的魚上鉤機率 ×1.6。釣魚 Lv.20 起向老湯購買',sell:8,mat:1,v6:1};
  ITEMS.BT337={n:'星光餌',d:'傳說魚 ×3，熟練度 Lv.5 以上的水域可能引出水域之主。用珍貴的魚在湖畔製作',sell:20,mat:1,v6:1};
  FW37.forEach(([w],a)=>{ITEMS[fishId37(a,5)]={n:FLORD37[a],d:`水域之主（${w}）。牆上的魚拓會被大家羨慕`,sell:Math.round((6+6*a)*80),mat:1,v6:1,fish37:{a,i:5}}});
  ACH.push({id:'fs_lord1',cat:'生活',n:'水域之主',d:'釣到一隻水域之主',rw:{items:{BT337:3}},c:()=>FW37.some((_,a)=>((fishSt37().c[fishId37(a,5)]||{}).n))},
-  {id:'fs_lord10',cat:'生活',n:'十水之王',d:'釣到全部 10 隻水域之主',rw:{gold:30000},c:()=>FW37.every((_,a)=>((fishSt37().c[fishId37(a,5)]||{}).n))},
+  {id:'fs_lord10',cat:'生活',n:'十水之王',d:'釣到全部 10 隻水域之主',rw:{gold:15000},c:()=>FW37.every((_,a)=>((fishSt37().c[fishId37(a,5)]||{}).n))},
   {id:'fs_star150',cat:'生活',n:'垂釣宗師',d:'魚種圖鑑星等達到 150',c:()=>fStars37(fSt37())>=150},
   {id:'fs_gear',cat:'生活',n:'頂級釣具',d:'三種釣具都升到星鋼',c:()=>{const g=fSt37().g;return g.r>=4&&g.w>=4&&g.l>=4}})}catch(e){}})();
 /* ---------- 上鉤：時段、天氣、魚餌、熟練度 ---------- */

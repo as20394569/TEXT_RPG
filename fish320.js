@@ -42,10 +42,10 @@ function fTour37(){const w=fWeek37(),open=FW37.map((_,a)=>a).filter(a=>fwOpen37(
 {const _fe=fishEnd37;fishEnd37=function(f,ok){const st=fSt37();if(ok)st.lc=null;const r=_fe.apply(this,arguments);try{if(ok&&st.lc){const id=st.lc.id;
     if(Math.random()<1/200){st.sh=st.sh||{};st.sh[id]=(st.sh[id]||0)+1;st.lc.sh=1;toast(`✨ 異色！這條${ITEMS[id]?ITEMS[id].n:'魚'}顏色不一樣！`)}
     const T=fTour37();if(id===T.id){if(!st.tw||st.tw.w!==T.w)st.tw={w:T.w,cm:0};if(st.lc.cm>st.tw.cm)st.tw.cm=st.lc.cm}}}catch(e){}return r}}
-const FTRW37=[[1,'銅牌',{gold:3000,items:{BT137:5}}],[1.15,'銀牌',{gold:9000,items:{BT337:2}}],[1.25,'金牌',{gold:20000,items:{BT337:5},gem:1}]];
+const FTRW37=[[1,'銅牌',{items:{BAIT37:15,BT137:5}}],[1.15,'銀牌',{items:{BAIT37:25,BT237:5,BT337:2}}],[1.25,'金牌',{items:{BAIT37:40,BT237:8,BT337:5},gem1:1}]];   /* 3.2.22：大賽不給金幣；晶石只在第一次拿金牌時給 */
 function fTourRk37(st){const T=fTour37();if(!st.tw||st.tw.w!==T.w||!st.tw.cm)return -1;const b=fBaseS37(T.a,T.s);let k=-1;FTRW37.forEach((x,j)=>{if(st.tw.cm>=Math.round(b*x[0]))k=j});return k}
 ACT.fTour37=function(){const st=fSt37(),T=fTour37(),k=fTourRk37(st);if(k<0||st.tc===T.w)return;st.tc=T.w;const w=FTRW37[k][2];S.gold+=w.gold||0;for(const i in (w.items||{}))addItem(i,w.items[i]);
-  for(let j=0;j<(w.gem||0);j++){const gid=gmId37(GM37[j%GM37.length][0],Math.min(20,farmZ37()+2));addItem(gid,1)}toast(`釣魚大賽 ${FTRW37[k][1]}！`);save();drawModal()};
+  const ng=(w.gem||0)+(w.gem1&&!st.tg1?1:0);if(w.gem1)st.tg1=1;for(let j=0;j<ng;j++){const gid=gmId37(GM37[j%GM37.length][0],Math.min(20,farmZ37()+2));addItem(gid,1)}toast(`釣魚大賽 ${FTRW37[k][1]}！`);save();drawModal()};
 const fShTag37=(st,id)=>st&&st.sh&&st.sh[id]?' <span style="color:#ffd76a" title="異色">✨</span>':'';
 /* ---------- 畫面 ---------- */
 const FWATER37=[['#58b4d6','#1e6a8c'],['#5f8a6a','#24453a'],['#4c6f8a','#1a2c3d'],['#9fd8ef','#4a87b0'],['#3d4a5c','#141b26'],['#6f8fa0','#2c4452'],['#3e5470','#141f33'],['#5fb9b0','#1e6b6a'],['#3b2d5c','#120a24'],['#4f7fb5','#1b335c']];

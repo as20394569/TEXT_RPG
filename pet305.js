@@ -130,7 +130,7 @@ ACT.pbr37Hatch=function(){const R=S.pbr37,E=R&&R.egg;if(!E)return;const now=type
  ITEMS.PCN37={n:'寵物點心',d:'給寵物吃，經驗 +40（不受每日餵食上限）。練習賽勝利、放生取得',sell:20,mat:1,v6:1};
  ITEMS.PEG37={n:'神秘寵物蛋',d:'在寵物小屋孵化：隨機一種寵物，資質偏高、4% 異色。訓練家塔每 5 層取得',sell:0,mat:1,v6:1}}catch(e){}
  try{ACH.push({id:'pt_10',cat:'收藏',n:'寵物訓練家',d:'訓練家塔通過第 10 層',rw:{items:{PB37:1}},c:()=>(S.ptw37||0)>=10},{id:'pt_20',cat:'收藏',n:'寵物菁英',d:'訓練家塔通過第 20 層',rw:{items:{PEG37:1}},c:()=>(S.ptw37||0)>=20},
-  {id:'pt_30',cat:'收藏',n:'寵物大師',d:'訓練家塔通過全部 30 層',rw:{gold:20000},c:()=>(S.ptw37||0)>=30},{id:'pt_br1',cat:'收藏',n:'第一次孵化',d:'繁殖並孵化一顆寵物蛋',rw:{items:{PCN37:5}},c:()=>(S.pbr37n||0)>=1},
+  {id:'pt_30',cat:'收藏',n:'寵物大師',d:'訓練家塔通過全部 30 層',rw:{gold:10000},c:()=>(S.ptw37||0)>=30},{id:'pt_br1',cat:'收藏',n:'第一次孵化',d:'繁殖並孵化一顆寵物蛋',rw:{items:{PCN37:5}},c:()=>(S.pbr37n||0)>=1},
   {id:'pt_sh',cat:'收藏',n:'閃閃發光',d:'擁有一隻異色寵物',c:()=>Object.values(S.pets36||{}).some(o=>o.g&&o.g.sh)||(S.pbox37||[]).some(b=>b.g&&b.g.sh)},
   {id:'pt_l50',cat:'收藏',n:'形影不離',d:'把一隻寵物養到 Lv.50',c:()=>Object.values(S.pets36||{}).some(o=>petLv37(o.x)>=50)})}catch(e){}})();
 /* 舊的餵食上限判斷改用新等級（Lv.50 才算滿） */

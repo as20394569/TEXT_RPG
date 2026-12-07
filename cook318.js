@@ -6,7 +6,7 @@ const kMast37=i=>{const n=((S.ck37||{}).m||{})[i]||0;return KMT37.filter(t=>n>=t
 const KJREQ37=[{d:'使用河魚',f:i=>KRCP37[i][2].includes(3)},{d:'使用生肉',f:i=>KRCP37[i][2].includes(1)},{d:'使用菇類',f:i=>KRCP37[i][2].some(k=>[5,8,9,10].includes(k))},
   {d:'★3 以上',f:i=>KRCP37[i][3]>=3},{d:'使用雜交作物',f:i=>KRCP37[i][2].some(k=>k>=6)},{d:'甜點或麵包',f:i=>[5,7,14,22,23,28].includes(i)},{d:'湯品或燉煮',f:i=>[3,6,10,13,16,20,26].includes(i)},
   {d:'使用香草',f:i=>KRCP37[i][2].includes(2)},{d:'使用野菜',f:i=>KRCP37[i][2].includes(0)}];
-const KJRK37=[[60,'銅牌',{gold:2000}],[110,'銀牌',{gold:6000,ftk:2}],[170,'金牌',{gold:15000,ftk:5}]];
+const KJRK37=[[60,'銅牌',{gold:1000}],[110,'銀牌',{gold:3000,ftk:2}],[170,'金牌',{gold:7500,ftk:5}]];   /* 3.2.22 每週料理大賽金幣減半 */
 function kjTheme37(){const w=typeof abW==='function'?abW():0,R=prng37(hs37((S.name||'')+'|kj|'+w)),pool=KJREQ37.map((_,j)=>j),out=[];for(let s=0;s<3;s++)out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);return {w,L:out}}
 /* 3.2.3：不符合題目的料理只算 35%（舊版只差 10 分，全部不符合題目也能拿金牌） */
 const kjScore37=(i,ok)=>ok?KRCP37[i][3]*15+kMast37(i)*8+10:Math.round((KRCP37[i][3]*15+kMast37(i)*8)*.35);

@@ -20,7 +20,7 @@ ok(MV.fish37().b.includes('收線 ➡')&&MV.fish37().b.includes('⬅ 收線'),'t
 /* 異色 */
 S.fx37=null;Math.random=()=>0.001;ACT.fishCast37();ACT.fishHook37&&0;for(let k=0;k<4&&S.fx37&&S.fx37.ph==='wait';k++)ACT.fishWait37();ACT.fishHook37();S.fx37.hp=1;S.fx37.warn=false;S.fx37.dir=0;ACT.fishReel37();const st=fSt37();ok(st.lc&&st.lc.sh&&st.sh[st.lc.id]>=1,'shiny catch recorded');
 /* 大賽 */
-const T=fTour37();st.c[T.id]={n:1,max:999};st.tw={w:T.w,cm:Math.round(fBaseS37(T.a,T.s)*1.3)};const g0=S.gold;ACT.fTour37();ok(S.gold===g0+20000&&st.tc===T.w,'tournament gold');const g1=S.gold;ACT.fTour37();ok(S.gold===g1,'tournament once a week');
+const T=fTour37();st.c[T.id]={n:1,max:999};st.tw={w:T.w,cm:Math.round(fBaseS37(T.a,T.s)*1.3)};const g0=S.gold,b0=S.items.BAIT37||0,gm0=Object.keys(S.items).filter(k=>/^GM/.test(k)).reduce((s,k)=>s+S.items[k],0);ACT.fTour37();const gm1=Object.keys(S.items).filter(k=>/^GM/.test(k)).reduce((s,k)=>s+S.items[k],0);ok(S.gold===g0&&(S.items.BAIT37||0)===b0+40&&st.tc===T.w&&st.tg1===1,'3.2.22 tournament gold medal: bait and lures, no gold; first gold flagged');const g1=S.gold;ACT.fTour37();ok(S.gold===g1&&(S.items.BAIT37||0)===b0+40,'tournament once a week');
 ok(AUTH_TOWNECO.test('fishWait37')&&AUTH_TOWNECO.test('fishHook37')&&AUTH_TOWNECO.test('fTour37'),'gate');
 drawModal();S.fx37=null;FTAB37='fish';ok(MV.fish37().b.includes('本週釣魚大賽')&&MV.fish37().b.includes('限定魚種'),'main tab shows tournament + limited fish');FTAB37='dex';ok(MV.fish37().b.includes('／360'),'dex 360 stars');
 return checks})()`);console.log(JSON.stringify({passed:r.length,checks:r}));process.exit(0)})().catch(e=>{console.error(e.message);process.exit(1)});

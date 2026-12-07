@@ -14,7 +14,7 @@ const FRCP37=[{n:'野菜沙拉',e:'🥗',in:{ING01:3,ING03:1},m:30,s:60},{n:'香
  FRCP37.forEach((r,k)=>{ITEMS['FP37'+k]={n:r.n,d:'加工坊的成品。可交訂單或賣錢',sell:r.s,mat:1,v6:1}});
  ITEMS.FTK37={n:'農場徽章',d:'完成農場訂單取得，在農田兌換堆肥、雜交種子',sell:0,mat:1,v6:1};ITEMS.CMP37={n:'堆肥',d:'讓一塊田的肥力 +40',sell:10,mat:1,v6:1};
  ACH.push({id:'fm_hyb6',cat:'生活',n:'育種家',d:'種出全部 6 種雜交作物',rw:{items:{FTK37:10}},c:()=>HYB37.every((_,k)=>((farm37().hy||{})[k]))},
-  {id:'fm_ord50',cat:'生活',n:'鎮上的好農夫',d:'完成 50 張農場訂單',rw:{gold:10000},c:()=>(farm37().od||0)>=50},
+  {id:'fm_ord50',cat:'生活',n:'鎮上的好農夫',d:'完成 50 張農場訂單',rw:{gold:5000},c:()=>(farm37().od||0)>=50},
   {id:'fm_top30',cat:'生活',n:'極品農場',d:'收成 30 次極品作物',c:()=>((farm37().qc||[])[3]||0)>=30})}catch(e){}})();
 function soil37(i){const F=farm37();F.s=F.s||[];return F.s[i]==null?70:F.s[i]}
 const FQ37=['普通','良','優','極品'],FQC37=['c0','c1','c2','c3'];

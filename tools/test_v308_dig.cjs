@@ -15,7 +15,7 @@ ACT.dgTab37('tool');for(let i=1;i<=5;i++)S.items[relicId37(0,i-1)]=2;drawModal()
 ACT.dgTab37('dig');drawModal();ACT.digStart37(1);const E=S.dig37;ok(E.sh===6&&E.hint.length===1&&digDist37(E.hint[0],E.t)<=2&&E.gl===1,'tools: +1 shovel, detector hint within 2 steps, gloves');
 const tr=E.tr[0],s1=E.sh;ACT.dig37(tr);ok(E.sh===s1-1&&E.gl===0,'gloves block the first trap (only the normal shovel used)');S.dig37.done=2;ACT.digEnd37();
 /* 博物館 */
-S.relic37={};for(let a=0;a<2;a++)for(let i=0;i<5;i++)S.relic37[relicId37(a,i)]=1;ok(musN37()===10,'museum counts relics');ACT.dgTab37('mus');drawModal();const g1=S.gold;ACT.musRw37(0);ok(S.gold===g1+5000,'museum reward at 10');
+S.relic37={};for(let a=0;a<2;a++)for(let i=0;i<5;i++)S.relic37[relicId37(a,i)]=1;ok(musN37()===10,'museum counts relics');ACT.dgTab37('mus');drawModal();const g1=S.gold;ACT.musRw37(0);ok(S.gold===g1+2500,'museum reward at 10 (3.2.22 halved)');
 for(const t of ['dig','tool','mus']){ACT.dgTab37(t);drawModal();ok(document.getElementById('modal').innerHTML.includes('古董商'),'tab '+t+' renders')}
 ok(AUTH_TOWNECO.test('digDeep37')&&AUTH_TOWNECO.test('digTool37'),'server gate covers dig actions');
 return {passed:checks.length,checks}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});

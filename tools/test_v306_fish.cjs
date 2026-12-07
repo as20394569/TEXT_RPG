@@ -26,7 +26,7 @@ ok(S.fx37&&S.fx37.lord&&S.fx37.tl===18,'lord fish fight (18 turns)');const gg=S.
 ok(ACH.find(a=>a.id==='fs_lord1').c(),'lord achievement');
 /* 星等 */
 const st=fSt37();for(let a=0;a<3;a++)for(let i=0;i<5;i++)st.c[fishId37(a,i)]={n:1,max:Math.round(fBase37(a,i)*1.3)};ok(fStars37(st)>=45,'stars: catch + size tiers ('+fStars37(st)+')');
-ACT.fTab37('dex');drawModal();const g2=S.gold;ACT.fStarRw37(0);ok(S.gold===g2+3000&&st.sr[0],'claim 30-star reward');ACT.fStarRw37(0);ok(S.gold===g2+3000,'only once');
+ACT.fTab37('dex');drawModal();const g2=S.gold;ACT.fStarRw37(0);ok(S.gold===g2+1500&&st.sr[0],'claim 30-star reward (3.2.22 halved)');ACT.fStarRw37(0);ok(S.gold===g2+1500,'only once');
 /* 魚餌 */
 ACT.fTab37('gear');drawModal();lifeGain6('f',99999);drawModal();ACT.fBaitBuy37('BT137');ok(S.items.BT137===5,'buy 亮片 ×5');S.items[fishId37(0,3)]=1;ACT.fBaitMk37();ok(S.items.BT337>=3,'make 星光餌 from a precious fish');
 for(const t of ['fish','gear','dex']){ACT.fTab37(t);drawModal();ok(document.getElementById('modal').innerHTML.includes('湖畔')||document.getElementById('modal').innerHTML.includes('釣'),'tab '+t+' renders')}

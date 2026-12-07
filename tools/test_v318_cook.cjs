@@ -8,7 +8,7 @@ for(let n=0;n<25;n++){ACT.kit37Sel(0);ACT.kit37Sel(0);ACT.kit37Sel(2);ACT.kit37C
 drawModal();let h=document.getElementById('modal').innerHTML;ok(h.includes('每週美食評鑑')&&h.includes('🥇'),'judge panel + mastery badge');
 const T=kjTheme37();ok(T.L.length===3&&new Set(T.L).size===3,'3 distinct theme slots');
 const O=kitCus37();const j=O.L.findIndex(o=>o.i===0);if(j>=0){const g0=S.gold;ACT.kit37Serve(String(j));ok(S.gold===g0+KPAY37[1]+Math.round(KPAY37[1]*.75),'signature dish bonus +75%')}else checks.push('skip serve');
-S.life.c=1e5;for(let i=0;i<30;i++)S.items['CK37'+i]=3;KRCP37.forEach((_,i)=>{kit37().m[i]=30});const g1=S.gold;ACT.kjGo37();const C=kit37();ok(C.kj&&C.kj.rk===2&&S.gold>=g1+15000,'gold rank in contest ('+C.kj.sc+' rk '+(C.kj&&C.kj.rk)+' dg '+(S.gold-g1)+')');const g2=S.gold;ACT.kjGo37();ok(S.gold===g2,'once a week');
+S.life.c=1e5;for(let i=0;i<30;i++)S.items['CK37'+i]=3;KRCP37.forEach((_,i)=>{kit37().m[i]=30});const g1=S.gold;ACT.kjGo37();const C=kit37();ok(C.kj&&C.kj.rk===2&&S.gold>=g1+7500,'gold rank in contest 3.2.22 halved ('+C.kj.sc+' rk '+(C.kj&&C.kj.rk)+' dg '+(S.gold-g1)+')');const g2=S.gold;ACT.kjGo37();ok(S.gold===g2,'once a week');
 {const T=kjTheme37(),off=KRCP37.map((_,i)=>i).filter(i=>T.L.every(rq=>!KJREQ37[rq].f(i)));ok(off.length===0||off.slice(0,3).concat(off,off).slice(0,3).reduce((s,i)=>s+kjScore37(i,false),0)<KJRK37[2][0],'off-theme dishes cannot reach gold')}
 ok(ACH.find(a=>a.id==='ck_m10').c()&&ACH.find(a=>a.id==='ck_judge').c(),'achievements');ok(AUTH_TOWNECO.test('kjGo37'),'gate');
 return {passed:checks.length}})()`);console.log(JSON.stringify(r));process.exit(0)})().catch(e=>{console.error(String(e));process.exit(1)});
