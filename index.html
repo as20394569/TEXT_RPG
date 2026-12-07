@@ -2257,6 +2257,8 @@ const FORKL={luna:['左邊好像有水聲……我猜啦。','測霧燈偏藍，
 function forkTalk(){const L=withLuna();const t=pick(L?FORKL.luna:FORKL.me);return `<p class="ftalk"><b>${L?'露娜':esc(S.name)}</b>${L?'「':''}${you(tx(t))}${L?'」':''}</p>`}
 
 /* ============ 頻道 ============ */
+/* 對玩家顯示的版本名稱（內部版本號仍用 NEWS[0].v） */
+const VERLBL='正式版 2.0';
 /* 停服維修：maint.json 的 on 為 true 時封鎖遊戲 */
 let MAINT=false;
 /* 管理員：金鑰（伺服器 gm_key.txt，與其他服務金鑰分開）只在登入時輸入一次，不放在網址、不存在本機。
@@ -2395,7 +2397,7 @@ function vTown(){
   const F=[['guild','npc_ria','莉雅','冒險者公會','主線與委託'],['smith','npc_bald','巴爾德','鐵匠鋪','強化・分解'],['shop','npc_miko','蜜可','道具商店','藥水與裝備'],['inn','npc_martha','瑪莎','旅店',`休息回復（${S.lv*4} G）`],['altar','npc_oracle','占星師','星象台','每日占卜・掉落情報'],['temple','npc_edwin','艾德溫','轉職神殿','Lv.30 轉職試煉']];
   return `<div class="banner">${art('town_bg','晨星鎮全景')}<div class="cap">晨星鎮<small>頻道 1</small></div></div>
   ${vMainGoal()}
-  <button class="newsbar" data-a="openM" data-v="news"><span class="nb-tag">公告</span><span class="grow nb-t"><b>v${NEWS[0].v}　${NEWS[0].t}</b><small>${NEWS[0].d}・點我看全部更新</small></span>${newsDot()?'<span class="tag new">NEW</span>':''}<span class="nb-arr">›</span></button>
+  <button class="newsbar" data-a="openM" data-v="news"><span class="nb-tag">公告</span><span class="grow nb-t"><b>${typeof VERLBL!=="undefined"?VERLBL:"v"+NEWS[0].v}　${NEWS[0].t}</b><small>${NEWS[0].d}・點我看全部更新</small></span>${newsDot()?'<span class="tag new">NEW</span>':''}<span class="nb-arr">›</span></button>
   <div class="row qrow"><button class="btn grow" data-a="openM" data-v="dex">冒險圖鑑</button><button class="btn grow" data-a="openM" data-v="ach">稱號</button><button class="btn grow" data-a="openM" data-v="rank">排行榜</button><button class="btn grow" data-a="openM" data-v="fb">意見回報</button></div>
   ${liveNow().map(e=>`<button class="ebanner" data-a="openM" data-v="news"><span class="grow"><b>${e.n} 進行中</b><span class="sub">　～${e.end.slice(5)}　經驗 +${Math.round((e.exp-1)*100)}%・活動徽章掉落中</span></span><span class="tag red">活動</span></button>`).join('')}
   ${S.lv>=5&&Date.now()-(S.lastExport||S.created||0)>6048e5?`<div class="panel"><div class="row"><div class="grow"><b>備份提醒</b><div class="sub">進度只存在這台裝置，建議複製存檔碼留底。</div></div><button class="btn sm" data-a="openM" data-v="settings">去備份</button></div></div>`:''}
@@ -3292,6 +3294,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'3.2.13',d:'2026-12-07',t:'正式版 2.0 開服！',b:'①蒼藍誓約正式版 2.0 開服，交易所同步開放。②參與過公開測試的玩家：帳號獲得紀念稱號「開服元老」，並在「線上 → 信箱」收到 5000 金幣開服紀念，記得領取。③這一版的重點：120 種魚與釣魚互動、農場、挖寶、創意廚房、寵物互動、新配樂與打擊感、天賦畫面改版、手機按鈕加大。感謝大家一路的測試與回饋！'},
 {v:'3.2.12',d:'2026-12-07',t:'手機按鈕加大',b:'①手機上太小的按鈕加大點擊範圍：右上設定、視窗關閉 ×、寵物與背包的篩選標籤、小按鈕。②只在觸控裝置生效，電腦版外觀不變。'},
 {v:'3.2.11',d:'2026-12-07',t:'開服準備',b:'①新增紀念稱號「開服元老」：正式開服前參與公開測試的玩家都會拿到（帳號永久收藏，可設為顯示稱號）。②系統信：管理員可以寄金幣到信箱，在「線上 → 信箱」一鍵領取。'},
 {v:'3.2.10',d:'2026-12-07',t:'天賦畫面改版',b:'①每個天賦分支上方顯示已投入點數，以及離第 5 層、終極天賦還差幾點（附進度條）。②天賦等級改用小圓點顯示。③現在可以點的天賦會發光，還沒解鎖的會上鎖，節點之間有連線，學過的會亮起來。④投入點數時，那個天賦會閃一下。'},
