@@ -1508,7 +1508,7 @@ def char_store(c, aid, r, S_str, ui, rng, tseq, ver, ep, seeds, lastT, info, kin
     if items:
         items_sync(c, aid, ver, old, S, kind)
     titles_from_S(c, aid, S)                                            # 帳號稱號：只從伺服器重播後的正式資料發放
-    c.execute('UPDATE accounts SET lv=? WHERE id=?', (int(S.get('lv') or 1), aid))
+    c.execute('UPDATE accounts SET lv=?, disp=COALESCE(?, disp) WHERE id=?', (int(S.get('lv') or 1), clean(S.get('name'), 16) or None, aid))   # 3.2.18：線上顯示名稱一律用角色名稱（聊天、好友、交易）
 
 # ---------- security1：戰鬥時間預算（伺服器累計，寬限只給一次） ----------
 TB_GRACE = 30000                  # 建角／首次啟用時給一次的寬限（毫秒）

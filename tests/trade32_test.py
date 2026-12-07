@@ -167,6 +167,13 @@ def main():
     tr(B, 'lock', base=B.ver()); c, j = tr(A, 'lock', base=A.ver())
     ok('裝備確認後被穿上 → 整筆拒絕、不轉移', c == 409 and j.get('error') == 'equipped' and any(g['u'] == u0 for g in B.S()['gear']), (c, j))
     tr(A, 'cancel')
+    # 3.2.18：聊天顯示角色名稱（不是帳號舊的顯示名稱）
+    dbw("UPDATE accounts SET disp='開服測試' WHERE id=?", (D.aid,))
+    c, j = post('/api/daily/claim', D.b(base=D.ver(), rid=rid()))
+    c2, j2 = post('/api/chat/send', D.b(ch='world', text='嗨', rid=rid()))
+    ev = q("SELECT payload FROM events WHERE kind='chat' ORDER BY id DESC LIMIT 1")
+    nm = json.loads(ev[0]['payload'])['from']['name'] if ev else None
+    ok('世界聊天顯示角色名稱', nm == D.S().get('name') and nm != '開服測試', (c, j.get('error'), c2, j2, nm, D.S().get('name')))
     # 市場關閉
     set_flags(market=False); time.sleep(1.2)
     c, j = tr(A, 'get'); ok('交易所關閉時 trade/* 關閉', (c, j.get('error')) == (403, 'feature off'), (c, j))

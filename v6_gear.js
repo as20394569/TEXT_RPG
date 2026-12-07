@@ -58,17 +58,19 @@ const MYFOR={'劍/巨劍':['SWORD','GREATSWORD'],'雙持':['SWORD','DAGGER'],'�
 function pickMyth(k){const c=V6.MYTH.filter(m=>(MYFOR[m.for]||[]).includes(k));return pick(c.length?c:V6.MYTH).id}
 const MYX={};for(const m of V6.MYTH)MYX[m.id]=m;
 const SETX={};for(const s of V6.SET)SETX[s.id]=s;
-/* v24.6 裝備流派（純顯示，不改任何數值）：20 套裝＋8 神話各標 1 種流派（V6.STYLE，Excel 的 sty 欄）。
+/* v24.6 裝備流派（3.2.18 起不再顯示；資料保留）（純顯示，不改任何數值）：20 套裝＋8 神話各標 1 種流派（V6.STYLE，Excel 的 sty 欄）。
    目前流派：套裝已裝 2 件以上算件數、每個生效的神話算 2；分數最高的 1～2 種 */
 const STYX={};for(const y of V6.STYLE||[])STYX[y.id]=y;
 const styOf6=id=>{const x=SETX[id]||MYX[id];return x&&STYX[x.sty]||null};
-const styBadge6=(id,full)=>{const y=STYX[id]||styOf6(id);return y?`<span class="styb" style="--sc:${y.col}" title="${y.n}流派"><i>${y.ch}</i>${full?y.n:''}</span>`:''};
-function styNow6(){const w={},src={};const add=(sty,v,t)=>{if(!sty)return;w[sty]=(w[sty]||0)+v;(src[sty]=src[sty]||[]).push(t)};
-  const sc=setCount6();for(const id in sc)if(sc[id]>=2)add(SETX[id].sty,sc[id],`${SETX[id].n} ${sc[id]} 件`);
-  for(const id of mythOn6())add(MYX[id].sty,2,`神話【${MYX[id].n}】`);
-  return Object.keys(w).sort((a,b)=>w[b]-w[a]||a.localeCompare(b)).map(id=>({id,w:w[id],src:src[id]}))}
-function styPanel6(){const L=styNow6(),top=L.filter(x=>x.w>=2).slice(0,2);
-  return `<div class="gsec stynow"><b>目前流派　${top.length?top.map(x=>styBadge6(x.id,1)).join(''):'<span class="sub">尚未成形</span>'}</b>${top.map(x=>`<span class="sub">${STYX[x.id].n}：${esc(STYX[x.id].d)}（${x.src.join('、')}）</span>`).join('')||'<span class="sub">同流派的套裝穿 2 件以上，或裝備神話，就會形成流派。</span>'}</div>`}
+const styBadge6=(id,full)=>'';   /* 3.2.18：取消流派顯示，改成「裝備效果」 */
+function styNow6(){return []}
+/* 3.2.18 裝備效果：列出目前生效的套裝效果與神話效果（沒生效的套裝提示還差幾件） */
+function eqFx6(){const sc=setCount6(),my=mythOn6(),L=[];
+  for(const id of Object.keys(sc)){const s=SETX[id],n=sc[id];if(!s)continue;const on=[[2,s.s2],[3,s.s3],[4,s.s4]].filter(([c])=>n>=c);
+    L.push(on.length?`<span class="sub son"><b>${esc(s.n)}</b>（${n} 件）：${on.map(([c,x])=>`${c}件 ${esc(x)}`).join('；')}</span>`:`<span class="sub"><b>${esc(s.n)}</b>（${n} 件）：再 1 件啟動「${esc(s.s2)}」</span>`)}
+  for(const id of my){const m=MYX[id];if(m)L.push(`<span class="sub son"><b class="c5">神話【${esc(m.n)}】</b>${esc(m.when)}：${esc(m.fx)}${m.lim?`（${esc(m.lim)}）`:''}</span>`)}
+  return `<div class="gsec eqfx"><b>裝備效果</b>${L.join('')||'<span class="sub">目前沒有生效的裝備效果。同套裝穿 2 件以上，或裝備神話，就會出現。</span>'}</div>`}
+function styPanel6(){return eqFx6()}
 const SETP={'物攻':'atkp','魔攻':'magp','爆傷':'cd','省魔':'mpcut','敏捷':'DEX','速度':'spd','HP':'hpp','防禦':'defp','物防':'defp','智力':'INT','魔抗穿透':'mpen','狀態傷害':'dot','爆擊':'crit','連擊':'double','幸運':'LUK','迴避':'eva','治療':'healp','MP':'mpp','力量':'STR','物防穿透':'pen'};
 function setStat(txt){const m=/^(.+?)\+(\d+(?:\.\d+)?)/.exec(txt||'');return m&&SETP[m[1]]?{[SETP[m[1]]]:+m[2]}:{}}
 const SETSL=new Set(['head','body','feet','neck','ring']);
@@ -290,11 +292,10 @@ function useItem6(k,inB){const it=ITEMS[k];if(!it||!S.items[k])return false;cons
 const rarTag=g=>`<span class="tag c${g.r}" style="border-color:currentColor">${RAR[g.r].n}</span>`;
 function dollHtml(){const sl=k=>{const g=gearBy(S.eq[k]);return g?`<button class="dslot r${g.r}" data-a="openGear" data-v="${g.u}"><small>${SLOTS[k]}</small><span class="ico c${g.r}">${gIco(g.id)}</span><b class="c${g.r}">${tplName(g.k,g.lv)}</b>${g.p?`<span class="pl">+${g.p}</span>`:''}</button>`:`<button class="dslot empty" data-a="bagSlot" data-v="${k}" ${k==='off'&&offBlocked()?'disabled':''}><small>${SLOTS[k]}</small><span class="ico c0">${SLOTCH[k]}</span><b>${k==='off'&&offBlocked()?'無法使用':'未裝備'}</b></button>`};
   const sc=setCount6(),my=mythOn6();
-  const sets=Object.keys(sc).map(id=>`<span class="chip">${styBadge6(id)}${SETX[id].n} ${sc[id]}/4</span>`).join('')+my.map(id=>`<span class="chip c5">${styBadge6(id)}${MYX[id].n}</span>`).join('');
-  return `<div class="doll doll7"><div class="dcol">${sl('head')}${sl('body')}${sl('feet')}</div><div class="dmid">${art(hasArt(HK()+'_stand')?HK()+'_stand':HK(),clsName()+'立繪','r34')}</div><div class="dcol">${sl('main')}${sl('off')}${sl('neck')}${sl('ring')}</div></div>${sets?`<div class="setbar">${sets}</div>`:''}`}
+  const sets=Object.keys(sc).length||my.length?eqFx6():'';
+  return `<div class="doll doll7"><div class="dcol">${sl('head')}${sl('body')}${sl('feet')}</div><div class="dmid">${art(hasArt(HK()+'_stand')?HK()+'_stand':HK(),clsName()+'立繪','r34')}</div><div class="dcol">${sl('main')}${sl('off')}${sl('neck')}${sl('ring')}</div></div>${sets}`}
 function buildPanel(){const sc=setCount6(),my=mythOn6(),ks=Object.keys(sc);
   return `<div class="panel bld"><h3>套裝</h3>${styPanel6()}${ks.map(id=>{const s=SETX[id],n=sc[id];return `<div class="bk"><div class="bkh"><b>${styBadge6(id)}${s.n}</b><span class="pips">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span></div>${[[2,s.s2],[3,s.s3],[4,s.s4]].map(([c,t])=>`<span class="sub ${n>=c?'son':''}">${c}件　${t}</span>`).join('')}</div>`}).join('')}
-   ${my.map(id=>`<div class="gsec"><b class="c5">${styBadge6(id)}${MYX[id].n}</b><span class="sub">${MYX[id].fx}</span></div>`).join('')}
    ${!ks.length&&!my.length?'<p class="sub">首領裝可能帶套裝；神話效果最多 2 種。</p>':''}</div>`}
 const BAGSL={all:null,main:['main'],off:['off'],head:['head'],body:['body'],feet:['feet'],neck:['neck'],ring:['ring']};
 function vBag(){
@@ -455,7 +456,7 @@ newGame=function(name,cls,sex){_newGame6(name,cls,sex);S.gear=[];S.eq={main:null
   for(const [sl,k] of ks){const g=bagAdd(genGear(k,1,0));S.eq[sl]=g.u}const s=stats();S.hp=s.HP;S.mp=s.MP;save()};
 /* 星象台：每區首領掉的套裝 */
 MV.altar=function(){const rows=AREAS.map((A,i)=>{const lock=i>=S.main.ch+1&&!S.main.done;let tr='';try{const t=BTRAIT[weekTrait(A.boss)];if(t)tr=`<span class="subl" style="color:#c2410c">⚠ 本週霧淵首領特性【${t.n}】${t.d}</span>`}catch(e){}
-  const z=Math.min(9,i),ss=zoneSets(z).map(id=>styBadge6(id)+SETX[id].n+'（'+(styOf6(id)||{n:''}).n+'）').join('、');return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`${tr}<span class="subl">◆ 首領裝備可能帶套裝：${ss}</span>`}</div>`}).join('');
+  const z=Math.min(9,i),ss=zoneSets(z).map(id=>SETX[id].n).join('、');return `<div class="gsec"><b>${A.n}　<small class="sub">Lv.${A.lv}</small></b>${lock?'<span class="sub">星象尚未顯現……推進主線後再來。</span>':`${tr}<span class="subl">◆ 首領裝備可能帶套裝：${ss}</span>`}</div>`}).join('');
   const ft=fortune(),FI=FORT[ft&&ft.k];
   return{t:'星象台',b:npcSay('npc_oracle','占星師',FI?`今天的星象是【${FI.n}】。${FI.say}`:'星辰不賣裝備，只告訴你去哪裡找。……要看看今天的星象嗎？')+`<div class="gsec"><b>今日星象</b>${FI?`<span class="subl">✦ ${FI.n}：${FI.d}（今天有效）</span>`:ft?'<span class="sub">本日占卜已使用；舊星象已停用，明日可再次占卜。</span>':`<span class="sub">每天免費占卜一次，抽一個整天有效的祝福。</span><button class="btn pri" data-a="fortune">占卜今天的星象</button>`}</div>`+rows}};
 
