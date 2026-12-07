@@ -1709,6 +1709,7 @@ def char_sync(d, raw_len):
             if cur['ver'] != r['ver']:                                     # 重播期間角色被交易所等改動：要求客戶端重新同步
                 return 409, dict(char_state(cur), error='stale')
             char_store(c, me['id'], r, res['S'], res['ui'], res['rng'], res['tseq'], ver, nep, seeds, res.get('lastT') or t, res.get('info'), 'play', why or 'idle')
+            drop_announce(c, me, S0, S1)
             if bid:
                 c.execute('INSERT OR IGNORE INTO batches VALUES(?,?,?,?)', (me['id'], bid, ver, now_ms()))
             if r['tick_ep'] is not None and ep == r['tick_ep']:
@@ -1717,6 +1718,7 @@ def char_sync(d, raw_len):
             c.execute('UPDATE chars SET tbud=?, tbT=? WHERE acc_id=?', (int(bud - cost), t, me['id']))
             sess_touch(c, me['id'], d)
             row = char_row(c, me['id'])
+    wake()
     h = js_hash(res['S']); match = h == str(d.get('h') or '') and not nx
     out = dict(char_state(row, full=not match), match=match, h=h, hcore=res.get('hcore'), res={k: res['res'].get(k) for k in ('a', 's', 't', 'bad', 'open', 'x', 'w', 'gate', 'early') if k in res['res']})
     if not match and isinstance(d.get('dbgS'), str) and len(d['dbgS']) < 400000:   # 除錯：客戶端附上自己的資料時回報差異欄位
@@ -1728,6 +1730,24 @@ def char_sync(d, raw_len):
             pass
     return 200, out
 
+def drop_announce(c, me, S0, S1):
+    """3.2.14：伺服器重播後的新裝備（uid 比舊存檔的計數器大）若是史詩／神話，發世界公告。每件只公告一次。"""
+    try:
+        if not flags().get('chat'):
+            return
+        u0 = int(S0.get('uid') or 0); n = 0
+        for g in S1.get('gear') or []:
+            if not isinstance(g, dict) or int(g.get('u') or 0) < u0 or int(g.get('r') or 0) not in (3, 5) or n >= 3:
+                continue
+            if c.execute('INSERT OR IGNORE INTO drop_ann(acc_id,u,ts) VALUES(?,?,?)', (me['id'], int(g['u']), now_ms())).rowcount != 1:
+                continue
+            n += 1
+            gi = {k: g.get(k) for k in ('id', 'k', 'lv', 'r', 'my')}
+            text = '\u0001drop:' + json.dumps({'g': gi, 'name': S1.get('name')}, ensure_ascii=False, separators=(',', ':'))
+            cur = c.execute('INSERT INTO messages(ch,from_id,text,ts) VALUES(?,?,?,?)', ('world', me['id'], text, now_ms()))
+            emit(c, 'world', 'chat', {'mid': cur.lastrowid, 'ch': 'world', 'from': dict(pub(me), ttl=title_shown(c, me['id'])), 'text': text, 'sys': 1}, None)
+    except Exception as e:
+        print('drop_announce', e)
 def char_mismatch(d):
     """客戶端與伺服器結果不同時，客戶端附上自己的資料；伺服器只記錄差異欄位（除錯用，不採用客戶端資料）"""
     need_auth_flag(); me = auth(d); need(me, 403, 'login required')
@@ -1941,6 +1961,10 @@ CREATE INDEX IF NOT EXISTS ix_field_msgs ON field_msgs(area, loc, id);
 CREATE TABLE IF NOT EXISTS field_gather(area INTEGER, loc INTEGER, slot INTEGER, uses INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(area, loc, slot));
 CREATE TABLE IF NOT EXISTS field_parts(cid INTEGER NOT NULL, acc_id INTEGER NOT NULL, area INTEGER, loc INTEGER, slot INTEGER, dmg INTEGER NOT NULL DEFAULT 0, mx INTEGER, done INTEGER NOT NULL DEFAULT 0, ts INTEGER, PRIMARY KEY(cid, acc_id));
 CREATE INDEX IF NOT EXISTS ix_field_parts_acc ON field_parts(acc_id, done);
+CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL, b INTEGER NOT NULL, state TEXT NOT NULL, oa TEXT NOT NULL DEFAULT '{}', ob TEXT NOT NULL DEFAULT '{}', ca INTEGER, cb INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS ix_trades_a ON trades(a, state);
+CREATE INDEX IF NOT EXISTS ix_trades_b ON trades(b, state);
+CREATE TABLE IF NOT EXISTS drop_ann(acc_id INTEGER NOT NULL, u INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(acc_id, u));
 CREATE TABLE IF NOT EXISTS help_log(day TEXT NOT NULL, helper INTEGER NOT NULL, user INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(day, helper, user));
 CREATE TABLE IF NOT EXISTS mk_admin(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, listing INTEGER, acc_id INTEGER, detail TEXT);
 CREATE TRIGGER IF NOT EXISTS tg_mkl_closed BEFORE UPDATE ON mk_listings WHEN OLD.state<>'open'
@@ -2826,6 +2850,121 @@ def run_econ(key, d):
         return 409, {'error': 'conflict'}
     wake()
     return code, obj
+
+# ================= 3.2.14 玩家面對面交易（trade/*） =================
+# 流程：發起（req）→ 對方接受（open）→ 雙方各自放東西（set，任何改動都會清掉雙方的確認）→ 雙方都按確認（lock，附上自己目前的存檔版本）
+# → 第二個人確認時在同一個交易（tx）裡用 char_mutate 同時改兩邊的存檔；任何一項不合法（裝備已穿上、鎖定、綁定、數量不足、背包滿、版本過期）整筆回滾。
+# 可交易的東西與交易所相同：裝備依 mk_gear_info，物品依 MK_ITEMS 白名單；雙方都要 Lv15 以上；裝備的唯一 ID（items 表）跟著移動並記錄 item_log。
+TR_TTL = 15 * 60 * 1000; TR_GEAR = 6; TR_ITEMS = 10; TR_GOLD = 999_999_999
+def tr_active(c, aid):
+    return c.execute("SELECT * FROM trades WHERE (a=? OR b=?) AND state IN ('req','open') AND updated>? ORDER BY id DESC LIMIT 1", (aid, aid, now_ms() - TR_TTL)).fetchone()
+def tr_side(r, aid):
+    return 'a' if r['a'] == aid else 'b'
+def tr_offer_ok(S, o):
+    """檢查自己的提案：裝備在背包、沒穿、沒鎖、沒綁、可交易；物品在白名單且數量足夠；金幣足夠"""
+    gold = o.get('gold', 0); need(type(gold) is int and 0 <= gold <= TR_GOLD, 400, 'bad gold'); need(type(S.get('gold')) is int and S['gold'] >= gold, 409, 'not enough gold')
+    items = o.get('items') or {}; need(isinstance(items, dict) and len(items) <= TR_ITEMS, 400, 'too many items')
+    have = S.get('items') or {}
+    for k, q in items.items():
+        need(isinstance(k, str) and k in MK_ITEMS, 400, 'not tradable'); need(type(q) is int and 1 <= q <= MK_MAX_QTY, 400, 'bad qty')
+        need(type(have.get(k)) is int and have[k] >= q, 409, 'not enough items')
+    gear = o.get('gear') or []; need(isinstance(gear, list) and len(gear) <= TR_GEAR and len(set(gear)) == len(gear), 400, 'too many gear')
+    eqd = set((S.get('eq') or {}).values()); out = []
+    for u in gear:
+        need(type(u) is int and u > 0, 400, 'bad gear')
+        g = next((x for x in (S.get('gear') or []) if isinstance(x, dict) and x.get('u') == u), None)
+        need(g, 404, 'no item'); need(u not in eqd, 409, 'equipped'); need(not g.get('lock'), 409, 'locked'); need(not g.get('bind'), 409, 'bound')
+        need(mk_gear_info(g), 400, 'not tradable'); out.append(g)
+    return out
+def tr_pub(c, r, aid):
+    if not r:
+        return None
+    me_side = tr_side(r, aid); ot = r['b'] if me_side == 'a' else r['a']
+    def show(o, owner):
+        o = json.loads(o or '{}'); S = json.loads((char_row(c, owner) or {'S': '{}'})['S']) if o.get('gear') else {}
+        gs = [g for g in (S.get('gear') or []) if isinstance(g, dict) and g.get('u') in (o.get('gear') or [])]
+        return {'gold': o.get('gold', 0), 'items': o.get('items') or {}, 'gear': gs}
+    return {'id': r['id'], 'state': r['state'], 'me': show(r['oa'] if me_side == 'a' else r['ob'], aid), 'them': show(r['ob'] if me_side == 'a' else r['oa'], ot),
+            'ok_me': (r['ca'] if me_side == 'a' else r['cb']) is not None, 'ok_them': (r['cb'] if me_side == 'a' else r['ca']) is not None,
+            'other': pub(acc_by_id(c, ot)), 'mine_req': r['a'] == aid}
+def tr_lv_ok(c, aid):
+    r = char_row(c, aid); need(r, 404, 'no character')
+    need(mk_lv(json.loads(r['S'])) >= MK_LV, 403, 'level')
+def f_trade(c, me, d, act):
+    aid = me['id']; t = now_ms()
+    if act == 'get':
+        return 200, {'trade': tr_pub(c, tr_active(c, aid), aid)}
+    if act == 'req':
+        o = find_target(c, d); bid = o['id']; need(bid != aid, 400, 'self')
+        need(not blocked_either(c, aid, bid), 403, 'blocked')
+        need(not limited(('trq', aid), 6, 60), 429, 'too fast')
+        tr_lv_ok(c, aid); need(not tr_active(c, aid), 409, 'in trade'); need(not tr_active(c, bid), 409, 'partner busy')
+        cur = c.execute("INSERT INTO trades(a,b,state,created,updated) VALUES(?,?,'req',?,?)", (aid, bid, t, t))
+        emit(c, 'a:%d' % bid, 'trade', {'id': cur.lastrowid, 'st': 'req', 'from': pub(me)}, aid)
+        return 200, {'trade': tr_pub(c, c.execute('SELECT * FROM trades WHERE id=?', (cur.lastrowid,)).fetchone(), aid)}
+    r = tr_active(c, aid); need(r, 404, 'no trade'); tid = r['id']; side = tr_side(r, aid); ot = r['b'] if side == 'a' else r['a']
+    def ev(st):
+        emit(c, 'a:%d' % ot, 'trade', {'id': tid, 'st': st, 'from': pub(me)}, aid)
+    if act == 'cancel':
+        c.execute("UPDATE trades SET state='cancel', updated=? WHERE id=?", (t, tid)); ev('cancel'); return 200, {'trade': None}
+    if act == 'accept':
+        need(r['state'] == 'req' and r['b'] == aid, 409, 'bad state'); tr_lv_ok(c, aid)
+        c.execute("UPDATE trades SET state='open', updated=? WHERE id=?", (t, tid)); ev('open')
+        return 200, {'trade': tr_pub(c, c.execute('SELECT * FROM trades WHERE id=?', (tid,)).fetchone(), aid)}
+    need(r['state'] == 'open', 409, 'bad state')
+    if act == 'set':
+        o = {'gold': d.get('gold', 0), 'items': d.get('items') or {}, 'gear': d.get('gear') or []}
+        tr_offer_ok(json.loads(char_row(c, aid)['S']), o)
+        c.execute('UPDATE trades SET %s=?, ca=NULL, cb=NULL, updated=? WHERE id=?' % ('oa' if side == 'a' else 'ob'), (json.dumps(o, separators=(',', ':')), t, tid)); ev('set')
+        return 200, {'trade': tr_pub(c, c.execute('SELECT * FROM trades WHERE id=?', (tid,)).fetchone(), aid)}
+    if act == 'lock':
+        base = d.get('base'); need(type(base) is int, 400, 'bad request')
+        mine = char_row(c, aid); need(mine['ver'] == base, 409, 'stale')
+        c.execute('UPDATE trades SET %s=?, updated=? WHERE id=?' % ('ca' if side == 'a' else 'cb'), (base, t, tid))
+        r = c.execute('SELECT * FROM trades WHERE id=?', (tid,)).fetchone()
+        if r['ca'] is None or r['cb'] is None:
+            ev('lock'); return 200, {'trade': tr_pub(c, r, aid)}
+        L = acc_lock(ot)                                                 # 兩邊都確認了：鎖住對方帳號（拿不到就請客戶端重試，不會卡死）
+        if not L.acquire(timeout=3):
+            c.execute('UPDATE trades SET %s=NULL WHERE id=?' % ('ca' if side == 'a' else 'cb'), (tid,)); raise Err(409, 'busy')
+        try:
+            A, Bb = r['a'], r['b']; oa, ob = json.loads(r['oa'] or '{}'), json.loads(r['ob'] or '{}')
+            rA, rB = char_row(c, A), char_row(c, Bb)
+            if rA['ver'] != r['ca'] or rB['ver'] != r['cb']:              # 有人在確認後又玩了：清掉確認，請雙方重新確認
+                c.execute('UPDATE trades SET ca=NULL, cb=NULL, updated=? WHERE id=?', (t, tid)); ev('stale'); return 409, {'error': 'stale', 'trade': tr_pub(c, c.execute('SELECT * FROM trades WHERE id=?', (tid,)).fetchone(), aid)}
+            gA = tr_offer_ok(json.loads(rA['S']), oa); gB = tr_offer_ok(json.loads(rB['S']), ob)
+            gidA = {g['u']: mk_gid(c, A, g['u'], g, rA['ver']) for g in gA}; gidB = {g['u']: mk_gid(c, Bb, g['u'], g, rB['ver']) for g in gB}
+            def move(S, give_o, give_g, take_o):
+                for u in take_o.get('gear') or []:
+                    gear_take(S, u)
+                items = S.setdefault('items', {})
+                for k, q in (take_o.get('items') or {}).items():
+                    need(type(items.get(k)) is int and items[k] >= q, 409, 'not enough items')
+                    items[k] -= q
+                    if items[k] <= 0: del items[k]
+                need(S['gold'] >= take_o.get('gold', 0), 409, 'not enough gold'); S['gold'] -= take_o.get('gold', 0)
+                S['gold'] = min(MK_GOLD_MAX, S['gold'] + give_o.get('gold', 0))
+                for k, q in (give_o.get('items') or {}).items():
+                    items[k] = min(MK_STACK, int(items.get(k) or 0) + q)
+                need(len(S.get('gear') or []) + len(give_g) <= MK_BAG, 409, 'bag full')
+                return {'new': [gear_give(S, g)['u'] for g in give_g]}
+            box = {}
+            def fA(S):
+                box['A'] = move(S, ob, gB, oa)
+            def fB(S):
+                box['B'] = move(S, oa, gA, ob)
+            char_mutate(c, A, r['ca'], fA, 'trade', 'trade #%d with %d' % (tid, Bb))
+            char_mutate(c, Bb, r['cb'], fB, 'trade', 'trade #%d with %d' % (tid, A))
+            for g, nu in zip(gB, box['A']['new']):
+                item_move(c, gidB[g['u']], Bb, A, nu, 'own', 'trade')
+            for g, nu in zip(gA, box['B']['new']):
+                item_move(c, gidA[g['u']], A, Bb, nu, 'own', 'trade')
+            c.execute("UPDATE trades SET state='done', updated=? WHERE id=?", (t, tid)); ev('done')
+        finally:
+            L.release()
+        row = char_row(c, aid)
+        return 200, dict(char_state(row), trade={'id': tid, 'state': 'done'})
+    raise Err(404, 'unknown')
 ECON = {}
 # 交易所：search／sell／buy 受 market 開關控制；mine／cancel／pending／claim／log 只需 auth——暫停交易所時玩家仍能下架並領回資產
 for a, fl, f in (('search', 'market', mk_search), ('sell', 'market', mk_sell), ('buy', 'market', mk_buy), ('mine', 'auth', mk_mine), ('cancel', 'auth', mk_cancel),
@@ -2836,6 +2975,8 @@ ECON['field/loc'] = ('auth', f_field_loc)
 ECON['field/say'] = ('auth', f_field_say)
 for a in ('list', 'create', 'join', 'leave'):
     ECON['coop/' + a] = ('auth', (lambda a: lambda c, me, d: f_coop(c, me, d, a))(a))
+for a in ('get', 'req', 'accept', 'cancel', 'set', 'lock'):
+    ECON['trade/' + a] = ('market', (lambda a: lambda c, me, d: f_trade(c, me, d, a))(a))
 for a in ('list', 'claim'):
     ECON['mail/' + a] = ('auth', (lambda a: lambda c, me, d: f_mail(c, me, d, a))(a))
 for a in ('info', 'claim'):
