@@ -11,6 +11,8 @@ python3 tools/db_admin.py cos-list [外觀id]           列出持有外觀的帳
 
 python3 tools/db_admin.py title <稱號id> <帳號id…|existing>  發放帳號稱號（紀念稱號只能用這裡發放）
                                             existing＝目前資料庫裡所有已存在的帳號（例：title pioneer existing）
+python3 tools/db_admin.py mail-send <帳號id…|all> <金幣> [說明]   寄系統信（金幣），玩家在「線上 → 信箱」一鍵領取（例：mail-send all 5000 開服紀念）
+python3 tools/db_admin.py mail-list [帳號id]                      列出未領取的信
 
 v24 交易所管理（伺服器執行中也可使用；每個管理動作都寫入 mk_admin 稽核表）：
 python3 tools/db_admin.py market-list [open|sold|cancel|expired|all] [筆數]   掛單清單（預設 open、50 筆）
@@ -124,6 +126,24 @@ def main(a):
             ids = [r['id'] for r in c.execute('SELECT id FROM accounts')] if tg == ['existing'] else [int(x) for x in tg]
             n = sum(rs.title_grant_srv(c, i, tid) for i in ids)
         print('granted', tid, 'to', n, 'of', len(ids), 'accounts'); return 0
+    if a[0] == 'mail-send' and len(a) >= 3:
+        rs.init_db(); gold = int(a[-2]) if not a[-1].lstrip('-').isdigit() else int(a[-1]); note = a[-1] if not a[-1].lstrip('-').isdigit() else '系統獎勵'
+        tg = a[1:-2] if not a[-1].lstrip('-').isdigit() else a[1:-1]
+        if gold <= 0 or gold > 10000000:
+            print('金幣要在 1～10000000 之間'); return 2
+        with rs.tx() as c:
+            ids = [r['id'] for r in c.execute('SELECT id FROM accounts')] if tg == ['all'] else [int(x) for x in tg]
+            n = 0
+            for i in ids:
+                if c.execute('SELECT 1 FROM accounts WHERE id=?', (i,)).fetchone():
+                    rs.mail_put(c, i, 'gm', gold, None, None, note[:60]); n += 1
+        print('mail sent', gold, 'G to', n, 'accounts'); return 0
+    if a[0] == 'mail-list':
+        rs.init_db(); c = rs.db()
+        rows = c.execute("SELECT id, acc_id, kind, gold, note, created FROM mail WHERE state='new'" + (' AND acc_id=?' if len(a) > 1 else '') + ' ORDER BY id DESC LIMIT 100', tuple(int(x) for x in a[1:2])).fetchall()
+        for r in rows:
+            print(dict(r))
+        print(len(rows), 'unclaimed'); return 0
     if a[0] == 'audit':
         rs.init_db(); c = rs.db(); bad = 0
         for r in c.execute('SELECT acc_id, gold, S FROM chars'):

@@ -23,6 +23,16 @@
    "bonus": "none"
   },
   {
+   "id": "beta3",
+   "name": "開服元老",
+   "category": "紀念",
+   "condition": "正式開服前參與公開測試的玩家紀念",
+   "hidden": false,
+   "source": "server",
+   "tradable": false,
+   "bonus": "none"
+  },
+  {
    "id": "ACH0101",
    "name": "草原初探",
    "category": "探索",
