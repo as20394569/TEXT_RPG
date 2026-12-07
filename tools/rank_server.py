@@ -3173,6 +3173,12 @@ def play_open(w, pr):
             w.run, w.k = pr['run'], pr['k']
             return
         r = r2 if r2.get('h') else r
+        # 新版本也重播不出這趟探索（操作紀錄依舊版規則錄製）：結束這趟探索，角色回到出發前的正式存檔，玩家不會一直卡住
+        with tx() as c:
+            cur = c.execute('DELETE FROM play_runs WHERE acc_id=? AND run=? AND k=? AND log=? AND last=?', (pr['acc_id'], pr['run'], pr['k'], pr['log'], pr['last']))
+            c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-reset', 'k': pr['k'], 'want': want, 'got': r.get('h'), 'deleted': cur.rowcount}), now_ms()))
+        w.run, w.k = None, -1
+        raise Err(409, 'run reset')
     if not r.get('ok') or r.get('h') != want or resolved not in PLAY_RULES_VERSIONS or (known and known != resolved):
         with tx() as c:
             c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-rejected', 'k': pr['k'], 'want': want, 'got': r.get('h'), 'ok': r.get('ok')})[:20000], now_ms()))
@@ -3388,7 +3394,12 @@ def play_state(d):
             return 200, {'run': None}
         # Resolve and verify using server-owned committed data before exposing a profile.
         # Never consume a rules/profile field from the caller.
-        play_open(play_worker(aid), pr)
+        try:
+            play_open(play_worker(aid), pr)
+        except Err as e:
+            if e.msg == 'run reset':
+                return 200, {'run': None, 'reset': True}
+            raise
         pr = c.execute('SELECT * FROM play_runs WHERE acc_id=?', (aid,)).fetchone()
         need(pr and pr['rules_version'] in PLAY_RULES_VERSIONS, 503, 'replay mismatch')
         last = json.loads(pr['last']) if pr['last'] else None

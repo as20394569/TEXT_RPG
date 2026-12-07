@@ -119,11 +119,12 @@ async function prRecover(pr,why){if(pr.rec)return;pr.rec=1;pr.needRec=0;PR.lastR
   try{r=await onlApi('play/state',{sid:authSid})}catch(e){r={s:0,j:{}}}
   try{if(AUTH.pr!==pr)return;
     if(r.s===200&&r.j&&r.j.run){prRebuild(pr,r.j.run);return}
-    if(r.s===200){AUTH.pr=null;await authResync();return}   /* 探索已在伺服器結算 */
+    if(r.s===200){AUTH.pr=null;await authResync();if(r.j&&r.j.reset)toast('遊戲已更新，這趟探索無法接續，角色回到出發前的狀態');return}   /* 探索已在伺服器結算（或因遊戲更新而結束） */
     if(r.s===409&&r.j&&r.j.error==='session'){prTaken();return}
     pr.needRec=1;pr.retryAt=Date.now()+2000}
   finally{pr.rec=0;prInd()}}
 async function prRestore(){let r;try{r=await onlApi('play/state',{sid:authSid})}catch(e){r={s:0,j:{}}}
+  if(r.s===200&&r.j&&r.j.reset){toast('遊戲已更新，這趟探索無法接續，角色回到出發前的狀態');try{await authResync()}catch(e){}}
   if(r.s!==200||!r.j||!r.j.run)return false;
   const pr=AUTH.pr||prNew(r.j.run.id);pr.rec=1;try{prRebuild(pr,r.j.run)}finally{pr.rec=0}
   try{TAB='adv';render()}catch(e){}toast('已接續探索');return true}
