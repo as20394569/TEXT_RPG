@@ -6,6 +6,8 @@
    - 魚「拚命掙扎」時收線，張力會暴增；張力到 100 斷線，魚跑掉。14 回合內沒釣上來，魚也會跑掉。
    - 釣到的魚可以賣、上交易所；每片水域 5 種魚全部釣過一次，可以向老湯領收集獎勵。
    生活職業新增「釣魚」：每 10 級收線力量 +2，稀有以上的魚更容易上鉤。 */
+/* 3.2.25：畫面判斷用和遊戲邏輯同一個時鐘（伺服器校正時間），手機時間不準時按鈕也不會「按了沒反應」 */
+function gNow37(){try{if(typeof authEconomyNow==='function')return authEconomyNow()}catch(e){}return Date.now()}   /* 與寵物、遠征相同 */
 const FW37=[['微風草原・晨風小溪',['草原溪鯽','斑紋泥鰍','金鱗鯉','風笛魚','晨星錦鯉']],
  ['迷霧森林・霧沼',['霧沼鯰','青苔鱸','孢子蝦','幽光燈籠魚','樹王古鱘']],
  ['廢棄礦坑・地底湖',['盲眼洞魚','礦石蟹','熔岩鰻','晶鱗魚','鑽岩巨鯰']],
@@ -69,11 +71,11 @@ function farmZ37(){let z=0;for(let a=1;a<10;a++)if(S.cleared&&S.cleared[a-1])z=a
 function cropOut37(c){return c.id||matId(farmZ37(),c.z)}
 function cropCost37(c){return c.z?c.g*(farmZ37()+1):c.g}
 function cropMs37(c){const L=(()=>{try{return lifeLv6('h')}catch(e){return 1}})();return Math.round(c.min*60e3*(1-Math.min(40,L-1)/100))}
-function plotLeft37(p){return p?Math.max(0,p.t0+p.ms-Date.now()):0}
+function plotLeft37(p){return p?Math.max(0,p.t0+p.ms-gNow37()):0}
 ACT.farmSel37=function(v){const i=+v;if(!CROP37[i])return;farm37().sel=i;drawModal()};
 ACT.farmPlant37=function(v){const F=farm37(),i=+v,c=CROP37[F.sel||0];if(!(i>=0&&i<F.n)||F.p[i]||!c)return;if(c.lv&&lifeLv6('h')<c.lv){toast(`種植 Lv.${c.lv} 才能種`);return}const g=cropCost37(c);if(S.gold<g){toast('金幣不足');return}
-  S.gold-=g;F.p[i]={c:F.sel||0,out:cropOut37(c),t0:Date.now(),ms:cropMs37(c),w:0};try{lifeGain6('h',2)}catch(e){}toast(`種下了${c.n}`);save();drawModal()};
-ACT.farmWater37=function(v){const F=farm37(),p=F.p[+v];if(!p||p.w||plotLeft37(p)<=0||Date.now()-p.t0<p.ms/2)return;p.w=1;try{lifeGain6('h',2)}catch(e){}toast('澆好水了，收成會多一點');save();drawModal()};
+  S.gold-=g;F.p[i]={c:F.sel||0,out:cropOut37(c),t0:gNow37(),ms:cropMs37(c),w:0};try{lifeGain6('h',2)}catch(e){}toast(`種下了${c.n}`);save();drawModal()};
+ACT.farmWater37=function(v){const F=farm37(),p=F.p[+v];if(!p||p.w||plotLeft37(p)<=0||gNow37()-p.t0<p.ms/2)return;p.w=1;try{lifeGain6('h',2)}catch(e){}toast('澆好水了，收成會多一點');save();drawModal()};
 function farmHarvOne37(i){const F=farm37(),p=F.p[i];if(!p||plotLeft37(p)>0)return 0;const c=CROP37[p.c]||CROP37[0],n=c.k+(p.w?1:0)+Math.floor(lifeLv6('h')/10);addItem(p.out,n);F.p[i]=null;try{lifeGain6('h',4+Math.round(c.min/20))}catch(e){}return n}
 ACT.farmHarv37=function(v){const i=+v,p=farm37().p[i];const n=farmHarvOne37(i);if(n){toast(`收成 ${ITEMS[p.out].n}×${n}`);save();drawModal()}};
 ACT.farmAll37=function(){const F=farm37();let t=0;for(let i=0;i<F.n;i++)t+=farmHarvOne37(i);if(t){toast(`全部收成，共 ${t} 個`);save();drawModal()}};
@@ -83,7 +85,7 @@ MV.farm37=function(){const F=farm37(),sel=CROP37[F.sel||0],ready=F.p.filter(p=>p
   b+=`<div class="gsec"><b>作物</b><div class="row wrap">${CROP37.map((c,i)=>`<button class="btn sm ${i===(F.sel||0)?'pri':''}" data-a="farmSel37" data-v="${i}">${c.n}</button>`).join('')}</div>
     <span class="sub">${sel.n}：${cropCost37(sel)} G，${fmtT37(cropMs37(sel))}成熟，收成 ${ITEMS[cropOut37(sel)].n}×${sel.k}${sel.lv?`（種植 Lv.${sel.lv} 解鎖）`:''}。種植 Lv.${lifeLv6('h')}</span></div>`;
   b+=`<div class="gsec"><div class="row"><b class="grow">農田（${F.n} 塊）</b>${ready>1?'<button class="btn sm pri" data-a="farmAll37">全部收成</button>':''}</div>${F.p.map((p,i)=>{if(!p)return `<div class="row"><span class="grow">${i+1}. 空地</span><button class="btn sm" data-a="farmPlant37" data-v="${i}" ${S.gold>=cropCost37(sel)&&!(sel.lv&&lifeLv6('h')<sel.lv)?'':'disabled'}>種${sel.n}</button></div>`;
-    const c=CROP37[p.c]||CROP37[0],L=plotLeft37(p),half=Date.now()-p.t0>=p.ms/2;return `<div class="row"><span class="grow">${i+1}. ${c.n}${p.w?'💧':''}<br><small class="sub">${L>0?`還要 ${fmtT37(L)}`:'成熟了！'}</small></span>${L<=0?`<button class="btn sm pri" data-a="farmHarv37" data-v="${i}">收成</button>`:!p.w&&half?`<button class="btn sm" data-a="farmWater37" data-v="${i}">澆水</button>`:''}</div>`}).join('')}
+    const c=CROP37[p.c]||CROP37[0],L=plotLeft37(p),half=gNow37()-p.t0>=p.ms/2;return `<div class="row"><span class="grow">${i+1}. ${c.n}${p.w?'💧':''}<br><small class="sub">${L>0?`還要 ${fmtT37(L)}`:'成熟了！'}</small></span>${L<=0?`<button class="btn sm pri" data-a="farmHarv37" data-v="${i}">收成</button>`:!p.w&&half?`<button class="btn sm" data-a="farmWater37" data-v="${i}">澆水</button>`:''}</div>`}).join('')}
     ${PLOT37.indexOf(F.n)>=0&&PLOT37.indexOf(F.n)<PLOTC37.length?`<button class="btn" data-a="farmBuy37">擴建一塊田（${PLOTC37[PLOT37.indexOf(F.n)]} G）</button>`:''}</div><p class="sub">持有 ${S.gold} G</p>`;
   return {t:'農田',b}};
 {const _vt=vTown;vTown=function(){let h=_vt.apply(this,arguments);try{const i=h.indexOf('<div class="grid2">'),j=i>=0?h.indexOf('</button></div>',i):-1;if(j>=0){const k=j+9,F=S.farm37,rd=F&&F.p.some(p=>p&&plotLeft37(p)<=0);h=h.slice(0,k)+`<button class="fac" data-a="fac" data-v="farm37"><div class="pt">${art('npc_beth','貝絲','r34','mini')}</div><div><b>農田${rd?' <span class="tag new">!</span>':''}</b><span>種植・收成食材</span></div></button>`+h.slice(k)}}catch(e){}return h}}

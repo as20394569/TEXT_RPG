@@ -1,7 +1,7 @@
 /* ====== 3.2.6 農場互動：種植中的田偶爾冒出害蟲、雜草或偷吃的烏鴉，點一下處理，作物品質提高（不處理也沒有懲罰）
    收成時跳出收成卡（作物、數量、品質）。出現時機由「種下時間＋田號＋每 15 分鐘」雜湊決定（伺服器重播一致），畫面不寫存檔。 ====== */
 const FEV37=[['🐛','抓蟲','把菜葉上的蟲抓掉了'],['🌿','拔草','雜草拔乾淨了'],['🐦','趕烏鴉','烏鴉嚇跑了']];
-const fevWin37=()=>Math.floor(Date.now()/9e5);
+const fevWin37=()=>Math.floor(gNow37()/9e5);
 function fevOf37(p,i){if(!p||plotLeft37(p)<=0)return -1;const w=fevWin37();if(p.ev===w||(p.cr||0)>=3)return -1;const h=hs37('fev|'+p.t0+'|'+i+'|'+w);return h%3===0?(h>>4)%3:-1}
 ACT.farmCare37=function(v){const F=farm37(),i=+v,p=F.p[i],k=fevOf37(p,i);if(k<0)return;p.ev=fevWin37();p.cr=(p.cr||0)+1;try{lifeGain6('h',1)}catch(e){}toast(`${FEV37[k][0]} ${FEV37[k][2]}！作物品質會更好（${p.cr}/3）`);save();drawModal()};
 {const _pt=plotTile37;plotTile37=function(p,i,sel){let h=_pt.apply(this,arguments);try{const k=fevOf37(p,i);

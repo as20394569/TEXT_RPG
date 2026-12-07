@@ -1861,7 +1861,7 @@ function runLoad(){try{const j=localStorage.getItem(KEY+'_run');if(!j||!S)return
     setTimeout(()=>{try{if(!B)return;if(S.hp<=0){lose();return}if(end){win();return}if(!RTK.raf){RTK.lt=performance.now();RTK.raf=requestAnimationFrame(rtLoop)}render();toast('已回到戰鬥中')}catch(e){}},500)}catch(e){B=null;RUN.step=Math.max(-1,RUN.step-1);RUN.view={type:'res',title:'戰鬥中斷',text:'你回過神來——魔物還擋在前面。'}}}
   else setTimeout(()=>toast('已回到冒險途中'),600)}catch(e){try{localStorage.removeItem(KEY+'_run')}catch(_){}}}
 var FXLAB=false;/* 特效工作室：不存檔 */
-let BAKT=0;function save(){if(FXLAB)return;runSnap();try{if(S&&S.ach)checkAch()}catch(e){}try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);try{accDirty()}catch(e){}if(Date.now()-BAKT>300000){BAKT=Date.now();localStorage.setItem(KEY+'_bak',j)}}catch(e){}}
+let BAKT=0;function save(){if(FXLAB)return;runSnap();try{if(S&&S.ach&&!(typeof AUTH!=='undefined'&&AUTH.on&&!AUTH.inL&&!AUTH.replay&&!AUTH.worker))checkAch()}catch(e){}   /* 3.2.25：線上角色只在遊戲邏輯內判定成就（邏輯外的 save，例如切換 App，不改角色資料，避免成就反覆跳出） */try{const j=JSON.stringify(S);localStorage.setItem(KEY,j);try{accDirty()}catch(e){}if(Date.now()-BAKT>300000){BAKT=Date.now();localStorage.setItem(KEY+'_bak',j)}}catch(e){}}
 function load(){try{const s=localStorage.getItem(KEY);if(s)S=JSON.parse(s)}catch(e){S=null}if(S&&(S.v||0)<SAVEV)S=null;if(!S||!S.cls){try{const b=localStorage.getItem(KEY+'_bak');if(b){S=JSON.parse(b);setTimeout(()=>toast('主存檔損壞，已從備份還原'),800)}}catch(e){}}}
 function newGame(name,cls,sex){
   S={created:Date.now(),v:SAVEV,vet:(()=>{try{return localStorage.getItem(KEY_OLD)?1:0}catch(e){return 0}})(),name,cls,sex,adv:null,lv:1,exp:0,gold:100,attr:Object.assign({},CLS[cls].base),pts:0,sp:0,skl:{},hp:1,mp:1,
@@ -3299,6 +3299,7 @@ function loadCode(code){try{const [v,b,c]=code.trim().split('.');if(v!=='AO1')th
 
 /* ============ 公告與限時活動 ============ */
 const NEWS=[
+{v:'3.2.25',d:'2026-12-07',t:'修正澆水與成就',b:'①修正：澆水、收成等「時間到才出現」的按鈕，按了被伺服器退回、看起來沒反應。②修正：手機時間不準時，農場按鈕提早出現但按了沒效果。③修正：切換 App 後成就或稱號反覆跳出。'},
 {v:'3.2.24',d:'2026-12-07',t:'前期升級加速',b:'①Lv.1～19 升級所需經驗大幅降低：Lv.1→2 約打 6 隻怪，Lv.5 約 50 隻；Lv.20 以後不變。'},
 {v:'3.2.23',d:'2026-12-07',t:'交易 Lv.2、地點頻道',b:'①玩家之間的面對面交易與冒險者交易所，都改為 Lv.2 以上就能使用（原本 Lv.15）。②地點頻道不再顯示普通魔物的討伐，只顯示精英以上。'},
 {v:'3.2.22',d:'2026-12-07',t:'小遊戲獎勵調整',b:'①釣魚圖鑑星等獎勵、十水之王、鎮上的好農夫、寵物大師、博物館的金幣減半（晶石、魚餌、稱號不變）。②每週釣魚大賽不再給金幣，改給魚餌與特殊餌；晶石只在第一次拿到金牌時給。③每週料理大賽金幣減半。'},

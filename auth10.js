@@ -50,6 +50,8 @@ const AUTH_SROLL=new Set(['enh','refine','reforge','gemMake','craft6','bcraft6',
 const AUTH_FREE=new Set(['ahunt36','gath36','gathX36','tab','closeM','openM','tipOk','tipSkip','tipReset','storyNext','storySkip','storyPick','mainAccept','npcRet','npcHome','onlOpen','onlTab','onlRetry','rtAuto','rtPause','rtSpd','helpSel6','coopF6','coopInv6','coopJoin6','coopLeave6','fsay6','fadd6']);
 /* 3.2.19：線上功能（聊天、私訊、好友、公會）與公告列：只走網路或純介面，伺服器畫面上沒有這些按鈕，不做按鈕比對 */
 const AUTH_FREEX=/^(onl|bc)[A-Z]/;
+/* 3.2.25：按鈕比對找不到時，用這個操作自己的時間重畫一次再比對（澆水、收成、孵化等「時間到才出現」的按鈕；原本用上一個操作的時間畫面，按鈕還沒出現） */
+function authGateAt(e,o){const t=o.clampT?o.clampT(+e[4]||0):(+e[4]||AUTH.now);if(!(t>AUTH.now))return false;const p=AUTH.now;AUTH.now=t;try{if(MODAL)drawModal();else render()}catch(x){}const ok=authGateOk(e[1],e[2]);if(!ok)AUTH.now=p;return ok}
 function authGateOk(name,v){try{const L=document.querySelectorAll('[data-a="'+name+'"]');for(const el of L){if(el.disabled)continue;if(v==null||String(el.dataset.v)===String(v))return true}}catch(e){}return false}
 /* 掉落待結算時不能動的裝備操作 */
 const AUTH_GEARACT=/^(ordDo8|gboxTake|sellGear|sellAll|shopSellGear|shopSellAll|dis|disAll|disSel|equip|dropEq|lock|enh|refine|reforge|sockIn|sockOut|whIn8|whOut8|autoEq|mkSell|gearS|gearT|advance|advFix)$/;
@@ -98,7 +100,7 @@ function authApply(log,o){o=o||{};const res={a:0,s:0,t:0,bad:0,err:[]};AUTH.repl
   try{for(let i=0;i<log.length;i++){const e=log[i];if(!Array.isArray(e))continue;const k=e[0];if(o.rtrAll){if(AUTH.rtr)o.rtrAll.push(AUTH.rtr);AUTH.rtr=[]}if(o.trace)o.trace.push(authTr());
     if(k==='a'||k==='x'){const f=ACT[e[1]]||(!o.gate&&AUTH_RETIRED.has(e[1])?AUTH_LEGACY[e[1]]:null);if(!f||o.gate&&AUTH_RETIRED.has(e[1])||AUTH_BLOCK.has(e[1])||AUTH_NOLOG.test(e[1])||AUTH_NOLOG2.test(e[1])||/^(gm|dbg|cheat)/i.test(e[1])){res.bad++;continue}
       if(o.gate&&(k==='a')===AUTH_SROLL.has(e[1])){res.bad++;(res.gate=res.gate||[]).push('roll:'+e[1]);continue}   /* 擲骰操作只能走伺服器擲骰 */
-      if(o.gate&&(!(RUN||B||STORY)||AUTH_TOWNECO.test(e[1]))&&!AUTH_FREE.has(e[1])&&!AUTH_FREEX.test(e[1])&&!authGateOk(e[1],e[2])){   /* 城鎮操作：必須對應畫面上可按的按鈕（探索中的畫面由遊戲狀態檢查） */(res.gate=res.gate||[]).push(e[1]+':'+e[2]);if(o.gate==='enforce'){res.bad++;continue}}
+      if(o.gate&&(!(RUN||B||STORY)||AUTH_TOWNECO.test(e[1]))&&!AUTH_FREE.has(e[1])&&!AUTH_FREEX.test(e[1])&&!authGateOk(e[1],e[2])&&!authGateAt(e,o)){   /* 城鎮操作：必須對應畫面上可按的按鈕（探索中的畫面由遊戲狀態檢查） */(res.gate=res.gate||[]).push(e[1]+':'+e[2]);if(o.gate==='enforce'){res.bad++;continue}}
       if(k==='x'){const sd=(o.xseeds||[])[res.x=(res.x||0)];res.x++;if(!sd){res.bad++;continue}AUTH.rng=authSeed(sd)}
       AUTH.cq=[];for(let j=i+1;j<log.length&&log[j]&&log[j][0]==='c';j++)AUTH.cq.push(log[j][1]);
       AUTH.now=o.clampT?o.clampT(+e[4]||0):(+e[4]||AUTH.now);AUTH.lastA=AUTH.now;try{authSetInputs(e[3])}catch(x){}
