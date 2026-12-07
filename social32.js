@@ -50,7 +50,7 @@ onlChatBox=function(L,ch){const me=onlMe();
   bubble();return {t:o.t,b}}}
 function popHtml(tag){const f=ONL.pl[tag]||{tag,name:tag},fr=ONL.fr&&(ONL.fr.friends||[]).some(x=>x.tag===tag);
   const B=(a,t,c)=>`<button class="btn ${c||''}" data-a="${a}" data-v="${esc(tag)}">${t}</button>`;
-  return `<div class="pop32" data-a="onlPlX"><div class="pop32b" data-a="onlPlStay"><b>${onlName(f)}</b>
+  return `<div class="pop32" data-a="onlPlX"><div class="pop32b" data-a="onlPlStay"><div class="row">${frmAv(f.frm,f.hk,f.name)}<b>${onlName(f)}</b></div>${f.frm&&FRM32[f.frm]?`<span class="sub">✦ ${FRM32[f.frm].n}頭像框</span>`:''}
     <div class="pop32g">${fr?B('onlPlDm','💌 私訊'):B('onlPlAdd','👋 加好友')}${B('onlPlTrade','🤝 交易',onlOn('market')?'':'dis')}${B('onlPlParty','⚔ 組隊共鬥',fr?'':'dis')}</div>
     ${fr?'':'<span class="sub">私訊與組隊需要先成為好友（或同公會）。</span>'}<button class="btn sm" data-a="onlPlX">關閉</button></div></div>`}
 /* ---------- 交易畫面 ---------- */
@@ -136,5 +136,19 @@ const css=document.createElement('style');css.textContent=`
 .pop32b{background:#1d2a3f;border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:14px;min-width:240px;max-width:88%;display:flex;flex-direction:column;gap:8px}
 .pop32g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pop32g .btn{min-height:44px}.pop32g .btn.dis{opacity:.45}
 .tr32{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:520px){.tr32{grid-template-columns:1fr}}
-.tr32l .item.on{outline:2px solid #6fd3ff}`;document.head.appendChild(css);
+.tr32l .item.on{outline:2px solid #6fd3ff}
+.frm32{position:relative}
+.frm32.frm32::after{display:block!important;content:'';position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:inherit;padding:3px;pointer-events:none;z-index:4;
+ background:conic-gradient(from 210deg,#fff2b8,#e0a93a,#3f8cff,#bfe6ff,#e0a93a,#fff2b8,#3f8cff,#fff2b8);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+ filter:drop-shadow(0 0 3px rgba(255,214,110,.85))}
+.frm32.frm32::before{display:block!important;content:'✦';position:absolute;left:50%;right:auto;top:auto;bottom:-1px;width:auto;height:auto;border:0;transform:translateX(-50%);z-index:5;font-size:10px;line-height:1;color:#fff6c8;text-shadow:0 0 4px #ffb800,0 0 2px #3f8cff;pointer-events:none}
+.frm32.frm32.big::after{padding:5px}
+.frm32.frm32.big::before{content:'✦ 開服元老 ✦';bottom:6px;font-size:11px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:9px;background:linear-gradient(90deg,rgba(20,40,90,.9),rgba(120,80,10,.9));border:1px solid #f3cf6a;color:#fff3c4;text-shadow:none;white-space:nowrap}
+.ava.frm32{border-color:transparent}
+.av32{display:inline-flex;width:38px;height:38px;flex:none;border-radius:8px;overflow:hidden;align-items:center;justify-content:center;background:rgba(255,255,255,.06)}
+.av32 .art{width:100%;height:100%;border:0;border-radius:0}
+.rkav.frm32,.av32.frm32{overflow:visible}
+@media (prefers-reduced-motion:no-preference){.frm32.frm32.big::after{animation:frmGlow 3.2s ease-in-out infinite}}
+@keyframes frmGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,214,110,.7))}50%{filter:drop-shadow(0 0 9px rgba(255,214,110,1))}}`;document.head.appendChild(css);
 })();

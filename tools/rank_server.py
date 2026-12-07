@@ -363,7 +363,7 @@ def f_chat_send(c, me, d):
     else:
         raise Err(400, 'bad channel')
     cur = c.execute('INSERT INTO messages(ch,from_id,text,ts) VALUES(?,?,?,?)', (scope if scope != 'world' else 'world', me['id'], text, now_ms()))
-    emit(c, scope, 'chat', {'mid': cur.lastrowid, 'ch': ch, 'from': dict(pub(me), ttl=title_shown(c, me['id'])), 'text': text}, me['id'])
+    emit(c, scope, 'chat', {'mid': cur.lastrowid, 'ch': ch, 'from': dict(pubx(c, me), ttl=title_shown(c, me['id'])), 'text': text}, me['id'])
     return 200, {'ok': True, 'mid': cur.lastrowid}
 
 def f_report(c, me, d):
@@ -381,11 +381,16 @@ def friends_of(c, aid):
             out[k].append(pub(r))
     for r in c.execute("SELECT a.* FROM rel r JOIN accounts a ON a.id=r.a WHERE r.b=? AND r.state='req'", (aid,)):
         out['in'].append(pub(r))
+    pm = prof_map(c, [f['id'] for L in out.values() for f in L])          # 3.2.17：頭像、外框、角色等級
+    for L in out.values():
+        for f in L:
+            p = pm.get(f['id'], {}); f.update(p)
+            if 'clv' in p: f['lv'] = p['clv']
     return out
 
 def f_friend(c, me, d, act):
     if act == 'list':
-        return 200, dict(friends_of(c, me['id']), me=pub(me))
+        return 200, dict(friends_of(c, me['id']), me=pubx(c, me))
     t = find_target(c, d); need(t['id'] != me['id'], 400, 'self')
     a, b = me['id'], t['id']
     if act == 'request':
@@ -619,8 +624,8 @@ def poll(d):
         last = c.execute('SELECT COALESCE(MAX(id),0) m FROM events').fetchone()['m']
         hist = c.execute("SELECT m.*, a.tag, a.disp, a.name aname, a.lv, a.id aid FROM messages m JOIN accounts a ON a.id=m.from_id WHERE m.ch='world' ORDER BY m.id DESC LIMIT 30").fetchall()
         blk = {r['b'] for r in c.execute("SELECT b FROM rel WHERE a=? AND state='block'", (me['id'],))}
-        tt = titles_shown_map(c, {r['aid'] for r in hist})
-        msgs = [{'mid': r['id'], 'ch': 'world', 'from': {'id': r['aid'], 'tag': r['tag'], 'name': r['disp'] or r['aname'], 'lv': r['lv'], 'ttl': tt.get(r['aid'])}, 'text': r['text'], 'ts': r['ts']} for r in hist if r['aid'] not in blk][::-1]
+        tt = titles_shown_map(c, {r['aid'] for r in hist}); pm = prof_map(c, {r['aid'] for r in hist})
+        msgs = [{'mid': r['id'], 'ch': 'world', 'from': dict({'id': r['aid'], 'tag': r['tag'], 'name': r['disp'] or r['aname'], 'lv': r['lv'], 'ttl': tt.get(r['aid'])}, **{k: v for k, v in pm.get(r['aid'], {}).items() if k != 'clv'}, **({'lv': pm[r['aid']]['clv']} if 'clv' in pm.get(r['aid'], {}) else {})), 'text': r['text'], 'ts': r['ts']} for r in hist if r['aid'] not in blk][::-1]
         return 200, {'since': last, 'events': [], 'world': msgs, 'time': now_ms(), 'day': tw_day()}
     with LOCK:                                                          # 長輪詢連線上限：每帳號 2、全服 300
         n_me = POLLN.get(me['id'], 0)
@@ -1142,6 +1147,30 @@ def title_grant_srv(c, aid, tid):
 def title_shown(c, aid):
     r = c.execute('SELECT s.tid FROM acct_show s JOIN acct_titles t ON t.acc_id=s.acc_id AND t.tid=s.tid WHERE s.acc_id=?', (aid,)).fetchone()
     return r['tid'] if r else None
+# 3.2.17 頭像外框：擁有特定稱號的帳號自動獲得（純外觀，不影響能力）；排行榜、好友、聊天、玩家資訊都會帶 frm
+FRAME_BY_TITLE = (('beta3', 'beta3'),)
+def prof_map(c, ids):
+    """帳號 → {'frm': 外框, 'hk': 角色頭像鍵, 'clv': 角色等級}（沒有角色就沒有 hk／clv）"""
+    ids = sorted({int(i) for i in ids if i is not None})
+    out = {i: {} for i in ids}
+    if not ids:
+        return out
+    q = ','.join('?' * len(ids)); tids = [x[0] for x in FRAME_BY_TITLE]; fm = dict(FRAME_BY_TITLE)
+    for r in c.execute('SELECT acc_id, tid FROM acct_titles WHERE acc_id IN (%s) AND tid IN (%s)' % (q, ','.join('?' * len(tids))), ids + tids):
+        out[r['acc_id']]['frm'] = fm[r['tid']]
+    for r in c.execute('SELECT acc_id, lv, rankrow FROM chars WHERE acc_id IN (%s)' % q, ids):
+        o = out[r['acc_id']]; o['clv'] = r['lv']
+        try:
+            hk = json.loads(r['rankrow'] or '{}').get('hk')
+            if isinstance(hk, str) and re.fullmatch(r'class_[a-z0-9]+_[mf]', hk):
+                o['hk'] = hk
+        except Exception:
+            pass
+    return out
+def pubx(c, r):
+    o = pub(r); p = prof_map(c, [r['id']])[r['id']]; o.update(p)
+    if 'clv' in p: o['lv'] = p['clv']
+    return o
 def titles_shown_map(c, ids):
     ids = [int(i) for i in ids if i is not None]
     if not ids:
@@ -1745,7 +1774,7 @@ def drop_announce(c, me, S0, S1):
             gi = {k: g.get(k) for k in ('id', 'k', 'lv', 'r', 'my')}
             text = '\u0001drop:' + json.dumps({'g': gi, 'name': S1.get('name')}, ensure_ascii=False, separators=(',', ':'))
             cur = c.execute('INSERT INTO messages(ch,from_id,text,ts) VALUES(?,?,?,?)', ('world', me['id'], text, now_ms()))
-            emit(c, 'world', 'chat', {'mid': cur.lastrowid, 'ch': 'world', 'from': dict(pub(me), ttl=title_shown(c, me['id'])), 'text': text, 'sys': 1}, None)
+            emit(c, 'world', 'chat', {'mid': cur.lastrowid, 'ch': 'world', 'from': dict(pubx(c, me), ttl=title_shown(c, me['id'])), 'text': text, 'sys': 1}, None)
     except Exception as e:
         print('drop_announce', e)
 def char_mismatch(d):
@@ -2886,7 +2915,7 @@ def tr_pub(c, r, aid):
         return {'gold': o.get('gold', 0), 'items': o.get('items') or {}, 'gear': gs}
     return {'id': r['id'], 'state': r['state'], 'me': show(r['oa'] if me_side == 'a' else r['ob'], aid), 'them': show(r['ob'] if me_side == 'a' else r['oa'], ot),
             'ok_me': (r['ca'] if me_side == 'a' else r['cb']) is not None, 'ok_them': (r['cb'] if me_side == 'a' else r['ca']) is not None,
-            'other': pub(acc_by_id(c, ot)), 'mine_req': r['a'] == aid}
+            'other': pubx(c, acc_by_id(c, ot)), 'mine_req': r['a'] == aid}
 def tr_lv_ok(c, aid):
     r = char_row(c, aid); need(r, 404, 'no character')
     need(mk_lv(json.loads(r['S'])) >= MK_LV, 403, 'level')
@@ -3381,9 +3410,11 @@ def top_auth(n):
     rows = c.execute('SELECT acc_id, rankrow, power, lv, updated FROM chars WHERE rankrow IS NOT NULL ORDER BY power DESC LIMIT ?', (n,)).fetchall()
     tt = titles_shown_map(c, [r['acc_id'] for r in rows])
     out = []
-    cos = cos_sel_map(db(), [r['acc_id'] for r in rows])
+    cos = cos_sel_map(db(), [r['acc_id'] for r in rows]); pm = prof_map(c, [r['acc_id'] for r in rows])
     for r in rows:
         o = json.loads(r['rankrow']); o.update({'id': 'o%d' % r['acc_id'], 'acc': 1, 'auth': 1, 'power': r['power'], 'lv': r['lv'], 'ts': r['updated'], 'ttl': tt.get(r['acc_id'])})
+        if pm.get(r['acc_id'], {}).get('frm'):
+            o['frm'] = pm[r['acc_id']]['frm']
         if r['acc_id'] in cos:
             o['cos'] = cos[r['acc_id']]
         out.append(o)

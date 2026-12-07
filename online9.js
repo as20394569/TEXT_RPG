@@ -75,7 +75,7 @@ function onlDmView(){const F=(ONL.fr&&ONL.fr.friends)||[];if(!ONL.fr)onlLoadFr()
       <div class="row"><input id="onlIn" class="grow" maxlength="200" placeholder="私訊（200 字內）"><button class="btn pri" data-a="onlSend" data-v="dm">送出</button></div>`}
   return `<div class="list">${F.map(f=>`<button class="item" data-a="onlDm" data-v="${esc(f.tag)}"><span class="grow"><b>${onlName(f)}</b><span class="sub">Lv.${f.lv}</span></span>${ONL.dmUnread[f.tag]?`<span class="tag new">${ONL.dmUnread[f.tag]}</span>`:''}</button>`).join('')||'<p class="empty">只能私訊好友。先到「好友」加好友吧。</p>'}</div>`}
 function onlFriendView(){if(!ONL.fr){onlLoadFr();return '<p class="sub">讀取中…</p>'}const R=ONL.fr;
-  const row=(f,btns)=>`<div class="item"><span class="grow"><b>${onlName(f)}</b><span class="sub">Lv.${f.lv}</span></span>${btns}</div>`;
+  const row=(f,btns)=>`<div class="item">${typeof frmAv==='function'?frmAv(f.frm,f.hk,f.name):''}<span class="grow"><b>${onlName(f)}</b><span class="sub">Lv.${f.lv}${f.frm&&typeof FRM32!=='undefined'&&FRM32[f.frm]?'・✦ '+FRM32[f.frm].n:''}</span></span>${btns}</div>`;
   const b=(a,v,t,cls)=>`<button class="btn sm ${cls||''}" data-a="${a}" data-v="${esc(v)}">${t}</button>`;
   return `<div class="gsec"><b>我的玩家代碼：${esc(R.me.name)}#${esc(R.me.tag)}</b><span class="sub">把代碼給朋友，對方輸入後就能加你為好友。好友上限 100 人。</span>
     <div class="row"><input id="onlFr" class="grow" maxlength="24" placeholder="輸入對方代碼（例如 ABCDE）"><button class="btn pri" data-a="onlFrAdd">申請</button></div></div>
