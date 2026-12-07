@@ -117,13 +117,14 @@ def main():
     ub = B.give(gear('STAFF', 10, 1), items={'IT011': 20})
     G0 = A.gold() + B.gold(); IA0 = A.S()['items'].get('IT011', 0)
     # 等級
-    c, j = tr(C, 'req', target=tg(A)); ok('Lv<15 不能發起', (c, j.get('error')) == (403, 'level'), (c, j))
+    c, j = tr(C, 'req', target=tg(A)); ok('Lv1 不能發起（3.2.23 起 Lv.2 開放）', (c, j.get('error')) == (403, 'level'), (c, j))
     c, j = tr(A, 'req', target=tg(A)); ok('不能和自己交易', j.get('error') == 'self', j)
     c, j = tr(A, 'req', target=tg(C)); tid = (j.get('trade') or {}).get('id')
     ok('可以邀請（接受時才檢查對方等級）', c == 200 and tid, j)
-    c, j = tr(C, 'accept'); ok('Lv<15 不能接受', j.get('error') == 'level', j)
+    c, j = tr(C, 'accept'); ok('Lv1 不能接受', j.get('error') == 'level', j)
     c, j = tr(D, 'req', target=tg(A)); ok('對方交易中 → partner busy', j.get('error') == 'partner busy', j)
     c, j = tr(A, 'cancel'); ok('取消', c == 200 and j.get('trade') is None, j)
+    C.fix(lv=2); c, j = tr(C, 'req', target=tg(D)); ok('Lv.2 可以發起交易', c == 200, j); tr(C, 'cancel')
     # 正式流程 A ↔ B
     c, j = tr(A, 'req', target=tg(B)); ok('A 邀請 B', c == 200 and j['trade']['state'] == 'req', j)
     ev = q("SELECT payload FROM events WHERE scope=? AND kind='trade' ORDER BY id DESC LIMIT 1", ('a:%d' % B.aid,))

@@ -6,7 +6,7 @@
 const _st=window.setTimeout.bind(window),_si=window.setInterval.bind(window);
 const quiet=()=>typeof AUTH!=='undefined'&&(AUTH.worker||AUTH.replay);
 Object.assign(ONL,{pl:{},pop:null,tr:undefined,trEdit:null,trBusy:0,wUnread:0});
-Object.assign(ONLERR,{'in trade':'你已經在交易中','partner busy':'對方正在忙（交易中）',level:'雙方都要 Lv.15 以上才能交易',stale:'資料有變動，請重新按確認',
+Object.assign(ONLERR,{'in trade':'你已經在交易中','partner busy':'對方正在忙（交易中）',level:'雙方都要 Lv.2 以上才能交易',stale:'資料有變動，請重新按確認',
   'bag full':'背包已滿，先整理再交易','not tradable':'含有不能交易的東西','no trade':'交易已經結束',busy:'對方正在操作，稍後再按一次確認',
   equipped:'裝備穿在身上，先卸下','locked':'裝備已鎖定','bound':'裝備已綁定','not enough gold':'金幣不足','not enough items':'物品數量不足',
   self:'不能和自己交易','in run':'冒險途中不能交易','no such player':'找不到這位玩家','too many gear':'裝備最多放 6 件','too many items':'物品最多放 10 種','bad state':'交易狀態已改變'});
@@ -61,7 +61,7 @@ function offerHtml(o,mine){const gs=(o&&o.gear)||[],it=(o&&o.items)||{},ks=Objec
   const gd=o&&o.gold?`<div class="item"><span class="grow"><b>💰 金幣</b></span><span class="tag">${trN(o.gold)} G</span></div>`:'';
   return g+i+gd||`<p class="empty">${mine?'還沒有放東西':'對方還沒有放東西'}</p>`}
 function trView(){const T=ONL.tr;if(T===undefined&&!ONL._trl){ONL._trl=1;trLoad().then(()=>{ONL._trl=0})}
-  if(!T)return `<div class="gsec"><b>面對面交易</b><span class="sub">在世界頻道或好友列表點玩家名字 →「交易」發出邀請。雙方 Lv.15 以上、交易所開放時可用。</span><span class="sub">可交易：未穿上、未鎖定、未綁定的裝備，交易所允許的物品，以及金幣。雙方都按「確認」才會成交，不收手續費。</span></div>`;
+  if(!T)return `<div class="gsec"><b>面對面交易</b><span class="sub">在世界頻道或好友列表點玩家名字 →「交易」發出邀請。雙方 Lv.2 以上、交易所開放時可用。</span><span class="sub">可交易：未穿上、未鎖定、未綁定的裝備，交易所允許的物品，以及金幣。雙方都按「確認」才會成交，不收手續費。</span></div>`;
   const ot=T.other||{},busy=ONL.trBusy;
   if(T.state==='req')return T.mine_req?`<div class="gsec"><b>等待 ${onlName(ot)} 接受交易…</b><button class="btn" data-a="onlTrCancel" ${busy?'disabled':''}>取消邀請</button></div>`
     :`<div class="gsec"><b>${onlName(ot)} 想和你交易</b><div class="row"><button class="btn pri" data-a="onlTrAccept" ${busy?'disabled':''}>接受</button><button class="btn" data-a="onlTrCancel" ${busy?'disabled':''}>拒絕</button></div></div>`;

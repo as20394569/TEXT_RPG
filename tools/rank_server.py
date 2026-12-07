@@ -2881,7 +2881,7 @@ def run_econ(key, d):
 # 流程：發起（req）→ 對方接受（open）→ 雙方各自放東西（set，任何改動都會清掉雙方的確認）→ 雙方都按確認（lock，附上自己目前的存檔版本）
 # → 第二個人確認時在同一個交易（tx）裡用 char_mutate 同時改兩邊的存檔；任何一項不合法（裝備已穿上、鎖定、綁定、數量不足、背包滿、版本過期）整筆回滾。
 # 可交易的東西與交易所相同：裝備依 mk_gear_info，物品依 MK_ITEMS 白名單；雙方都要 Lv15 以上；裝備的唯一 ID（items 表）跟著移動並記錄 item_log。
-TR_TTL = 15 * 60 * 1000; TR_GEAR = 6; TR_ITEMS = 10; TR_GOLD = 999_999_999
+TR_TTL = 15 * 60 * 1000; TR_LV = 2; TR_GEAR = 6; TR_ITEMS = 10; TR_GOLD = 999_999_999
 def tr_active(c, aid):
     return c.execute("SELECT * FROM trades WHERE (a=? OR b=?) AND state IN ('req','open') AND updated>? ORDER BY id DESC LIMIT 1", (aid, aid, now_ms() - TR_TTL)).fetchone()
 def tr_side(r, aid):
@@ -2915,7 +2915,7 @@ def tr_pub(c, r, aid):
             'other': pubx(c, acc_by_id(c, ot)), 'mine_req': r['a'] == aid}
 def tr_lv_ok(c, aid):
     r = char_row(c, aid); need(r, 404, 'no character')
-    need(mk_lv(json.loads(r['S'])) >= MK_LV, 403, 'level')
+    need(mk_lv(json.loads(r['S'])) >= TR_LV, 403, 'level')   # 3.2.23：面對面交易 Lv.2 起（交易所仍 Lv.15）
 def f_trade(c, me, d, act):
     aid = me['id']; t = now_ms()
     if act == 'get':
