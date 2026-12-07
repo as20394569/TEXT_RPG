@@ -10,6 +10,7 @@ const MEXP6=[10,18,30,45,65,88,115,147,184,224,291,368,456,555,665,787,921,1067,
 const expBase6=L=>MEXP6[Math.max(1,Math.min(100,Math.round(L)))-1];
 const MLV6=lv=>V6.MLV[Math.max(1,Math.min(100,Math.round(lv)))-1];/* [lv,hp低,hp高,攻低,攻高,防低,防高,抗低,抗高,秒低,秒高,EXP,金幣] */
 const RANK6={N:V6.MRANK[0],E:V6.MRANK[1],B:V6.MRANK[2]};
+const EB325=Date.UTC(2026,11,7,9,40);   /* 2026-12-07 17:40（台灣） */
 const ROLE6=Object.fromEntries(V6.MROLE.map(r=>[r.id,r]));
 const PASS6=Object.fromEntries(V6.MPASS.map(p=>[p.id,p]));
 const PHASE6=Object.fromEntries(V6.PHASE.map(p=>[p.id,p]));
@@ -213,6 +214,7 @@ function mkFoe6(zi,rk,opt){opt=opt||{};const id=opt.id||pick(AREAS[zi].mobs),m=M
   let hp=lerp6(row[1],row[2],u)*rr(R.hp)*O.hp*(ps.includes('P03')?1.08:1),atk=lerp6(row[3],row[4],u)*rr(R.atk)*O.atk,def=lerp6(row[5],row[6],u)*R.def*O.def*(ps.includes('P01')?1.1:1),mres=lerp6(row[7],row[8],u)*R.def*O.mres*(ps.includes('P02')?1.1:1);
   let ft=lerp6(row[9],row[10],u)*R.spd*O.spd/(ps.includes('P05')?1.05:1);ft=clamp6(ft,2,6);
   const D=endOn6()?[[1,1,1],[1.5,1.15,1.05],[2.2,1.3,1.1]][S.diff6||0]:[1,1,1];hp*=D[0];atk*=D[1];def*=D[2];mres*=D[2];
+  if(rk==='E'&&L<20&&Date.now()>=EB325){hp*=1.3;atk*=1.3}   /* 3.2.26：前期（Lv.1～19）精英 HP、攻擊 +30%。只套用在這個時間之後開打的戰鬥，進行中的探索重播結果不變 */
   const f={id,name:m.n,lv:L,L,rank6:rk,role6:role,race6:race,tags:tags6Of(id,role,race),hp:Math.round(hp),max:Math.round(hp),atk:Math.round(atk*(ps.includes('P06')?1.05:1)),mag:Math.round(atk*(ps.includes('P07')?1.05:1)),def:Math.round(def),mres:Math.round(mres),
     eva:(role==='FAST'?8:0)+(ps.includes('P04')?5:0),crit:5+(ps.includes('P09')?5:0),cd6:150+(ps.includes('P10')?10:0),hit6:100+(ps.includes('P08')?5:0),pen6:{p:ps.includes('P30')?5:0,m:ps.includes('P31')?5:0},
     ft6:ft,sk6:opt.sk||skills6(id,role,rk),pass6:ps,ai6:rk==='B'?'AI10':(AI6[role]||'AI09'),ph6:rk==='B'?phases6(id):[],phx6:{},mcd:{},acts6:0,fhit6:0,atkM6:1,
