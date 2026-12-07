@@ -2574,7 +2574,7 @@ def help_cands(c, aid):
         if not (1 <= lv <= 100) or not re.fullmatch(r'[a-z]{3,12}', job):
             continue
         used = c.execute('SELECT COUNT(*) n FROM help_log WHERE day=? AND helper=?', (day, h)).fetchone()['n']
-        out.append({'id': h, 'n': clean(r['name'], 16) or '冒險者', 'lv': lv, 'cls': job, 'role': HELP_ROLE.get(job, 'dps'), 'used': used})
+        out.append({'id': h, 'n': clean(S.get('name') or r['name'], 16) or '冒險者', 'lv': lv, 'cls': job, 'role': HELP_ROLE.get(job, 'dps'), 'used': used})
     return out
 def help_snap(c, aid, hid):
     need(type(hid) is int and hid > 0, 400, 'bad help')
@@ -2590,8 +2590,7 @@ def help_reward(c, aid, snap, t):
     if c.execute('SELECT COUNT(*) n FROM help_log WHERE day=? AND helper=?', (day, snap['id'])).fetchone()['n'] >= HELP_DAY:
         return False
     c.execute('INSERT INTO help_log(day,helper,user,ts) VALUES(?,?,?,?)', (day, snap['id'], aid, t))
-    nm = c.execute('SELECT name FROM accounts WHERE id=?', (aid,)).fetchone()
-    mail_put(c, snap['id'], 'help', 30 * snap['lv'], None, None, '%s 借用你的角色挑戰副本（支援獎勵）' % (clean(nm['name'], 16) if nm else '冒險者'))
+    mail_put(c, snap['id'], 'help', 30 * snap['lv'], None, None, '%s 借用你的角色挑戰副本（支援獎勵）' % field_name(c, aid))
     return True
 def f_help_cands(c, me, d):
     return 200, {'list': help_cands(c, me['id']), 'day': HELP_DAY}
@@ -2606,9 +2605,8 @@ def coop_active(c, aid):
     return c.execute("SELECT * FROM coop_rooms WHERE (host=? OR guest=?) AND state IN ('wait','ready','fight') AND updated>? ORDER BY id DESC LIMIT 1", (aid, aid, now_ms() - COOP_TTL)).fetchone()
 def coop_pub(c, r, aid):
     other = r['guest'] if aid == r['host'] else r['host']
-    nm = c.execute('SELECT name FROM accounts WHERE id=?', (other,)).fetchone()
     dmg = json.loads(r['dmg']); tot = sum(int(v) for v in dmg.values())
-    return {'id': r['id'], 'host': aid == r['host'], 'partner': {'id': other, 'n': clean(nm['name'], 16) if nm else '冒險者'}, 'area': r['area'], 'tgt': r['tgt'] if 'tgt' in r.keys() else '', 'state': r['state'],
+    return {'id': r['id'], 'host': aid == r['host'], 'partner': {'id': other, 'n': field_name(c, other)}, 'area': r['area'], 'tgt': r['tgt'] if 'tgt' in r.keys() else '', 'state': r['state'],
             'max': r['mx'], 'hp': max(0, (r['mx'] or 0) - tot) if r['mx'] else None, 'mine': int(dmg.get(str(aid), 0)), 'dead': json.loads(r['dead']), 'updated': r['updated']}
 def coop_cleared(c, aid, area):
     r = c.execute('SELECT S FROM chars WHERE acc_id=?', (aid,)).fetchone()
@@ -2654,8 +2652,7 @@ def coop_start_snap(c, aid, rid):
         need(r['state'] == 'fight' and r['mx'], 409, 'wait host')
         need(str(aid) not in json.loads(r['dmg']) and str(aid) not in json.loads(r['dead']), 409, 'bad state')   # 每人只能進場一次
     other = r['guest'] if aid == r['host'] else r['host']
-    nm = c.execute('SELECT name FROM accounts WHERE id=?', (other,)).fetchone()
-    return {'room': r['id'], 'area': r['area'], 'tgt': r['tgt'] if 'tgt' in r.keys() else '', 'max': r['mx'], 'n': clean(nm['name'], 16) if nm else '冒險者', 'host': aid == r['host']}
+    return {'room': r['id'], 'area': r['area'], 'tgt': r['tgt'] if 'tgt' in r.keys() else '', 'max': r['mx'], 'n': field_name(c, other), 'host': aid == r['host']}
 def coop_after_step(aid, snap, view):
     """每段結束：記下自己對首領的累計傷害；房主第一段記下首領 HP 上限；勝利或兩人都倒下就結束房間"""
     cv = (view or {}).get('coop') if isinstance(view, dict) else None
@@ -2799,8 +2796,9 @@ def field_after(aid, view, quiet=False):
                 c.execute("UPDATE field_mobs SET state='alive', owner=NULL, until=0 WHERE area=? AND loc=? AND slot=?", (r['area'], r['loc'], r['slot']))
 FIELD_HERE = 60000                                                   # 在場判定：60 秒內有回報
 def field_name(c, aid):
-    r = c.execute('SELECT name FROM accounts WHERE id=?', (aid,)).fetchone()
-    return clean(r['name'], 16) if r else '冒險者'
+    """野外顯示名稱：角色名稱（3.2.20；原本誤用帳號登入名稱）"""
+    r = c.execute('SELECT c.name cn, a.disp, a.name FROM accounts a LEFT JOIN chars c ON c.acc_id=a.id WHERE a.id=?', (aid,)).fetchone()
+    return clean(r['cn'] or r['disp'] or r['name'], 16) if r else '冒險者'
 def field_msg(c, area, loc, kind, aid, slot=None, text=None):
     c.execute('INSERT INTO field_msgs(area,loc,kind,from_id,who,slot,text,ts) VALUES(?,?,?,?,?,?,?,?)', (area, loc, kind, aid, field_name(c, aid) if aid else None, slot, text, now_ms()))
 def field_here(c, aid, area, loc):
@@ -2832,8 +2830,7 @@ def f_field_loc(c, me, d):
     for x in rows:
         if x['own']:
             if x['own'] not in names:
-                r = c.execute('SELECT name FROM accounts WHERE id=?', (x['own'],)).fetchone()
-                names[x['own']] = clean(r['name'], 16) if r else '冒險者'
+                names[x['own']] = field_name(c, x['own'])
             x['by'] = names[x['own']]; x['mine'] = x['own'] == me['id']
         x.pop('own', None)
     if d.get('here'):

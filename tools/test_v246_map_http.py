@@ -79,9 +79,9 @@ def main():
             s, b2 = req('play/step', dict(Bq, run=rb, k=kb + 1, acts=[['fieldOk', '0|0|1|5', 0]], want=300)); ok(s == 400, 'HTTP client cannot send fieldOk')
             s, fp = req('field/loc', dict(A, area=0, loc=0, here=True)); s, fp = req('field/loc', dict(Bq, area=0, loc=0, here=True))
             names = {x['n']: x for x in fp['players']}
-            ok('coophost' in names and 'coopguest' in names and names['coophost']['fight'] == 0, 'HTTP presence: both players listed, A shown fighting slot 0')
+            ok('coophost' in names and 'coopgues' in names and names['coophost']['fight'] == 0, 'HTTP presence: both players listed, A shown fighting slot 0')
             s, sy = req('field/say', dict(Bq, area=0, loc=0, text='一起打嗎')); s, fm = req('field/loc', dict(A, area=0, loc=0, here=True))
-            ok(sy.get('ok') and any(m['k'] == 'say' and m['text'] == '一起打嗎' and m['who'] == 'coopguest' for m in fm['msgs']), 'HTTP area chat message visible to the other player')
+            ok(sy.get('ok') and any(m['k'] == 'say' and m['text'] == '一起打嗎' and m['who'] == 'coopgues' for m in fm['msgs']), 'HTTP area chat message visible to the other player')
             time.sleep(1.1)
             s, a15 = req('play/step', dict(A, run=ra, k=ka + 1, acts=[], want=1500)); ka = a15['k']
             time.sleep(1.1)
