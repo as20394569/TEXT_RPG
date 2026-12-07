@@ -3153,6 +3153,26 @@ def play_open(w, pr):
                 'seed': pr['seed0'], 'tseq': pr['tseq0'], 'lastT': pr['lastT0'], 'log': json.loads(pr['log'] or '[]'),
                 'expectedH': want, 'rulesVersion': known}, 60)
     resolved = r.get('rulesVersion')
+    if not r.get('ok') and known in (None, '24.6', '24.5'):
+        # 3.2.25：遊戲更新後重播結果不同（例如升級經驗調整）：用目前版本的伺服器重播結果接續這趟探索，
+        # 不讓玩家卡在 503（進度仍完全由伺服器依同一份操作紀錄計算；結果寫回檢查點）
+        r2 = w.call({'op': 'open', 'S': pr['S0'], 'ui': json.loads(pr['ui0'] or '{}'), 'rng': json.loads(pr['rng0']) if pr['rng0'] else None,
+                     'seed': pr['seed0'], 'tseq': pr['tseq0'], 'lastT': pr['lastT0'], 'log': json.loads(pr['log'] or '[]'),
+                     'expectedH': None, 'rulesVersion': known}, 60)
+        if r2.get('ok') and isinstance(r2.get('h'), str) and r2.get('rulesVersion') in PLAY_RULES_VERSIONS and not (known and known != r2.get('rulesVersion')):
+            with tx() as c:
+                L = json.loads(pr['last']); ch = L.get('chunk') or {}; ch['h'] = r2['h']
+                if r2.get('hcore') is not None: ch['hcore'] = r2['hcore']
+                L['chunk'] = ch; nl = json.dumps(L, ensure_ascii=False, separators=(',', ':'))
+                cur = c.execute('UPDATE play_runs SET last=?, rules_version=? WHERE acc_id=? AND run=? AND k=? AND log=? AND last=?',
+                                (nl, r2['rulesVersion'], pr['acc_id'], pr['run'], pr['k'], pr['log'], pr['last']))
+                c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-rebased', 'k': pr['k'], 'want': want, 'got': r2['h']}), now_ms()))
+                if cur.rowcount != 1:
+                    w.run, w.k = None, -1
+                    raise Err(409, 'stale')
+            w.run, w.k = pr['run'], pr['k']
+            return
+        r = r2 if r2.get('h') else r
     if not r.get('ok') or r.get('h') != want or resolved not in PLAY_RULES_VERSIONS or (known and known != resolved):
         with tx() as c:
             c.execute('INSERT INTO mismatch(acc_id,ver,diff,ts) VALUES(?,?,?,?)', (pr['acc_id'], pr['ver0'], json.dumps({'play': 'reopen-rejected', 'k': pr['k'], 'want': want, 'got': r.get('h'), 'ok': r.get('ok')})[:20000], now_ms()))
