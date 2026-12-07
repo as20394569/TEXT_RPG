@@ -112,7 +112,7 @@ def main():
                     if not a2['chunk']['view']['battle']:
                         break
             s, fk = req('field/loc', dict(A, area=0, loc=0, here=True))
-            ok(any(m['k'] == 'kill' and m['slot'] == 0 for m in fk['msgs']), 'HTTP kill appears in the location feed')
+            ok(not any(m['k'] == 'kill' and m['slot'] == 0 for m in fk['msgs']), 'HTTP normal-mob kill is not announced in the location feed (3.2.24: elite+ only)')
             s, f2 = req('field/loc', dict(Bq, area=0, loc=0))
             ok(won and f2['slots'][0]['st'] == 'dead' and 30000 < f2['slots'][0]['left'] <= 60000, 'HTTP after A wins: slot 0 is gone for everyone, respawns in 60 s ' + json.dumps(f2['slots'][0]))
             with closing(sqlite3.connect(database)) as conn:

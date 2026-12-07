@@ -2790,7 +2790,7 @@ def field_after(aid, view, quiet=False):
                         continue
                     c.execute('UPDATE field_gather SET uses=0 WHERE area=? AND loc=? AND slot=?', key3)
                 c.execute("UPDATE field_mobs SET state='dead', owner=NULL, until=? WHERE area=? AND loc=? AND slot=?", (t + FIELD_RESPAWN[kd], r['area'], r['loc'], r['slot']))
-                if kd != 'G':
+                if kd not in ('G', 'N'):                            # 3.2.24：地點頻道只公告精英以上的討伐
                     field_msg(c, r['area'], r['loc'], 'kill', aid, slot=r['slot'])
             elif cid != cur and not c.execute('SELECT 1 FROM field_parts WHERE cid=? AND done=0', (cid,)).fetchone():
                 c.execute("UPDATE field_mobs SET state='alive', owner=NULL, until=0 WHERE area=? AND loc=? AND slot=?", (r['area'], r['loc'], r['slot']))

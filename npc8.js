@@ -524,7 +524,7 @@ function fieldSocial6(a,j,P){const st=FIELDST6[a+'|'+j]||{},pl=st.players||[],ms
   const pls=pl.length?pl.map(p=>`<span class="fpl ${p.me?'me':''}"><b>${esc(p.n)}</b> Lv.${p.lv|0} ${esc((typeof JOBN!=='undefined'&&JOBN[p.cls])||'')}${p.fight!=null?`<small>⚔ ${esc(mn(p.fight))}</small>`:''}${p.me?'':`<button class="btn xs" data-a="fadd6" data-v="${p.id|0}">加好友</button>`}</span>`).join(''):'<span class="sub">這裡現在只有你。</span>';
   const line=m=>m.k==='kill'?`<span class="fmsg sys">⚔ ${esc(m.who||'')} 打倒了 ${esc(mn(m.slot))}</span>`:`<span class="fmsg"><b>${esc(m.who||'')}</b>：${esc(m.text||'')}</span>`;
   return `<div class="gsec"><b>在場玩家　<small class="sub">${pl.length} 人</small></b><div class="fpls">${pls}</div></div>
-    <div class="gsec"><b>地點頻道</b><div class="fmsgs">${ms.slice(-8).map(line).join('')||'<span class="sub">還沒有人說話。打倒魔物也會顯示在這裡。</span>'}</div>
+    <div class="gsec"><b>地點頻道</b><div class="fmsgs">${ms.filter(m=>m.k!=='kill'||(P.slots[m.slot]&&P.slots[m.slot].k!=='N')).slice(-8).map(line).join('')||'<span class="sub">還沒有人說話。打倒精英以上的魔物也會顯示在這裡。</span>'}</div>
     <div class="row"><input class="grow" data-fsay maxlength="100" placeholder="對這個地點的人說話" value="${esc(FSAYD6)}"><button class="btn sm pri" data-a="fsay6">送出</button></div></div>`}
 ACT.fsay6=async function(){const t=(FSAYD6||'').trim();if(!t||!mapOn6())return;const a=RUN.area,l=RUN.map.loc;let r;try{r=await onlApi('field/say',{area:a,loc:l,text:t})}catch(e){r={s:0,j:{}}}
   if(r.s===200){FSAYD6='';const k=a+'|'+l;if(FIELDST6[k])FIELDST6[k].t=0;fieldPoll6(a,l);render()}else toast(r.j&&r.j.error==='too fast'?'說太快了，稍等一下':'送出失敗')};
