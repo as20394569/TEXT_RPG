@@ -115,7 +115,7 @@ def serve():
 def main():
     cfg = get('/api/config')
     ok('config：flags.market 與 market 常數', cfg['flags'].get('market') is True and all(cfg.get('market', {}).get(k) == v for k, v in
-       {'lv': 15, 'max': 10, 'hours': 72, 'listFee': 0.01, 'tax': 0.05, 'minTotal': 10, 'maxQty': 999}.items()), cfg.get('market'))
+       {'lv': 2, 'max': 10, 'hours': 72, 'listFee': 0.01, 'tax': 0.05, 'minTotal': 10, 'maxQty': 999}.items()), cfg.get('market'))
     A = U('mkA'); B = U('mkB', 'mage'); C = U('mkC'); D = U('mkD'); E = U('mkE', 'ranger'); F = U('mkF')
     ok('建角成功', all(x.created[0] == 200 for x in (A, B, C, D, E, F)), A.created)
     for x, g in ((A, 3000), (B, 6000), (D, 500), (E, 6000), (F, 3000)):
@@ -124,7 +124,7 @@ def main():
     # ---- 等級 ----
     C.give(items={'MAT011': 20})
     c1, j1 = C.mk('search', sort='new', page=0); c2, j2 = C.sell_item('MAT011', 10, 5)
-    ok('Lv<15：search／sell 拒絕 level', (c1, j1.get('error'), c2, j2.get('error')) == (403, 'level', 403, 'level'), (c1, j1, c2, j2))
+    ok('Lv1：search／sell 拒絕 level（3.2.23 起 Lv.2）', (c1, j1.get('error'), c2, j2.get('error')) == (403, 'level', 403, 'level'), (c1, j1, c2, j2))
     # ---- 非法數字（D） ----
     D.give(items={'MAT011': 100, 'MAT016': 5, 'tok': 5, 'dust': 5, 'mark6': 5})
     g0, v0, S0 = D.gold(), D.ver(), D.S()

@@ -15,7 +15,7 @@ const MK_REASON={sold:'金幣所得',bought:'買到的商品',cancel:'下架退�
 const MK_LOGT={list:'上架',buy:'購買',sell:'售出',cancel:'下架',expire:'到期',claim:'領取',admin:'管理員'};
 const MK_STATE={open:'上架中',sold:'已售出',cancel:'已下架',expired:'已到期'};
 const mkW=()=>!!(window.__AUTHW||(typeof AUTH!=='undefined'&&AUTH.worker));
-const mkCfg=()=>Object.assign({lv:15,max:10,hours:72,listFee:.01,tax:.05,minTotal:10,maxQty:999,maxUnit:99999999,maxTotal:999999999,page:20,bag:100},(typeof ONL!=='undefined'&&ONL.cfg&&ONL.cfg.market)||{});
+const mkCfg=()=>Object.assign({lv:2,max:10,hours:72,listFee:.01,tax:.05,minTotal:10,maxQty:999,maxUnit:99999999,maxTotal:999999999,page:20,bag:100},(typeof ONL!=='undefined'&&ONL.cfg&&ONL.cfg.market)||{});
 const mkNow=()=>{try{return authNow()}catch(e){return Date.now()}};
 const mkN=n=>{n=+n||0;try{return n.toLocaleString('en-US')}catch(e){return String(n)}};
 /* 比例一律用整數算（萬分比），避免 700×0.01 這類浮點誤差多收 1 G */

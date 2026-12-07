@@ -700,9 +700,9 @@ def t_auth(A, B, Lo, Nc):
     hc = http.client.HTTPConnection('127.0.0.1', PORT, timeout=20); hc.request('GET', '/api/market/pending?name=%s&token=%s' % (A.n, A.tok)); gr = hc.getresponse(); gb = gr.read(); hc.close()
     ok('13 八個端點 × 12 種無效憑證（沒 token、別人的 token、已登出、已過期、亂填型別…）全部 403 login required；GET 不提供', not bad and gr.status != 200 and (A.row(), B.row(), q('SELECT id, state FROM mk_listings ORDER BY id')) == s0, (bad[:6], gr.status))
     # 等級與無角色
-    Lo.give(gear('SWORD', 5, 1), items={'MAT011': 20}); Lo.fix(gold=5000, lv=14); rebase()
+    Lo.give(gear('SWORD', 5, 1), items={'MAT011': 20}); Lo.fix(gold=5000, lv=1); rebase()
     r = {'search': Lo.mk('search'), 'sell': Lo.sell_item('MAT011', 5, 10), 'sellg': Lo.sell_gear(Lo.free_gear()[0]['u'], 50), 'buy': Lo.buy(lid, 50)}
-    ok('14 Lv.14：search／sell／buy → 403 level，金幣與物品不變、掛單仍在', all((c, j.get('error')) == (403, 'level') for c, j in r.values()) and Lo.gold() == 5000 and Lo.S()['items']['MAT011'] == 20
+    ok('14 Lv.1（門檻 Lv.2）：search／sell／buy → 403 level，金幣與物品不變、掛單仍在', all((c, j.get('error')) == (403, 'level') for c, j in r.values()) and Lo.gold() == 5000 and Lo.S()['items']['MAT011'] == 20
        and q('SELECT state FROM mk_listings WHERE id=?', (lid,))[0]['state'] == 'open', {k: (v[0], v[1].get('error')) for k, v in r.items()})
     post('/api/acc/save', {'name': Lo.n, 'token': Lo.tok, 'data': code(Lo.n, 99), 'force': True}); r = Lo.buy(lid, 50)
     r2 = Lo.mk('sell', kind='item', code='MAT011', qty=5, unit=10, rid=rid(), base=Lo.ver(), lv=99, S=json.dumps({'lv': 99}))

@@ -1833,7 +1833,7 @@ def gid_of(c, aid, u):
 # ・狀態只能從 open 轉出一次：UPDATE … WHERE id=? AND state='open' 並檢查 rowcount；資料庫另有觸發器與唯一索引擋下重複成交／重複退回／重複領取
 # ・所有資產操作都在 run_econ 開的同一個 tx() 內，任何失敗整筆回滾（含買家扣款）
 # 舊交易所（market 表＋信箱寄送）已移除程式；market 表保留不刪，殘留的 open 掛單在 init_db 時退回賣家信箱（正式庫為 0 筆）。
-MK_LV, MK_MAX, MK_HOURS = 15, 10, 72
+MK_LV, MK_MAX, MK_HOURS = 2, 10, 72                                 # 3.2.23：交易所 Lv.2 起（原 Lv.15）
 MK_DAY = 20                                                          # v24.6：每帳號 24 小時內最多上架 20 次（含已下架、已售出）
 MK_HIST_DAYS = 14                                                    # v24.6：價格歷史只看最近 14 天的成交
 MK_FEE, MK_TAX = 0.01, 0.05                                          # 僅供 /api/config 顯示；實際計算用整數（mk_fee／mk_tax）
